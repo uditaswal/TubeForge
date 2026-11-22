@@ -75,11 +75,7 @@ Findings from the run:
 
 - **Performance loop** (published clips' views steer future clip picks): needs real upload data; deferred. **Ask the operator
   before the branch is finalized.**
-- **Clip editor** (decision deferred to the end; current proposal: leave out and use an online editor, optionally with a
-  small "replace with edited file" upload that asks for a fresh approval). Features, for the decision: trim/split/merge,
-  keep or cut ranges, remove fillers and pauses, caption wording/templates/fonts/emoji/position, hook title, framing,
-  colour, volume, B-roll add/move/remove, AI edit (a plain-language request turned into those operations; no music,
-  voiceover, transitions or speed changes), export presets for TikTok/Reels/Shorts and ZIP download.
+- The [PeakCut adoption plan](peakcut-adoption-plan.md) scopes a bounded per-clip editor as the first milestone. The broader timeline editor, including split/merge, B-roll and AI edits, remains deferred.
 - Other workflows (series, recap, topic, trailer), Twitch/Kick, B-roll.
 - Instagram publishing stays parked (see HANDOFF).
 
