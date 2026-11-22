@@ -1004,11 +1004,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     current = json.loads(meta_path.read_text()) if meta_path.is_file() else {}
                     if current.get("sha256") != digest or not (folder / str(current.get("file"))).is_file():
                         raise ValueError("the thumbnail changed since it was reviewed; reload the Publishing page")
-                    target = publishing_assets.stage_root / "thumbnails" / f"{digest}.jpg"
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    if not target.is_file():
-                        shutil.copyfile(folder / str(current["file"]), target)
-                    staged_thumbnails[digest] = target
+                    staged_thumbnails[digest] = publishing_assets.stage_thumbnail(
+                        folder / str(current["file"]), digest,
+                    )
             asset = publishing_assets.register_final(value.job_id)
             post = manual_posts.create_draft(asset.id, value.destinations)
         except KeyError as error:

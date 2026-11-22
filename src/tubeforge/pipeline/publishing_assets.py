@@ -41,6 +41,41 @@ class PublishingAssetRegistry:
         self.ffprobe = ffprobe
         self.max_bytes = max_bytes
 
+    def stage_thumbnail(self, source: Path, digest: str) -> Path:
+        if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
+            raise ValueError("thumbnail reference is invalid")
+        root = self.artifact_root.resolve()
+        if (source.is_symlink() or not source.resolve(strict=True).is_relative_to(root)
+                or not source.is_file() or source.stat().st_size > 2_000_000):
+            raise ValueError('reviewed thumbnail is unavailable')
+        content = source.read_bytes()
+        if hashlib.sha256(content).hexdigest() != digest:
+            raise ValueError('reviewed thumbnail changed')
+        directory = self.stage_root / 'thumbnails'
+        if directory.is_symlink():
+            raise ValueError('thumbnail staging must not be a symlink')
+        directory.mkdir(parents=True, exist_ok=True)
+        target = directory / f'{digest}.jpg'
+        if target.is_symlink():
+            raise ValueError('staged thumbnail must not be a symlink')
+        if target.exists():
+            if hashlib.sha256(target.read_bytes()).hexdigest() != digest:
+                raise ValueError('staged thumbnail does not match its checksum')
+            return target
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(prefix='.thumbnail-', dir=directory, delete=False) as stream:
+                temporary = Path(stream.name)
+                stream.write(content)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, target)
+            temporary = None
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+        return target
+
     def register_final(self, job_id: str) -> PublishingAssetRecord:
         job = self.jobs.get(job_id)
         if job.state not in READY_STATES or job.claim_owner is not None:

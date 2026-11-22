@@ -50,3 +50,38 @@ def test_register_final_copies_real_video_and_reuses_fingerprint(tmp_path: Path)
         assert staged.read_bytes() == original
     finally:
         database.dispose()
+
+
+def test_thumbnail_staging_verifies_source_and_existing_target(tmp_path):
+    registry = object.__new__(PublishingAssetRegistry)
+    registry.artifact_root = tmp_path / "artifacts"
+    registry.stage_root = tmp_path / "staging"
+    registry.artifact_root.mkdir()
+    source = registry.artifact_root / "thumbnail.jpg"
+    source.write_bytes(b"reviewed jpeg")
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    staged = registry.stage_thumbnail(source, digest)
+    assert staged.read_bytes() == source.read_bytes()
+    assert registry.stage_thumbnail(source, digest) == staged
+    staged.write_bytes(b"replaced staged jpeg")
+    with pytest.raises(ValueError, match="checksum"):
+        registry.stage_thumbnail(source, digest)
+    source.write_bytes(b"replaced source jpeg")
+    with pytest.raises(ValueError, match="changed"):
+        registry.stage_thumbnail(source, digest)
+
+
+def test_thumbnail_staging_rejects_external_files_and_symlinks(tmp_path):
+    registry = object.__new__(PublishingAssetRegistry)
+    registry.artifact_root = tmp_path / "artifacts"
+    registry.stage_root = tmp_path / "staging"
+    registry.artifact_root.mkdir()
+    outside = tmp_path / "outside.jpg"
+    outside.write_bytes(b"jpeg")
+    digest = hashlib.sha256(outside.read_bytes()).hexdigest()
+    with pytest.raises(ValueError, match="unavailable"):
+        registry.stage_thumbnail(outside, digest)
+    link = registry.artifact_root / "linked.jpg"
+    link.symlink_to(outside)
+    with pytest.raises(ValueError, match="unavailable"):
+        registry.stage_thumbnail(link, digest)
