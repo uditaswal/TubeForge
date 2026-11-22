@@ -1,6 +1,6 @@
 # Clip upload handoff (PeakCut Phase 2)
 
-Branch `feat/peakcut-uploads`, started from `66f3c0b`. Status: **IMPLEMENTED** where marked below; end-to-end clip rendering from an upload is **NOT VERIFIED** (see "Not done").
+Branch `feat/peakcut-uploads`, started from `66f3c0b`, not merged or pushed. Status: **IMPLEMENTED** and checked through a signed-in browser run up to a stored, playable, restart-surviving source and a created clip job. **NOT VERIFIED:** a rendered clip from an upload (see "Not done").
 The primary agent owns revision rendering, clip review, rights/disclosure, final selection, thumbnails and publishing eligibility. Nothing here changes those.
 
 ## Contract
@@ -35,8 +35,27 @@ The primary agent owns revision rendering, clip review, rights/disclosure, final
 
 No change to `db/models.py`, the orchestrator, `ContentRequest`, thumbnails, approval or publishing code.
 
+## Commits
+
+| Commit | What |
+|---|---|
+| `df74b2e` | This contract and the list of shared files. |
+| `00314a9` | Sessions, parts, finalization, cancellation, cleanup; stored-source resolver; API; Clips-page panel; six settings; migration `20261123_0037`; shared edits above. |
+| `ab4a98b` | Plain wording for a dropped connection and short videos; API tests. |
+
+## Validation
+
+Focused tests only (no full suite, no heavy suites), all passing:
+- `tests/test_clip_uploads.py` (9): marker URLs; type, size and owner checks; idempotent and validated parts; missing parts refused then resume from a fresh service object; a failed job creation keeps the source and finishing again creates one job; invalid and too-long media rejected and cleaned; cancel (and refusal once a job uses it); reclaim keeps a source a job uses and removes an unreferenced one; the engine resolver finds the stored file and rejects traversal and look-alike names.
+- `tests/test_clip_uploads_api.py` (3): sign-in required, another user gets 404 on every route, resume after an interruption, three finishes give one job (`upload-<id>`), the job request carries the options and marker URL, a non-video is rejected with no job, cancel, the panel is on `/clips`, the six settings are listed.
+- `tests/test_runtime_settings.py` and `tests/test_clips_boundary.py`: see the result line at the end of this file.
+
+**Browser run** (throwaway app and database, real 5.25 MB recording with audio, fake nothing on the upload path; script and log in `artifacts/review/clip-upload-20261123/`, git-ignored): the upload was cut after parts 0 and 1 of 6; the panel said to choose the same file again; after a page reload the same file resumed and only parts 2 to 5 were re-sent; three more finish calls returned the same job; after stopping and restarting the server the session was still `complete` and there was still exactly one job. In a fresh process the stored file is H.264/AAC 1280x720, 25 s, byte-identical to the original (sha256 matches); the inspect stage returned its metadata through `YtDlpSourceProvider.inspect`; the engine resolver returned the file for `upload://<id>.mp4`; `EngineClipRunner.request` produced `source_type="upload"` for the upload and left a YouTube link unchanged. Screenshots `1-interrupted.png`, `2-resuming.png`, `3-finished.png`, `4-clips-page.png`, `5-settings.png` were opened and checked (the panel uses the Clips page's own form styles; Settings shows the "Clip uploads" group).
+
 ## Not done / remaining integration
 
-- **A rendered clip from an upload is not verified.** It needs Whisper on the host plus Claude clip-selection calls, which are paid; both were outside this task. Once the operator allows one call: upload a short recording from `/clips`, let the worker run, then check the clip.
-- The engine's own upload branch (`source_type="upload"`) has only been exercised through its path resolution here, not a full analyze/render.
-- Merge order: this branch adds migration `20261123_0037`; if the revisions branch adds a migration, one of them needs `down_revision` adjusted.
+- **A rendered clip from an upload is not verified.** It needs Whisper on the host plus Claude clip-selection calls, which are paid; both were outside this task, and the worker was not run. Next, with the operator's go-ahead for the calls: upload a short recording on `/clips`, let the worker run, inspect the clip and run the project video QA. The engine's upload branch (`source_type="upload"`) was exercised here only through path resolution and request building, not a full analyze/render.
+- Found while testing: the Clips page "Engine" strip showed "Claude runner is not reachable" in the throwaway app, as expected there; a real run needs the runner.
+- Not run: the shared stack was not restarted and no migration was applied to the real database. Applying `20261123_0037` happens on the next `scripts/restart_stack.sh`; the web and worker containers must share the `data/clip-uploads` folder (they do through `./data`).
+- Merge order: this branch adds migration `20261123_0037` (after `20261122_0036`); if the revisions branch adds a migration, one of them needs `down_revision` adjusted. The shared-file edits are listed above and are small insertions.
+- Later revisions reuse the same stored source through the job's `source_url`; nothing here changes revision rendering, review, rights/disclosure, thumbnails or publishing, and a clip made from an upload still needs the clip review work (Phase 0A) before it can be published.
