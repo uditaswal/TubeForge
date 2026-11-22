@@ -31,7 +31,7 @@ Everything not listed under "Open" is frozen.
 8. **Script audit P5 — IMPLEMENTED,** before/after NOT MEASURED; needs a go-ahead for one Claude call (state cost first). `docs/original-script-audit.md`.
 9. **Stack:** rebuild with `scripts/restart_stack.sh` after each merge to `dev` (the 22 Nov build predates the login/thumbnail button fixes and this merge).
 
-10. **PeakCut adoption — BLOCKED on editor decision.** Review/rights gate and worker clip QA precede editing. [Plan and code audit](peakcut-adoption-plan.md), branch `feat/peakcut-clip-revisions`.
+10. **PeakCut adoption — editor decision pending.** Clip review/rights, publish-gate eligibility and worker QA precede editing. [Plan and audit](peakcut-adoption-plan.md), branch `feat/peakcut-clip-revisions`.
 
 ## Frozen (do not work on until the operator reopens)
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
