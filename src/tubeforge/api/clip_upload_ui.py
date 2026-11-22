@@ -52,12 +52,12 @@ CLIP_UPLOAD_SCRIPT = r"""<script>
       for(let attempt=0;;attempt++){try{result=await api('POST','/api/clip-uploads/'+session.id+'/finish',{clip_count:Number($('uploadCount').value),max_duration_seconds:Number($('uploadLength').value),captions_enabled:$('uploadCaptions').checked,guidance:$('uploadGuidance').value.trim()||null});break}
         catch(error){if(error.status===409&&/part/.test(error.message)&&attempt<2){await sendAll(file);continue}throw error}}
       remember(null);$('uploadBar').value=100;
-      say('Uploaded. Clip job '+result.job_id.slice(0,14)+'… is queued ('+Math.round(result.duration_seconds/60)+' min video); follow it under Clip jobs.');
+      const d=result.duration_seconds,len=d<120?Math.round(d)+' s':Math.round(d/60)+' min';say('Uploaded. A clip job is queued for this '+len+' video; follow it under Clip jobs.');
       if(window.loadJobs)window.loadJobs();
     }catch(error){
       if(error.name==='AbortError'){say('Upload cancelled.')}
       else if(error.status===422){remember(null);say(error.message,true)}
-      else{say((error.message||'The upload stopped.')+' Choose the same file again to resume from where it stopped.',true)}
+      else{const text=(error instanceof TypeError||/failed to fetch|networkerror|load failed/i.test(error.message||''))?'The connection dropped.':(error.message||'The upload stopped.');say(text+' Choose the same file again to resume from where it stopped.',true)}
     }finally{controller=null;busy(false);if($('uploadBar').value===0)$('uploadBar').hidden=true}}
   $('uploadForm').onsubmit=event=>{event.preventDefault();const file=$('uploadFile').files[0];if(file&&!running)run(file)};
   $('uploadFile').onchange=()=>{const file=$('uploadFile').files[0],saved=recall();$('uploadBar').value=0;$('uploadBar').hidden=true;
