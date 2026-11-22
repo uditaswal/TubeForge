@@ -1178,9 +1178,7 @@ class PipelineOrchestrator:
                 self._replace_json(job.id, JobState.PUBLICATION_PREPARING, "thumbnail_provenance", {"thumbnail_identity": thumbnail_identity, "artifact_checksum": thumbnail.checksum_sha256, **thumbnail_inputs, **validation})
             finally:
                 temporary.unlink(missing_ok=True)
-        thumbnail_manifest = self._required_json(job.id, JobState.PUBLICATION_PREPARING, "thumbnail_provenance")
-        value = {"final_video": {"path": final.path, "checksum_sha256": final.checksum_sha256, "render_identity": final_manifest.get("render_identity")}, "metadata": {key: metadata[key] for key in ("title", "description", "tags", "chapters", "metadata_identity")}, "thumbnail": {"path": thumbnail.path, "checksum_sha256": thumbnail.checksum_sha256, "thumbnail_identity": thumbnail_manifest["thumbnail_identity"]}, "provenance": {"metadata": metadata["provenance"], "thumbnail": thumbnail_manifest, "source_clip": {"source_external_id": source.get("id"), "candidate": candidate}}}
-        self._replace_json(job.id, JobState.PUBLICATION_PREPARING, "publication_package", {**value, "publication_identity": publication_identity(value), "effective_approval_id": None})
+        self._replace_json(job.id, JobState.PUBLICATION_PREPARING, "publication_package", self._publication_package(job, final=final, metadata=metadata))
 
     def _publication_package(self, job: PipelineJob, *, final: Artifact | None = None, metadata: dict[str, object] | None = None) -> dict[str, object]:
         final = final or self._required_artifact(job.id, JobState.FINAL_RENDERING, "final")
@@ -1190,6 +1188,11 @@ class PipelineOrchestrator:
         thumbnail_provenance = self._required_json(job.id, JobState.PUBLICATION_PREPARING, "thumbnail_provenance")
         variants = plan_variants(master_path=final.path, title=str(metadata["title"]), description=str(metadata["description"]), tags=tuple(str(tag) for tag in metadata["tags"]))
         value = {"final_video": {"path": final.path, "checksum_sha256": final.checksum_sha256, "render_identity": final_manifest.get("render_identity")}, "metadata": {key: metadata[key] for key in ("title", "description", "tags", "chapters", "metadata_identity", "engagement_comment") if key in metadata}, "variants": [item.model_dump(mode="json") for item in variants], "thumbnail": {"path": thumbnail.path, "checksum_sha256": thumbnail.checksum_sha256, "thumbnail_identity": thumbnail_provenance["thumbnail_identity"]}, "provenance": {"metadata": metadata["provenance"], "thumbnail": thumbnail_provenance}}
+        if job.request.production_mode == "source_clip":
+            source = self._required_json(job.id, JobState.SOURCE_INSPECTING, "source_metadata")
+            candidate = self._required_json(job.id, JobState.CLIP_RENDERING, "clip_manifest")["clips"][0]["candidate"]
+            value.pop("variants")
+            value["provenance"]["source_clip"] = {"source_external_id": source.get("id"), "candidate": candidate}
         return {**value, "publication_identity": publication_identity(value), "effective_approval_id": None}
 
     def _render_checkpoint(self, job: PipelineJob, renderer: PreviewRenderer, stage: JobState, name: str, filename: str, cancellation_requested: Callable[[], bool] | None, *, approval_identity: str | None = None, approval_id: str | None = None) -> tuple[Artifact, str]:

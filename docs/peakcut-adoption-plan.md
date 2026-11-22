@@ -59,3 +59,11 @@ Next action is Phase 0A design and acceptance. Claude can implement the standalo
 ## Review correction validation
 
 The retained clip package boundary passed 5 tests after the prototype routing was withdrawn. The earlier background regression finished with 34 passing tests, but it exercised the withdrawn prototype and supplies no acceptance evidence for future routing. Documentation links, the 48-line lean handoff and whitespace were checked. The operator subsequently approved the bounded editor after the effort comparison.
+
+## Shared publishing prerequisite checkpoint — 23 November
+
+The branch now includes current dev via reconciliation commit b1e0bff. The handoff conflict was resolved against dev’s lean layout with one adoption item.
+
+The legacy clip publication package now uses one builder at preparation and approval recheck. Its source/candidate provenance and existing package shape are preserved. Focused tests verify matching identities and invalidation after video, thumbnail or candidate changes. The source-clip pipeline test records the exact approval and reaches publication_ready with fake media. Validation passed 1 targeted pipeline test and 9 identity, thumbnail and lifecycle checks. This is internal regression evidence. It does not establish account-backed clip draft eligibility or real-artifact acceptance.
+
+Next Phase 0A work must bind the selected video and the JPEG actually shown by the Publishing UI, rights/attribution/disclosure evidence and versioned clip QA. Reuse immutable approvals, restrict approval writes to the authenticated evidence-validating endpoint, and revalidate at draft creation and submission. The manual draft path currently trusts a thumbnail sidecar and should use the existing byte-checking staging helper. Distinguish the Publishing JPEG from the legacy pipeline PNG. The asset registry deduplicates by video hash across jobs, so carry the selected job/review explicitly to prevent identical bytes from selecting another job’s rights record.

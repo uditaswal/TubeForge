@@ -240,6 +240,16 @@ def test_source_clip_pipeline_runs_the_engine_once_and_prepares_publication(pipe
     assert saved_source and saved_source.external_id == "video-1"
     assert runner.run("source-clip").state is JobState.PUBLICATION_APPROVAL_REQUIRED
     assert source.inspect_calls == clips.analyze_calls == clips.render_calls == 1
+    prepared = runner._required_json("source-clip", JobState.PUBLICATION_PREPARING, "publication_package")
+    runner.approvals.record(
+        "clip-preparation", "source-clip", ApprovalGate.PUBLICATION_PREPARATION,
+        reviewed_identity=prepared["publication_identity"],
+    )
+    runner._run_stage(runner.jobs.get("source-clip"))
+    assert runner.jobs.get("source-clip").state is JobState.PUBLICATION_READY
+    checked = runner._required_json("source-clip", JobState.PUBLICATION_PREPARING, "publication_package")
+    assert checked["publication_identity"] == prepared["publication_identity"]
+    assert checked["provenance"]["source_clip"] == prepared["provenance"]["source_clip"]
 
 
 def test_successful_orchestration_persists_every_checkpoint(pipeline) -> None:
