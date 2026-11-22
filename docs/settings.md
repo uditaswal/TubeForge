@@ -22,6 +22,12 @@ shared by the web server and the worker. API: `GET /api/runtime-settings`, `PUT`
 | `reference.use_transcript_as_script` | off | Preparing a Short from a reference starts with the transcript used exactly as the script (otherwise fresh AI narration); changeable per Short. |
 | `clips.max_clip_seconds` | `pipeline.source_clips.max_clip_seconds` (60) | No clip is cut longer than this. |
 | `clips.engaging_only` | `pipeline.source_clips.engaging_only` (on) | Transcribe only the busiest parts of a long video. |
+| `clip_uploads.max_gb` | built-in 6 | Largest recording you can upload. |
+| `clip_uploads.max_minutes` | `pipeline.source_clips.max_source_duration_seconds` / 60 | Longest recording accepted after upload. |
+| `clip_uploads.chunk_mb` | built-in 8 | Size of each uploaded part (smaller resumes sooner). |
+| `clip_uploads.session_hours` | built-in 24 | How long an unfinished upload can be resumed before its parts are deleted. |
+| `clip_uploads.keep_days` | built-in 7 | How long a stored recording is kept after its clip job is deleted. |
+| `clip_uploads.min_free_gb` | built-in 5 | Free disk space an upload must leave. |
 | `clips.signal_windows` / `clips.signal_window_before` / `clips.signal_window_after` | 16 parts, 60 s before, 90 s after | How many busy parts are transcribed and how much is kept around each. |
 | `clips.whisper_threads` | 4 | CPU threads for transcription. |
 | `clips.max_height` | 1080 | Highest video quality downloaded. |
