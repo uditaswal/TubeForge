@@ -77,6 +77,8 @@ Then open the same dashboard address on your computer. Configure and start a hos
 
 Clipping, upload preparation and scheduling have different provider and account requirements. See [Clips](docs/clips.md), [batch plans](docs/batch-plans.md), and [platform integrations](docs/operations/platform-integrations.md).
 
+Clip delivery requires a clip-specific rights/disclosure review and a verified clip QA report. The migration branch has the backend gate, with its review screen still pending. Identical video bytes registered to another job are rejected so that a job cannot inherit another job’s rights review. See the [migration plan](docs/peakcut-adoption-plan.md).
+
 ## Accounts and publishing
 
 For YouTube, create a Google Cloud OAuth client, enable YouTube Data API v3 in the same project, configure the callback and add test users when the app is in testing mode. Set the Google OAuth values and account encryption key in `.env`. The account encryption key must be retained to read saved credentials. Complete Google consent and confirm the exact channel in Studio.

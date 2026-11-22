@@ -44,6 +44,11 @@ def test_register_final_copies_real_video_and_reuses_fingerprint(tmp_path: Path)
         assert first.sha256 == digest and first.width == 320 and first.height == 568
         assert 0.9 <= first.duration_seconds <= 1.1
         assert registry.register_final("job-1").id == first.id
+        jobs.create("job-2", request)
+        jobs.update_state("job-2", JobState.FINAL_READY)
+        artifacts.save(Artifact("job-2", JobState.FINAL_RENDERING, "final", str(video), digest, {}))
+        with pytest.raises(ValueError, match="another job"):
+            registry.register_final("job-2")
         video.write_bytes(b"changed after checkpoint")
         with pytest.raises(ValueError, match="changed after"):
             registry.register_final("job-1")

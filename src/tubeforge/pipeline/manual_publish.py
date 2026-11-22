@@ -48,6 +48,8 @@ class ManualPublishService:
                     metadata = dict(metadata)
                     if account.platform == "youtube":
                         disclosure = reviewed_youtube_disclosure(session, asset, self.review_repository)
+                        if disclosure.get("thumbnail_sha256") is not None and metadata.get("thumbnail_sha256") != disclosure["thumbnail_sha256"]:
+                            raise ValueError("the selected thumbnail does not match the clip review")
                         if source_review_identity is not None and disclosure["reviewed_identity"] != source_review_identity:
                             raise ValueError("Day-review approval changed; review the final again")
                         metadata["contains_synthetic_media"] = disclosure["contains_synthetic_media"]
@@ -122,6 +124,8 @@ class ManualPublishService:
                     raise ValueError("destination platform does not support publishing")
                 if delivery.platform == "youtube":
                     disclosure = reviewed_youtube_disclosure(session, asset, self.review_repository)
+                    if disclosure.get("thumbnail_sha256") is not None and metadata.get("thumbnail_sha256") != disclosure["thumbnail_sha256"]:
+                        raise ValueError("the selected thumbnail does not match the clip review")
                     metadata = json.loads(delivery.metadata_json)
                     if metadata.get("disclosure_review") != disclosure or metadata.get("contains_synthetic_media") is not disclosure["contains_synthetic_media"]:
                         raise ValueError("reviewed disclosure changed or was unavailable; prepare and review a new draft")

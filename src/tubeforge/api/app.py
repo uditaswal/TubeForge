@@ -2123,6 +2123,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/jobs/{job_id}/approvals/{gate}", tags=["approvals"])
     def decide(job_id: str, gate: ApprovalGate, decision: ApprovalRequest) -> dict[str, object]:
         """Record one immutable approval; the worker validates identities before use."""
+        if gate is ApprovalGate.CLIP_REVIEW:
+            raise HTTPException(status_code=409, detail="Clip rights review requires the dedicated review action.")
         try:
             runtime.jobs.get(job_id)
             reviewed_identity = decision.reviewed_identity

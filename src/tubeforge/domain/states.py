@@ -95,6 +95,7 @@ class ApprovalGate(StrEnum):
 
     SCRIPT = "script"
     PREVIEW = "preview"
+    CLIP_REVIEW = "clip_review"
     PUBLICATION_PREPARATION = "publication_preparation"
     PUBLISH = "publish"
     PUBLIC_PUBLISH = "public_publish"

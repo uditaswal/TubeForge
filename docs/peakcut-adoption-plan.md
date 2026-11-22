@@ -73,3 +73,11 @@ Next Phase 0A work must bind the selected video and the JPEG actually shown by t
 The account-backed draft path now shares the byte-verifying thumbnail staging method with Day-review crossposting. It validates the source hash, confines the source to the artifact root, rejects symlinks and checks any existing staged copy before reuse. This closes the sidecar-only trust gap identified in the review. It does not provide clip rights/disclosure approval.
 
 Validation passed 7 asset, crosspost and manual-draft regressions plus 2 signed-in thumbnail tests. The signed-in negative case changes the JPEG after review and verifies that draft creation fails without staging those bytes. Next action remains the clip-specific exact-pair review and disclosure gate, including explicit source-job binding when identical video bytes appear in multiple jobs.
+
+### Clip review resolver checkpoint
+
+The account-backed disclosure resolver dispatches source-clip jobs to a dedicated checksum-bound review gate. Its evidence contract binds job id, current final, Publishing JPEG, versioned source-clip-v1 quality report, ownership/licence evidence, attribution and an explicit platform disclosure answer. A clip_review approval must match the evidence record and have an actor. The generic approval endpoint rejects this gate. Draft creation and submission require the thumbnail selected for delivery to match the reviewed JPEG.
+
+The canonical asset registry now rejects an identical video registered to a different job, including a concurrent registration collision. This prevents deduplication from selecting another job’s rights review. It is a deliberate restriction until explicit selected-job identities are carried independently of the canonical asset row.
+
+This is partial IMPLEMENTED backend work. The authenticated review action, durable evidence writer, review UI, source/range stable identity, real clip QA integration and full draft/submit acceptance are pending. Existing placeholder quality reports cannot establish eligibility under this gate.

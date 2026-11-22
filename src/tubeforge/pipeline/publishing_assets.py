@@ -124,6 +124,8 @@ class PublishingAssetRegistry:
                     if record is None:
                         record = PublishingAssetRecord(id=uuid4().hex, sha256=digest.hexdigest(), staged_path=str(staged), source_job_id=job_id, size_bytes=before.st_size, duration_seconds=duration, width=width, height=height, state="ready", created_at=now)
                         session.add(record)
+                    if record.source_job_id != job_id:
+                        raise ValueError("identical video is registered to another job; its review cannot be reused")
                     session.flush()
                     return record
             except IntegrityError:
@@ -131,6 +133,8 @@ class PublishingAssetRegistry:
                     record = session.scalar(select(PublishingAssetRecord).where(PublishingAssetRecord.sha256 == digest.hexdigest()))
                     if record is None:
                         raise
+                    if record.source_job_id != job_id:
+                        raise ValueError("identical video is registered to another job; its review cannot be reused")
                     return record
         finally:
             if temporary is not None:

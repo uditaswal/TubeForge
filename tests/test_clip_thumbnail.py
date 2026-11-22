@@ -24,6 +24,12 @@ def test_clip_job_thumbnail_is_created_and_keeps_notes(tmp_path: Path) -> None:
         assert client.post("/login", json={"username": "operator", "password": "correct-horse-battery-staple"}).status_code == 200
         csrf = {"x-csrf-token": client.cookies.get("tubeforge_csrf")}
         job_id = client.post("/api/videos", json={"title": "Clip stand-in", "notes": ["x"]}, headers=csrf).json()["id"]
+        generic = client.post(
+            f"/api/jobs/{job_id}/approvals/clip_review",
+            json={"status": "approved", "actor": "forged", "reviewed_identity": "0" * 64}, headers=csrf,
+        )
+        assert generic.status_code == 409
+        assert "dedicated review action" in generic.json()["detail"]
         folder = settings.pipeline.voice.artifact_root / job_id
         folder.mkdir(parents=True)
         video = folder / "final.mp4"
