@@ -25,6 +25,10 @@ The Clips page is `/clips` (sidebar: Clips).
   child job (`clip_of=<job>:<clip>:<sha256>`) whose video is that exact file; if the file changes after approval the
   child fails instead of publishing it. Nothing is published by the Clips page.
 
+### Current clip publishing limitation
+
+The Clips approval action creates a child job bound to the selected file. The YouTube draft gate currently requires a batch topic, Day-review approval and a disclosure record. Clip jobs therefore cannot complete draft preparation through that gate today. Clip review, source rights, disclosure and selected-final approval must be implemented and verified before describing this as a working delivery workflow. See the [corrected adoption plan](peakcut-adoption-plan.md).
+
 ## Operating it
 
 - Enable: `pipeline.source_clips.enabled: true` (default in `config/production.yaml`), then rebuild the worker image.
@@ -75,7 +79,7 @@ Findings from the run:
 
 - **Performance loop** (published clips' views steer future clip picks): needs real upload data; deferred. **Ask the operator
   before the branch is finalized.**
-- The [PeakCut adoption plan](peakcut-adoption-plan.md) scopes a bounded per-clip editor as the first milestone. The broader timeline editor, including split/merge, B-roll and AI edits, remains deferred.
+- **Clip editor — decision deferred.** The [PeakCut adoption plan](peakcut-adoption-plan.md) proposes a bounded editor after clip review, rights disclosure and worker QA are verified. Record the operator’s explicit scope decision before building further.
 - Other workflows (series, recap, topic, trailer), Twitch/Kick, B-roll.
 - Instagram publishing stays parked (see HANDOFF).
 
