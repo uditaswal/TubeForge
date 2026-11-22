@@ -25,13 +25,13 @@ Everything not listed under "Open" is frozen.
 2. **Job `642dc2b2…` (LeetCode) is at `preview_ready`:** its preview was re-rendered after the earlier approval, so the operator must approve the new preview in Generations. A stale approval now backs off (`approval_stale` event, 60 s) instead of looping.
 3. **Instagram setup — operator task.** `TUBEFORGE_INSTAGRAM_APP_ID` must be the numeric Instagram app ID from Meta (not `tubeforge`); rotate the app secret that was pasted in chat; register the redirect URI; add testers while the Meta app is in Development mode. Publishing stays frozen.
 4. **Secrets hardening — planned, not started** (operator said later): `chmod 600 .env`; root-only secrets + Docker file secrets; agent runs as a separate OS user.
-5. **Clips — merged to `dev`.** Clip jobs now get thumbnails (with operator notes saved) and Generations shows source and clip titles. Deferred: performance loop and clip-editor decision (`docs/clips.md`, "Later") — remind the operator.
+5. **Clips — merged to `dev`.** Clip jobs now get thumbnails (with operator notes saved) and Generations shows source and clip titles. Deferred: performance loop and broader timeline editor (`docs/clips.md`, "Later") — remind the operator.
 6. **Reference Shorts reconciliation — IMPLEMENTED.** Review the final, then verify the signed-in production flow without publishing. `docs/reference-shorts-plan.md`.
 7. **Long-form LF2 D — BLOCKED** on the operator installing the reviewed host wheel (sudo). `docs/long-form-lf2-d-codex-preflight.md`.
 8. **Script audit P5 — IMPLEMENTED,** before/after NOT MEASURED; needs a go-ahead for one Claude call (state cost first). `docs/original-script-audit.md`.
 9. **Stack:** rebuild with `scripts/restart_stack.sh` after each merge to `dev` (the 22 Nov build predates the login/thumbnail button fixes and this merge).
 
-10. **PeakCut adoption — editor decision pending.** Clip review/rights, publish-gate eligibility and worker QA precede editing. [Plan and audit](peakcut-adoption-plan.md), branch `feat/peakcut-clip-revisions`.
+10. **PeakCut adoption — bounded editor approved, 23 Nov.** Clip review/rights, publish-gate eligibility and worker QA precede editing. [Plan and audit](peakcut-adoption-plan.md), branch `feat/peakcut-clip-revisions`.
 
 ## Frozen (do not work on until the operator reopens)
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.

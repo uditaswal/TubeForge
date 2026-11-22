@@ -79,7 +79,7 @@ Findings from the run:
 
 - **Performance loop** (published clips' views steer future clip picks): needs real upload data; deferred. **Ask the operator
   before the branch is finalized.**
-- **Clip editor — decision deferred.** The [PeakCut adoption plan](peakcut-adoption-plan.md) proposes a bounded editor after clip review, rights disclosure and worker QA are verified. Record the operator’s explicit scope decision before building further.
+- **Bounded clip editor — operator approved, 23 Nov.** The [PeakCut adoption plan](peakcut-adoption-plan.md) proposes a bounded editor after clip review, rights disclosure and worker QA are verified. The wider timeline editor remains deferred.
 - Other workflows (series, recap, topic, trailer), Twitch/Kick, B-roll.
 - Instagram publishing stays parked (see HANDOFF).
 

@@ -1,10 +1,10 @@
 # PeakCut adoption for TubeForge Clips
 
-23 November 2026. The migration goal is active. Further editor implementation awaits the operator’s scope decision. Implementation work remains **IMPLEMENTED** in part and unverified. Branch `feat/peakcut-clip-revisions` is held for review.
+23 November 2026. The migration goal is active. The operator approved the bounded in-app editor on 23 November 2026 (“lets do it”). Shared publishing and QA prerequisites precede editor acceptance. Implementation work remains **IMPLEMENTED** in part and unverified. Branch `feat/peakcut-clip-revisions` is held for review.
 
 ## Decisions and prerequisites
 
-The bounded editor is a proposal. The earlier plan incorrectly changed the deferred editor decision into an execution priority. Operator approval of that scope has **not been recorded**. Before resuming editor work, record whether the operator selects an in-app editor, an external-editor replacement flow, or continued deferral. The instruction to correct this plan authorizes the corrections. It supplies no new editor decision.
+Operator decision recorded on 23 November 2026: build the bounded in-app editor with trim, hook, caption/template and framing controls. Keep its prerequisite review, rights, thumbnail and QA gates. The operator requested an independent Claude work package in a separate worktree. The migration branch remains held for operator review before integration.
 
 Clip publishing is **NOT STARTED** as an end-to-end workflow. The current YouTube gate requires exactly one active batch topic, a current Day-review approval and a matching disclosure record. Clip jobs do not meet that contract. Creating a child job or approving a clip on the Clips page does not establish publication eligibility. See [the gate](../src/tubeforge/pipeline/youtube_review.py).
 
@@ -52,10 +52,10 @@ The review found these unresolved requirements in that commit.
 - The adapter exposes a rendering operation. Durable submission, operator controls, audit trail and publish-gate eligibility are absent.
 - No clip QA profile or full Docker/signed-in acceptance was added. The original tests do not prove any of those requirements.
 
-The uncommitted job-routing prototype was withdrawn during this review because it still used positional names and would promote the revised result through the ordinary final path without the required explicit selection. The committed internal renderer remains for review. Further editor building waits for the recorded scope decision and prerequisite gates.
+The uncommitted job-routing prototype was withdrawn during this review because it still used positional names and would promote the revised result through the ordinary final path without the required explicit selection. The committed internal renderer remains for review. Editor scope is approved. The prerequisite gates still precede editor acceptance.
 
-Next action is the operator’s editor-scope decision, then Phase 0A design and acceptance. Editor implementation depends on that decision. Keep the package boundary test in every changed engine validation set. Reconcile this branch with current dev before implementation, including current thumbnail and disclosure behavior.
+Next action is Phase 0A design and acceptance. Claude can implement the standalone clip QA work package in parallel. Keep the package boundary test in every changed engine validation set. Reconcile this branch with current dev before implementation, including current thumbnail and disclosure behavior.
 
 ## Review correction validation
 
-The retained clip package boundary passed 5 tests after the prototype routing was withdrawn. The earlier background regression finished with 34 passing tests, but it exercised the withdrawn prototype and supplies no acceptance evidence for future routing. Documentation links, the 48-line lean handoff and whitespace were checked. The editor decision is pending after the operator requested an effort comparison.
+The retained clip package boundary passed 5 tests after the prototype routing was withdrawn. The earlier background regression finished with 34 passing tests, but it exercised the withdrawn prototype and supplies no acceptance evidence for future routing. Documentation links, the 48-line lean handoff and whitespace were checked. The operator subsequently approved the bounded editor after the effort comparison.
