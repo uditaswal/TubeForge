@@ -21,7 +21,7 @@ import logging
 import os
 import shutil
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from time import perf_counter
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Protocol
@@ -327,6 +327,52 @@ class ClipEngine:
         self.store.save_checkpoint(input_key, {"analysis": analysis.__dict__})
         return analysis
 
+    async def render_revision(
+        self,
+        request: ClipRequest,
+        analysis: ClipAnalysis,
+        *,
+        clip_identity: str,
+        base_checksum: str,
+        segment: Dict[str, Any],
+        progress: Optional[ProgressCallback] = None,
+        should_cancel: Optional[CancelCallback] = None,
+    ) -> ClipRunResult:
+        """Render one saved moment in an isolated, repeatable revision workspace.
+
+        The host validates the expected base revision and holds the normal worker
+        lease before invoking this operation. Selection and transcription are
+        reused from analysis and the source's existing timing files.
+        """
+        if not clip_identity or not base_checksum:
+            raise ValueError("A revision requires a clip identity and base checksum")
+        if not Path(analysis.video_path).is_file():
+            raise ValueError("The source has expired. Restore the source before editing this clip.")
+        payload = {
+            "engine": ENGINE_VERSION,
+            "clip": clip_identity,
+            "base": base_checksum,
+            "segment": segment,
+            "captions": request.captions,
+            "caption_template": request.caption_template,
+            "max_clip_seconds": request.max_clip_seconds,
+        }
+        identity = hashlib.sha256(
+            json.dumps(payload, sort_keys=True, allow_nan=False).encode("utf-8")
+        ).hexdigest()
+        work_dir = Path(request.work_dir) / "revisions" / identity
+        revised_request = replace(request, work_dir=work_dir, clip_count=1)
+        revised_analysis = replace(analysis, segments=[dict(segment)])
+        engine = ClipEngine(
+            FileClipStore(work_dir / "state"),
+            transport=self.transport,
+            whisper_model=self.whisper_model,
+        )
+        return await engine.render(
+            revised_request, revised_analysis, progress=progress,
+            should_cancel=should_cancel, preserve_source=True,
+        )
+
     async def render(
         self,
         request: ClipRequest,
@@ -335,6 +381,7 @@ class ClipEngine:
         progress: Optional[ProgressCallback] = None,
         should_cancel: Optional[CancelCallback] = None,
         on_clip: Optional[ClipCallback] = None,
+        preserve_source: bool = False,
     ) -> ClipRunResult:
         """Render the chosen moments, one clip at a time. Finished clips are never redone."""
         work_dir = Path(request.work_dir)
@@ -410,7 +457,7 @@ class ClipEngine:
                 await report(100, "Complete!")
         finally:
             shutil.rmtree(scratch_dir, ignore_errors=True)
-        if len(result.clips) == len(analysis.segments):
+        if not preserve_source and len(result.clips) == len(analysis.segments):
             await run_in_thread(self._cleanup_source, video_path, request)
         return result
 

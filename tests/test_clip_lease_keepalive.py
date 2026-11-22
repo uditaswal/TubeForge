@@ -15,7 +15,7 @@ class SlowEngine:
 
 def test_the_guard_is_polled_throughout_a_long_stage_and_polling_stops_afterwards(tmp_path: Path, monkeypatch):
     runner = EngineClipRunner(SourceClipConfig(enabled=True), keepalive_seconds=0.1)
-    monkeypatch.setattr(runner, "_engine", lambda work_dir: SlowEngine())
+    monkeypatch.setattr(runner, "_engine", lambda work_dir, params=None: SlowEngine())
     monkeypatch.setattr(EngineClipRunner, "request", staticmethod(lambda work_dir, params: object()))
     polls = []
     runner.analyze("job", tmp_path, {}, lambda: polls.append(time.monotonic()) or False)

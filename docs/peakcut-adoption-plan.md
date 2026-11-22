@@ -40,3 +40,11 @@ Each row is one independently reviewable release. Start the next phase after rec
 Use the [existing Clips architecture](clips.md#how-it-fits-tubeforge). Media operations live in the self-contained engine. Database writes, worker leases, settings, approval and operator actions belong to the host. Expose new run limits in Settings under the repository’s existing rules. Each operator-facing phase includes focused API and signed-in UI tests, operator documentation and a real artifact check where it produces media. Use the project video QA script and checklist before calling a video verified.
 
 The first implementation task is the Phase 1 three-clip baseline. Then add revision identity, implement the single-clip worker path, connect the editor and approval actions, and execute the Phase 1 acceptance test. The PeakCut comparison was a source review. Timing, resource use and creative-quality gains remain to be measured.
+
+## Migration checkpoint — 23 November 2026
+
+Phase 1 is **IMPLEMENTED** in part. The isolated single-clip revision operation and worker adapter exist on `codex/peakcut-migration`. A revision derives its folder from the clip identity, base hash and render settings, reuses analysis, preserves the source for subsequent edits and resumes repeat requests. This is an internal operation. The durable revision request, dashboard editor, approval integration and real-artifact baseline remain pending.
+
+Focused validation passed 21 tests across engine rendering, lease keepalive and package boundaries. The revision regression checks analysis reuse, distinct output paths, unchanged original files, repeat-request resume and an expired-source diagnostic with fake media. Two existing test expectations were refreshed for current steering text and the worker factory signature. This evidence establishes the internal operation only.
+
+Next action is to persist revision requests through the existing job queue, including expected-base validation and immutable approval identity, then connect the signed-in editor and execute the three-clip media acceptance. Subsequent phases remain **NOT STARTED**.

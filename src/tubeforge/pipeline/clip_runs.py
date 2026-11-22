@@ -141,3 +141,21 @@ class EngineClipRunner:
         finally:
             self._close_timings(work_dir)
         return result.clips
+
+    def render_revision(self, job_id, work_dir, params, analysis, *, clip_identity,
+                        base_checksum, segment, cancelled=None):
+        """Render one operator revision while the worker keeps its leases alive."""
+        from tubeforge.clips.engine import ClipAnalysis
+
+        write_progress(work_dir, "render", 70, "Rendering the edited clip")
+        try:
+            with self._keepalive(cancelled):
+                result = asyncio.run(self._engine(work_dir, params).render_revision(
+                    self.request(work_dir, params), ClipAnalysis(**analysis),
+                    clip_identity=clip_identity, base_checksum=base_checksum,
+                    segment=segment, progress=self._progress(work_dir, "render"),
+                    should_cancel=self._cancel(cancelled),
+                ))
+        finally:
+            self._close_timings(work_dir)
+        return result.clips

@@ -204,4 +204,40 @@ def test_the_steering_text_is_passed_to_the_selection_call(fake_media, tmp_path,
 
     monkeypatch.setattr(VideoService, "process_video_complete", staticmethod(spy))
     asyncio.run(ClipEngine(FileClipStore(tmp_path / "state")).analyze(ClipRequest(url="https://www.youtube.com/watch?v=abcdefghijk", work_dir=tmp_path / "work", instructions="  find scenes about caching ")))
-    assert seen["instructions"] == "find scenes about caching"
+    assert seen["instructions"] == engine_module.steering_text("find scenes about caching")
+
+
+def test_revision_reuses_analysis_and_resumes_in_its_own_workspace(fake_media, tmp_path):
+    from tubeforge.clips.engine import ClipAnalysis
+
+    engine = ClipEngine(FileClipStore(tmp_path / "state"))
+    req = request(tmp_path)
+    baseline = asyncio.run(engine.run(req))
+    original = {clip["path"]: Path(clip["path"]).read_bytes() for clip in baseline.clips}
+    analysis = ClipAnalysis(str(tmp_path / "source.mp4"), segments(3))
+    edited = {**segments(3)[1], "hook_title": "A revised hook"}
+    kwargs = dict(clip_identity="clip_002", base_checksum="a" * 64, segment=edited)
+    first = asyncio.run(engine.render_revision(req, analysis, **kwargs))
+    second = asyncio.run(engine.render_revision(req, analysis, **kwargs))
+    assert first.clips == second.clips
+    assert second.resumed_clips == 1
+    assert fake_media["analysis"] == 1
+    assert fake_media["render"] == [0, 1, 2, 0]
+    assert all(Path(path).read_bytes() == content for path, content in original.items())
+    assert first.clips[0]["path"] not in original
+    changed = asyncio.run(engine.render_revision(
+        req, analysis, **{**kwargs, "segment": {**edited, "hook_title": "Another hook"}}
+    ))
+    assert changed.clips[0]["path"] != first.clips[0]["path"]
+
+
+def test_revision_reports_missing_source_before_rendering(fake_media, tmp_path):
+    from tubeforge.clips.engine import ClipAnalysis
+
+    engine = ClipEngine(FileClipStore(tmp_path / "state"))
+    with pytest.raises(ValueError, match="source has expired"):
+        asyncio.run(engine.render_revision(
+            request(tmp_path), ClipAnalysis(str(tmp_path / "missing.mp4"), []),
+            clip_identity="clip_001", base_checksum="a" * 64, segment=segments(1)[0],
+        ))
+    assert fake_media["render"] == []
