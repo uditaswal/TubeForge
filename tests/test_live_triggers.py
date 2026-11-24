@@ -40,6 +40,15 @@ def run_detector(detector, parts):
     return events
 
 
+def test_the_title_burned_into_a_clip_is_short_and_the_full_reason_is_kept():
+    from tubeforge.live_clips.assembly import short_title
+    assert short_title("manual", "manual") == "Live moment" and short_title(None, None) == "Live moment"
+    assert short_title('Loud moment (34 dB above the recent level); Spoken phrase: "clip that"', "loudness") == "Live moment: loud moment, spoken phrase"
+    assert short_title("Chat spike (8 different chatters in 10 s)", "chat") == "Live moment: chat spike"
+    assert short_title("Loud moment (30 dB); Loud moment (20 dB)", "loudness") == "Live moment: loud moment"
+    assert len(short_title("; ".join(f"Kind{i} (x)" for i in range(40)), "loudness")) <= 60
+
+
 def test_loudness_trigger_fires_on_a_sustained_burst_and_ignores_a_click_or_a_constantly_loud_stream():
     events = run_detector(LoudnessDetector(10, 400), [bed(12), tone(1.5), bed(8), tone(0.1), bed(6), tone(0.6), bed(6)])
     assert [round(e.time, 1) for e in events] == [12.0, 27.6]                 # the 0.1 s click at 21.5 s never fires

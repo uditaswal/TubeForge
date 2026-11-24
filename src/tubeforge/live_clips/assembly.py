@@ -59,6 +59,18 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def short_title(reason: str | None, trigger: str | None) -> str:
+    """The title burned into the clip: short and readable. The full reason stays on the capture and in the sidecar."""
+    if not reason or trigger == "manual" or reason == "manual":
+        return "Live moment"
+    labels: list[str] = []
+    for part in reason.split(";"):
+        label = part.split("(")[0].split(":")[0].strip().lower()
+        if label and label not in labels:
+            labels.append(label)
+    return ("Live moment: " + ", ".join(labels))[:60] if labels else "Live moment"
+
+
 class CaptureAssembler:
     def __init__(self, store: LiveStore, session_factory: sessionmaker[Session], create_job: Callable[[str, dict[str, Any], str, float], str], *,
                  ffmpeg: str = "ffmpeg", ffprobe: str = "ffprobe", clock: Callable[[], float] = time.time) -> None:
@@ -74,7 +86,7 @@ class CaptureAssembler:
         if not (source.is_file() and source.with_suffix(".moment.json").is_file()):
             duration = self._cut(capture, heartbeat, source)
             write_json_atomic(source.with_suffix(".moment.json"), {
-                "start": 0.0, "end": round(duration, 3), "title": capture.get("reason") or "Live moment", "reason": capture.get("reason"), "trigger": capture.get("trigger"),
+                "start": 0.0, "end": round(duration, 3), "title": short_title(capture.get("reason"), capture.get("trigger")), "reason": capture.get("reason"), "trigger": capture.get("trigger"),
                 "capture_id": capture_id, "recording_id": capture["recording_id"], "source_interval": [capture["start_offset"], capture["end_offset"]]})
         else:
             duration = probe(source, self.ffprobe)["duration"]
