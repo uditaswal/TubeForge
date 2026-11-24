@@ -29,7 +29,7 @@ The Clips page is `/clips` (sidebar: Clips).
 
 The Clips approval action that creates a child job selects the clip. After the child has a final and a Publishing thumbnail, open **Review clip rights and disclosure** on that job. Watch its final, check the thumbnail, choose ownership or permission, supply evidence and attribution, and explicitly answer the platform disclosure question. **Check review evidence** validates the exact video, thumbnail and versioned QA report. **Approve this video, thumbnail and declaration** saves the signed-in operator’s decision.
 
-This screen is IMPLEMENTED with signed-in fixture checks. The worker now measures clip QA before accepting a final. Full real-video worker and draft acceptance remain pending. Existing placeholder quality reports are rejected by the new review. A new video, thumbnail, QA report or declaration needs a new review. Both publishing paths validate the reviewed pair. Legacy publication preparation uses the Publishing JPEG and invalidates its approval when the rights record changes. The generic job approval endpoint cannot authorize this review. See the [adoption plan](peakcut-adoption-plan.md).
+This screen is IMPLEMENTED with signed-in fixture checks. Opening review prepares the current Publishing thumbnail if missing; evidence checking stays disabled until that image loads, and failures offer a retry. The worker measures clip QA before accepting a final. Three real worker outputs pass technical QA; creative review and real-source rights approval remain pending. Existing placeholder quality reports are rejected by the new review. A new video, thumbnail, QA report or declaration needs a new review. Both publishing paths validate the reviewed pair. Legacy publication preparation uses the Publishing JPEG and invalidates its approval when the rights record changes. The generic job approval endpoint cannot authorize this review. See the [adoption plan](peakcut-adoption-plan.md).
 
 ## Operating it
 
@@ -61,8 +61,8 @@ IMPLEMENTED and tested with fake media (`tests/clips/`, `tests/test_clips_engine
 against `dev`'s Claude ledger):** a 175-minute podcast, three clips requested, captions on. Result: three 1080×1920
 H.264/AAC 30 fps clips of 33–40 s with a hook title, AI scores (68–72), word-synced captions with the spoken word
 highlighted, and the speaker kept in frame by the face-aware crop (checked on contact sheets and a full frame).
-Loudness −15.1, −15.7 and −14.2 LUFS. It took 19 minutes plus the download. **Not yet exercised:** the same run through
-the Docker worker and `/clips` page, the clip QA profile for `qa_check.py`, and a side-by-side against another tool.
+Loudness −15.1, −15.7 and −14.2 LUFS. It took 19 minutes plus the download. At that point Docker and the clip QA profile
+were unverified. The 24 November three-clip worker run now covers that technical path; a side-by-side benchmark against another tool remains pending.
 Findings from the run:
 
 - `faster-whisper 1.2.1` fails with PyAV 17 or later (`open() got an unexpected keyword argument 'metadata_errors'`);
@@ -72,7 +72,7 @@ Findings from the run:
 - A 175-minute video is read in 13 windows and used all 12 of the day's clip calls, so the last window and the final ranking
   were skipped ("Analysis window 13/13 failed", ranking kept first-pass order). Long sources need a higher
   `TUBEFORGE_CLAUDE_CLIP_CALLS_PER_DAY` or larger windows; a typical 30–60 minute video needs about 6.
-- Clip loudness is not normalized (one clip was 0.7 LUFS under the −15 target).
+- That run's loudness missed the target by up to 0.7 LUFS. The host adapter now measures every delivery and applies two-pass correction when needed.
 - A failure inside the engine (download cap, runner limit, no usable moments) now fails the job with a reason, or retries when it may recover (runner unreachable, timeout); it used to escape as an unclassified error and crash the worker. The lease is renewed by a keepalive poll during long downloads and renders.
 - After a long download the engine used to copy the whole file into its source cache (5 GB, about 10 minutes on this disk, no CPU use, which looks like a hang); it now hard-links it. The Clips page shows each running job's stage, percent, what it is doing now, how much it has written to disk, and warns if nothing has changed for 5 minutes.
 - `/tmp` on this host is a 1.9 GB RAM disk: keep job work folders on the data volume.
@@ -140,4 +140,6 @@ Optional YouTube engagement lookup is bounded by `clips.signal_fetch_timeout_sec
 
 Long-VOD section downloads accept playlists up to the fixed 32 MB response safety boundary; media remains subject to the job's download cap. The independent direct fallback now counts bytes while downloading and stops without retrying another provider when that cap is crossed. A saved transcript/model selection remains separate from completed media analysis, so acquisition recovery can reuse it.
 
-Clip audio normalization now targets −2.5 dBTP before AAC encoding to leave headroom under the encoded −1.5 dBTP ceiling. Existing reviewed files keep their original bytes and require a newly rendered artifact and approval for any change.
+The renderer leaves AAC headroom, and the host adapter measures all finished clips before artifact registration. Out-of-target audio gets a measured second pass with copied video frames and a separate content-addressed delivery file; acceptable clips keep their original bytes. Corrections retain source-map/caption sidecars, verify their cached checksums, use the QA timeout setting and honor cancellation. Encoded padding is constrained to the video length. Existing reviewed files keep their original bytes and require a new artifact and approval for any change.
+
+On 24 November, three real captioned clips from the supplied finished source passed technical QA at 27.493, 29.861 and 37.833 seconds, with −14.15, −14.20 and −14.28 LUFS. The two corrected clips retain all 821 and 894 decoded video-frame hashes; the third was already compliant. The actual signed-in/Docker run reused saved real renders after acquisition and loudness fixes and stopped for publication approval. One Claude selection call cost $0.1375689 within the approved four-call/$6 cap. Contact sheets were inspected; full playback/mix and creative acceptance remain pending. Evidence and limits are recorded in the adoption plan.

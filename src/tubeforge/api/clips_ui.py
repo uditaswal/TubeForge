@@ -117,7 +117,7 @@ _MAIN_HTML = '''<main>
 
 
 _PAGE_HEAD = ('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Clips — TubeForge</title>'
-              + '<style>.clip-review img{display:block;max-width:100%;height:auto;margin:1rem 0}.clip-review label{display:block;margin:.75rem 0}.clip-review select,.clip-review textarea{display:block;max-width:100%}.clip-review{margin-top:1rem}</style>\n')
+              + '<style>.job,.clip,.clip-review{min-width:0;overflow-wrap:anywhere}.clip-review img{display:block;max-width:100%;height:auto;margin:1rem 0}.clip-review video{display:block;width:min(100%,22rem);max-width:100%;aspect-ratio:9/16;height:auto}.clip-review label{display:block;margin:.75rem 0}.clip-review select,.clip-review textarea{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}.clip button,.clip-review button{max-width:100%;height:auto;min-height:2.25rem;white-space:normal}.clip-review{margin-top:1rem}@media(max-width:640px){.job>.clips{grid-template-columns:minmax(0,1fr)}}</style>\n')
 
 
 _SCRIPT = r'''
@@ -152,7 +152,9 @@ function clipReview(job){
   const details=el('details',undefined,'clip-review');details.append(el('summary','Review clip rights and disclosure'));
   const form=el('form');form.append(el('p','Review this job’s final video and Publishing thumbnail, then record ownership or permission and the platform disclosure decision.'));
   const video=el('video');video.controls=true;video.preload='none';video.src='/api/jobs/'+job.id+'/artifacts/final';form.append(video);
-  const thumbnail=el('img');thumbnail.src='/api/publishing/jobs/'+job.id+'/thumbnail.jpg';thumbnail.alt='Current Publishing thumbnail';thumbnail.width=240;form.append(thumbnail);
+  const thumbnail=el('img');thumbnail.hidden=true;thumbnail.alt='Current Publishing thumbnail';thumbnail.width=240;form.append(thumbnail);
+  const thumbState=el('p','Open this panel to prepare the review thumbnail.','meta');thumbState.setAttribute('role','status');form.append(thumbState);
+  const retryThumb=el('button','Retry thumbnail');retryThumb.type='button';retryThumb.hidden=true;form.append(retryThumb);
   const input=(labelText,field)=>{const label=el('label',labelText);label.append(field);form.append(label);return field};
   const basis=input('Rights to the source',el('select'));
   for(const [value,label] of [['','Choose ownership or permission'],['owned','I own the recording'],['licensed','I have permission or a licence']]){const option=el('option',label);option.value=value;basis.append(option)}basis.required=true;
@@ -160,16 +162,23 @@ function clipReview(job){
   const attribution=input('Required attribution (leave empty if none)',el('textarea'));attribution.maxLength=2000;
   const disclosure=input('Does this clip require the platform’s altered or synthetic media disclosure?',el('select'));
   for(const [value,label] of [['','Choose a disclosure answer'],['yes','Yes'],['no','No']]){const option=el('option',label);option.value=value;disclosure.append(option)}disclosure.required=true;
-  const preview=el('button','Check review evidence');preview.type='submit';
+  const preview=el('button','Check review evidence');preview.type='submit';preview.disabled=true;
   const approve=el('button','Approve this video, thumbnail and declaration');approve.type='button';approve.disabled=true;
   const state=el('p');state.setAttribute('role','status');state.setAttribute('aria-live','polite');
   const actions=el('div',undefined,'actions');actions.append(preview,approve);form.append(actions,state);
   let checked=null;
+  let thumbnailReady=false,thumbnailLoading=false;
+  const showThumbnail=url=>new Promise((resolve,reject)=>{thumbnail.onload=()=>{thumbnail.hidden=false;resolve()};thumbnail.onerror=()=>reject(new Error('The review thumbnail could not be loaded.'));thumbnail.src=url});
+  const loadThumbnail=async()=>{if(thumbnailLoading)return;thumbnailLoading=true;preview.disabled=true;retryThumb.hidden=true;thumbState.textContent='Preparing the current Publishing thumbnail…';
+    try{const data=await call('GET','/api/publishing/jobs/'+job.id+'/suggestion');if(!data.thumbnail||!data.thumbnail.url)throw new Error('The review thumbnail is unavailable.');await showThumbnail(data.thumbnail.url);thumbnailReady=true;thumbState.textContent='Review thumbnail loaded.';preview.disabled=false}
+    catch(error){thumbnailReady=false;thumbState.textContent=error.message;retryThumb.hidden=false}finally{thumbnailLoading=false}};
+  retryThumb.onclick=loadThumbnail;
+  details.addEventListener('toggle',()=>{if(details.open&&!thumbnailReady)loadThumbnail()});
   const lock=value=>{for(const field of [basis,evidence,attribution,disclosure])field.disabled=value};
   form.oninput=()=>{checked=null;approve.disabled=true;state.textContent='Check the updated declaration before approving.'};
   const rights=()=>({basis:basis.value,evidence:evidence.value,attribution:attribution.value,platform_disclosure_required:disclosure.value==='yes'});
-  form.onsubmit=async event=>{event.preventDefault();lock(true);preview.disabled=true;approve.disabled=true;state.textContent='Checking current video, thumbnail and quality evidence…';
-    try{checked=await call('POST','/api/clip-jobs/'+job.id+'/review/preview',{rights:rights()});video.src='/api/jobs/'+job.id+'/artifacts/final?review='+checked.evidence.final_checksum;thumbnail.src='/api/publishing/jobs/'+job.id+'/thumbnail.jpg?review='+checked.evidence.thumbnail_checksum;approve.disabled=false;state.textContent='Evidence is current. Approve only after watching the video and checking the thumbnail.'}
+  form.onsubmit=async event=>{event.preventDefault();if(!thumbnailReady){state.textContent='Load the review thumbnail before checking the declaration.';return}lock(true);preview.disabled=true;approve.disabled=true;state.textContent='Checking current video, thumbnail and quality evidence…';
+    try{checked=await call('POST','/api/clip-jobs/'+job.id+'/review/preview',{rights:rights()});video.src='/api/jobs/'+job.id+'/artifacts/final?review='+checked.evidence.final_checksum;await showThumbnail('/api/publishing/jobs/'+job.id+'/thumbnail.jpg?review='+checked.evidence.thumbnail_checksum);approve.disabled=false;state.textContent='Evidence is current. Approve only after watching the video and checking the thumbnail.'}
     catch(error){checked=null;state.textContent=error.message}finally{lock(false);preview.disabled=false}};
   approve.onclick=async()=>{if(!checked)return;lock(true);approve.disabled=true;preview.disabled=true;state.textContent='Saving approval…';
     try{await call('POST','/api/clip-jobs/'+job.id+'/review/approve',{rights:rights(),reviewed_identity:checked.reviewed_identity});state.textContent='Approval saved for this exact video, thumbnail and declaration.';checked=null}

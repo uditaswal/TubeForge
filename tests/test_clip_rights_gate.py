@@ -182,6 +182,8 @@ def test_clip_review_browser_preserves_open_form(reviewed_clip, tmp_path):
                     "-threads", "1", str(thumbnail)], check=True)
     (thumbnail.parent / "thumbnail.json").write_text(json.dumps({
         "file": thumbnail.name, "sha256": hashlib.sha256(thumbnail.read_bytes()).hexdigest()}))
+    # A finished clip can reach Clips review before anyone opens Publishing.
+    (thumbnail.parent / "thumbnail.json").unlink()
     metadata = folder / "metadata.json"
     metadata.write_text(json.dumps({"title": "Clip", "description": "Source clip", "tags": []}))
     repo.save(Artifact("clip", JobState.PUBLICATION_PREPARING, "metadata", str(metadata),

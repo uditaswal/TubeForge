@@ -138,9 +138,54 @@ class EngineClipRunner:
         try:
             with self._keepalive(cancelled):
                 result = asyncio.run(self._engine(work_dir, params).render(self.request(work_dir, params), progress=self._progress(work_dir, "render"), should_cancel=self._cancel(cancelled)))
+                return self._delivery_clips(result.clips, work_dir, cancelled)
         finally:
             self._close_timings(work_dir)
-        return result.clips
+
+    @staticmethod
+    def _delivery_clips(clips, work_dir, cancelled):
+        from tubeforge.pipeline.clip_delivery import prepare
+        from tubeforge.rendering.loudness import LoudnessCancelled
+        from tubeforge.clips.cancellation import TaskCancelled
+
+        write_progress(work_dir, 'render', 95, 'Checking clip audio')
+        try:
+            delivered = []
+            for clip in clips:
+                original = Path(clip['path'])
+                target = prepare(original, work_dir, cancelled=cancelled)
+                source_map = original.with_suffix('.source_map.json')
+                target_map = target.with_suffix('.source_map.json')
+                if target != original and source_map.is_file():
+                    content = source_map.read_bytes()
+                    correction_record = target.with_suffix('.json')
+                    if correction_record.is_file():
+                        import hashlib
+                        if json.loads(correction_record.read_text()).get('source_map_sha256') != hashlib.sha256(content).hexdigest():
+                            from tubeforge.core.errors import ProviderValidationError
+                            raise ProviderValidationError('clip source mapping changed during audio correction')
+                    if target_map.exists():
+                        if target_map.read_bytes() != content:
+                            from tubeforge.core.errors import ProviderValidationError
+                            raise ProviderValidationError('corrected clip source mapping changed')
+                    else:
+                        temporary = None
+                        try:
+                            with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as stream:
+                                temporary = Path(stream.name)
+                                stream.write(content)
+                                stream.flush()
+                                os.fsync(stream.fileno())
+                            os.replace(temporary, target_map)
+                            temporary = None
+                        finally:
+                            if temporary is not None:
+                                temporary.unlink(missing_ok=True)
+                delivered.append({**clip, 'path': str(target)})
+        except LoudnessCancelled as error:
+            raise TaskCancelled() from error
+        write_progress(work_dir, 'render', 100, 'Complete')
+        return delivered
 
     def render_revision(self, job_id, work_dir, params, analysis, *, clip_identity,
                         base_checksum, segment, cancelled=None):
@@ -156,6 +201,6 @@ class EngineClipRunner:
                     segment=segment, progress=self._progress(work_dir, "render"),
                     should_cancel=self._cancel(cancelled),
                 ))
+                return self._delivery_clips(result.clips, work_dir, cancelled)
         finally:
             self._close_timings(work_dir)
-        return result.clips
