@@ -138,4 +138,6 @@ The Clips Settings group exposes the minimum duration, total QA time budget and 
 
 Optional YouTube engagement lookup is bounded by `clips.signal_fetch_timeout_seconds` in Settings (90 seconds by default, snapshotted for new jobs). If comments, captions or chat take too long, their lookup process and helpers are stopped, and selection continues using measured audio and spread windows within the chosen source range. Downloaded media is retained for resume.
 
+Long-VOD section downloads accept playlists up to the fixed 32 MB response safety boundary; media remains subject to the job's download cap. The independent direct fallback now counts bytes while downloading and stops without retrying another provider when that cap is crossed. A saved transcript/model selection remains separate from completed media analysis, so acquisition recovery can reuse it.
+
 Clip audio normalization now targets −2.5 dBTP before AAC encoding to leave headroom under the encoded −1.5 dBTP ceiling. Existing reviewed files keep their original bytes and require a newly rendered artifact and approval for any change.

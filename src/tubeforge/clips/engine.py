@@ -252,6 +252,14 @@ class ClipEngine:
         cache_key = clip_cache_key(request)
         return cache_key, f"{cache_key}:{request.clip_count}"
 
+    @staticmethod
+    def _completed_analysis(checkpoint: dict) -> Optional[dict]:
+        for name in ("clip_analysis", "analysis"):
+            saved = checkpoint.get(name)
+            if isinstance(saved, dict) and "video_path" in saved and "segments" in saved:
+                return saved
+        return None
+
     async def run(
         self,
         request: ClipRequest,
@@ -274,8 +282,14 @@ class ClipEngine:
         work_dir = Path(request.work_dir)
         (work_dir / "temp").mkdir(parents=True, exist_ok=True)
         cache_key, input_key = self._keys(request)
-        saved = self.store.load_checkpoint(input_key).get("analysis")
-        if saved and Path(saved["video_path"]).is_file():
+        checkpoint = dict(self.store.load_checkpoint(input_key))
+        saved = self._completed_analysis(checkpoint)
+        legacy = checkpoint.get("analysis")
+        # Older completed engine runs used the same key as the pipeline's AI
+        # selection checkpoint. Only the engine shape contains a media path.
+        if isinstance(legacy, dict) and "video_path" in legacy:
+            checkpoint.pop("analysis")
+        if isinstance(saved, dict) and saved.get("video_path") and Path(saved["video_path"]).is_file():
             return ClipAnalysis(**saved)
 
         async def check_cancelled() -> None:
@@ -290,7 +304,6 @@ class ClipEngine:
         with self._session(request):
             await check_cancelled()
             cache = self.store.get_cache(cache_key) or {}
-            checkpoint = dict(self.store.load_checkpoint(input_key))
 
             async def save_checkpoint(patch: Dict[str, Any]) -> None:
                 self.store.save_checkpoint(input_key, patch)
@@ -325,7 +338,7 @@ class ClipEngine:
             summary=pipeline.get("summary"),
             key_topics=pipeline.get("key_topics"),
         )
-        self.store.save_checkpoint(input_key, {"analysis": analysis.__dict__})
+        self.store.save_checkpoint(input_key, {"clip_analysis": analysis.__dict__})
         return analysis
 
     async def render_revision(
@@ -393,7 +406,7 @@ class ClipEngine:
         scratch_dir.mkdir(parents=True, exist_ok=True)
         _, input_key = self._keys(request)
         if analysis is None:
-            saved = self.store.load_checkpoint(input_key).get("analysis")
+            saved = self._completed_analysis(self.store.load_checkpoint(input_key))
             if not saved:
                 raise ValueError("The clip analysis is missing; analyze the source first.")
             analysis = ClipAnalysis(**saved)

@@ -92,7 +92,7 @@ def test_playlist_fetch_uses_proxy_client_and_counts_bytes(monkeypatch):
     assert 'fragments' not in fmt
 
 
-@pytest.mark.parametrize('size,limit', [(4_000_001, 0), (100, 50)])
+@pytest.mark.parametrize('size,limit', [(mod.MAX_HLS_PLAYLIST_BYTES + 1, 0), (100, 50)])
 def test_playlist_size_and_shared_budget_are_bounded(monkeypatch, size, limit):
     response = Mock(url=BASE)
     response.read.return_value = b'x' * size
@@ -103,7 +103,7 @@ def test_playlist_size_and_shared_budget_are_bounded(monkeypatch, size, limit):
     monkeypatch.setattr('yt_dlp.YoutubeDL', Mock(return_value=client))
     with pytest.raises((mod.PartialDownloadUnavailable, mod.DownloadBudgetExceeded)):
         mod.expand_hls_format({'url': BASE, 'protocol': 'm3u8_native'}, {}, mod.ByteBudget(limit), 12)
-    response.read.assert_called_once_with(4_000_001)
+    response.read.assert_called_once_with(mod.MAX_HLS_PLAYLIST_BYTES + 1)
     response.close.assert_called_once()
 
 
@@ -111,6 +111,30 @@ class Quiet:
     def debug(self, *args): pass
     def warning(self, *args): pass
     def error(self, *args): pass
+
+
+def test_long_vod_playlist_with_signed_fragment_urls_exceeds_old_four_mb_bound(monkeypatch):
+    count = 2200
+    lines = ['#EXTM3U', '#EXT-X-TARGETDURATION:8']
+    for index in range(count):
+        lines += ['#EXTINF:8,', f'https://media.googlevideo.com/media/{index}.ts?signature=' + 's' * 2100]
+    lines.append('#EXT-X-ENDLIST')
+    payload = '\n'.join(lines).encode()
+    assert 4_000_000 < len(payload) < mod.MAX_HLS_PLAYLIST_BYTES
+    response = Mock(url=BASE)
+    response.read.return_value = payload
+    client = Mock()
+    client.__enter__ = Mock(return_value=client)
+    client.__exit__ = Mock(return_value=False)
+    client.urlopen.return_value = response
+    monkeypatch.setattr('yt_dlp.YoutubeDL', Mock(return_value=client))
+    budget = mod.ByteBudget(10_000_000)
+    result = mod.expand_hls_format({'url': BASE, 'protocol': 'm3u8_native'}, {}, budget, count * 8)
+    assert len(result['fragments']) == count
+    selected, start, end = mod.select_fragments_for_window(result['fragments'], 500, 530)
+    assert len(selected) <= 5 and start <= 500 and end >= 530
+    assert budget.snapshot() == len(payload)
+    response.close.assert_called_once()
 
 
 def test_hls_audio_without_codec_metadata_is_selected_for_sections():

@@ -37,7 +37,7 @@ Everything not listed under "Open" is frozen.
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Agent: inspect the resumed isolated three-clip job 23b02217… using finished source ZIPCptw_Otg (worker-v4, artifacts/review/clip-acceptance). Optional-signal deadline passes 19 focused checks and signed-in Settings screenshots. Download is cached; four Claude calls/$6 are authorized, zero used. Inspect real outputs before editor acceptance; stable source/range IDs remain pending. Uploads and ZIP exports await review. Claude’s live-clipping assignment and merge dependencies are in the plan. Hold integration for operator review.
+Agent: resume isolated three-clip job 392ca41d… using finished source ZIPCptw_Otg (artifacts/review/clip-acceptance). Signal deadline passes 19 checks plus browser/real fallback; acquisition fixes pass 45 checks; checkpoint recovery passes 22 checks. Transcript and three picks are saved. Four Claude calls/$6 are authorized: one used, $0.1375689. Inspect outputs before editor acceptance; stable source/range IDs remain pending. Claude’s assignment and merge dependencies are in the plan. Hold integration for operator review.
 
 ## Gotchas
 - Batch queue is strictly FIFO: a script at `script_approval_required` blocks every later job. Deleting the job unblocks; rejecting does not.

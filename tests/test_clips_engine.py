@@ -115,6 +115,51 @@ def test_a_finished_analysis_is_not_repeated_on_retry(fake_media, tmp_path):
     assert fake_media["analysis"] == 1
 
 
+def test_selection_checkpoint_survives_failure_before_media_is_materialized(fake_media, tmp_path, monkeypatch):
+    store = FileClipStore(tmp_path / "state")
+    engine = ClipEngine(store)
+    req = request(tmp_path)
+    _, key = engine._keys(req)
+    selected = {"summary": "saved selection", "key_topics": ["topic"],
+                "most_relevant_segments": segments(3)}
+    store.save_checkpoint(key, {"analysis": selected, "transcript": "saved words"})
+    seen = []
+    original = VideoService.process_video_complete
+    async def resume(**kwargs):
+        seen.append(kwargs["checkpoint"]["analysis"])
+        return await original(**kwargs)
+    monkeypatch.setattr(VideoService, "process_video_complete", staticmethod(resume))
+    first = asyncio.run(engine.analyze(req))
+    assert seen == [selected]
+    checkpoint = store.load_checkpoint(key)
+    assert checkpoint["analysis"] == selected
+    assert checkpoint["clip_analysis"]["video_path"] == first.video_path
+    assert asyncio.run(engine.analyze(req)) == first
+    assert fake_media["analysis"] == 1
+    assert len(asyncio.run(engine.render(req)).clips) == 3
+
+
+def test_legacy_completed_analysis_is_reused_and_does_not_replace_ai_selection_on_redownload(fake_media, tmp_path, monkeypatch):
+    store = FileClipStore(tmp_path / "state")
+    engine = ClipEngine(store)
+    req = request(tmp_path)
+    _, key = engine._keys(req)
+    legacy = {"video_path": str(tmp_path / "source.mp4"), "segments": segments(3),
+              "summary": "s", "key_topics": ["t"]}
+    store.save_checkpoint(key, {"analysis": legacy})
+    assert asyncio.run(engine.analyze(req)).video_path == legacy["video_path"]
+    assert fake_media["analysis"] == 0
+    Path(legacy["video_path"]).unlink()
+    original = VideoService.process_video_complete
+    async def resume(**kwargs):
+        assert "analysis" not in kwargs["checkpoint"]
+        Path(legacy["video_path"]).write_bytes(b"source")
+        return await original(**kwargs)
+    monkeypatch.setattr(VideoService, "process_video_complete", staticmethod(resume))
+    assert asyncio.run(engine.analyze(req)).video_path == legacy["video_path"]
+    assert fake_media["analysis"] == 1
+
+
 def test_the_cached_transcript_and_analysis_are_reused_when_the_source_is_gone(fake_media, tmp_path, monkeypatch):
     store = FileClipStore(tmp_path / "state")
     asyncio.run(ClipEngine(store).run(request(tmp_path, count=1)))
