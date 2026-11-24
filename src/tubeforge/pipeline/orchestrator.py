@@ -388,7 +388,7 @@ class PipelineOrchestrator:
                 final_path.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(str(first["path"]), final_path)
             final = self._save_file(job.id, JobState.FINAL_RENDERING, "final", final_path, {"source_clip": True, "primary_clip": first["name"], "candidate": first["candidate"]})
             self._replace_json(job.id, JobState.FINAL_RENDERING, "final_manifest", {"render_identity": final.checksum_sha256, "source_clip": True, "primary_clip": first["name"]})
-            self._quality_gate(job)
+            self._quality_gate(job, cancellation_requested)
             self._transition(job, JobState.FINAL_READY); return
         if job.state is JobState.CONTENT_GENERATING:
             package = self._load_json_artifact(job.id, JobState.CONTENT_GENERATING, "content_package")
@@ -700,10 +700,10 @@ class PipelineOrchestrator:
             if approval is None or approval.status != "approved":
                 raise ProviderValidationError("final render requires approval of this exact preview")
             self._render_checkpoint(job, self._final_renderer_for(job), JobState.FINAL_RENDERING, "final", "final.mp4", cancellation_requested, approval_identity=identity, approval_id=approval.id)
-            self._quality_gate(job)
+            self._quality_gate(job, cancellation_requested)
             self._transition(job, JobState.FINAL_READY); return
         if job.state is JobState.FINAL_READY:
-            self._quality_gate(job)
+            self._quality_gate(job, cancellation_requested)
             self._transition(job, JobState.PUBLICATION_PREPARING); return
         if job.state is JobState.PUBLICATION_PREPARING:
             self._publication_checkpoints(job, cancellation_requested)
@@ -852,10 +852,17 @@ class PipelineOrchestrator:
         if drift: return "drift_detected", drift, "remote publication differs from approved package"
         return "healthy", {"thumbnail": "verification_limited" if snapshot.thumbnail_present is None else "present"}, None
 
-    def _quality_gate(self, job: PipelineJob) -> None:
+    def _quality_gate(self, job: PipelineJob, cancellation_requested=None) -> None:
         """Persist an independent final-media validation before publication work."""
         existing = self._load_json_artifact(job.id, JobState.FINAL_READY, "quality_report")
         final = self._required_artifact(job.id, JobState.FINAL_RENDERING, "final")
+        clip_options = None
+        if job.request.production_mode == "source_clip":
+            from tubeforge.pipeline import clip_quality
+            plan = self._load_json_artifact(job.id, JobState.SOURCE_ACQUIRING, "clip_plan") or {}
+            clip_options = clip_quality.options(plan)
+            if existing and (existing.get("profile") != clip_quality.PROFILE or existing.get("quality_inputs") != clip_options):
+                existing = None
         if existing is not None and existing.get("final_checksum_sha256") == final.checksum_sha256:
             if not existing.get("passed"):
                 raise ProviderValidationError("final quality gate has unresolved hard failures")
@@ -863,8 +870,15 @@ class PipelineOrchestrator:
         if self._reference_package(job) is not None:
             report = self._reference_quality(job, final)
         elif job.request.production_mode == "source_clip":
-            # `render_vertical` independently ffprobes the source-derived output.
-            report = {"passed": Path(final.path).is_file() and Path(final.path).stat().st_size > 0, "findings": [{"code": "source_clip_probe", "severity": "warning", "message": "source clip render was validated during clip rendering"}], "media": {}}
+            from tubeforge.rendering.loudness import LoudnessCancelled
+            try:
+                report = clip_quality.validate(
+                    Path(final.path), ffmpeg=str(self.voice_config.ffmpeg_executable),
+                    ffprobe=str(self.voice_config.ffprobe_executable),
+                    cancelled=cancellation_requested, **clip_options,
+                )
+            except LoudnessCancelled as error:
+                raise PipelineCancellation("cancelled during clip quality review") from error
         else:
             timing = self._required_json(job.id, JobState.VOICE_GENERATION, "timing_map")
             phrases = timing.get("phrases", [])
@@ -911,10 +925,16 @@ class PipelineOrchestrator:
                 report["findings"] = findings
                 report["passed"] = not any(item["severity"] == "error" for item in findings)
                 report["shorts"] = {"aspect_ratio": "9:16", "maximum_visual_hold_seconds": maximum_hold, "motion_variants": list(motion_variants), "visual_quality": asset_quality, "word_alignment": alignment, "caption_safe_area": {"margin_horizontal": renderer.config.caption_margin_horizontal, "margin_vertical": renderer.config.caption_margin_vertical}}
+        if clip_options is not None and report.get("final_checksum_sha256") != final.checksum_sha256:
+            report["findings"].append({"code": "clip_checksum", "severity": "error", "message": "Final changed after its checkpoint"})
+            report["passed"] = False
         report["final_checksum_sha256"] = final.checksum_sha256
-        self._checkpoint_json(job.id, JobState.FINAL_READY, "quality_report", report)
+        self._replace_json(job.id, JobState.FINAL_READY, "quality_report", report)
         self.events.append(job.id, "quality_gate_completed", passed=report["passed"], findings=report["findings"])
         if not report["passed"]:
+            if clip_options is not None:
+                errors = [item["message"] for item in report["findings"] if item["severity"] == "error"]
+                raise ProviderValidationError("Clip quality failed. " + " ".join(errors))
             raise ProviderValidationError("final quality gate failed")
 
     # ---- reference-short-v1 path (shared rendering/shorts library) ----------

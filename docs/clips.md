@@ -29,7 +29,7 @@ The Clips page is `/clips` (sidebar: Clips).
 
 The Clips approval action that creates a child job selects the clip. After the child has a final and a Publishing thumbnail, open **Review clip rights and disclosure** on that job. Watch its final, check the thumbnail, choose ownership or permission, supply evidence and attribution, and explicitly answer the platform disclosure question. **Check review evidence** validates the exact video, thumbnail and versioned QA report. **Approve this video, thumbnail and declaration** saves the signed-in operator’s decision.
 
-This screen is IMPLEMENTED with signed-in fixture checks. Production clip QA integration and full real-video draft acceptance remain pending. Existing placeholder quality reports are rejected by the new review. A new video, thumbnail, QA report or declaration needs a new review. Both publishing paths validate the reviewed pair. Legacy publication preparation uses the Publishing JPEG and invalidates its approval when the rights record changes. The generic job approval endpoint cannot authorize this review. See the [adoption plan](peakcut-adoption-plan.md).
+This screen is IMPLEMENTED with signed-in fixture checks. The worker now measures clip QA before accepting a final. Full real-video worker and draft acceptance remain pending. Existing placeholder quality reports are rejected by the new review. A new video, thumbnail, QA report or declaration needs a new review. Both publishing paths validate the reviewed pair. Legacy publication preparation uses the Publishing JPEG and invalidates its approval when the rights record changes. The generic job approval endpoint cannot authorize this review. See the [adoption plan](peakcut-adoption-plan.md).
 
 ## Operating it
 
@@ -127,3 +127,13 @@ Only the busiest parts of a long video are transcribed, so what picks them matte
 The AI always gets a default goal (`DEFAULT_GOAL` in `clips/engine.py`): each clip should make a viewer want to watch the whole video, with a hook, a payoff, and no mid-thought starts. The operator's own notes follow it.
 
 The Settings page has "Use the larger speech-to-text model" (Whisper small.en when its folder is present under `data/benchmark/models`, otherwise base.en). It mishears less and takes about three times as long per minute of speech.
+
+## Measured clip QA profile
+
+The worker writes a versioned `source-clip-v1` quality report bound to the final’s SHA-256 and QA inputs. It checks video/audio presence, 1080×1920 geometry, 30 fps, configured duration bounds, stream start/end drift, full decoding, encoded loudness from −15 to −13 LUFS and true peak at most −1.5 dBTP. Old placeholder reports are rechecked when the worker reaches quality review. Changing QA inputs invalidates its cached measurement.
+
+Run `scripts/with_disk_tmp.sh python .agents/skills/om-video-quality/qa_check.py <job folder> --profile=clip --json` in the project environment. Clip manifests also select this profile automatically. It requires the final media and clip plan, with no generated narration package. Review the actual video, captions and mix separately before creative acceptance.
+
+The Clips Settings group exposes the minimum duration, total QA time budget and stream-sync tolerance. The job’s snapshotted maximum clip duration supplies the upper bound. Cancellation polls the existing worker guard during hashing, decoding and loudness analysis.
+
+Clip audio normalization now targets −2.5 dBTP before AAC encoding to leave headroom under the encoded −1.5 dBTP ceiling. Existing reviewed files keep their original bytes and require a newly rendered artifact and approval for any change.

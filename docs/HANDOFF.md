@@ -31,13 +31,13 @@ Everything not listed under "Open" is frozen.
 8. **Script audit P5 — IMPLEMENTED,** before/after NOT MEASURED; needs a go-ahead for one Claude call (state cost first). `docs/original-script-audit.md`.
 9. **Stack:** rebuild with `scripts/restart_stack.sh` after each merge to `dev` (the 22 Nov build predates the login/thumbnail button fixes and this merge).
 
-10. **PeakCut adoption — IMPLEMENTED in part.** Signed-in rights review and atomic approval pass fixture/browser checks. Both publishing paths check the reviewed pair and disclosure in offline tests. Next: real clip QA, worker acceptance and editor revisions. [Plan and audit](peakcut-adoption-plan.md), branch `feat/peakcut-clip-revisions`.
+10. **PeakCut adoption — IMPLEMENTED in part.** Signed-in rights review and atomic approval pass fixture/browser checks. Both publishing paths check the reviewed pair and disclosure in offline tests. Measured QA and AAC headroom pass media tests. Next: finished-source worker acceptance and editor revisions. [Plan and audit](peakcut-adoption-plan.md), branch `feat/peakcut-clip-revisions`.
 
 ## Frozen (do not work on until the operator reopens)
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Agent: add versioned clip QA and execute the real clip acceptance in the linked plan. Uploads and ZIP exports await review. Claude’s next assignment is live clipping in its reserved worktree; ownership and dependencies are in the plan. Hold integration for operator review.
+Agent: add stable source/range IDs, then run real three-clip worker acceptance after an ended source is supplied. Four Claude calls/$6 are authorized; supplied source is live, zero calls used. Uploads and ZIP exports await review. Claude’s next assignment is live clipping in its reserved worktree; ownership and dependencies are in the plan. Hold integration for operator review.
 
 ## Gotchas
 - Batch queue is strictly FIFO: a script at `script_approval_required` blocks every later job. Deleting the job unblocks; rejecting does not.

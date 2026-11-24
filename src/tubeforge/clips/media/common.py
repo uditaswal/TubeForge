@@ -150,7 +150,7 @@ OUTPUT_FPS = 30
 
 AUDIO_BITRATE = "192k"
 
-LOUDNORM_FILTER = "loudnorm=I=-14:TP=-1.5:LRA=11"
+LOUDNORM_FILTER = "loudnorm=I=-14:TP=-2.5:LRA=11"  # AAC headroom for the encoded -1.5 dBTP ceiling.
 
 _EMOJI_SUPPORT_CACHE: Optional[bool] = None
 

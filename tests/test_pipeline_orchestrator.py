@@ -202,7 +202,7 @@ def test_diagnostics_survive_worker_restart_and_cancel_without_lease_leak(pipeli
     assert content.calls == 1
 
 
-def test_source_clip_pipeline_runs_the_engine_once_and_prepares_publication(pipeline, tmp_path: Path) -> None:
+def test_source_clip_pipeline_runs_the_engine_once_and_prepares_publication(pipeline, tmp_path: Path, fake_clip_quality) -> None:
     runner, *_ = pipeline
 
     class Source:
@@ -1266,7 +1266,7 @@ def test_retired_format_stops_before_any_script_call(pipeline) -> None:
     assert content.calls == 0
 
 
-def test_an_approved_clip_becomes_its_own_job_bound_to_the_approved_file(pipeline, tmp_path: Path) -> None:
+def test_an_approved_clip_becomes_its_own_job_bound_to_the_approved_file(pipeline, tmp_path: Path, fake_clip_quality) -> None:
     runner, *_ = pipeline
     from tubeforge.db.repositories import Artifact
     import hashlib, json as _json
@@ -1355,3 +1355,19 @@ def test_turning_off_verified_sources_skips_research_and_tells_the_writer(pipeli
     assert calls == [] and [s.source_id for s in effective.sources] == ["operator-notes"]
     assert RELAXED_ACCURACY_NOTE in effective.notes
     assert any(event.event_type == "sources_unverified_accepted" for event in runner.events.list_for_job("relaxed-research"))
+
+
+@pytest.fixture
+def fake_clip_quality(monkeypatch):
+    """Workflow fakes write arbitrary bytes; real media QA has its own test module."""
+    from tubeforge.pipeline import clip_quality
+
+    def validate(path, **kwargs):
+        return {
+            "profile": clip_quality.PROFILE, "passed": True, "findings": [], "media": {},
+            "final_checksum_sha256": checksum(path),
+            "quality_inputs": {key: kwargs[key] for key in (
+                "min_seconds", "max_seconds", "timeout_seconds", "sync_tolerance_ms")},
+        }
+
+    monkeypatch.setattr(clip_quality, "validate", validate)

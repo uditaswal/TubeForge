@@ -28,6 +28,9 @@ shared by the web server and the worker. API: `GET /api/runtime-settings`, `PUT`
 | `clips.cache_days` | 7 | Days downloaded videos are kept. |
 | `clips.analysis_window_max_chars` | 24,000 | Transcript per AI call before neighbouring parts stop sharing a call. |
 | `clips.inspect_timeout_seconds` | `pipeline.source_clips.timeout_seconds` (45) | Time allowed for the first look-up of a link. |
+| `clips.qa_min_seconds` | 3 | Minimum clip duration for delivery QA. Applies at the next quality check. |
+| `clips.qa_timeout_seconds` | 180 | Total probing, full decoding and loudness measurement budget. Applies at the next quality check. |
+| `clips.qa_sync_tolerance_ms` | 250 | Allowed difference between audio/video stream start or end times, in milliseconds. |
 | `worker.retry_base_seconds` / `worker.retry_max_seconds` | `worker.*` (30 / 900) | First and longest wait between retries. |
 | `worker.max_attempts` | `worker.max_attempts` in config (3) | Worker retries for temporary failures (runner down, timeout) before a job fails. |
 
