@@ -276,6 +276,7 @@ def create_optimized_clip(
     broll_overlays: Optional[List[Dict[str, Any]]] = None,
     output_offsets: Optional[List[float]] = None,
     point_labels: Optional[List[Dict[str, Any]]] = None,
+    framing_mode: str = "auto",
 ) -> bool:
     """Create clip with optional subtitles. output_format: 'vertical' (9:16) or 'original' (keep source size).
 
@@ -412,7 +413,10 @@ def create_optimized_clip(
             vertical_plan = None
             caption_y = None
             plan_report: Dict[str, Any] = {}
-            if reframe_format == "vertical":
+            if reframe_format == "vertical" and framing_mode == "center":
+                vertical_plan = ("scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1", "vf")
+                plan_report["kind"] = "crop"
+            elif reframe_format == "vertical":
                 if get_config().speaker_framing:
                     try:
                         speaker_turns, speaker_words = build_clip_speaker_turns(

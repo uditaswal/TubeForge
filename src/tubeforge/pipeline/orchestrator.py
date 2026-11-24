@@ -910,6 +910,10 @@ class PipelineOrchestrator:
         if job.request.production_mode == "source_clip":
             from tubeforge.pipeline import clip_quality
             plan = self._load_json_artifact(job.id, JobState.SOURCE_ACQUIRING, "clip_plan") or {}
+            final_manifest=self._load_json_artifact(job.id,JobState.FINAL_RENDERING,"final_manifest") or {}
+            if final_manifest.get("selected_revision_id"):
+                from tubeforge.core import runtime_settings
+                plan={**plan,"max_clip_seconds":runtime_settings.shared().value("clips.edit_max_seconds",180)}
             clip_options = clip_quality.options(plan)
             if existing and (existing.get("profile") != clip_quality.PROFILE or existing.get("quality_inputs") != clip_options):
                 existing = None
@@ -1245,18 +1249,20 @@ class PipelineOrchestrator:
         final = self._required_artifact(job.id, JobState.FINAL_RENDERING, "final")
         final_manifest = self._required_json(job.id, JobState.FINAL_RENDERING, "final_manifest")
         source = self._required_json(job.id, JobState.SOURCE_INSPECTING, "source_metadata")
-        candidate = self._required_json(job.id, JobState.CLIP_RENDERING, "clip_manifest")["clips"][0]["candidate"]
-        title = str(source.get("title") or job.request.topic)[:self.publication_config.title_max_length]
-        metadata_inputs = {"source_external_id": source.get("id"), "final_checksum": final.checksum_sha256, "candidate": candidate, "template_version": "source-clip-metadata-v1"}
+        candidate = final_manifest.get("selected_candidate") or self._required_json(job.id, JobState.CLIP_RENDERING, "clip_manifest")["clips"][0]["candidate"]
+        title = str((candidate.get("hook_title") if final_manifest.get("selection_id") else None) or source.get("title") or job.request.topic)[:self.publication_config.title_max_length]
+        metadata_inputs = {"source_external_id": source.get("id"), "final_checksum": final.checksum_sha256, "candidate": candidate, "template_version": "source-clip-metadata-v1", **({"selection_id":final_manifest["selection_id"]} if final_manifest.get("selection_id") else {})}
         metadata = {"title": title, "description": f"Short highlight from {source.get('webpage_url') or job.request.source_url}\n\nSelected by TubeForge transcript analysis.", "tags": ["shorts", "highlight"], "chapters": [], "metadata_identity": publication_identity(metadata_inputs), "provenance": metadata_inputs, "validation": "accepted"}
         self._replace_json(job.id, JobState.PUBLICATION_PREPARING, "metadata", metadata)
         thumbnail_inputs = {"final_checksum": final.checksum_sha256, "title": title, "template_version": "source-clip-thumbnail-v1", "dimensions": [self.publication_config.thumbnail_width, self.publication_config.thumbnail_height]}
+        if final_manifest.get("selection_id"):
+            thumbnail_inputs["selection_id"] = final_manifest["selection_id"]
         thumbnail_identity = publication_identity(thumbnail_inputs)
         thumbnail = self._valid_artifact(job.id, JobState.PUBLICATION_PREPARING, "thumbnail")
         manifest = self._load_json_artifact(job.id, JobState.PUBLICATION_PREPARING, "thumbnail_provenance")
         if thumbnail is None or manifest is None or manifest.get("thumbnail_identity") != thumbnail_identity:
             if cancellation_requested and cancellation_requested(): raise PipelineCancellation("cancelled before source clip thumbnail generation")
-            output = self._artifact_path(job.id, "thumbnail.png")
+            output = (Path(final.path).parent/"thumbnail.png") if final_manifest.get("selection_id") else self._artifact_path(job.id,"thumbnail.png")
             temporary = output.with_suffix(".png.tmp")
             try:
                 render_thumbnail(temporary, thumbnail_identity=thumbnail_identity, title=title, width=self.publication_config.thumbnail_width, height=self.publication_config.thumbnail_height)
@@ -1278,7 +1284,7 @@ class PipelineOrchestrator:
         value = {"final_video": {"path": final.path, "checksum_sha256": final.checksum_sha256, "render_identity": final_manifest.get("render_identity")}, "metadata": {key: metadata[key] for key in ("title", "description", "tags", "chapters", "metadata_identity", "engagement_comment") if key in metadata}, "variants": [item.model_dump(mode="json") for item in variants], "thumbnail": {"path": thumbnail.path, "checksum_sha256": thumbnail.checksum_sha256, "thumbnail_identity": thumbnail_provenance["thumbnail_identity"]}, "provenance": {"metadata": metadata["provenance"], "thumbnail": thumbnail_provenance}}
         if job.request.production_mode == "source_clip":
             source = self._required_json(job.id, JobState.SOURCE_INSPECTING, "source_metadata")
-            candidate = self._required_json(job.id, JobState.CLIP_RENDERING, "clip_manifest")["clips"][0]["candidate"]
+            candidate = final_manifest.get("selected_candidate") or self._required_json(job.id, JobState.CLIP_RENDERING, "clip_manifest")["clips"][0]["candidate"]
             value.pop("variants")
             value["provenance"]["source_clip"] = {"source_external_id": source.get("id"), "candidate": candidate}
             review_record = self._valid_artifact(job.id, JobState.FINAL_RENDERING, "clip_disclosure_record")

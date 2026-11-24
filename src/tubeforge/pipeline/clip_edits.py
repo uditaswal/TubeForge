@@ -43,6 +43,7 @@ def validate_edit(edit: ClipEdit, metadata: dict, plan: dict) -> None:
     """Read current bounds at each admission and execution, including overrides."""
     values = runtime_settings.shared()
     minimum = int(values.value("clips.edit_min_seconds", 3))
+    minimum = max(minimum,int(values.value("clips.qa_min_seconds",3)))
     maximum = int(values.value("clips.edit_max_seconds", 180))
     if minimum > maximum:
         raise ValueError("shortest edited clip exceeds the longest edited clip in Settings")
@@ -94,7 +95,8 @@ class ClipEditService:
         job = session.scalar(select(PipelineJobRecord).where(PipelineJobRecord.id == job_id).with_for_update())
         if job is None or job.claim_owner is not None or job.state not in _LOCAL_REVIEW:
             raise ClipEditConflict("clip must be an unclaimed local review job")
-        if json.loads(job.request_json).get("production_mode") != "source_clip":
+        request=json.loads(job.request_json)
+        if request.get("production_mode") != "source_clip" or request.get('clip_revision_id'):
             raise ValueError("only source clips can be edited")
 
         def artifact(stage, key):
@@ -400,3 +402,55 @@ class ClipEditService:
                     details_json=json.dumps({'revision_id':record.id,'reason':'retry_exhausted','worker_id':worker_id}),created_at=self.clock()))
             return JobRepository(self.sessions).schedule_retry(record.id,worker_id,now=self.clock(),
                 next_retry_at=next_retry_at,exhausted=exhausted,transaction=session)
+
+    def editor_state(self, job_id, name, *, actor):
+        self._actor(actor)
+        with self._transaction() as session:
+            anchor,digest,head,metadata,plan=self._adopt(session,job_id,name,actor=actor)
+            original=session.scalar(select(ArtifactRecord).where(ArtifactRecord.job_id==job_id,
+                ArtifactRecord.stage==JobState.CLIP_RENDERING.value,ArtifactRecord.name==name))
+            job=session.get(PipelineJobRecord,job_id)
+            initial=None
+            if head.base_revision_id:
+                previous=session.get(ClipRevisionRecord,head.base_revision_id)
+                initial=json.loads(previous.edit_json) if previous else None
+            return {'clip_id':anchor['clip_id'],'anchor_ranges_us':anchor['anchor_ranges_us'],
+                    'base_checksum':head.base_checksum,'base_revision_id':head.base_revision_id,
+                    'initial_edit':initial,'captions':json.loads(job.request_json).get('captions_enabled',True),
+                    'metadata':metadata,'plan':plan,'original_checksum':original.checksum_sha256}
+
+    def revision_status(self, job_id, name):
+        with self.sessions() as session:
+            job=session.get(PipelineJobRecord,job_id)
+            if job is None or json.loads(job.request_json).get('production_mode')!='source_clip' or json.loads(job.request_json).get('clip_revision_id'):
+                raise ValueError('clip job is missing')
+            adopted=session.scalar(select(ArtifactRecord).where(ArtifactRecord.job_id==job_id,
+                ArtifactRecord.stage==JobState.CLIP_RENDERING.value,ArtifactRecord.name=='clip_identity_'+name))
+            if adopted is None:
+                raise ValueError('open the clip editor first')
+            identity=_document(adopted,self.root)['anchor']['clip_id']
+            head=session.get(ClipEditHeadRecord,(job_id,identity))
+            final_manifest=session.scalar(select(ArtifactRecord).where(ArtifactRecord.job_id==job_id,
+                ArtifactRecord.stage==JobState.FINAL_RENDERING.value,ArtifactRecord.name=='final_manifest'))
+            selected=_document(final_manifest,self.root) if final_manifest else {}
+            admission=session.get(ClipEditAdmissionRecord,identity)
+            cooldown=int(runtime_settings.shared().value('clips.edit_cooldown_seconds',60))
+            previous=[_utc(t) for t in (admission.last_admitted_at,admission.last_started_at) if t] if admission else []
+            remaining=max(0,math.ceil(cooldown-(self.clock()-max(previous)).total_seconds())) if previous else 0
+            revisions=[]
+            for row in session.scalars(select(ClipRevisionRecord).where(ClipRevisionRecord.job_id==job_id,
+                ClipRevisionRecord.clip_name==name).order_by(ClipRevisionRecord.created_at.desc())):
+                child=session.get(PipelineJobRecord,row.id)
+                selected_here=selected.get('selected_revision_id')==row.id
+                media_job_id=job_id if selected_here else row.id
+                media=session.scalar(select(ArtifactRecord).where(ArtifactRecord.job_id==media_job_id,
+                    ArtifactRecord.stage==JobState.CLIP_RENDERING.value,ArtifactRecord.name=='clip_revision_'+row.id))
+                revisions.append({'id':row.id,'state':row.state,'job_state':child.state if child else 'unavailable',
+                    'failure_message':child.failure_message if child else (None if selected_here and media else 'Preview job no longer retained'),
+                    'checksum_sha256':media.checksum_sha256 if media else None,
+                    'video_url':f'/api/jobs/{media_job_id}/artifacts/clip_revision_{row.id}' if media else None,
+                    'selected':selected.get('selected_revision_id')==row.id})
+            return {'base_checksum':head.base_checksum,'base_revision_id':head.base_revision_id,
+                    'selection_id':selected.get('selection_id'),'pending_revision_id':admission.active_revision_id if admission else None,
+                    'retry_after_seconds':remaining,'revisions':revisions,'source_claimed':job.claim_owner is not None,
+                    'source_job_state':job.state,'source_failure_message':job.failure_message}

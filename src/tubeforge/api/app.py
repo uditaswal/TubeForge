@@ -843,6 +843,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 raise HTTPException(status_code=409, detail="the final video is not ready")
             from types import SimpleNamespace
             info = json.loads(Path(metadata.path).read_text(encoding="utf-8"))
+            final_manifest = runtime.artifacts.get(job_id, JobState.FINAL_RENDERING, "final_manifest")
+            selected = json.loads(Path(final_manifest.path).read_text()) if final_manifest else {}
+            if selected.get("selection_id"):
+                provenance = info.get("provenance") or {}
+                if (provenance.get("selection_id") != selected["selection_id"]
+                        or provenance.get("final_checksum") != final.checksum_sha256):
+                    raise HTTPException(status_code=409, detail="The worker is preparing metadata for the selected revision; retry shortly.")
             probe = subprocess.run([str(application_settings.pipeline.voice.ffprobe_executable), "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "csv=p=0", str(final.path)], capture_output=True, text=True, timeout=30, check=False)
             try:
                 lines = probe.stdout.strip().splitlines()

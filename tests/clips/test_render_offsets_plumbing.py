@@ -241,3 +241,15 @@ def test_the_vertical_plan_is_reported_for_the_editor(video_path, tmp_path, rend
         "height": 1080,
         "duration": 12.0,
     }
+
+
+def test_center_framing_bypasses_speaker_detection_and_records_its_real_filter(video_path,tmp_path,render_spies,monkeypatch):
+    monkeypatch.setattr(video_utils,'build_vertical_filter_plan',lambda *a,**k:pytest.fail('center framing must not use the automatic planner'))
+    monkeypatch.setattr(video_utils,'ffprobe_duration',lambda path:12.0)
+    report={}
+    assert video_utils.create_optimized_clip(video_path,19.9,31.95,tmp_path/'center.mp4',True,None,None,None,'minimal','vertical',
+        RANGES,'A hook',extend_to_sentence=False,layout_report=report,framing_mode='center')
+    assert 'speakers' not in render_spies
+    assert report['vertical_layout']['kind']=='crop'
+    assert report['vertical_layout']['mode']=='vf'
+    assert 'crop=1080:1920' in report['vertical_layout']['video_filter']

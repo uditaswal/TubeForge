@@ -18,6 +18,7 @@ from fastapi import HTTPException, Request, status
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from tubeforge.api.clip_editor_ui import EDITOR_SCRIPT
 from tubeforge.api.studio_shell import STUDIO_STATIC_MENU_SCRIPT, wrap_studio_page
 from tubeforge.core import runtime_settings as runtime_values
 from tubeforge.db.repositories import PAUSABLE_STATES
@@ -117,7 +118,7 @@ _MAIN_HTML = '''<main>
 
 
 _PAGE_HEAD = ('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Clips — TubeForge</title>'
-              + '<style>.job,.clip,.clip-review{min-width:0;overflow-wrap:anywhere}.clip-review img{display:block;max-width:100%;height:auto;margin:1rem 0}.clip-review video{display:block;width:min(100%,22rem);max-width:100%;aspect-ratio:9/16;height:auto}.clip-review label{display:block;margin:.75rem 0}.clip-review select,.clip-review textarea{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}.clip button,.clip-review button{max-width:100%;height:auto;min-height:2.25rem;white-space:normal}.clip-review{margin-top:1rem}@media(max-width:640px){.job>.clips{grid-template-columns:minmax(0,1fr)}}</style>\n')
+              + '<style>.clip .clip-editor video[hidden],.clip-review img[hidden]{display:none}.clip:has(>.clip-editor[open]){grid-column:1/-1}.clip-editor{margin-top:1rem}.clip-editor form{max-width:48rem}.clip-editor label{display:block;margin:.75rem 0}.clip-editor input:not([type=checkbox]),.clip-editor textarea,.clip-editor select{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box}.clip .clip-editor video{display:block;max-width:min(100%,22rem);width:100%;height:auto}.editor-range{min-width:0;padding:.75rem;margin:1rem 0;border:1px solid #334155}.editor-range-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}.editor-revision{margin:1.5rem 0}.clip-editor summary{cursor:pointer}@media(max-width:480px){.editor-range-grid{grid-template-columns:minmax(0,1fr)}}.job,.clip,.clip-review{min-width:0;overflow-wrap:anywhere}.clip-review img{display:block;max-width:100%;height:auto;margin:1rem 0}.clip-review video{display:block;width:min(100%,22rem);max-width:100%;aspect-ratio:9/16;height:auto}.clip-review label{display:block;margin:.75rem 0}.clip-review select,.clip-review textarea{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}.clip button,.clip-review button{max-width:100%;height:auto;min-height:2.25rem;white-space:normal}.clip-review{margin-top:1rem}@media(max-width:640px){.job>.clips{grid-template-columns:minmax(0,1fr)}}</style>\n')
 
 
 _SCRIPT = r'''
@@ -138,20 +139,23 @@ function renderEngine(e){engine=e;const strip=document.querySelector('#engineStr
   const submit=document.querySelector('#clipSubmit');submit.disabled=!e.can_create;submit.title=e.can_create?'':e.reason}
 async function loadEngine(){try{renderEngine(await call('GET','/api/clips/engine/status'))}catch(error){renderEngine({enabled:false,runner_reachable:false,free_ram_mb:null,running:0,queued:0,can_create:false,reason:error.message})}}
 function button(label,cls,handler){const b=el('button',label,cls||'secondary');b.type='button';b.onclick=async()=>{b.disabled=true;try{await handler()}catch(error){window.alert(error.message)}b.disabled=false;await loadJobs()};return b}
-function clipCard(job,clip){const card=el('article',undefined,'clip');
-  const video=document.createElement('video');video.controls=true;video.preload='none';video.muted=false;video.src=clip.video_url;video.setAttribute('aria-label','Clip '+clip.index);card.append(video);
-  card.append(el('h3','Clip '+clip.index+' · '+(clip.hook_title||'Untitled'),'clip-title'));card.append(el('div',clip.name+' · '+job.short_id,'meta mono'));
-  const meta=el('div',undefined,'meta');meta.append(el('span',mmss(clip.duration)+' long'));if(clip.virality_score!=null)meta.append(el('span','Score '+clip.virality_score));if(clip.start_time)meta.append(el('span','From '+clip.start_time));card.append(meta);
-  const actions=el('div',undefined,'actions');
+''' + EDITOR_SCRIPT + r'''
+function clipActions(job,clip){
+  const actions=el('div',undefined,'actions clip-actions');
   const link=el('a','Download');link.href=clip.video_url;link.download='clip-'+clip.index+'.mp4';link.className='button secondary';actions.append(link);
   if(clip.own_video){actions.append(el('span','This job’s own video — review it in Generations','meta'))}
   else if(clip.approved_job_id){actions.append(el('span','Sent to publishing','badge ready'))}
   else if(clip.can_approve){actions.append(button('Approve for publishing','',async()=>{if(!window.confirm('Approve this exact clip for publishing? It becomes its own job and goes through review.'))return;await call('POST','/api/clip-jobs/'+job.id+'/clips/'+clip.name+'/approve',{checksum_sha256:clip.checksum_sha256})}))}
-  card.append(actions);return card}
+  return actions}
+function clipCard(job,clip){const card=el('article',undefined,'clip');card.dataset.name=clip.name;
+  const video=document.createElement('video');video.controls=true;video.preload='none';video.muted=false;video.src=clip.video_url;video.setAttribute('aria-label','Clip '+clip.index);card.append(video);
+  card.append(el('h3','Clip '+clip.index+' · '+(clip.hook_title||'Untitled'),'clip-title'));card.append(el('div',clip.name+' · '+job.short_id,'meta mono'));
+  const meta=el('div',undefined,'meta');meta.append(el('span',mmss(clip.duration)+' long'));if(clip.virality_score!=null)meta.append(el('span','Score '+clip.virality_score));if(clip.start_time)meta.append(el('span','From '+clip.start_time));card.append(meta);
+  card.append(clipActions(job,clip));if(['final_ready','publication_approval_required','publication_ready'].includes(job.state))card.append(clipEditor(job,clip));return card}
 function clipReview(job){
   const details=el('details',undefined,'clip-review');details.append(el('summary','Review clip rights and disclosure'));
   const form=el('form');form.append(el('p','Review this job’s final video and Publishing thumbnail, then record ownership or permission and the platform disclosure decision.'));
-  const video=el('video');video.controls=true;video.preload='none';video.src='/api/jobs/'+job.id+'/artifacts/final';form.append(video);
+  const video=el('video');video.controls=true;video.preload='none';video.src='/api/jobs/'+job.id+'/artifacts/final'+(job.selection_id?'?selection='+job.selection_id:'');form.append(video);
   const thumbnail=el('img');thumbnail.hidden=true;thumbnail.alt='Current Publishing thumbnail';thumbnail.width=240;form.append(thumbnail);
   const thumbState=el('p','Open this panel to prepare the review thumbnail.','meta');thumbState.setAttribute('role','status');form.append(thumbState);
   const retryThumb=el('button','Retry thumbnail');retryThumb.type='button';retryThumb.hidden=true;form.append(retryThumb);
@@ -172,6 +176,7 @@ function clipReview(job){
   const loadThumbnail=async()=>{if(thumbnailLoading)return;thumbnailLoading=true;preview.disabled=true;retryThumb.hidden=true;thumbState.textContent='Preparing the current Publishing thumbnail…';
     try{const data=await call('GET','/api/publishing/jobs/'+job.id+'/suggestion');if(!data.thumbnail||!data.thumbnail.url)throw new Error('The review thumbnail is unavailable.');await showThumbnail(data.thumbnail.url);thumbnailReady=true;thumbState.textContent='Review thumbnail loaded.';preview.disabled=false}
     catch(error){thumbnailReady=false;thumbState.textContent=error.message;retryThumb.hidden=false}finally{thumbnailLoading=false}};
+  details.refreshThumbnail=loadThumbnail;
   retryThumb.onclick=loadThumbnail;
   details.addEventListener('toggle',()=>{if(details.open&&!thumbnailReady)loadThumbnail()});
   const lock=value=>{for(const field of [basis,evidence,attribution,disclosure])field.disabled=value};
@@ -235,7 +240,7 @@ function renderJob(job){const box=el('div',undefined,'job');box.dataset.id=job.i
   return box}
 const jobNodes=new Map();
 async function loadJobs(){try{const data=await call('GET','/api/clip-jobs');const holder=document.querySelector('#clipJobs');const keep=new Set(data.jobs.map(job=>job.id));for(const [id,node] of jobNodes){if(!keep.has(id)){node.remove();jobNodes.delete(id)}}
-for(const [index,job] of data.jobs.entries()){const signature=JSON.stringify(job);let node=jobNodes.get(job.id);if(node&&node.dataset.signature===signature)continue;if(node&&node.querySelector('.clip-review[open]'))continue;const fresh=renderJob(job);fresh.dataset.signature=signature;if(node)node.replaceWith(fresh);else holder.insertBefore(fresh,holder.children[index]||null);jobNodes.set(job.id,fresh)}document.querySelector('#jobsEmpty').textContent=data.jobs.length?'':'No clip jobs yet.'}catch(error){document.querySelector('#jobsEmpty').textContent='Could not load clip jobs: '+error.message}}
+for(const [index,job] of data.jobs.entries()){const signature=JSON.stringify(job);let node=jobNodes.get(job.id);if(node&&node.dataset.signature===signature)continue;if(node&&node.querySelector('.clip-review[open],.clip-editor[open]')){if(node.dataset.cardSignature!==signature){let updated=true;for(const clip of job.clips){const card=[...node.querySelectorAll(':scope > .clips > .clip')].find(card=>card.dataset.name===clip.name);const actions=card?.querySelector(':scope > .clip-actions');if(actions&&!actions.contains(document.activeElement)&&!actions.querySelector('button:disabled'))actions.replaceWith(clipActions(job,clip));else if(actions)updated=false}if(updated)node.dataset.cardSignature=signature}continue;}const fresh=renderJob(job);fresh.dataset.signature=signature;if(node)node.replaceWith(fresh);else holder.insertBefore(fresh,holder.children[index]||null);jobNodes.set(job.id,fresh)}document.querySelector('#jobsEmpty').textContent=data.jobs.length?'':'No clip jobs yet.'}catch(error){document.querySelector('#jobsEmpty').textContent='Could not load clip jobs: '+error.message}}
 const parseTime=text=>{text=text.trim();if(!text)return null;const parts=text.split(':').map(Number);if(parts.some(n=>!Number.isFinite(n)||n<0)||parts.length>3)throw new Error('Start time must look like 1:05:00, 12:30 or 90.');return parts.reduce((total,n)=>total*60+n,0)};
 document.querySelector('#clipForm').onsubmit=async event=>{event.preventDefault();const state=document.querySelector('#clipState'),submit=document.querySelector('#clipSubmit');
   submit.disabled=true;state.className='state';state.textContent='Creating…';
@@ -253,6 +258,9 @@ def render_clips_html(username: str | None = None) -> str:
 
 def register_clips_routes(app, runtime, create_clip_job):
     """Mount the Clips page. ``create_clip_job(ClipJobRequest)`` is the application's existing job creator."""
+    from tubeforge.api.clip_editor import register_clip_editor
+    register_clip_editor(app,runtime)
+
     def clip_jobs():
         return [job for job in runtime.jobs.list_recent(limit=100) if job.request.production_mode == "source_clip" and not job.request.clip_revision_id]
 
@@ -319,16 +327,23 @@ def register_clips_routes(app, runtime, create_clip_job):
     def payload(job, all_jobs):
         children = {item.request.clip_of: item.id for item in all_jobs if item.request.clip_of}
         clips = []
-        entries = (manifest(job.id) or {}).get("clips", []) if not job.request.clip_of else []
+        entries = (manifest(job.id) or {}).get("clips", [])
+        final=runtime.artifacts.get(job.id,JobState.FINAL_RENDERING,"final")
+        selected=runtime.artifacts.get(job.id,JobState.FINAL_RENDERING,"final_manifest")
+        try:
+            selection_id=json.loads(Path(selected.path).read_text()).get("selection_id") if selected else None
+        except (OSError,ValueError):
+            selection_id=None
         for number, entry in enumerate(entries, 1):
             candidate = entry.get("candidate") or {}
+            own_video=final.checksum_sha256==entry["checksum_sha256"] if final else number==1
             key = f"{job.id}:{entry['name']}:{entry['checksum_sha256']}"
             clips.append({
                 "index": number, "name": entry["name"], "clip_id": entry.get("clip_id"), "checksum_sha256": entry["checksum_sha256"],
                 "video_url": f"/api/jobs/{job.id}/artifacts/{entry['name']}", "duration": candidate.get("duration"),
                 "hook_title": candidate.get("hook_title"), "virality_score": candidate.get("virality_score"), "start_time": candidate.get("start_time"),
-                "own_video": number == 1, "approved_job_id": children.get(key),
-                "can_approve": number > 1 and children.get(key) is None and job.state is not JobState.CANCELLED,
+                "own_video": own_video, "approved_job_id": children.get(key),
+                "can_approve": not job.request.clip_of and not own_video and children.get(key) is None and job.state is not JobState.CANCELLED,
             })
         percent = STAGE_PERCENT.get(job.state, 100 if job.state.value.startswith("publication") or job.state is JobState.PUBLISHED else 0)
         running = job.state in {JobState.SOURCE_ANALYZING, JobState.CLIP_RENDERING}
@@ -338,7 +353,7 @@ def register_clips_routes(app, runtime, create_clip_job):
         return {
             "id": job.id, "title": source_title(job), "state": job.state.value, "stage": STAGE_LABEL.get(job.state, job.state.value.replace("_", " ").capitalize()),
             "percent": percent, "failure_message": job.failure_message, "created_at": job.created_at.isoformat() if job.created_at else None,
-            "short_id": job.id[:8], "progress": progress, "timings": timings(job), "decisions": decision_log(job), "claimed": job.claim_owner is not None, "note": part_note(job.id), "parent": bool(job.request.clip_of), "clips": clips, "clip_of": job.request.clip_of,
+            "short_id": job.id[:8], "progress": progress, "timings": timings(job), "decisions": decision_log(job), "claimed": job.claim_owner is not None, "note": part_note(job.id), "parent": bool(job.request.clip_of), "clips": clips, "clip_of": job.request.clip_of,"selection_id":selection_id,
             "can_pause": job.state in PAUSABLE_STATES and job.cancellation_requested_at is None,
             "can_resume": job.state is JobState.CANCELLED and job.resume_state is not None and job.claim_owner is None,
             "cancellable": job.state in STAGE_PERCENT and job.state is not JobState.FINAL_READY and job.cancellation_requested_at is None,
@@ -389,7 +404,9 @@ def register_clips_routes(app, runtime, create_clip_job):
         entry = next((item for item in entries if item["name"] == name), None)
         if entry is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="clip not found")
-        if entries and entries[0]["name"] == name:
+        final=runtime.artifacts.get(job_id,JobState.FINAL_RENDERING,"final")
+        own_video=(final.checksum_sha256==entry["checksum_sha256"]) if final else bool(entries and entries[0]["name"]==name)
+        if own_video:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This clip is the job's own video: review it in Generations.")
         if entry["checksum_sha256"] != body.checksum_sha256:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="The clip changed since you reviewed it; reload the page.")

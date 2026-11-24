@@ -28,7 +28,7 @@ def run_stage(runner, job, worker_id, clock, cancelled):
     segment={'start_time':f'{min(a for a,b in ranges):.6f}',
              'end_time':f'{max(b for a,b in ranges):.6f}',
              'source_ranges':[list(pair) for pair in ranges], 'exact_edit':True,
-             'hook_title':edit['hook_title']}
+             'hook_title':edit['hook_title'],'framing':edit['framing']}
     work=runner._artifact_path(job.id,'clip-work')
     if job.state is JobState.TOPIC_CREATED:
         runner._transition(job,JobState.SOURCE_INSPECTING)
@@ -45,7 +45,7 @@ def run_stage(runner, job, worker_id, clock, cancelled):
     elif job.state is JobState.SOURCE_ANALYZING:
         analysis=runner._load_json_artifact(job.id,job.state,'revision_analysis')
         if analysis is None:
-            if edit['framing']!='auto':
+            if edit['framing'] not in {'auto','center'}:
                 raise ProviderValidationError('manual revision framing is not connected yet')
             parent_work=runner._artifact_path(inputs['job_id'],'clip-work')
             words=runner.clip_runner.revision_transcript(parent_work,inputs['plan'],str(inputs['metadata']['id']))

@@ -157,3 +157,16 @@ def test_exhausted_retry_releases_revision_admission_atomically(context,revision
     with db.session_factory() as session:
         assert session.get(ClipRevisionRecord,first['id']).state=='failed'
         assert session.scalar(select(ClipEditAdmissionRecord)).active_revision_id is None
+
+
+def test_pausing_a_queued_revision_releases_its_admission(context,revision_worker):
+    db,_,_,_,_,_,_,now=context
+    runner,worker,clips=revision_worker
+    first=admit(context)
+    assert runner.jobs.pause(first['id'],now=now[0])=='paused'
+    with db.session_factory() as session:
+        assert session.get(ClipRevisionRecord,first['id']).state=='cancelled'
+        assert session.scalar(select(ClipEditAdmissionRecord)).active_revision_id is None
+    now[0]+=timedelta(seconds=61)
+    runner.jobs.resume_paused(first['id'])
+    assert worker.run_once().state is JobState.FINAL_READY

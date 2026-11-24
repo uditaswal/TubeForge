@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from tubeforge.domain.contracts import ContentRequest
 from tubeforge.domain.states import ApprovalGate, ApprovalStatus, JobState
-from tubeforge.db.models import AccountGroupRecord, AnalyticsSnapshotRecord, ApprovalRecord, ArtifactRecord, AssetCacheRecord, ChannelBaselineRecord, CreatorSourceRecord, ExperimentOutcomeRecord, ExternalOperationRecord, GenerationCacheRecord, HeavyWorkLeaseRecord, JobEventRecord, LearningEventRecord, NextVideoBriefRecord, NextVideoRecommendationRecord, OptimizationCandidateRecord, OptimizationCandidateSetRecord, OptimizationExecutionRecord, OptimizationExperimentRecord, OptimizationProposalRecord, PerformanceEvaluationRecord, PipelineJobRecord, PublicationObservationRecord, PublicationRecord, SourceMediaRecord, TopicRecord, ScheduleRecord, ScheduleRunRecord, SocialAccountRecord, VideoDestinationIntentRecord
+from tubeforge.db.models import ClipRevisionRecord, ClipEditAdmissionRecord, AccountGroupRecord, AnalyticsSnapshotRecord, ApprovalRecord, ArtifactRecord, AssetCacheRecord, ChannelBaselineRecord, CreatorSourceRecord, ExperimentOutcomeRecord, ExternalOperationRecord, GenerationCacheRecord, HeavyWorkLeaseRecord, JobEventRecord, LearningEventRecord, NextVideoBriefRecord, NextVideoRecommendationRecord, OptimizationCandidateRecord, OptimizationCandidateSetRecord, OptimizationExecutionRecord, OptimizationExperimentRecord, OptimizationProposalRecord, PerformanceEvaluationRecord, PipelineJobRecord, PublicationObservationRecord, PublicationRecord, SourceMediaRecord, TopicRecord, ScheduleRecord, ScheduleRunRecord, SocialAccountRecord, VideoDestinationIntentRecord
 
 
 @dataclass(frozen=True, slots=True)
@@ -447,6 +447,8 @@ class JobRepository:
     def pause(self, job_id: str, *, now: datetime) -> str:
         """Pause at the next checkpoint: "paused" when idle, "pausing" when a worker holds it and will park it itself."""
         with self._session_factory.begin() as session:
+            if session.bind.dialect.name=="sqlite":
+                session.execute(text("BEGIN IMMEDIATE"))
             record = session.get(PipelineJobRecord, job_id)
             if record is None:
                 raise KeyError(f"job not found: {job_id}")
@@ -456,6 +458,13 @@ class JobRepository:
             if record.claim_owner is None:
                 record.state, record.resume_state, record.failure_message = JobState.CANCELLED.value, state.value, None
                 record.next_retry_at, record.updated_at = None, now
+                if json.loads(record.request_json).get("clip_revision_id")==job_id:
+                    revision=session.get(ClipRevisionRecord,job_id)
+                    if revision is not None:
+                        revision.state,revision.updated_at="cancelled",now
+                        admission=session.get(ClipEditAdmissionRecord,revision.clip_id)
+                        if admission is not None and admission.active_revision_id==job_id:
+                            admission.active_revision_id,admission.updated_at=None,now
                 return "paused"
             record.cancellation_requested_at, record.updated_at = now, now
             return "pausing"

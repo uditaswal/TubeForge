@@ -97,6 +97,12 @@ def clip_review_inputs(session, asset, root, rights):
         "quality_checksum": qa_artifact.checksum_sha256,
         "rights": rights.model_dump(),
     }
+    final_manifest=artifact(JobState.FINAL_RENDERING,"final_manifest")
+    if final_manifest is not None:
+        selected=_document(final_manifest,root)
+        if selected.get("selection_id"):
+            evidence["selection"]={"selection_id":selected["selection_id"],
+                                   "revision_id":selected["selected_revision_id"]}
     identity = hashlib.sha256(json.dumps(evidence, sort_keys=True).encode()).hexdigest()
     return evidence, identity
 

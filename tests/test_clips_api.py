@@ -63,7 +63,7 @@ def _finished_clip_job(client, tmp_path: Path, count: int = 3) -> dict:
         clip.write_bytes(b"clip-bytes-%d" % index)
         digest = save(JobState.CLIP_RENDERING, f"clip_{index:03d}", clip)
         entries.append({"name": f"clip_{index:03d}", "path": str(clip), "checksum_sha256": digest,
-                        "candidate": {"hook_title": f"Hook {index}", "duration": 20.0, "virality_score": 90 - index, "start_time": "00:10"}})
+                        "candidate": {"hook_title": f"Hook {index}", "duration": 20.0, "virality_score": 90 - index, "start_time": "00:10", "end_time": "00:30"}})
     manifest = work / "manifest.json"
     manifest.write_text(json.dumps({"clips": entries}))
     save(JobState.CLIP_RENDERING, "clip_manifest", manifest)

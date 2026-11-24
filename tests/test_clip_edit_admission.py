@@ -160,6 +160,10 @@ def test_min_max_overrides_reach_admission_and_execution(context):
     store.update('clips.edit_min_seconds', 25, 'operator', settings)
     with pytest.raises(ValueError, match='25–180'):
         admit(context)
+    store.update('clips.qa_min_seconds',30,'operator',settings)
+    with pytest.raises(ValueError,match='30–180'):
+        admit(context)
+    store.reset('clips.qa_min_seconds','operator',settings)
     store.reset('clips.edit_min_seconds', 'operator', settings)
     accepted = admit(context)
     store.update('clips.edit_max_seconds', 10, 'operator', settings)
