@@ -7,7 +7,7 @@ from datetime import date, datetime
 from enum import StrEnum
 
 from pydantic.json_schema import SkipJsonSchema
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator, model_validator, model_serializer
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, StrictBool, field_validator, model_validator, model_serializer
 
 from tubeforge.rendering.shorts.schema import REFERENCE_SHORT_MAX_SECONDS, ShortsTopic
 
@@ -619,6 +619,15 @@ class PublishRequest(DomainModel):
     privacy: PublishPrivacy
     idempotency_key: str = Field(min_length=1, max_length=200)
     public_publish_approval_id: str | None = Field(default=None, min_length=1, max_length=100)
+    contains_synthetic_media: StrictBool | None = None
+
+    @model_serializer(mode="wrap")
+    def omit_unset_disclosure(self, handler):
+        value = handler(self)
+        if self.contains_synthetic_media is None:
+            value.pop("contains_synthetic_media", None)
+        return value
+
 
     @model_validator(mode="after")
     def require_explicit_approval_for_public_publish(self) -> PublishRequest:

@@ -112,3 +112,18 @@ def test_analytics_request_is_read_only_and_normalizes_partial_results(tmp_path)
     assert reports.query.call_args.kwargs["filters"] == "video==video-1"
     assert reports.query.call_args.kwargs["ids"] == "channel==channel-1"
     assert service.videos.call_count == service.thumbnails.call_count == 0
+
+
+@pytest.mark.parametrize("disclosure", [True, False])
+def test_explicit_synthetic_disclosure_reaches_upload_status(tmp_path, disclosure):
+    operation = Mock()
+    operation.next_chunk.return_value = (None, {"id": "video-1"})
+    service = Mock()
+    service.videos().insert.return_value = operation
+    publisher = YouTubeDataApiPublisher(config(tmp_path))
+    publisher._service = service
+    value = request(tmp_path).model_copy(update={"contains_synthetic_media": disclosure})
+    with patch("googleapiclient.http.MediaFileUpload"):
+        assert publisher.create_or_resume_video(value) == "video-1"
+    assert service.videos().insert.call_args.kwargs["body"]["status"]["containsSyntheticMedia"] is disclosure
+    assert "contains_synthetic_media" not in request(tmp_path).model_dump()

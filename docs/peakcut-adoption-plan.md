@@ -14,7 +14,7 @@ The documented direct-engine sample does not verify the Docker worker and signed
 
 ## Execution sequence
 
-One phase at a time. Record tests, artifacts, inspection, blocker and next action before advancing. All phases below are **NOT STARTED** unless the audit explicitly identifies partial code.
+One phase at a time. Substeps 0A–0C form the shared foundation phase, with real acceptance after its QA and review components are integrated. Record tests, artifacts, inspection, blocker and next action before advancing. All phases below are **NOT STARTED** unless the audit explicitly identifies partial code.
 
 | Phase and outcome | Required implementation and boundaries | Acceptance and evidence |
 |---|---|---|
@@ -95,3 +95,11 @@ Next is integration of real clip QA and full draft/submit acceptance through thi
 ### Review-screen validation completed
 
 The background Clips API run finished with 11 passed (api.exit is 0, api-tests.log under artifacts/review/clip-rights-browser). The updated Chromium run passed at 390, 768 and 1440 px and all screenshots were inspected. Atomic rollback injection passed 1 targeted test. Existing approval repository compatibility passed 4 tests. The 2 new service/session-actor checks and 7 evidence-gate checks passed separately. This closes the pending review-screen checkpoint with fixture evidence. Real clip QA and complete draft/delivery acceptance remain pending.
+
+### Both publishing paths use the clip review contract
+
+The legacy publisher now checks the current clip rights record, selected video and Publishing JPEG before any provider interaction. Its publication package uses that JPEG when selected and fingerprints the rights record, so a disclosure change invalidates publication approval. When package inputs change while waiting for approval, the worker saves the new package before waiting. The legacy upload request now carries the explicit synthetic-media answer; requests that omit it retain their prior serialized form.
+
+Unmocked account draft/submit tests exposed an ordering bug in thumbnail validation: destination metadata was read after its first use. That is fixed. Fixture tests now exercise successful queueing and rejection after a thumbnail changes, using the actual clip disclosure resolver.
+
+Validation passed 24 package/disclosure/adapter/lifecycle tests, 2 fake legacy-delivery cases for both disclosure answers, 2 actual account draft/submit gate cases and the earlier legacy rejection check. These are offline fixture tests. The foundation is IMPLEMENTED with real clip QA, worker-path media inspection and end-to-end acceptance pending. Next action is the versioned clip QA profile and worker integration.

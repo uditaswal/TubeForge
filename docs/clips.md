@@ -29,7 +29,7 @@ The Clips page is `/clips` (sidebar: Clips).
 
 The Clips approval action that creates a child job selects the clip. After the child has a final and a Publishing thumbnail, open **Review clip rights and disclosure** on that job. Watch its final, check the thumbnail, choose ownership or permission, supply evidence and attribution, and explicitly answer the platform disclosure question. **Check review evidence** validates the exact video, thumbnail and versioned QA report. **Approve this video, thumbnail and declaration** saves the signed-in operator’s decision.
 
-This screen is IMPLEMENTED with signed-in fixture checks. Production clip QA integration and full real-video draft acceptance remain pending. Existing placeholder quality reports are rejected by the new review. A new video, thumbnail, QA report or declaration needs a new review. The generic job approval endpoint cannot authorize this review. See the [adoption plan](peakcut-adoption-plan.md).
+This screen is IMPLEMENTED with signed-in fixture checks. Production clip QA integration and full real-video draft acceptance remain pending. Existing placeholder quality reports are rejected by the new review. A new video, thumbnail, QA report or declaration needs a new review. Both publishing paths validate the reviewed pair. Legacy publication preparation uses the Publishing JPEG and invalidates its approval when the rights record changes. The generic job approval endpoint cannot authorize this review. See the [adoption plan](peakcut-adoption-plan.md).
 
 ## Operating it
 

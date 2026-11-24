@@ -46,6 +46,26 @@ def _document(artifact, root):
     return value
 
 
+def current_clip_thumbnail(final_path: Path, root: Path):
+    """Fingerprint the JPEG shown to the operator by Publishing."""
+    thumbnail = final_path.parent / "publishing" / "thumbnail.json"
+    if thumbnail.stat().st_size > 2_000_000:
+        raise ValueError("clip thumbnail reference is invalid")
+    # The JPEG displayed by Publishing is the exact image reviewed.
+    _hash_file(thumbnail, root)
+    sidecar = json.loads(thumbnail.read_text())
+    thumbnail_hash = _hash_file(thumbnail.parent / sidecar["file"], root)
+    if sidecar.get("sha256") != thumbnail_hash:
+        raise ValueError("clip thumbnail changed")
+    return {
+        "path": str(thumbnail.parent / sidecar["file"]),
+        "checksum_sha256": thumbnail_hash,
+        "thumbnail_identity": hashlib.sha256(
+            ("publishing-jpeg-v1:" + thumbnail_hash).encode()
+        ).hexdigest(),
+    }
+
+
 def clip_review_inputs(session, asset, root, rights):
     """Accept only a current selected final, QA, thumbnail and explicit decision."""
     job = session.get(PipelineJobRecord, asset.source_job_id)
@@ -68,15 +88,7 @@ def clip_review_inputs(session, asset, root, rights):
         raise ValueError("clip rights evidence is required")
     if json.loads(job.request_json).get("production_mode") != "source_clip":
         raise ValueError("this review is only for source clips")
-    thumbnail = Path(final.path).parent / "publishing" / "thumbnail.json"
-    if thumbnail.stat().st_size > 2_000_000:
-        raise ValueError("clip thumbnail reference is invalid")
-    # The JPEG displayed by Publishing is the exact image reviewed.
-    _hash_file(thumbnail, root)
-    sidecar = json.loads(thumbnail.read_text())
-    thumbnail_hash = _hash_file(thumbnail.parent / sidecar["file"], root)
-    if sidecar.get("sha256") != thumbnail_hash:
-        raise ValueError("clip thumbnail changed")
+    thumbnail_hash = current_clip_thumbnail(Path(final.path), root)["checksum_sha256"]
     evidence = {
         "version": "clip-review-v1", "job_id": job.id,
         "final_checksum": asset.sha256, "thumbnail_checksum": thumbnail_hash,

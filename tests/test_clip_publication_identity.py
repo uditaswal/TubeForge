@@ -9,14 +9,15 @@ from tubeforge.pipeline.orchestrator import PipelineOrchestrator
 
 
 @pytest.fixture
-def clip_publication(monkeypatch):
+def clip_publication(monkeypatch, tmp_path):
     pipeline = object.__new__(PipelineOrchestrator)
+    pipeline.artifact_root = tmp_path
     pipeline.publication_config = PublicationPreparationConfig()
     job = SimpleNamespace(id="clip-job", request=SimpleNamespace(
         production_mode="source_clip", topic="Talk", source_url="https://example.com/talk",
     ))
     artifacts = {
-        "final": SimpleNamespace(path="final.mp4", checksum_sha256="video-hash"),
+        "final": SimpleNamespace(path=str(tmp_path / "final.mp4"), checksum_sha256="video-hash"),
         "thumbnail": SimpleNamespace(path="thumbnail.png", checksum_sha256="thumb-hash"),
     }
     documents = {
@@ -74,3 +75,50 @@ def test_generated_video_package_keeps_variants_without_clip_provenance(clip_pub
     package = pipeline._publication_package(job)
     assert package["variants"]
     assert "source_clip" not in package["provenance"]
+
+
+def test_clip_package_tracks_the_publishing_jpeg(clip_publication):
+    import hashlib
+    import json
+    pipeline, job, artifacts, documents = clip_publication
+    pipeline._source_clip_publication_checkpoints(job, None)
+    original = documents["publication_package"]["publication_identity"]
+    folder = pipeline.artifact_root / "publishing"
+    folder.mkdir()
+    image = folder / "thumbnail.jpg"
+    image.write_bytes(b"operator selected jpeg")
+    digest = hashlib.sha256(image.read_bytes()).hexdigest()
+    (folder / "thumbnail.json").write_text(json.dumps({"file": image.name, "sha256": digest}))
+    selected = pipeline._publication_package(job)
+    assert selected["thumbnail"]["checksum_sha256"] == digest
+    assert selected["thumbnail"]["path"] == str(image)
+    assert selected["publication_identity"] != original
+    image.write_bytes(b"changed without a new review")
+    with pytest.raises(ValueError, match="thumbnail changed"):
+        pipeline._publication_package(job)
+
+
+def test_approval_wait_persists_the_current_package_for_review(clip_publication):
+    pipeline, job, artifacts, documents = clip_publication
+    pipeline._source_clip_publication_checkpoints(job, None)
+    old_identity = documents["publication_package"]["publication_identity"]
+    artifacts["thumbnail"].checksum_sha256 = "updated-thumbnail"
+    job.state = JobState.PUBLICATION_APPROVAL_REQUIRED
+    job.request.prompt_version = "source-clip-v1"
+    checked = []
+    pipeline.approvals = SimpleNamespace(decision=lambda *args, **kwargs: checked.append(kwargs) or None)
+    pipeline._run_stage(job)
+    current = documents["publication_package"]
+    assert current["publication_identity"] != old_identity
+    assert checked[0]["reviewed_identity"] == current["publication_identity"]
+    assert job.state is JobState.PUBLICATION_APPROVAL_REQUIRED
+
+
+def test_rights_record_changes_invalidate_publication_approval(clip_publication):
+    pipeline, job, artifacts, documents = clip_publication
+    pipeline._source_clip_publication_checkpoints(job, None)
+    first = documents["publication_package"]["publication_identity"]
+    artifacts["clip_disclosure_record"] = SimpleNamespace(checksum_sha256="rights-record")
+    package = pipeline._publication_package(job)
+    assert package["provenance"]["clip_review_record_sha256"] == "rights-record"
+    assert package["publication_identity"] != first

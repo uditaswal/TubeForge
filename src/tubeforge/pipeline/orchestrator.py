@@ -711,6 +711,9 @@ class PipelineOrchestrator:
         if job.state is JobState.PUBLICATION_APPROVAL_REQUIRED:
             package = self._publication_package(job)
             effective_identity = str(package["publication_identity"])
+            saved = self._load_json_artifact(job.id, JobState.PUBLICATION_PREPARING, "publication_package")
+            if saved is None or saved.get("publication_identity") != effective_identity:
+                self._replace_json(job.id, JobState.PUBLICATION_PREPARING, "publication_package", package)
             decision = self.approvals.decision(job.id, ApprovalGate.PUBLICATION_PREPARATION, reviewed_identity=effective_identity)
             if decision is not None and decision.status == "rejected":
                 raise ProviderValidationError("publication preparation was explicitly rejected")
@@ -735,6 +738,21 @@ class PipelineOrchestrator:
         package = self._required_json(job.id, JobState.PUBLICATION_PREPARING, "publication_package")
         config = self.youtube_config
         if not config.enabled or config.dry_run: return
+        if job.request.production_mode == "source_clip":
+            from types import SimpleNamespace
+            from tubeforge.pipeline.clip_review import reviewed_clip_disclosure
+            try:
+                with self.artifacts._session_factory() as session:
+                    review = reviewed_clip_disclosure(
+                        session, SimpleNamespace(source_job_id=job.id, sha256=package["final_video"]["checksum_sha256"]),
+                        self.artifact_root,
+                    )
+                if review["thumbnail_sha256"] != package["thumbnail"]["checksum_sha256"]:
+                    raise ValueError("publication thumbnail differs from the reviewed Publishing thumbnail")
+                if package.get("provenance", {}).get("clip_review_record_sha256") != review["record_sha256"]:
+                    raise ValueError("clip review changed; prepare and approve the current publication package")
+            except (ValueError, OSError, KeyError, TypeError) as error:
+                raise ProviderValidationError("clip publication requires current rights/disclosure review: " + str(error)) from error
         provider = self.publisher
         if not all(hasattr(provider, name) for name in ("authenticated_channel_id", "create_or_resume_video", "apply_metadata", "set_thumbnail", "fetch_video")):
             raise ProviderValidationError("configured publisher does not implement the YouTube publishing boundary")
@@ -749,7 +767,7 @@ class PipelineOrchestrator:
             raise ProviderValidationError("upload outcome is ambiguous; reconcile manually before a new upload")
         if cancellation_requested and cancellation_requested(): raise PipelineCancellation("cancelled before YouTube mutation")
         metadata = VideoMetadata(title_options=(str(package["metadata"]["title"]),), description=str(package["metadata"]["description"]), tags=tuple(package["metadata"]["tags"]))
-        request = PublishRequest(platform="youtube", artifact_path=str(package["final_video"]["path"]), metadata=metadata, privacy=PublishPrivacy(config.privacy), idempotency_key=identity)
+        request = PublishRequest(platform="youtube", artifact_path=str(package["final_video"]["path"]), metadata=metadata, privacy=PublishPrivacy(config.privacy), idempotency_key=identity, contains_synthetic_media=review["contains_synthetic_media"] if job.request.production_mode == "source_clip" else None)
         if record.remote_video_id is None:
             if provider.authenticated_channel_id() != channel:
                 raise ProviderAuthenticationError("authenticated YouTube channel changed before upload")
@@ -1193,6 +1211,16 @@ class PipelineOrchestrator:
             candidate = self._required_json(job.id, JobState.CLIP_RENDERING, "clip_manifest")["clips"][0]["candidate"]
             value.pop("variants")
             value["provenance"]["source_clip"] = {"source_external_id": source.get("id"), "candidate": candidate}
+            review_record = self._valid_artifact(job.id, JobState.FINAL_RENDERING, "clip_disclosure_record")
+            if review_record is not None:
+                value["provenance"]["clip_review_record_sha256"] = review_record.checksum_sha256
+            if (Path(final.path).parent / "publishing" / "thumbnail.json").exists():
+                from tubeforge.pipeline.clip_review import current_clip_thumbnail
+                selected_thumbnail = current_clip_thumbnail(Path(final.path), self.artifact_root)
+                value["thumbnail"] = selected_thumbnail
+                value["provenance"]["thumbnail"] = {
+                    **selected_thumbnail, "template_version": "publishing-jpeg-v1",
+                }
         return {**value, "publication_identity": publication_identity(value), "effective_approval_id": None}
 
     def _render_checkpoint(self, job: PipelineJob, renderer: PreviewRenderer, stage: JobState, name: str, filename: str, cancellation_requested: Callable[[], bool] | None, *, approval_identity: str | None = None, approval_id: str | None = None) -> tuple[Artifact, str]:

@@ -124,9 +124,9 @@ class ManualPublishService:
                     raise ValueError("destination platform does not support publishing")
                 if delivery.platform == "youtube":
                     disclosure = reviewed_youtube_disclosure(session, asset, self.review_repository)
+                    metadata = json.loads(delivery.metadata_json)
                     if disclosure.get("thumbnail_sha256") is not None and metadata.get("thumbnail_sha256") != disclosure["thumbnail_sha256"]:
                         raise ValueError("the selected thumbnail does not match the clip review")
-                    metadata = json.loads(delivery.metadata_json)
                     if metadata.get("disclosure_review") != disclosure or metadata.get("contains_synthetic_media") is not disclosure["contains_synthetic_media"]:
                         raise ValueError("reviewed disclosure changed or was unavailable; prepare and review a new draft")
                 account = session.get(SocialAccountRecord, delivery.account_id)

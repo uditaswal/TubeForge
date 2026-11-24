@@ -236,3 +236,115 @@ def test_clip_review_browser_preserves_open_form(reviewed_clip, tmp_path):
     finally:
         server.should_exit = True
         thread.join(timeout=10)
+
+
+def test_legacy_clip_publish_rechecks_rights_before_provider_calls(reviewed_clip, monkeypatch):
+    from tubeforge.pipeline.orchestrator import PipelineOrchestrator
+    from tubeforge.core.config import YouTubePublishingConfig
+    from tubeforge.core.errors import ProviderValidationError
+    db, _, reviews, folder, _ = reviewed_clip
+    pipeline = object.__new__(PipelineOrchestrator)
+    pipeline.artifact_root = reviews.exports.artifact_root
+    pipeline.artifacts = ArtifactRepository(db.session_factory)
+    pipeline.youtube_config = YouTubePublishingConfig(
+        enabled=True, dry_run=False, client_secret_path=folder / "unused-client",
+        token_storage_path=folder / "unused-token", expected_channel_id="expected",
+    )
+    pipeline.publisher = object()  # Any attempt to reach the provider would fail differently.
+    final_hash = hashlib.sha256((folder / "final.mp4").read_bytes()).hexdigest()
+    monkeypatch.setattr(pipeline, "_ensure_ownership", lambda **kwargs: None)
+    monkeypatch.setattr(pipeline, "_required_json", lambda *args: {
+        "final_video": {"checksum_sha256": final_hash}, "thumbnail": {"checksum_sha256": "wrong"},
+    })
+    job = SimpleNamespace(id="clip", request=SimpleNamespace(production_mode="source_clip"))
+    with pytest.raises(ProviderValidationError, match="thumbnail differs"):
+        pipeline._publish_checkpoint(job, None)
+    (folder / "clip_disclosure_record.json").write_text("{}")
+    with pytest.raises(ProviderValidationError, match="review evidence changed"):
+        pipeline._publish_checkpoint(job, None)
+
+
+@pytest.mark.parametrize("synthetic", [True, False])
+def test_legacy_publish_uses_reviewed_pair_and_disclosure(reviewed_clip, monkeypatch, synthetic):
+    from tubeforge.pipeline.orchestrator import PipelineOrchestrator
+    from tubeforge.pipeline.clip_review import ClipRights, ClipReviewService
+    from tubeforge.core.config import YouTubePublishingConfig
+    from tubeforge.providers.fake import FakeYouTubePublisher
+    from tubeforge.db.repositories import PublicationRepository
+    db, asset, reviews, folder, _ = reviewed_clip
+    service = ClipReviewService(db.session_factory, reviews.exports.artifact_root)
+    rights = ClipRights(basis="owned", evidence="My recording", attribution="",
+                       platform_disclosure_required=synthetic)
+    preview = service.preview("clip", rights)
+    service.approve("clip", rights, preview["reviewed_identity"], "operator")
+    pipeline = object.__new__(PipelineOrchestrator)
+    pipeline.artifact_root = reviews.exports.artifact_root
+    pipeline.artifacts = ArtifactRepository(db.session_factory)
+    pipeline.youtube_config = YouTubePublishingConfig(
+        enabled=True, dry_run=False, client_secret_path=folder / "unused-client",
+        token_storage_path=folder / "unused-token", expected_channel_id="fake-channel",
+    )
+    pipeline.publisher = FakeYouTubePublisher()
+    pipeline.approvals = SimpleNamespace(approved=lambda *args, **kwargs: SimpleNamespace(id="publish"))
+    pipeline.publications = PublicationRepository(db.session_factory)
+    captured = []
+    original = pipeline.publisher.create_or_resume_video
+
+    def capture(request, **kwargs):
+        captured.append(request)
+        return original(request, **kwargs)
+
+    monkeypatch.setattr(pipeline.publisher, "create_or_resume_video", capture)
+    monkeypatch.setattr(pipeline, "_ensure_ownership", lambda **kwargs: None)
+    monkeypatch.setattr(pipeline, "_transition", lambda *args, **kwargs: None)
+    package = {
+        "publication_identity": "approved-package",
+        "provenance": {"clip_review_record_sha256": pipeline.artifacts.get(
+            "clip", JobState.FINAL_RENDERING, "clip_disclosure_record").checksum_sha256},
+        "final_video": {"checksum_sha256": asset.sha256, "path": str(folder / "final.mp4")},
+        "thumbnail": {"checksum_sha256": preview["evidence"]["thumbnail_checksum"],
+                      "path": str(folder / "publishing" / "thumbnail.jpg")},
+        "metadata": {"title": "Clip", "description": "Reviewed", "tags": []},
+    }
+    monkeypatch.setattr(pipeline, "_required_json", lambda *args: package)
+    job = SimpleNamespace(id="clip", state=JobState.PUBLICATION_READY,
+                          request=SimpleNamespace(production_mode="source_clip"))
+    pipeline._publish_checkpoint(job, None)
+    assert len(captured) == 1
+    assert captured[0].contains_synthetic_media is synthetic
+    assert pipeline.publisher.thumbnail_calls == 1
+
+
+@pytest.mark.parametrize("change_thumbnail", [False, True])
+def test_account_draft_and_submit_use_real_clip_review_gate(reviewed_clip, change_thumbnail):
+    from datetime import UTC, datetime
+    from tubeforge.db.models import PublishingAssetRecord, SocialAccountRecord
+    from tubeforge.pipeline.manual_publish import ManualPublishService
+    db, asset, reviews, folder, _ = reviewed_clip
+    now = datetime.now(UTC)
+    with db.session_factory.begin() as session:
+        session.add(PublishingAssetRecord(
+            id="asset", sha256=asset.sha256, staged_path=str(folder / "final.mp4"),
+            source_job_id="clip", size_bytes=14, duration_seconds=30, width=1080,
+            height=1920, state="ready", created_at=now,
+        ))
+        session.add(SocialAccountRecord(
+            id="yt", platform="youtube", display_name="Test", external_account_id="channel",
+            auth_type="oauth", credential_ciphertext="test-only", scopes_json="[]",
+            token_expires_at=None, status="connected", capabilities_json='["upload_video"]',
+            is_default=False, disabled=False, last_validated_at=now, created_at=now, updated_at=now,
+        ))
+    service = ManualPublishService(db.session_factory, review_repository=reviews)
+    metadata = {"title": "Reviewed clip", "caption": "Source", "visibility": "private",
+                "thumbnail_sha256": hashlib.sha256((folder / "publishing" / "thumbnail.jpg").read_bytes()).hexdigest()}
+    with pytest.raises(ValueError, match="thumbnail"):
+        service.create_draft("asset", {"yt": {**metadata, "thumbnail_sha256": "0" * 64}})
+    post = service.create_draft("asset", {"yt": metadata})
+    identity = service.review_identity(post.id)
+    if change_thumbnail:
+        (folder / "publishing" / "thumbnail.jpg").write_bytes(b"changed after drafting")
+        with pytest.raises(ValueError, match="thumbnail"):
+            service.submit(post.id, reviewed_identity=identity, actor="operator", supported_platforms={"youtube"})
+    else:
+        result = service.submit(post.id, reviewed_identity=identity, actor="operator", supported_platforms={"youtube"})
+        assert result.state == "queued"
