@@ -22,6 +22,7 @@ from tubeforge.api.studio_shell import STUDIO_STATIC_MENU_SCRIPT, wrap_studio_pa
 from tubeforge.core import runtime_settings as runtime_values
 from tubeforge.db.repositories import PAUSABLE_STATES
 from tubeforge.domain.states import JobState
+from tubeforge.pipeline.clip_review import ClipRights, ClipReviewService
 
 # Where each state sits on the progress bar. Clip work is dominated by analysis and rendering.
 STAGE_PERCENT = {
@@ -44,6 +45,12 @@ class ClipJobRequest(BaseModel):
     start_seconds: int | None = Field(default=None, ge=0, le=172_800)
     length_minutes: int | None = Field(default=None, ge=1, le=2_880)
     guidance: str | None = Field(default=None, max_length=1_000)
+
+
+class ClipReviewAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    rights: ClipRights
+    reviewed_identity: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
 
 class ClipApproval(BaseModel):
@@ -110,7 +117,7 @@ _MAIN_HTML = '''<main>
 
 
 _PAGE_HEAD = ('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Clips — TubeForge</title>'
-              + '\n')
+              + '<style>.clip-review img{display:block;max-width:100%;height:auto;margin:1rem 0}.clip-review label{display:block;margin:.75rem 0}.clip-review select,.clip-review textarea{display:block;max-width:100%}.clip-review{margin-top:1rem}</style>\n')
 
 
 _SCRIPT = r'''
@@ -141,6 +148,34 @@ function clipCard(job,clip){const card=el('article',undefined,'clip');
   else if(clip.approved_job_id){actions.append(el('span','Sent to publishing','badge ready'))}
   else if(clip.can_approve){actions.append(button('Approve for publishing','',async()=>{if(!window.confirm('Approve this exact clip for publishing? It becomes its own job and goes through review.'))return;await call('POST','/api/clip-jobs/'+job.id+'/clips/'+clip.name+'/approve',{checksum_sha256:clip.checksum_sha256})}))}
   card.append(actions);return card}
+function clipReview(job){
+  const details=el('details',undefined,'clip-review');details.append(el('summary','Review clip rights and disclosure'));
+  const form=el('form');form.append(el('p','Review this job’s final video and Publishing thumbnail, then record ownership or permission and the platform disclosure decision.'));
+  const video=el('video');video.controls=true;video.preload='none';video.src='/api/jobs/'+job.id+'/artifacts/final';form.append(video);
+  const thumbnail=el('img');thumbnail.src='/api/publishing/jobs/'+job.id+'/thumbnail.jpg';thumbnail.alt='Current Publishing thumbnail';thumbnail.width=240;form.append(thumbnail);
+  const input=(labelText,field)=>{const label=el('label',labelText);label.append(field);form.append(label);return field};
+  const basis=input('Rights to the source',el('select'));
+  for(const [value,label] of [['','Choose ownership or permission'],['owned','I own the recording'],['licensed','I have permission or a licence']]){const option=el('option',label);option.value=value;basis.append(option)}basis.required=true;
+  const evidence=input('Ownership or permission evidence',el('textarea'));evidence.required=true;evidence.maxLength=2000;
+  const attribution=input('Required attribution (leave empty if none)',el('textarea'));attribution.maxLength=2000;
+  const disclosure=input('Does this clip require the platform’s altered or synthetic media disclosure?',el('select'));
+  for(const [value,label] of [['','Choose a disclosure answer'],['yes','Yes'],['no','No']]){const option=el('option',label);option.value=value;disclosure.append(option)}disclosure.required=true;
+  const preview=el('button','Check review evidence');preview.type='submit';
+  const approve=el('button','Approve this video, thumbnail and declaration');approve.type='button';approve.disabled=true;
+  const state=el('p');state.setAttribute('role','status');state.setAttribute('aria-live','polite');
+  const actions=el('div',undefined,'actions');actions.append(preview,approve);form.append(actions,state);
+  let checked=null;
+  const lock=value=>{for(const field of [basis,evidence,attribution,disclosure])field.disabled=value};
+  form.oninput=()=>{checked=null;approve.disabled=true;state.textContent='Check the updated declaration before approving.'};
+  const rights=()=>({basis:basis.value,evidence:evidence.value,attribution:attribution.value,platform_disclosure_required:disclosure.value==='yes'});
+  form.onsubmit=async event=>{event.preventDefault();lock(true);preview.disabled=true;approve.disabled=true;state.textContent='Checking current video, thumbnail and quality evidence…';
+    try{checked=await call('POST','/api/clip-jobs/'+job.id+'/review/preview',{rights:rights()});video.src='/api/jobs/'+job.id+'/artifacts/final?review='+checked.evidence.final_checksum;thumbnail.src='/api/publishing/jobs/'+job.id+'/thumbnail.jpg?review='+checked.evidence.thumbnail_checksum;approve.disabled=false;state.textContent='Evidence is current. Approve only after watching the video and checking the thumbnail.'}
+    catch(error){checked=null;state.textContent=error.message}finally{lock(false);preview.disabled=false}};
+  approve.onclick=async()=>{if(!checked)return;lock(true);approve.disabled=true;preview.disabled=true;state.textContent='Saving approval…';
+    try{await call('POST','/api/clip-jobs/'+job.id+'/review/approve',{rights:rights(),reviewed_identity:checked.reviewed_identity});state.textContent='Approval saved for this exact video, thumbnail and declaration.';checked=null}
+    catch(error){checked=null;state.textContent=error.message}finally{lock(false);preview.disabled=false}};
+  details.append(form);return details
+}
 const gb=b=>b>=1e9?(b/1e9).toFixed(2)+' GB':Math.round(b/1e6)+' MB';
 const lastSeen={};
 function liveBlock(job){const box=el('div',undefined,'live');
@@ -187,8 +222,11 @@ function renderJob(job){const box=el('div',undefined,'job');box.dataset.id=job.i
   if(job.timings&&job.timings.rows.length)box.append(timingsBlock(job.timings,job.id));
   if(job.decisions&&job.decisions.length)box.append(whyBlock(job.decisions,job.id));
   if(job.clips.length){const grid=el('div',undefined,'clips');for(const clip of job.clips)grid.append(clipCard(job,clip));box.append(grid)}
+  if(['final_ready','publication_approval_required','publication_ready'].includes(job.state))box.append(clipReview(job));
   return box}
-async function loadJobs(){try{const data=await call('GET','/api/clip-jobs');const holder=document.querySelector('#clipJobs');holder.replaceChildren(...data.jobs.map(renderJob));document.querySelector('#jobsEmpty').textContent=data.jobs.length?'':'No clip jobs yet.'}catch(error){document.querySelector('#jobsEmpty').textContent='Could not load clip jobs: '+error.message}}
+const jobNodes=new Map();
+async function loadJobs(){try{const data=await call('GET','/api/clip-jobs');const holder=document.querySelector('#clipJobs');const keep=new Set(data.jobs.map(job=>job.id));for(const [id,node] of jobNodes){if(!keep.has(id)){node.remove();jobNodes.delete(id)}}
+for(const [index,job] of data.jobs.entries()){const signature=JSON.stringify(job);let node=jobNodes.get(job.id);if(node&&node.dataset.signature===signature)continue;if(node&&node.querySelector('.clip-review[open]'))continue;const fresh=renderJob(job);fresh.dataset.signature=signature;if(node)node.replaceWith(fresh);else holder.insertBefore(fresh,holder.children[index]||null);jobNodes.set(job.id,fresh)}document.querySelector('#jobsEmpty').textContent=data.jobs.length?'':'No clip jobs yet.'}catch(error){document.querySelector('#jobsEmpty').textContent='Could not load clip jobs: '+error.message}}
 const parseTime=text=>{text=text.trim();if(!text)return null;const parts=text.split(':').map(Number);if(parts.some(n=>!Number.isFinite(n)||n<0)||parts.length>3)throw new Error('Start time must look like 1:05:00, 12:30 or 90.');return parts.reduce((total,n)=>total*60+n,0)};
 document.querySelector('#clipForm').onsubmit=async event=>{event.preventDefault();const state=document.querySelector('#clipState'),submit=document.querySelector('#clipSubmit');
   submit.disabled=true;state.className='state';state.textContent='Creating…';
@@ -361,6 +399,23 @@ def register_clips_routes(app, runtime, create_clip_job):
         runtime.events.append(job.id, "clip_approved_for_publishing", parent_job_id=job_id, clip=name, checksum_sha256=body.checksum_sha256, actor=actor)
         runtime.events.append(job_id, "clip_approved", clip=name, child_job_id=job.id, checksum_sha256=body.checksum_sha256, actor=actor)
         return {"id": job.id, "state": job.state.value, "already_approved": False}
+
+    @app.post("/api/clip-jobs/{job_id}/review/{action}", tags=["clips"])
+    def review_clip(job_id: str, action: str, body: ClipReviewAction, request: Request):
+        if action not in {"preview", "approve"}:
+            raise HTTPException(status_code=404, detail="Unknown review action")
+        login = runtime.auth.session(request.cookies.get("tubeforge_session"))
+        if login is None:
+            raise HTTPException(status_code=403, detail="Sign in to review this clip")
+        service = ClipReviewService(runtime.database.session_factory, app.state.settings.pipeline.voice.artifact_root)
+        try:
+            if action == "preview":
+                return service.preview(job_id, body.rights)
+            if body.reviewed_identity is None:
+                raise ValueError("Preview this exact review before approving")
+            return service.approve(job_id, body.rights, body.reviewed_identity, login.user_id)
+        except (ValueError, OSError, KeyError, TypeError) as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
 
     @app.get("/clips", response_class=HTMLResponse, include_in_schema=False)
     def clips_page(request: Request):

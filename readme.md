@@ -77,7 +77,7 @@ Then open the same dashboard address on your computer. Configure and start a hos
 
 Clipping, upload preparation and scheduling have different provider and account requirements. See [Clips](docs/clips.md), [batch plans](docs/batch-plans.md), and [platform integrations](docs/operations/platform-integrations.md).
 
-Clip delivery requires a clip-specific rights/disclosure review and a verified clip QA report. The migration branch has the backend gate, with its review screen still pending. Identical video bytes registered to another job are rejected so that a job cannot inherit another job’s rights review. See the [migration plan](docs/peakcut-adoption-plan.md).
+Clip delivery requires a clip-specific rights/disclosure review and a verified clip QA report. On the migration branch, open the Clips job’s “Review clip rights and disclosure” section after creating its Publishing thumbnail. Check the evidence, then explicitly approve the video, thumbnail and declaration. Legacy placeholder QA reports are rejected; real clip QA integration remains pending. Identical video bytes registered to another job are rejected so that a job cannot inherit another job’s rights review. See the [migration plan](docs/peakcut-adoption-plan.md).
 
 ## Accounts and publishing
 

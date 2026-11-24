@@ -8,7 +8,7 @@ Operator drops a link or brief → AI Short / clip / long script → local rende
 to several social accounts. The AI (Codex or Claude) only returns a strict JSON script + scene plan; pixels, audio and encoding are local.
 
 ## Current focus (one at a time)
-**Publish the first private YouTube Short end to end** (the connected YouTube channel, private only: `youtube_api_audited` is off).
+**PeakCut migration on feat/peakcut-clip-revisions.** Finish clip review, QA and editor integration; hold the feature branch for operator review.
 Everything not listed under "Open" is frozen.
 
 ## Architecture in one screen
@@ -31,13 +31,13 @@ Everything not listed under "Open" is frozen.
 8. **Script audit P5 — IMPLEMENTED,** before/after NOT MEASURED; needs a go-ahead for one Claude call (state cost first). `docs/original-script-audit.md`.
 9. **Stack:** rebuild with `scripts/restart_stack.sh` after each merge to `dev` (the 22 Nov build predates the login/thumbnail button fixes and this merge).
 
-10. **PeakCut adoption — bounded editor approved, 23 Nov.** Clip review/rights, publish-gate eligibility and worker QA precede editing. [Plan and audit](peakcut-adoption-plan.md), branch `feat/peakcut-clip-revisions`.
+10. **PeakCut adoption — IMPLEMENTED in part.** Signed-in rights review and atomic approval pass fixture/browser checks. Next: real clip QA, both publishing paths and editor revisions. [Plan and audit](peakcut-adoption-plan.md), branch `feat/peakcut-clip-revisions`.
 
 ## Frozen (do not work on until the operator reopens)
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Operator: `scripts/restart_stack.sh`, then Day review as in Open 1. Agent: after the approval, create the draft (`POST /api/publishing/drafts`) and submit it as private.
+Agent: add versioned clip QA and enforce clip review on both publishing paths, then execute the real clip acceptance in the linked plan. Uploads and ZIP exports have separate Claude branches. Hold integration for operator review.
 
 ## Gotchas
 - Batch queue is strictly FIFO: a script at `script_approval_required` blocks every later job. Deleting the job unblocks; rejecting does not.

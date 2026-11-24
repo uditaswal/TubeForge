@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 import hashlib
@@ -806,8 +807,8 @@ class ArtifactRepository:
             session.execute(delete(ArtifactRecord).where(ArtifactRecord.job_id == job_id))
             return artifacts
 
-    def save(self, artifact: Artifact) -> Artifact:
-        with self._session_factory.begin() as session:
+    def save(self, artifact: Artifact, *, transaction: Session | None = None) -> Artifact:
+        with nullcontext(transaction) if transaction is not None else self._session_factory.begin() as session:
             record = session.scalar(select(ArtifactRecord).where(ArtifactRecord.job_id == artifact.job_id, ArtifactRecord.stage == artifact.stage.value, ArtifactRecord.name == artifact.name))
             if record is None:
                 record = ArtifactRecord(job_id=artifact.job_id, stage=artifact.stage.value, name=artifact.name, path=artifact.path, checksum_sha256=artifact.checksum_sha256, provenance_json=json.dumps(artifact.provenance, sort_keys=True), created_at=datetime.now(UTC))
@@ -1102,9 +1103,9 @@ class ApprovalRepository:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
-    def record(self, approval_id: str, job_id: str, gate: ApprovalGate, status: ApprovalStatus = ApprovalStatus.APPROVED, *, actor: str | None = None, reviewed_identity: str | None = None, audit: dict[str, object] | None = None) -> None:
+    def record(self, approval_id: str, job_id: str, gate: ApprovalGate, status: ApprovalStatus = ApprovalStatus.APPROVED, *, actor: str | None = None, reviewed_identity: str | None = None, audit: dict[str, object] | None = None, transaction: Session | None = None) -> None:
         """Store one immutable human decision; duplicate requests are idempotent."""
-        with self._session_factory.begin() as session:
+        with nullcontext(transaction) if transaction is not None else self._session_factory.begin() as session:
             existing = session.get(ApprovalRecord, approval_id)
             if existing is not None:
                 if (existing.job_id, existing.gate, existing.status, existing.reviewed_identity) != (job_id, gate.value, status.value, reviewed_identity):

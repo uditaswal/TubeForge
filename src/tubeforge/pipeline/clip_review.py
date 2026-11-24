@@ -8,7 +8,7 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from sqlalchemy import select
 
-from tubeforge.db.models import ApprovalRecord, ArtifactRecord, PipelineJobRecord
+from tubeforge.db.models import ApprovalRecord, ArtifactRecord, PipelineJobRecord, JobEventRecord
 from tubeforge.domain.states import ApprovalGate, ApprovalStatus, JobState
 from tubeforge.pipeline.publishing_assets import READY_STATES
 
@@ -46,7 +46,7 @@ def _document(artifact, root):
     return value
 
 
-def reviewed_clip_disclosure(session, asset, root):
+def clip_review_inputs(session, asset, root, rights):
     """Accept only a current selected final, QA, thumbnail and explicit decision."""
     job = session.get(PipelineJobRecord, asset.source_job_id)
     if job is None or job.claim_owner is not None or job.state not in {state.value for state in READY_STATES}:
@@ -64,11 +64,10 @@ def reviewed_clip_disclosure(session, asset, root):
     if (qa.get("profile") != "source-clip-v1" or qa.get("passed") is not True
             or qa.get("final_checksum_sha256") != asset.sha256):
         raise ValueError("clip requires current source-clip-v1 quality checks")
-    record_artifact = artifact(JobState.FINAL_RENDERING, "clip_disclosure_record")
-    record = _document(record_artifact, root)
-    rights = ClipRights.model_validate(record["rights"])
     if not rights.evidence.strip():
         raise ValueError("clip rights evidence is required")
+    if json.loads(job.request_json).get("production_mode") != "source_clip":
+        raise ValueError("this review is only for source clips")
     thumbnail = Path(final.path).parent / "publishing" / "thumbnail.json"
     if thumbnail.stat().st_size > 2_000_000:
         raise ValueError("clip thumbnail reference is invalid")
@@ -85,10 +84,22 @@ def reviewed_clip_disclosure(session, asset, root):
         "rights": rights.model_dump(),
     }
     identity = hashlib.sha256(json.dumps(evidence, sort_keys=True).encode()).hexdigest()
+    return evidence, identity
+
+
+def reviewed_clip_disclosure(session, asset, root):
+    record_artifact = session.scalar(select(ArtifactRecord).where(
+        ArtifactRecord.job_id == asset.source_job_id,
+        ArtifactRecord.stage == JobState.FINAL_RENDERING.value,
+        ArtifactRecord.name == "clip_disclosure_record",
+    ))
+    record = _document(record_artifact, root)
+    rights = ClipRights.model_validate(record["rights"])
+    evidence, identity = clip_review_inputs(session, asset, root, rights)
     if record.get("reviewed_identity") != identity or record.get("evidence") != evidence:
         raise ValueError("clip review does not match current video, thumbnail and evidence")
     approval = session.scalar(select(ApprovalRecord).where(
-        ApprovalRecord.job_id == job.id,
+        ApprovalRecord.job_id == asset.source_job_id,
         ApprovalRecord.gate == ApprovalGate.CLIP_REVIEW.value,
         ApprovalRecord.decision_identity == identity,
         ApprovalRecord.status == ApprovalStatus.APPROVED.value,
@@ -102,5 +113,94 @@ def reviewed_clip_disclosure(session, asset, root):
         "contains_synthetic_media": rights.platform_disclosure_required,
         "reviewed_identity": identity, "evidence_identity": identity,
         "record_sha256": record_artifact.checksum_sha256,
-        "thumbnail_sha256": thumbnail_hash,
+        "thumbnail_sha256": evidence["thumbnail_checksum"],
     }
+
+
+class ClipReviewService:
+    """Prepare and commit evidence using the existing immutable approval store."""
+
+    def __init__(self, sessions, root):
+        self.sessions, self.root = sessions, root
+
+    def _preview(self, session, job_id, rights):
+        from types import SimpleNamespace
+        final = session.scalar(select(ArtifactRecord).where(
+            ArtifactRecord.job_id == job_id,
+            ArtifactRecord.stage == JobState.FINAL_RENDERING.value,
+            ArtifactRecord.name == "final",
+        ))
+        if final is None:
+            raise ValueError("clip final is missing")
+        evidence, identity = clip_review_inputs(
+            session, SimpleNamespace(source_job_id=job_id, sha256=final.checksum_sha256),
+            self.root, rights,
+        )
+        return {"evidence": evidence, "reviewed_identity": identity}, final
+
+    def preview(self, job_id, rights):
+        with self.sessions() as session:
+            result, _ = self._preview(session, job_id, rights)
+            return result
+
+    def approve(self, job_id, rights, expected_identity, actor):
+        import os
+        import tempfile
+        from uuid import uuid4
+        from sqlalchemy import text
+        from tubeforge.db.repositories import Artifact, ArtifactRepository, ApprovalRepository
+
+        if not actor:
+            raise ValueError("signed-in review actor is required")
+        with self.sessions.begin() as session:
+            if session.bind.dialect.name == "sqlite":
+                session.execute(text("BEGIN IMMEDIATE"))
+            session.execute(select(PipelineJobRecord).where(PipelineJobRecord.id == job_id).with_for_update())
+            preview, final = self._preview(session, job_id, rights)
+            if preview["reviewed_identity"] != expected_identity:
+                raise ValueError("clip review changed; preview the current evidence again")
+            content = json.dumps({**preview, "rights": rights.model_dump()}, sort_keys=True).encode()
+            digest = hashlib.sha256(content).hexdigest()
+            folder = Path(final.path).parent / "clip-reviews"
+            if folder.is_symlink():
+                raise ValueError("clip review directory must not be a symlink")
+            folder.mkdir(exist_ok=True)
+            target = folder / (digest + ".json")
+            if target.exists():
+                if _hash_file(target, self.root) != digest:
+                    raise ValueError("stored review evidence changed")
+            else:
+                temporary = None
+                try:
+                    with tempfile.NamedTemporaryFile(dir=folder, delete=False) as stream:
+                        temporary = Path(stream.name)
+                        stream.write(content)
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                    os.replace(temporary, target)
+                    temporary = None
+                finally:
+                    if temporary is not None:
+                        temporary.unlink(missing_ok=True)
+            previous = session.scalar(select(ArtifactRecord).where(
+                ArtifactRecord.job_id == job_id,
+                ArtifactRecord.stage == JobState.FINAL_RENDERING.value,
+                ArtifactRecord.name == "clip_disclosure_record",
+            ))
+            if previous is None or previous.checksum_sha256 != digest:
+                from datetime import UTC, datetime
+                session.add(JobEventRecord(
+                    job_id=job_id, event_type="clip_rights_approved",
+                    details_json=json.dumps({"actor": actor, "reviewed_identity": expected_identity}),
+                    created_at=datetime.now(UTC),
+                ))
+            ArtifactRepository(self.sessions).save(Artifact(
+                job_id, JobState.FINAL_RENDERING, "clip_disclosure_record",
+                str(target), digest, {"reviewed_identity": expected_identity},
+            ), transaction=session)
+            ApprovalRepository(self.sessions).record(
+                uuid4().hex, job_id, ApprovalGate.CLIP_REVIEW, actor=actor,
+                reviewed_identity=expected_identity, audit={"record_sha256": digest},
+                transaction=session,
+            )
+        return {"reviewed_identity": expected_identity, "approved": True}
