@@ -2,7 +2,7 @@
 
 - **Worktree:** `/home/uditaswal/docker/tubeforge/tubeforge-live-clipping`
 - **Branch:** `feat/peakcut-live-clipping`, kept for operator review. Not merged, not pushed, no stack restart, no paid call, no account change, nothing published.
-- **Base:** `6eb4b32` (the upload branch tip, so every upload commit is an ancestor and is integrated once). **Last code commit:** `f7603f3`; the commit that adds this document follows it.
+- **Base:** `6eb4b32` (the upload branch tip, so every upload commit is an ancestor and is integrated once). **Last code commit:** `163a469`; the commit that adds this document's final results follows it.
 - **Live-only change set:** `git diff 6eb4b32..feat/peakcut-live-clipping` is 31 files, +3,739 / -2, listed below. Migration `20261124_0038` follows `20261123_0037`; `0039` stays free for the revisions work.
 - **Status:** Milestones 1, 2 and 3 are **IMPLEMENTED** and checked with real FFmpeg and a signed-in browser, except for the items under "Not verified".
 
@@ -59,7 +59,7 @@ No change to the orchestrator, `ContentRequest`, approvals, thumbnails, publishi
 
 ## Test results
 
-All pass (real FFmpeg and a controlled stream where marked): see "Final run" at the end for the last full run. Coverage by file: `test_live_store.py` (fencing, limits, owners, buffer and pins, idempotent and deduplicated captures, a capture spanning a gap, retention); `test_live_recorder.py` (**real ffmpeg**: exact capture across segment boundaries verified from the clip's own frames and audio, deduplication, bounded disk, a render holding the heavy lease while recording continues and segments stay pinned, crash recovery with a new fence, the recorded gap and a queued capture saved once, a moment spanning the outage); `test_live_api.py`; `test_live_monitor.py` (profiles, truthful states, no duplicate starts, back-off, claim exclusivity, the yt-dlp provider with fake executables); `test_live_monitor_stream.py` (**real ffmpeg**: offline, live, drop, reconnect, end, live again, opt-out; link expiry; a source that cannot be opened); `test_live_triggers.py` (detectors on synthetic audio and chat, the gate and merging, honest status, and a **real ffmpeg** run across a reconnect).
+Coverage by file (the result of the last full run is under "Final run" at the end): `test_live_store.py` (fencing, limits, owners, buffer and pins, idempotent and deduplicated captures, a capture spanning a gap, retention); `test_live_recorder.py` (**real ffmpeg**: exact capture across segment boundaries verified from the clip's own frames and audio, deduplication, bounded disk, a render holding the heavy lease while recording continues and segments stay pinned, crash recovery with a new fence, the recorded gap and a queued capture saved once, a moment spanning the outage); `test_live_api.py`; `test_live_monitor.py` (profiles, truthful states, no duplicate starts, back-off, claim exclusivity, the yt-dlp provider with fake executables); `test_live_monitor_stream.py` (**real ffmpeg**: offline, live, drop, reconnect, end, live again, opt-out; link expiry; a source that cannot be opened); `test_live_triggers.py` (detectors on synthetic audio and chat, the gate and merging, honest status, and a **real ffmpeg** run across a reconnect).
 
 ## Inspected artifacts and acceptance evidence
 
@@ -82,3 +82,7 @@ All in `artifacts/review/clip-live-20261124/` (git-ignored, local). Real recorde
 - **Publishing.** A saved moment is an ordinary clip job: it still needs the primary agent's clip review, rights/disclosure and publish gate before it can be published. Rights for a creator's stream are the operator's to establish.
 - **Integration.** Reserve the shared lines above; if the revisions work adds a migration, it takes `0039` after `0038`.
 - **Cleanup.** My scratch folders under `~/tmp` (`live-accept-*`, `live-cfg-test`, `live-boot`, `live-smoke*`, `adapter-check`, `ex-accept*`) can be deleted; a safety check blocked me from deleting globs.
+
+## Final run
+
+The last full run of all live tests together with `test_clip_uploads.py`, `test_runtime_settings.py` and `test_clips_boundary.py` (61 tests, 13 min 38 s, real FFmpeg): **60 passed, 1 failed**. The failure was an intermittent one in `test_live_recorder.py`: a second "save" request for the same moment, a few seconds late on a busy host, was treated as a new moment because its interval had drifted. That was a real weakness, now fixed in `store.py` (the same request again within 3 s is the same capture) with a new store test. After the fix I re-ran only the two affected files: `test_live_store.py` (7 passed) and `test_live_recorder.py` (3 passed, 2 min 50 s). **I did not repeat the whole 61-test run after that last change.** The clips package boundary test passed in the full run.
