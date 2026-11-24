@@ -13,7 +13,7 @@ echo "commit: $(git log -1 --oneline)"
 export TMPDIR="${TUBEFORGE_TMPDIR:-$HOME/tmp}"; mkdir -p "$TMPDIR"
 if [ "${1:-}" != "--no-build" ]; then docker compose build web; fi
 docker compose run --rm migrate
-docker compose up -d web worker scheduler publisher-worker
+docker compose up -d web worker scheduler publisher-worker recorder
 # Claude runner. Prefer the systemd user service (it restarts on failure and, with linger enabled, survives SSH logout);
 # fall back to a plain background process only when the unit is not installed.
 if systemctl --user cat tubeforge-claude-runner >/dev/null 2>&1; then

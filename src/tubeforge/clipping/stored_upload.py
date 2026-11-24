@@ -35,3 +35,29 @@ def engine_reference(upload_id: str, extension: str) -> str:
     if not UPLOAD_ID.fullmatch(upload_id) or extension not in EXTENSIONS:
         raise ValueError("invalid upload reference")
     return f"upload://{upload_id}.{extension}"
+
+
+def stored_moment(url: object) -> dict | None:
+    """The moment an operator already chose for a stored source (a live capture writes ``<id>.moment.json`` next to it).
+
+    When present, the clip adapter renders exactly that moment and makes no AI selection call. None for any other source.
+    """
+    import json
+    import os
+    from pathlib import Path
+
+    upload_id = parse_stored_upload_url(url)
+    if upload_id is None:
+        return None
+    root = Path(os.environ.get("TUBEFORGE_CLIP_UPLOAD_ROOT") or "data/clip-uploads") / "sources"
+    sidecar, media = root / f"{upload_id}.moment.json", root / f"{upload_id}.mp4"
+    if not sidecar.is_file() or not media.is_file():
+        return None
+    try:
+        data = json.loads(sidecar.read_text(encoding="utf-8"))
+        start, end = float(data["start"]), float(data["end"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if not 0 <= start < end:
+        return None
+    return {**data, "start": start, "end": end, "path": str(media), "upload_id": upload_id}

@@ -372,6 +372,7 @@ class ClipUploadService:
                 if row.job_id and db.get(PipelineJobRecord, row.job_id) is not None:
                     continue  # a job still uses this source (and later revisions will)
                 self.source_path(row.id, row.extension).unlink(missing_ok=True)
+                self.source_path(row.id, row.extension).with_suffix(".moment.json").unlink(missing_ok=True)  # live captures' sidecar
                 row.state, row.updated_at, counts["sources"] = "reclaimed", now, counts["sources"] + 1
             old = list(db.scalars(select(ClipUploadSessionRecord.id).where(
                 ClipUploadSessionRecord.state.in_(("cancelled", "expired", "rejected", "reclaimed")), ClipUploadSessionRecord.updated_at < cutoff)))

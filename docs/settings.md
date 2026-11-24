@@ -22,6 +22,15 @@ shared by the web server and the worker. API: `GET /api/runtime-settings`, `PUT`
 | `reference.use_transcript_as_script` | off | Preparing a Short from a reference starts with the transcript used exactly as the script (otherwise fresh AI narration); changeable per Short. |
 | `clips.max_clip_seconds` | `pipeline.source_clips.max_clip_seconds` (60) | No clip is cut longer than this. |
 | `clips.engaging_only` | `pipeline.source_clips.engaging_only` (on) | Transcribe only the busiest parts of a long video. |
+| `live_clips.buffer_minutes` | built-in 10 | Rolling buffer per live recording. |
+| `live_clips.max_buffer_gb` | built-in 4 | Hard disk cap for one recording's buffer. |
+| `live_clips.segment_seconds` | built-in 4 | Segment length of a new recording. |
+| `live_clips.max_capture_seconds` | built-in 60 | Longest "Save last N seconds" (never above `clips.max_clip_seconds`). |
+| `live_clips.max_recordings` | built-in 1 | Recordings running at once. |
+| `live_clips.retention_minutes` | built-in 60 | How long a stopped recording's buffer stays available. |
+| `live_clips.min_free_gb` | built-in 5 | Free disk a recording must leave. |
+| `live_clips.reconnect_attempts` | built-in 5 | Attempts before a recording is marked failed. |
+| `live_clips.captions` | built-in off | Caption saved moments (local transcription). |
 | `clip_uploads.max_gb` | built-in 6 | Largest recording you can upload. |
 | `clip_uploads.max_minutes` | `pipeline.source_clips.max_source_duration_seconds` / 60 | Longest recording accepted after upload. |
 | `clip_uploads.chunk_mb` | built-in 8 | Size of each uploaded part (smaller resumes sooner). |
