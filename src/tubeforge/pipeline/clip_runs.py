@@ -24,6 +24,16 @@ class ClipRunner(Protocol):
 
     def render(self, job_id: str, work_dir: Path, params: dict[str, Any], cancelled: Callable[[], bool] | None) -> list[dict[str, Any]]: ...
 
+    def revision_transcript(self, work_dir: Path, params: dict[str, Any], source_id: str) -> dict[str, Any]: ...
+
+    def prepare_revision(self, job_id: str, work_dir: Path, params: dict[str, Any], *, source_id: str,
+                         segment: dict[str, Any], transcript_data: dict[str, Any], source_duration: float,
+                         cancelled: Callable[[], bool] | None = None) -> dict[str, Any]: ...
+
+    def render_revision(self, job_id: str, work_dir: Path, params: dict[str, Any], analysis: dict[str, Any], *,
+                        clip_identity: str, base_checksum: str, segment: dict[str, Any],
+                        cancelled: Callable[[], bool] | None = None) -> list[dict[str, Any]]: ...
+
 
 PROGRESS_FILE = "progress.json"
 
@@ -78,7 +88,7 @@ class EngineClipRunner:
 
         return ClipRequest(
             url=params["source_url"], work_dir=work_dir, clip_count=int(params["clip_count"]),
-            captions=bool(params["captions"]), engaging_only=bool(params.get("engaging_only", True)),
+            captions=bool(params["captions"]), caption_template=params.get("caption_template", "default"), engaging_only=bool(params.get("engaging_only", True)),
             max_clip_seconds=float(params["max_clip_seconds"]) if params.get("max_clip_seconds") else None,
             max_video_duration=int(params["max_source_seconds"]) if params.get("max_source_seconds") else None,
             max_download_bytes=int(params["max_download_bytes"]) if params.get("max_download_bytes") else None,
@@ -186,6 +196,25 @@ class EngineClipRunner:
             raise TaskCancelled() from error
         write_progress(work_dir, 'render', 100, 'Complete')
         return delivered
+
+    def revision_transcript(self, work_dir, params, source_id):
+        return self._engine(work_dir, params).revision_transcript(self.request(work_dir, params), source_id)
+
+    def prepare_revision(self, job_id, work_dir, params, *, source_id, segment,
+                         transcript_data, source_duration, cancelled=None):
+        """Restore private source media and saved timings under the worker lease."""
+        write_progress(work_dir, "analyze", 40, "Restoring the edited source range")
+        try:
+            with self._keepalive(cancelled):
+                result = asyncio.run(self._engine(work_dir, params).prepare_revision(
+                    self.request(work_dir, params), video_id=source_id, segment=segment,
+                    transcript_data=transcript_data, duration=source_duration,
+                    should_cancel=self._cancel(cancelled),
+                ))
+                return {"video_path": result.video_path, "segments": result.segments,
+                        "summary": result.summary, "key_topics": result.key_topics}
+        finally:
+            self._close_timings(work_dir)
 
     def render_revision(self, job_id, work_dir, params, analysis, *, clip_identity,
                         base_checksum, segment, cancelled=None):

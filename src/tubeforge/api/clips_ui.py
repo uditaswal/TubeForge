@@ -254,7 +254,7 @@ def render_clips_html(username: str | None = None) -> str:
 def register_clips_routes(app, runtime, create_clip_job):
     """Mount the Clips page. ``create_clip_job(ClipJobRequest)`` is the application's existing job creator."""
     def clip_jobs():
-        return [job for job in runtime.jobs.list_recent(limit=100) if job.request.production_mode == "source_clip"]
+        return [job for job in runtime.jobs.list_recent(limit=100) if job.request.production_mode == "source_clip" and not job.request.clip_revision_id]
 
     def manifest(job_id: str):
         artifact = runtime.artifacts.get(job_id, JobState.CLIP_RENDERING, "clip_manifest")

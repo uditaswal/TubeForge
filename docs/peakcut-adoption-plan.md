@@ -28,7 +28,7 @@ The live handoff reports a 61-test run with 60 passes and one capture-deduplicat
 
 The operator approved a bounded in-app editor on 23 November 2026: trim, hook, captions/template and framing controls. Wider timeline editing stays deferred. Keep the feature branch and Claude branches for operator review; do not merge or push.
 
-Clip review and publishing gates are IMPLEMENTED. Signed-in rights/disclosure review binds the exact final, Publishing JPEG and versioned QA report using existing checksum-bound approvals. Both delivery paths accept this clip contract and retain Day-review checks for generated videos. Offline draft/submit tests cover current and stale evidence. The supplied real source has no rights approval and has not been published. New renders persist stable source/range identities and selected child jobs retain them. Legacy identity adoption and explicit revision selection remain work for Phase 1.
+Clip review and publishing gates are IMPLEMENTED. Signed-in rights/disclosure review binds the exact final, Publishing JPEG and versioned QA report using existing checksum-bound approvals. Both delivery paths accept this clip contract and retain Day-review checks for generated videos. Offline draft/submit tests cover current and stale evidence. The supplied real source has no rights approval and has not been published. New renders persist stable source/range identities and selected child jobs retain them. Legacy identity adoption and leased worker execution are implemented. Explicit revision selection and editor controls remain work for Phase 1.
 
 Uploads remain stubs in the primary branch. Claude implemented storage/resolution on feat/peakcut-uploads; review it before integration. Do not describe its existing stub as a reusable resolver.
 
@@ -63,7 +63,7 @@ Propose one queued/running revision per stable clip and one render start per cli
 
 ## Current implementation limits
 
-The internal renderer from df0dfa6 is IMPLEMENTED, with isolated render folders, fake-media resume and original-file preservation tests. It is not the finished editor. New manifests now persist a source/range identity independent of render bytes and clip numbering, and child jobs retain it. It still needs worker dispatch for the admitted edits, execution fencing/start-time enforcement, durable named revision artifacts, explicit final selection, a fresh thumbnail/approval and signed-in controls. Restore required source ranges before revision rendering; normal clip rendering cleans its assembled source after completion. Keep all clips-package access behind pipeline/clip_runs.py and retain tests/test_clips_boundary.py.
+The internal renderer from df0dfa6 is IMPLEMENTED, with isolated render folders, fake-media resume and original-file preservation tests. It is not the finished editor. New manifests now persist a source/range identity independent of render bytes and clip numbering, and child jobs retain it. Worker dispatch, execution fencing/start-time checks and named preview artifacts now work. It still needs explicit final selection, a fresh thumbnail/approval and signed-in editor controls. Restore required source ranges before revision rendering; normal clip rendering cleans its assembled source after completion. Keep all clips-package access behind pipeline/clip_runs.py and retain tests/test_clips_boundary.py.
 
 ## Foundation evidence and remaining acceptance
 
@@ -106,14 +106,20 @@ A fresh migrated editor-admission.db copied the saved recording job/artifact ref
 
 The original acceptance DB was created with Base.metadata rather than Alembic; an attempted full migration correctly refused its existing tables. It was not stamped or reset. The current admission evidence uses a separate fresh Alembic database. Earlier fixture-only identity evidence remains separate. The shared stack/database and publishing approvals were not changed.
 
-Remaining for this stage's consumer: atomically create the typed worker job with the admission, preserve shared heavy-work admission and job ownership fencing, persist the actual render start time and recheck cooldown/bounds there, handle failure/cancellation/retry without duplicate revisions, and register the named result. No public route exposes these incomplete worker actions yet. Selection, regenerated thumbnails and exact approval follow that worker stage.
+The worker consumer below now creates and executes typed jobs with leases, start-time bounds and named results. Public submission controls, selection, regenerated thumbnails and exact approval remain next.
 
-## Phase 1 worker dependency: restore source and preserve exact cuts
+## Phase 1 worker revisions — IMPLEMENTED
 
-Outcome: revision execution reconstructs its source from retained media and word timings without selection/transcription, and explicit source ranges retain their exact opening rather than sentence snapping, cleanup or a teaser. This precedes connecting typed revision jobs to worker dispatch.
+Outcome: revision execution reconstructs its source from retained media and word timings without selection/transcription, and explicit source ranges retain their exact opening rather than sentence snapping, cleanup or a teaser. Typed revision jobs now use this path through the existing worker.
 
 Acceptance: fake-cache and real-media checks prove no model calls, reconstruction of a deleted assembled source, complete timing coverage, hard-cut output offsets, cancellation and restart reuse. Inspect the resulting media and source map; keep originals unchanged. Out of scope for this stage: public editor controls, revision selection/publishing and deployment to the shared stack.
 
 ## Work value and immediate priority
 
 The operator flagged excessive token use on 24 November. Publishing eligibility, measured audio and immutable identity/admission fix concrete blockers, but they are not a usable editor. Primary work now follows one acceptance path: edit a saved clip, render a revision without another selection call, explicitly select it, then review its fresh thumbnail. Avoid further architecture expansion or repeated unrelated tests. Claude's separate preset/copy assignment moves Phases 3–4 forward without changing revision execution. Full roadmap scope remains tracked above.
+
+Worker evidence (25 November): admission creates the revision job in the same transaction; requests without the field retain their old serialized shape. Normal worker/heavy leases fence execution and checkpoint promotion. Saved words and retained media reconstruct the source; exact source ranges bypass sentence snapping, filler cleanup and teaser/crossfade insertion. A named revision artifact and the separate worker job's preview alias leave the source job's final untouched. Ready revision jobs cannot advance to Publishing; registration and rights review both reject them until explicit source-job selection. Retry exhaustion and admission release share a transaction.
+
+Real internal render and worker job 1ad3976d76584fb793326da278e8969f produce the same inspected media hash 43464c46dac609769ccc2d4ba3d38f9cf2504a518455728a2c0a1b5a053206c0. Range 908.250–934.720 s maps its first saved word “chat” to output offset zero; duration 26.525 s, −14.40 LUFS, −2.44 dBTP. All nine standalone QA checks pass. All three original clip hashes and the source final are unchanged; direct publication of the preview is refused. No selection/transcription call was made. Evidence: inspection/revision-proof/ and inspection/durable-revision/ under artifacts/review/clip-acceptance. The opening/contact sheet show readable captions and the preserved source chat/donation/branding; full listening/creative acceptance is still pending.
+
+Focused source/engine/range/boundary checks pass (52). Initial worker/admission/service checks pass (39), plus six focused worker cases and the pause/resume + preview-list regression. Final retry-exhaustion/rights checks pass (17), publishing/bounds checks pass (5), and the current boundary checks pass (5). The existing request serialization was checked directly against the saved source job. Manual center/reaction framing is deliberately refused at execution while its renderer integration is unfinished; no public editor control exposes it. Next: editor API/UI, explicit selection, fresh thumbnail and approval.

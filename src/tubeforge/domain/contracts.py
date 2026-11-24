@@ -79,6 +79,7 @@ class ContentRequest(DomainModel):
     # first stretch up to the configured limit when the video is longer than that).
     source_start_seconds: SkipJsonSchema[int | None] = Field(default=None, ge=0, le=172_800)
     source_length_seconds: SkipJsonSchema[int | None] = Field(default=None, ge=60, le=172_800)
+    clip_revision_id: SkipJsonSchema[str | None] = Field(default=None, pattern=r"^[0-9a-f]{32}$")
     clip_of: SkipJsonSchema[str | None] = Field(default=None, pattern=r"^[0-9a-f]{32}:clip_[0-9]{3}:[0-9a-f]{64}$")
     preset_name: str = Field(default="default", min_length=1, max_length=100)
     aspect_ratio: str = Field(default="16:9", pattern=r"^(16:9|9:16)$")
@@ -139,6 +140,8 @@ class ContentRequest(DomainModel):
             value.pop("source_start_seconds", None)
         if self.source_length_seconds is None:
             value.pop("source_length_seconds", None)
+        if self.clip_revision_id is None:
+            value.pop("clip_revision_id", None)
         if self.clip_of is None:
             value.pop("clip_of", None)  # omitted unless this job is an approved clip, so existing jobs and keys are unchanged
         return value
@@ -167,6 +170,8 @@ class ContentRequest(DomainModel):
             raise ValueError("mcp_servers must be unique and nonblank")
         if self.production_mode == "source_clip" and self.source_url is None:
             raise ValueError("source_clip requests require source_url")
+        if self.clip_revision_id is not None and (self.production_mode != "source_clip" or self.clip_of is not None or self.clip_count != 1):
+            raise ValueError("clip revisions require one source clip and no clip_of reference")
         if self.clip_of is not None and self.production_mode != "source_clip":
             raise ValueError("clip_of requires a source_clip request")
         if self.production_mode == "generated" and self.source_url is not None:

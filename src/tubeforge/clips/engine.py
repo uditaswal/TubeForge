@@ -14,6 +14,7 @@ cancelled or crashed run never leaves a half-written clip behind.
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import hashlib
 import json
@@ -340,6 +341,59 @@ class ClipEngine:
         )
         self.store.save_checkpoint(input_key, {"clip_analysis": analysis.__dict__})
         return analysis
+
+    def revision_transcript(self, request: ClipRequest, video_id: str) -> dict:
+        """Read saved source-time words; never invoke a recognizer as a fallback."""
+        with self._session(request):
+            _, input_key = self._keys(request)
+            saved = self.store.load_checkpoint(input_key).get("transcript_data")
+            if not saved or not saved.get("words"):
+                from .youtube_source import cache_dir_for, _load_manifest, _audio_path
+                from .media.transcription import load_cached_transcript_data
+                directory = cache_dir_for(video_id)
+                audio = _audio_path(directory, _load_manifest(directory, video_id))
+                saved = load_cached_transcript_data(audio) if audio else None
+            if not isinstance(saved, dict) or not saved.get("words"):
+                raise ValueError("saved word timings have expired; analyze the source before editing")
+            return saved
+
+    async def prepare_revision(self, request: ClipRequest, *, video_id: str,
+                               segment: dict, transcript_data: dict, duration: float,
+                               should_cancel=None) -> ClipAnalysis:
+        """Rebuild the source and saved words without calling either model path."""
+        from .revision_source import prepare
+        import threading
+        stopped = threading.Event()
+        if should_cancel and await should_cancel():
+            raise TaskCancelled()
+        with self._session(request):
+            operation = asyncio.create_task(run_in_thread(
+                prepare, request, video_id, segment, transcript_data,
+                duration=duration, cancelled=stopped.is_set,
+            ))
+            try:
+                while not operation.done():
+                    await asyncio.wait({operation}, timeout=.2)
+                    if should_cancel and await should_cancel():
+                        stopped.set()
+                result = await operation
+                if stopped.is_set():
+                    raise TaskCancelled()
+                return ClipAnalysis(video_path=str(result), segments=[dict(segment)])
+            except BaseException:
+                stopped.set()
+                # A source download is synchronous. Retain its lease until the
+                # thread stops; never leave it writing after returning cancellation.
+                while not operation.done():
+                    try:
+                        await asyncio.shield(operation)
+                    except asyncio.CancelledError:
+                        continue
+                    except BaseException:
+                        break
+                if operation.done() and not operation.cancelled():
+                    operation.exception()
+                raise
 
     async def render_revision(
         self,

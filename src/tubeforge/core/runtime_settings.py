@@ -131,7 +131,7 @@ DEFINITIONS: tuple[Definition, ...] = (
                "int", lambda s: 3, 3, 180),
     Definition("clips.edit_max_seconds", "Clips", "Longest edited clip (seconds)",
                "Total duration of all retained source ranges. Checked again before rendering.",
-               "int", lambda s: 180, 3, 900),
+               "int", lambda s: 180, 3, 180),
     Definition("clips.edit_cooldown_seconds", "Clips", "Wait between clip renders (seconds)",
                "One pending edit per clip; after a render request, wait this long before admitting another. Repeating the same request returns its existing revision.",
                "int", lambda s: 60, 0, 3600),

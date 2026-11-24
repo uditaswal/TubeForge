@@ -98,6 +98,12 @@ def test_a_clip_job_lists_its_clips_with_the_first_as_its_own_video(tmp_path):
     with TestClient(app) as client:
         _login(app, client)
         job = _finished_clip_job(client, tmp_path)
+        revision_id = "e" * 32
+        parent = app.state.runtime.jobs.get(job["id"])
+        app.state.runtime.jobs.create(revision_id, parent.request.model_copy(update={
+            "clip_revision_id": revision_id, "clip_count": 1,
+        }))
+        app.state.runtime.jobs.update_state(revision_id, JobState.FINAL_READY)
         listed = client.get("/api/clip-jobs").json()["jobs"]
         assert [item["id"] for item in listed] == [job["id"]]
         item = listed[0]

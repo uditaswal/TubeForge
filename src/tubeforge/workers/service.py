@@ -138,7 +138,12 @@ class WorkerService:
                     return failed
             raise
         finally:
-            guard.release()
+            try:
+                settle=getattr(self.orchestrator,"settle_clip_revision",None)
+                if settle is not None and guard.check(force=True):
+                    settle(job.id,self.worker_id,self._now())
+            finally:
+                guard.release()
             latest = self.jobs.get(job.id)
             if latest.claim_owner == self.worker_id and latest.state is not JobState.FAILED_RETRYABLE:
                 self.jobs.release_claim(job.id, self.worker_id)
@@ -200,7 +205,12 @@ class WorkerService:
         exhausted = attempt >= cap
         base, longest = self._retry_waits()
         delay = 0 if immediate else min(base * (2 ** (max(1, transient_count) - 1)), longest)
-        result = self.jobs.schedule_retry(job.id, self.worker_id, now=self._now(), next_retry_at=self._now() + timedelta(seconds=delay), exhausted=exhausted)
+        next_retry=self._now()+timedelta(seconds=delay)
+        revision_retry=getattr(self.orchestrator,'retry_clip_revision',None)
+        if job.request.clip_revision_id and callable(revision_retry):
+            result=revision_retry(job,self.worker_id,self._now(),next_retry,exhausted)
+        else:
+            result = self.jobs.schedule_retry(job.id, self.worker_id, now=self._now(), next_retry_at=next_retry, exhausted=exhausted)
         _event("job_retry_scheduled", job_id=job.id, attempt=attempt, delay_seconds=delay, exhausted=exhausted)
         self._record(job.id, "job_retry_scheduled", attempt=attempt, delay_seconds=delay, exhausted=exhausted)
         return result

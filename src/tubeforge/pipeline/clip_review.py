@@ -86,6 +86,8 @@ def clip_review_inputs(session, asset, root, rights):
         raise ValueError("clip requires current source-clip-v1 quality checks")
     if not rights.evidence.strip():
         raise ValueError("clip rights evidence is required")
+    if json.loads(job.request_json).get("clip_revision_id"):
+        raise ValueError("select this revision on its source clip before review")
     if json.loads(job.request_json).get("production_mode") != "source_clip":
         raise ValueError("this review is only for source clips")
     thumbnail_hash = current_clip_thumbnail(Path(final.path), root)["checksum_sha256"]

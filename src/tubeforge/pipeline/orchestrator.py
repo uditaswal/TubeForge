@@ -160,6 +160,20 @@ class PipelineOrchestrator:
         finally:
             _ownership_check.reset(token)
 
+    def settle_clip_revision(self, job_id, worker_id, now):
+        job = self.jobs.get(job_id)
+        if job.request.clip_revision_id and job.id == job.request.clip_revision_id:
+            from tubeforge.pipeline.clip_edits import ClipEditService
+            ClipEditService(self.jobs._session_factory,self.artifact_root,clock=lambda:now).settle_worker(
+                job.request.clip_revision_id,worker_id)
+
+    def retry_clip_revision(self, job, worker_id, now, next_retry_at, exhausted):
+        from tubeforge.pipeline.clip_edits import ClipEditService
+        if job.id != job.request.clip_revision_id:
+            raise ProviderValidationError('revision job does not match its admission')
+        return ClipEditService(self.jobs._session_factory,self.artifact_root,clock=lambda:now).retry_worker(
+            job.request.clip_revision_id,worker_id,next_retry_at=next_retry_at,exhausted=exhausted)
+
     def alignment_retry_policy(self, job: PipelineJob) -> tuple[bool, int, int] | None:
         """Return switch, attempt cap and transient count for voice-stage retry."""
         if self.voice_config.alignment_provider != "whisper-base-en-dtw-v1" or job.resume_state is not JobState.VOICE_GENERATION:
@@ -178,6 +192,8 @@ class PipelineOrchestrator:
         while True:
             self._ensure_ownership()
             job = self.jobs.get(job_id)
+            if job.request.clip_revision_id and job.state is JobState.FINAL_READY:
+                return job  # Preview-only revision; explicit selection belongs to the source job.
             if job.state in {JobState.CANCELLED, JobState.FAILED_EXHAUSTED, JobState.PUBLISHED} or (job.state is JobState.PUBLICATION_READY and not self.youtube_config.enabled):
                 return job
             if cancellation_requested is not None and cancellation_requested():
@@ -335,6 +351,21 @@ class PipelineOrchestrator:
         return ProviderValidationError(f"Clip processing failed ({kind}): {text}")
 
     def _run_stage(self, job: PipelineJob, cancellation_requested: Callable[[], bool] | None = None) -> None:
+        if job.request.clip_revision_id:
+            from tubeforge.pipeline.clip_revision_runs import run_stage
+            check = _ownership_check.get()
+            if check is None:
+                raise ProviderValidationError("revision execution requires a worker lease")
+            worker_id, clock = self._ownership_context(check)
+            if worker_id is None:
+                raise ProviderValidationError("revision worker identity is missing")
+            try:
+                run_stage(self,job,worker_id,clock,cancellation_requested)
+            except (ProviderValidationError,RetryableProviderError,PipelineCancellation,PipelineOwnershipLost):
+                raise
+            except Exception as error:
+                raise self._clip_failure(error) from error
+            return
         if job.request.prompt_version == "m6-content-long-v1":
             raise ProviderValidationError("Use the long-form script preparation workflow. Landscape rendering is a separate phase.")
         if job.state is JobState.TOPIC_CREATED:

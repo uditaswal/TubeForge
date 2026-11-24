@@ -70,6 +70,18 @@ def test_clip_review_does_not_require_batch_topic(reviewed_clip):
         assert reviewed_youtube_disclosure(session, asset, reviews)["reviewed_identity"] == identity
 
 
+def test_unselected_revision_cannot_reuse_a_valid_clip_review(reviewed_clip):
+    from tubeforge.db.models import PipelineJobRecord
+    db,asset,reviews,*_=reviewed_clip
+    with db.session_factory.begin() as session:
+        job=session.get(PipelineJobRecord,'clip')
+        request=json.loads(job.request_json)
+        request['clip_revision_id']='a'*32
+        job.request_json=json.dumps(request)
+    with db.session_factory() as session, pytest.raises(ValueError,match='select this revision'):
+        reviewed_youtube_disclosure(session,asset,reviews)
+
+
 @pytest.mark.parametrize("changed", ["final.mp4", "quality_report.json", "clip_disclosure_record.json", "publishing/thumbnail.jpg"])
 def test_clip_gate_rejects_changed_review_evidence(reviewed_clip, changed):
     db, asset, reviews, folder, _ = reviewed_clip

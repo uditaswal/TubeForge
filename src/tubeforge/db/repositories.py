@@ -393,6 +393,9 @@ class JobRepository:
                 # A worker started for one kind of work leaves the other kind queued for a different worker.
                 clip_job = func.coalesce(func.json_extract(PipelineJobRecord.request_json, "$.production_mode"), "generated") == "source_clip"
                 eligible = and_(eligible, clip_job if job_kinds == "clips" else ~clip_job)
+            eligible = and_(eligible, ~and_(
+                func.json_extract(PipelineJobRecord.request_json,"$.clip_revision_id").is_not(None),
+                PipelineJobRecord.state == JobState.FINAL_READY.value))
             candidate = session.scalar(select(PipelineJobRecord.id).where(eligible, ~batch_blocked, PipelineJobRecord.claim_owner.is_(None)).order_by(PipelineJobRecord.created_at, PipelineJobRecord.id).limit(1))
             if candidate is None:
                 return None
@@ -478,8 +481,8 @@ class JobRepository:
         with self._session_factory.begin() as session:
             session.execute(update(PipelineJobRecord).where(PipelineJobRecord.id == job_id, PipelineJobRecord.state == JobState.AUTH_REQUIRED.value).values(authentication_restored_at=now, updated_at=now))
 
-    def schedule_retry(self, job_id: str, worker_id: str, *, now: datetime, next_retry_at: datetime, exhausted: bool) -> PipelineJob:
-        with self._session_factory.begin() as session:
+    def schedule_retry(self, job_id: str, worker_id: str, *, now: datetime, next_retry_at: datetime, exhausted: bool, transaction: Session | None = None) -> PipelineJob:
+        with nullcontext(transaction) if transaction is not None else self._session_factory.begin() as session:
             record = session.get(PipelineJobRecord, job_id)
             if record is None or record.claim_owner != worker_id: raise KeyError(f"job is not claimed by {worker_id}")
             record.attempt_count += 1

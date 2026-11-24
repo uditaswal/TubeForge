@@ -1,7 +1,8 @@
 """Transactional adoption and admission for immutable clip revisions.
 
-This service never modifies a manifest, video, selected final or approval. Public
-submission and worker dispatch are added together, once execution is connected.
+Admission creates an ordinary worker job in the same transaction as its edit.
+Execution preserves the source manifest, video, selected final and approval;
+the worker's named result remains a preview until explicit final selection.
 """
 from __future__ import annotations
 
@@ -21,8 +22,9 @@ from sqlalchemy.exc import IntegrityError
 
 from tubeforge.core import runtime_settings
 from tubeforge.db.models import ArtifactRecord, ClipEditAdmissionRecord, ClipEditHeadRecord, ClipRevisionRecord, JobEventRecord, PipelineJobRecord
-from tubeforge.db.repositories import Artifact, ArtifactRepository
+from tubeforge.db.repositories import Artifact, ArtifactRepository, JobRepository
 from tubeforge.domain.clip_edits import ClipEdit
+from tubeforge.domain.contracts import ContentRequest
 from tubeforge.domain.states import JobState
 from tubeforge.pipeline.clip_identity import inherited_identity
 from tubeforge.pipeline.clip_review import _document, _hash_file
@@ -248,6 +250,12 @@ class ClipEditService:
                 request_key=request_key, edit_json=edit_json, source_identity_checksum=digest,
                 actor=actor, state="queued", created_at=now, updated_at=now)
             session.add(record)
+            parent = session.get(PipelineJobRecord, job_id)
+            request = ContentRequest.model_validate_json(parent.request_json)
+            revision_request = request.model_copy(update={"clip_revision_id": record.id, "clip_of": None,
+                "clip_count": 1, "captions_enabled": edit.captions, "review_mode": "manual"})
+            JobRepository(self.sessions).create(record.id, revision_request,
+                video_description=parent.video_description, transaction=session)
             admission.active_revision_id, admission.last_admitted_at, admission.updated_at = record.id, now, now
             session.add(JobEventRecord(job_id=job_id, event_type="clip_revision_admitted",
                 details_json=json.dumps({"revision_id": record.id, "clip_id": anchor["clip_id"],
@@ -285,9 +293,110 @@ class ClipEditService:
             admission = self._admission(session, record.clip_id, create=False)
             if record.state != "queued" or admission.active_revision_id != record.id:
                 raise ClipEditConflict("only the current unstarted revision can be cancelled here")
+            child = session.get(PipelineJobRecord, record.id)
+            if child is not None:
+                if child.claim_owner is not None:
+                    raise ClipEditConflict("worker started; request worker cancellation instead")
+                child.state, child.resume_state = JobState.CANCELLED.value, None
+                child.updated_at = self.clock()
             now = self.clock()
             record.state, record.updated_at = "cancelled", now
             admission.active_revision_id, admission.updated_at = None, now
             session.add(JobEventRecord(job_id=record.job_id, event_type="clip_revision_cancelled",
                 details_json=json.dumps({"revision_id": record.id, "actor": actor}), created_at=now))
             return self._payload(record)
+
+    def _owned_worker(self, session, record, worker_id):
+        job = session.get(PipelineJobRecord, record.id)
+        if (job is None or job.claim_owner != worker_id or job.lease_expires_at is None
+                or _utc(job.lease_expires_at) <= self.clock()
+                or json.loads(job.request_json).get('clip_revision_id') != record.id):
+            raise ClipEditConflict('revision worker ownership was lost')
+        return job
+
+    def execution(self, revision_id, worker_id, *, render_start=False):
+        """Get admitted inputs only while the revision job owns its worker lease."""
+        with self._transaction() as session:
+            record = session.get(ClipRevisionRecord, revision_id)
+            if record is None:
+                raise ValueError('revision admission is missing')
+            worker_job = self._owned_worker(session, record, worker_id)
+            if worker_job.cancellation_requested_at is not None:
+                raise ClipEditConflict('revision cancellation was requested')
+            anchor, digest, head, metadata, plan = self._adopt(session, record.job_id, record.clip_name, create=False)
+            admission = self._admission(session, record.clip_id, create=False)
+            if record.state in {'cancelled','failed'}:
+                # Only an explicitly resumed, claimed pipeline job reaches this
+                # path. Reuse its revision ID and checkpoints, without stealing
+                # admission from another edit of the same source moment.
+                if admission.active_revision_id not in {None,record.id}:
+                    raise ClipEditConflict('another revision is pending')
+                cooldown=int(runtime_settings.shared().value('clips.edit_cooldown_seconds',60))
+                previous=[_utc(t) for t in (admission.last_admitted_at,admission.last_started_at) if t]
+                if previous:
+                    remaining=cooldown-(self.clock()-max(previous)).total_seconds()
+                    if remaining>0:
+                        raise ClipEditConflict('wait before resuming this revision',retry_after_seconds=math.ceil(remaining))
+                admission.active_revision_id=record.id
+                admission.last_admitted_at=self.clock()
+                record.state='queued'
+            if (record.state not in {'queued','preparing','running'} or admission.active_revision_id != record.id
+                    or digest != record.source_identity_checksum or head.base_checksum != record.base_checksum
+                    or head.base_revision_id != record.base_revision_id):
+                raise ClipEditConflict('revision inputs are no longer current')
+            edit = ClipEdit.model_validate_json(record.edit_json)
+            validate_edit(edit, metadata, plan)
+            now = self.clock()
+            if render_start and record.state != 'running':
+                cooldown = int(runtime_settings.shared().value('clips.edit_cooldown_seconds',60))
+                if admission.last_started_at:
+                    remaining = cooldown - (now-_utc(admission.last_started_at)).total_seconds()
+                    if remaining > 0:
+                        raise ClipEditConflict('wait before starting this render',retry_after_seconds=math.ceil(remaining))
+                admission.last_started_at, admission.updated_at = now,now
+                record.state = 'running'
+            elif record.state == 'queued':
+                record.state = 'preparing'
+            record.updated_at = now
+            return {**self._payload(record), 'clip_name':record.clip_name, 'edit':edit.model_dump(mode='json'),
+                    'anchor':anchor,'metadata':metadata,'plan':plan}
+
+    def settle_worker(self, revision_id, worker_id):
+        """Release admission after the claimed job has a durable terminal outcome."""
+        outcomes = {JobState.FINAL_READY.value:'ready', JobState.FAILED_VALIDATION.value:'failed',
+                    JobState.FAILED_EXHAUSTED.value:'failed',JobState.CANCELLED.value:'cancelled'}
+        with self._transaction() as session:
+            record = session.get(ClipRevisionRecord,revision_id)
+            if record is None:
+                return
+            job = self._owned_worker(session,record,worker_id)
+            state = outcomes.get(job.state)
+            if state is None:
+                return
+            admission = self._admission(session,record.clip_id,create=False)
+            if record.state == state:
+                return
+            if state == 'ready' and admission.active_revision_id != record.id:
+                raise ClipEditConflict('revision render admission changed')
+            record.state,record.updated_at = state,self.clock()
+            if admission.active_revision_id == record.id:
+                admission.active_revision_id,admission.updated_at = None,self.clock()
+            session.add(JobEventRecord(job_id=record.job_id,event_type='clip_revision_'+state,
+                details_json=json.dumps({'revision_id':record.id,'worker_id':worker_id}),created_at=self.clock()))
+
+    def retry_worker(self, revision_id, worker_id, *, next_retry_at, exhausted):
+        """Release the job lease and exhausted admission in one transaction."""
+        with self._transaction() as session:
+            record=session.get(ClipRevisionRecord,revision_id)
+            if record is None:
+                raise ValueError('revision admission is missing')
+            self._owned_worker(session,record,worker_id)
+            if exhausted:
+                admission=self._admission(session,record.clip_id,create=False)
+                if admission.active_revision_id==record.id:
+                    admission.active_revision_id,admission.updated_at=None,self.clock()
+                record.state,record.updated_at='failed',self.clock()
+                session.add(JobEventRecord(job_id=record.job_id,event_type='clip_revision_failed',
+                    details_json=json.dumps({'revision_id':record.id,'reason':'retry_exhausted','worker_id':worker_id}),created_at=self.clock()))
+            return JobRepository(self.sessions).schedule_retry(record.id,worker_id,now=self.clock(),
+                next_retry_at=next_retry_at,exhausted=exhausted,transaction=session)

@@ -53,4 +53,4 @@ current value and how to change it (edit the file and restart; some are locked o
 variables that change how runs behave. Secrets show only "set" or "not set". Add new settings by the rules in `AGENTS.md`
 ("Settings page upkeep").
 
-Editor controls are under development on the migration branch. These settings currently govern the internal durable admission/preflight service; public submission and worker dispatch are not connected yet. Invalid minimum/maximum combinations refuse edits with a Settings error. The next worker stage must persist the actual start time and recheck both bounds and admission before rendering.
+Editor controls are under development on the migration branch. These settings govern durable admission and worker execution; public editor submission is not connected yet. The maximum editable duration can be set between 3 and 180 seconds. Invalid minimum/maximum combinations refuse edits with a Settings error. The worker persists the actual render start time and rechecks bounds and admission before rendering.
