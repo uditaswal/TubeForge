@@ -304,7 +304,10 @@ class Recorder:
                 threading.Thread(target=self.side_worker, args=(name, getattr(part, call)), name=name, daemon=True).start()
         log.info("recorder %s started", self.id)
         while not self.stop.is_set():
-            self.tick_once()
+            try:
+                self.tick_once()
+            except Exception:  # noqa: BLE001 - a locked or briefly unavailable database must not end the recorder; the next tick retries
+                log.exception("recorder tick failed; continuing")
             self.stop.wait(self.tick)
         self.shutdown()
 

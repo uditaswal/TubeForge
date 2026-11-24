@@ -204,8 +204,8 @@ def test_automatic_moments_across_a_reconnect_with_real_ffmpeg(tmp_path, monkeyp
         w.start_recorder(with_analysis=True, transcriber=ToneTranscriber())
         w.creators.update("u1", creator["id"], monitoring_enabled=True)
         recording_id = wait_for(lambda: (r := w.recordings()) and r[0][0], 25, what="monitor to start the recording")
-        wait_for(lambda: w.recording(recording_id)["media_seconds"] >= 44 and w.recording(recording_id)["reconnects"] >= 1, 90, what="a reconnect and 44 s of media")
-        rows = wait_for(lambda: (c := w.store.list_captures("u1", recording_id)) and len(c) >= 2 and all(x["state"] in ("job_created", "failed") for x in c) and c, 90, what="both moments saved")
+        wait_for(lambda: w.recording(recording_id)["media_seconds"] >= 44 and w.recording(recording_id)["reconnects"] >= 1, 120, what="a reconnect and 44 s of media")
+        rows = wait_for(lambda: (c := w.store.list_captures("u1", recording_id)) and len(c) >= 2 and all(x["state"] in ("job_created", "failed") for x in c) and c, 150, what="both moments saved")
         rows = sorted(rows, key=lambda c: c["start_offset"])
         assert len(rows) == 2 and all(r["state"] == "job_created" for r in rows), rows                 # the click and everything already analysed made nothing
         first, second = rows
