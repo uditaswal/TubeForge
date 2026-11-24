@@ -39,6 +39,14 @@ class ClipCompletionRequest(BaseModel):
     output_schema: dict[str, Any] | None = None
 
 
+class InspectClipBudgetRequest(BaseModel):
+    """Read-only forecast against the runner's authoritative rolling ledger."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    operation: str = Field(default="InspectClipBudgetV1", pattern=r"^InspectClipBudgetV1$")
+    planned_calls: int = Field(default=1, ge=1, le=1000)
+
+
 class HostRunnerFailure(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -72,7 +80,7 @@ MAX_REQUEST_BYTES = 65_536
 REQUEST_READ_SECONDS = 30.0
 
 
-def encode_request(message: GenerateShortsScriptRequest | LongFormHostRequest) -> bytes:
+def encode_request(message: GenerateShortsScriptRequest | LongFormHostRequest | ClipCompletionRequest | InspectClipBudgetRequest) -> bytes:
     """Reject oversized evidence before transport or invocation reservation."""
     from tubeforge.core.errors import ProviderValidationError
 
@@ -90,7 +98,7 @@ def encode_request(message: GenerateShortsScriptRequest | LongFormHostRequest) -
 
 
 def receive_message(connection, *, maximum_bytes: int = MAX_REQUEST_BYTES,
-                    timeout_seconds: float = REQUEST_READ_SECONDS) -> GenerateShortsScriptRequest | LongFormHostRequest | ClipCompletionRequest:
+                    timeout_seconds: float = REQUEST_READ_SECONDS) -> GenerateShortsScriptRequest | LongFormHostRequest | ClipCompletionRequest | InspectClipBudgetRequest:
     """Read fragmented JSON with bounded bytes/time, including legacy clients.
 
     New clients half-close their write side; older clients wait for a response
@@ -104,6 +112,8 @@ def receive_message(connection, *, maximum_bytes: int = MAX_REQUEST_BYTES,
         value=json.loads(payload)
         if isinstance(value,dict) and value.get('operation')=='CompleteClipPromptV1':
             return ClipCompletionRequest.model_validate(value)
+        if isinstance(value,dict) and value.get('operation')=='InspectClipBudgetV1':
+            return InspectClipBudgetRequest.model_validate(value)
         if isinstance(value,dict) and value.get('operation') in {'PreflightLongFormV1','PrepareLongFormCallV1','LongFormStageV1','InspectLongFormCallV1'}:
             return LongFormHostRequest.model_validate(value)
         return GenerateShortsScriptRequest.model_validate(value)

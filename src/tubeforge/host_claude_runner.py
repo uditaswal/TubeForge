@@ -34,7 +34,7 @@ from tubeforge.host_codex_runner import (
     AllowanceExhaustedError, RejectedContentError, codex_output_schema, consume_invocation,
     encode_failure, normalize_fallback_visuals, MAX_RESPONSE_BYTES,
 )
-from tubeforge.providers.content.host_runner_protocol import ClipCompletionRequest, GenerateShortsScriptRequest, HostRunnerResponse, HostRunnerSuccess, MAX_REQUEST_BYTES
+from tubeforge.providers.content.host_runner_protocol import ClipCompletionRequest, InspectClipBudgetRequest, GenerateShortsScriptRequest, HostRunnerResponse, HostRunnerSuccess, MAX_REQUEST_BYTES
 from tubeforge.providers.content.prompts import (
     ANGLE_INSTRUCTIONS, CONTENT_ENVELOPE_TEMPLATES, RECIPES, build_content_prompt, normalize_content_request, prompt_evidence,
     reference_word_budget,
@@ -80,7 +80,7 @@ def peer_uid(connection: socket.socket) -> int:
     return struct.unpack("3i", connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))[1]
 
 
-def receive_request(connection: socket.socket) -> GenerateShortsScriptRequest | ClipCompletionRequest:
+def receive_request(connection: socket.socket) -> GenerateShortsScriptRequest | ClipCompletionRequest | InspectClipBudgetRequest:
     if peer_uid(connection) != os.getuid():
         raise PermissionError("runner accepts only the operator's own UID")
     from tubeforge.providers.content.host_runner_protocol import receive_message
@@ -492,7 +492,29 @@ def run_clip_completion(request: ClipCompletionRequest, *, model: str | None = N
         "elapsed_seconds": round(time.monotonic() - started, 3)})
 
 
-def handle(request: GenerateShortsScriptRequest | ClipCompletionRequest, model: str | None) -> HostRunnerSuccess:
+def inspect_clip_budget(request: InspectClipBudgetRequest) -> HostRunnerSuccess:
+    now = time.time()
+    rows = BUDGET._entries(now)
+    used = sum(int(row.get("n", 1)) for row in rows)
+    clip_used = sum(int(row.get("n", 1)) for row in rows if row.get("label") == CLIP_LABEL)
+    spent = sum(float(row.get("usd") or 0) for row in rows)
+    limit = clip_call_limit()
+    available = max(0, min(limit - clip_used, BUDGET.max_calls - used))
+    remaining_usd = max(0.0, BUDGET.max_usd - spent)
+    return HostRunnerSuccess(package={
+        "capability": "clip-budget-v1", "observed_at": now, "planned_calls": request.planned_calls,
+        "clip_call_limit": limit, "clip_calls_used": clip_used,
+        "shared_call_limit": BUDGET.max_calls, "shared_calls_used": used,
+        "available_calls": available, "remaining_usd": remaining_usd,
+        "per_call_usd_ceiling": BUDGET.max_usd_per_call,
+        "can_start": available >= request.planned_calls and remaining_usd > 0,
+        "reservation": False,
+    }, provenance={"preflight": True, "provider": "host-claude-clips"})
+
+
+def handle(request: GenerateShortsScriptRequest | ClipCompletionRequest | InspectClipBudgetRequest, model: str | None) -> HostRunnerSuccess:
+    if isinstance(request, InspectClipBudgetRequest):
+        return inspect_clip_budget(request)
     if isinstance(request, ClipCompletionRequest):
         return run_clip_completion(request)
     from tubeforge.domain.long_form_writing import LongFormHostRequest
@@ -523,7 +545,7 @@ def serve_connection(connection: socket.socket, model: str | None) -> None:
             started_operation = False
             try:
                 request = receive_request(connection)
-                started_operation = request.operation not in {"PreflightContentV1","PreflightLongFormV1","PrepareLongFormCallV1","InspectLongFormCallV1"}
+                started_operation = request.operation not in {"InspectClipBudgetV1","PreflightContentV1","PreflightLongFormV1","PrepareLongFormCallV1","InspectLongFormCallV1"}
                 response = HostRunnerResponse(ok=True, result=handle(request, model)).model_dump_json().encode()
                 if len(response) > MAX_RESPONSE_BYTES:
                     raise ValueError("runner response exceeds its socket limit")

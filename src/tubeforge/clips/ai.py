@@ -431,7 +431,7 @@ def build_transcript_system_prompt(clip_length: str = "auto") -> str:
 _transcript_agent: Optional[Agent[None, TranscriptAnalysis]] = None
 _transcript_agent_signature: Optional[tuple[str | None, ...]] = None
 
-from .runner_model import RUNNER_PROVIDER, build_runner_model, transport_ready
+from .runner_model import RUNNER_PROVIDER, build_runner_model, transport_ready, inspect_budget, budget_failure
 from pydantic_ai.models.fallback import FallbackModel
 
 SUPPORTED_LLM_PROVIDERS = {RUNNER_PROVIDER}
@@ -1345,6 +1345,8 @@ async def rerank_candidates(
         )
         reranked = apply_candidate_ranking(candidates, result.output)
     except Exception as error:
+        if refused := budget_failure(error):
+            raise refused
         # Do not log the error text: provider bodies may contain transcript data.
         logger.warning(
             "Candidate rerank failed (%s); keeping first-pass order", type(error).__name__
@@ -1365,12 +1367,16 @@ async def _analyze_transcript_windows(
 ) -> List[TranscriptAnalysis]:
     """Analyse windows with bounded concurrency, tolerating some failures.
 
-    Raises the first window error only when no window produced an analysis.
+    Quota refusal always fails the selection; other errors retain the existing fallback.
     """
     semaphore = asyncio.Semaphore(ANALYSIS_WINDOW_CONCURRENCY)
+    refusal = None
 
     async def run_window(window: Dict[str, Any]) -> TranscriptAnalysis:
+        nonlocal refusal
         async with semaphore:
+            if refusal is not None:
+                raise refusal
             prompt = build_transcript_analysis_prompt(
                 transcript=window["transcript"],
                 clip_signals=_filter_clip_signals_for_window(
@@ -1381,7 +1387,12 @@ async def _analyze_transcript_windows(
                 clip_length=clip_length,
                 **({"instructions": instructions} if instructions else {}),
             )
-            result = await _run_transcript_analysis(agent, prompt)
+            try:
+                result = await _run_transcript_analysis(agent, prompt)
+            except Exception as error:
+                if refused := budget_failure(error):
+                    refusal = refused
+                raise
             return result.output
 
     tasks = [asyncio.create_task(run_window(window)) for window in windows]
@@ -1410,6 +1421,8 @@ async def _analyze_transcript_windows(
             continue
         error = task.exception()
         if error is not None:
+            if refused := budget_failure(error):
+                raise refused
             logger.warning(
                 "Analysis window %d/%d failed (%s)", index + 1, len(windows), type(error).__name__
             )
@@ -1620,6 +1633,16 @@ async def get_most_relevant_parts_by_transcript(
         windows = split_transcript_into_windows(
             transcript, merge_sparse=getattr(get_config(), "analysis_strategy", "full") == "signals"
         )
+
+        from . import decisions
+        planned_calls = len(windows) + int(len(windows) > 1)
+        decisions.record('selection-budget', 'forecast', 'planned calls before transcript selection; retries can use more',
+                         windows=len(windows), planned_calls=planned_calls,
+                         strategy=getattr(get_config(), 'analysis_strategy', 'full'))
+        allowance = await inspect_budget(planned_calls)
+        if allowance:
+            decisions.record('selection-budget', 'allowance', 'read-only host ledger inspection; no calls reserved',
+                             **allowance)
 
         if len(windows) == 1:
             result = await _run_transcript_analysis(
