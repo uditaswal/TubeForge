@@ -320,6 +320,19 @@ def test_post_copy_chain_generated_then_preset_then_override_without_touching_me
     assert client.put(f"/api/clip-jobs/{child}/post-copy", json={"expected_version": 1, "title": "late"}).status_code == 409
 
 
+def test_publishing_suggestion_uses_the_effective_copy_and_never_a_model(app, client):
+    preset = _make(client, copy={"title": "{clip_title} | Podcast"})
+    child, _, _ = _ready_clip(app, client, preset)
+    suggestion = client.get(f"/api/publishing/jobs/{child}/suggestion")
+    assert suggestion.status_code == 200, suggestion.text
+    body = suggestion.json()
+    assert body["title"] == "Hook one | Podcast" and body["copy_sources"]["title"] == "preset" and body["title_options"][0] == body["title"] and "Hook one" in body["title_options"]
+    client.put(f"/api/clip-jobs/{child}/post-copy", json={"expected_version": 0, "title": "Edited"})
+    again = client.get(f"/api/publishing/jobs/{child}/suggestion").json()
+    assert again["title"] == "Edited" and again["copy_identity"] != body["copy_identity"] and again["override_version"] == 1
+    assert again["thumbnail"]["url"] == body["thumbnail"]["url"]  # same composed thumbnail; the wording change did not re-render it
+
+
 def test_prepared_draft_snapshot_is_never_edited_but_reports_stale(app, client):
     child, _, video = _ready_clip(app, client)
     asset_id, post_id, delivery_id = uuid4().hex, uuid4().hex, uuid4().hex
