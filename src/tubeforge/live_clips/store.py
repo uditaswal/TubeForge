@@ -346,7 +346,7 @@ class LiveStore:
             for other in db.scalars(select(LiveCaptureRecord).where(LiveCaptureRecord.recording_id == recording_id, LiveCaptureRecord.state.not_in(("failed", "cancelled")))):
                 overlap = max(0.0, min(end, other.end_offset) - max(start, other.start_offset))
                 if overlap >= 0.5 * min(end - start, other.end_offset - other.start_offset):
-                    if other.trigger_kind != "manual" and other.state in ("waiting_segment", "queued") and reason.split(" (")[0] not in other.reason:
+                    if other.trigger_kind != "manual" and reason.split(" (")[0] not in other.reason:
                         other.reason, other.updated_at = f"{other.reason}; {reason}"[:300], self.now()
                     return True
         return False

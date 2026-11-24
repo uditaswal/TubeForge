@@ -88,8 +88,8 @@ class LoudnessDetector:
             baseline = median(self.history)
             if level >= baseline + self.delta and level > LOUD_FLOOR_DB:
                 self.run += 1
-                if self.run * WINDOW >= self.hold - 1e-9 and t > self.refractory_until:
-                    onset = t - (self.run - 1) * WINDOW
+                onset = t - (self.run - 1) * WINDOW
+                if self.run * WINDOW >= self.hold - 1e-9 and onset > self.refractory_until:
                     events.append(Event("loudness", onset, f"Loud moment ({level - baseline:.0f} dB above the recent level)"))
                     self.refractory_until = t + REFRACTORY
             else:
@@ -205,6 +205,10 @@ def chat_source_for(provider: str, ref: str) -> ChatSource | None:
     return None
 
 
+def _noop() -> None:  # pragma: no cover
+    return None
+
+
 class ChatSpikeDetector:
     """Many different people typing at once. Messages from one person never count more than once, so a single noisy chatter
     cannot trigger it however fast they post."""
@@ -212,6 +216,17 @@ class ChatSpikeDetector:
     def __init__(self, source: ChatSource, distinct: int, window_seconds: int, baseline_seconds: int) -> None:
         self.source, self.distinct, self.window, self.baseline = source, distinct, window_seconds, baseline_seconds
         self.refractory_until = -1.0
+
+    def crowd_start(self, window_messages: list[tuple[float, str]]) -> float:
+        """When the crowd began: walking back from the newest message, the time at which the threshold number of different
+        people had been reached (background chatters who are always there are counted too, but they cannot pull it earlier
+        than the crowd itself)."""
+        seen: set[str] = set()
+        for at, user in sorted(window_messages, reverse=True):
+            seen.add(user)
+            if len(seen) >= self.distinct:
+                return at
+        return min(at for at, _ in window_messages)
 
     def feed(self, upto: float, since: float) -> list[Event]:
         events: list[Event] = []
@@ -224,7 +239,7 @@ class ChatSpikeDetector:
             earlier = [len({user for at, user in messages if s - self.window <= at < s}) for s in np.arange(t - self.window - self.baseline, t - self.window, 5.0)]
             usual = float(np.mean(earlier)) if earlier else 0.0
             if seen >= self.distinct and seen >= 2 * usual + 3 and len(now) >= seen and t > self.refractory_until:
-                events.append(Event("chat", min(at for at, _ in [m for m in messages if t - self.window <= m[0] < t]), f"Chat spike ({seen} different chatters in {self.window} s)"))
+                events.append(Event("chat", self.crowd_start([m for m in messages if t - self.window <= m[0] < t]), f"Chat spike ({seen} different chatters in {self.window} s)"))
                 self.refractory_until = t + REFRACTORY + self.window
         return events
 
@@ -325,8 +340,13 @@ class AnalysisWorker:
         # said. Waiting that long before saving a moment lets the phrase join the loud moment it belongs to instead of arriving
         # after the clip was already saved. (If analysis is badly behind, the wait is cut short and the status says delayed.)
         state.pending.extend(events)
-        hold = 2.0 * limits.phrase_window_seconds if status.get("phrases", {}).get("state") in ("on", "delayed") else 0.0
-        ready = [e for e in state.pending if state.horizon >= e.time + hold or rec["media_end"] >= e.time + hold + limits.analysis_backlog_seconds]
+        before = min(limits.moment_before_seconds, limits.max_capture_seconds - 2)
+        after = max(2, min(limits.moment_after_seconds, limits.max_capture_seconds - before))
+        hold = (after + 2.0 * limits.phrase_window_seconds) if status.get("phrases", {}).get("state") in ("on", "delayed") else 0.0
+        due = [e for e in state.pending if state.horizon >= e.time + hold or rec["media_end"] >= e.time + hold + limits.analysis_backlog_seconds]
+        # once one moment is due, every pending trigger inside it is judged with it (so a phrase said just after a loud burst
+        # joins that moment's capture instead of becoming a second one)
+        ready = [e for e in state.pending if any(abs(e.time - d.time) <= before + after for d in due)]
         state.pending = [e for e in state.pending if e not in ready]
         for event in sorted(ready, key=lambda e: e.time):
             self.consider(rec, state, event, limits)
