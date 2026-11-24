@@ -38,7 +38,7 @@ If the clip-review work changes `clipCard`, keep that one line after the card's 
 | Commit | What |
 |---|---|
 | `0efb77b` | The export module, browser module, settings, tests and the shared insertions. |
-| `7e1e8e3` | Toolbar spacing fix and this document. |
+| second commit on the branch | Toolbar spacing fix and this document. |
 
 ## Validation
 
