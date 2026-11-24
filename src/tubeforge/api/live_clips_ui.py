@@ -11,13 +11,13 @@ LIVE_CLIPS_SCRIPT = r"""<script>
    +'<div id="liveStatus" class="state" role="status" aria-live="polite"></div>'
    +'<h3>Creators</h3><p class="sub">Save a creator\'s public channel and what you want from it. Monitoring is off until you turn it on for that creator; then the recorder checks the channel and records when it goes live. Nothing is posted.</p>'
    +'<form id="creatorForm" class="clip-form"><label>Channel link<input id="creatorChannel" type="url" required maxlength="2000" placeholder="https://www.twitch.tv/name or https://kick.com/name"></label>'
-   +'<label>Name<input id="creatorName" required maxlength="200" placeholder="e.g. Alice"></label>'
+   +'<label>Name<input id="creatorName" required maxlength="200" placeholder="e.g. Alice" style="width:100%"></label>'
    +'<label>For account (optional)<select id="creatorAccount"><option value="">No account</option></select></label>'
    +'<div class="row"><button id="creatorAdd" type="submit" class="secondary">Add creator</button></div><div id="creatorNote" class="state" role="status" aria-live="polite"></div></form>'
    +'<div id="creatorList"></div>'
    +'<h3>Record a link now</h3>'
    +'<form id="liveForm" class="clip-form"><label>Live stream link<input id="liveSource" type="url" required maxlength="2000" placeholder="https://… (HLS .m3u8 or direct stream)" autocomplete="off"></label>'
-   +'<label>Name (optional)<input id="liveName" maxlength="200" placeholder="e.g. Friday stream"></label>'
+   +'<label>Name (optional)<input id="liveName" maxlength="200" placeholder="e.g. Friday stream" style="width:100%"></label>'
    +'<div class="row"><button id="liveStart" type="submit">Start recording</button></div><div id="liveNote" class="state" role="status" aria-live="polite"></div></form>'
    +'<div id="liveRecordings"></div><h3 id="liveCapturesTitle" hidden>Saved moments</h3><ul id="liveCaptures" class="engine" aria-live="polite"></ul>';
   jobsPanel.before(panel);
@@ -59,7 +59,7 @@ LIVE_CLIPS_SCRIPT = r"""<script>
       try{await api('DELETE','/api/live/creators/'+c.id);refresh()}catch(e){say(note,'Could not remove: '+e.message,true);rm.disabled=false}};
     return box}
   function updateCreator(box,c){
-    const r=box._refs,st=MONITOR[c.state]||[c.state,''];r.title.textContent=c.name+' · '+c.platform;r.badge.textContent=st[0];r.badge.className='badge '+st[1];r.badge.style.marginLeft='10px';
+    const r=box._refs,st=MONITOR[c.state]||[c.state,''];r.title.textContent=c.name+' · '+c.platform;r.badge.textContent=st[0];r.badge.className='badge '+st[1];r.badge.style.marginLeft='10px';r.badge.style.color=st[1]==='bad'?'#ffb8c2':'';
     r.info.textContent=c.channel+(c.account_name?' · for '+c.account_name:'')+(c.monitoring?' · checked '+ago(c.last_checked_at):'');
     r.err.textContent=c.error||'';r.err.hidden=!c.error;
     if(!box.dataset.dirty){const a=(c.prefs&&c.prefs.auto)||{};r.monBox.checked=c.monitoring;r.sel.value=String((c.prefs&&c.prefs.capture_seconds)||30);r.loudBox.checked=!!(a.loudness&&a.loudness.enabled);
@@ -93,7 +93,7 @@ LIVE_CLIPS_SCRIPT = r"""<script>
     const r=box._refs;let st=STATE[rec.state]||[rec.state,''];
     // an active recording whose recorder has gone is not being recorded: say so instead of showing a stale "Recording"
     if(['recording','reconnecting'].includes(rec.state)&&rec.recorder_alive===false)st=['Not recording: waiting for the recorder','bad'];
-    r.title.textContent=rec.title;r.badge.textContent=st[0]+(rec.stop_requested&&rec.state!=='stopped'?' (stopping)':'');r.badge.className='badge '+st[1];r.badge.style.marginLeft='10px';
+    r.title.textContent=rec.title;r.badge.textContent=st[0]+(rec.stop_requested&&rec.state!=='stopped'?' (stopping)':'');r.badge.className='badge '+st[1];r.badge.style.marginLeft='10px';r.badge.style.color=st[1]==='bad'?'#ffb8c2':'';
     const gaps=(rec.gaps||[]).length;r.info.textContent=Math.round(rec.buffered_seconds)+' s buffered ('+mmss(rec.media_seconds)+' recorded'+(rec.reconnects?', '+rec.reconnects+' reconnect'+(rec.reconnects===1?'':'s'):'')+(gaps?', '+gaps+' gap'+(gaps===1?'':'s'):'')+')'+(analysisLine(rec.analysis)?' — '+analysisLine(rec.analysis):'');
     r.err.textContent=rec.error||'';r.err.hidden=!rec.error;
     const active=['requested','recording','reconnecting'].includes(rec.state);r.stop.hidden=!active||rec.stop_requested;r.save.disabled=rec.segments===0;r.save.title=rec.segments===0?'Nothing has been recorded yet':''}

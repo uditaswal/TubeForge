@@ -184,6 +184,23 @@ def test_states_are_truthful_when_the_recorder_is_gone_or_monitoring_is_behind(w
     assert creators.get("u1", made["id"])["state"] == "off"
 
 
+def test_a_creator_whose_recording_lost_its_recorder_is_not_shown_as_recording(world):
+    store, creators, monitor, provider, clock, db = world
+    heartbeat(store)
+    made = creators.create("u1", "Alice", "https://fake.example/alice")
+    creators.update("u1", made["id"], monitoring_enabled=True)
+    provider.mode = "live"
+    monitor.tick(LIMITS)
+    recording_id = creators.get("u1", made["id"])["recording_id"]
+    claim = store.claim_recordings("recorder-x", 8)[0]                              # a recorder picks it up and records
+    store.fenced(claim, "recorder-x", state="recording", run_wall_start=clock.t)
+    assert creators.get("u1", made["id"])["state"] == "recording"
+    clock.t += 9                                                                     # its lease lapses: the recorder died, but its last heartbeat is still fresh
+    heartbeat(store)
+    view = creators.get("u1", made["id"])
+    assert view["state"] == "delayed" and "Recording is paused" in view["error"] and view["recording_id"] == recording_id
+
+
 def test_a_failed_recording_backs_off_instead_of_restarting_every_poll_and_turning_monitoring_off_stops_it(world):
     store, creators, monitor, provider, clock, db = world
     heartbeat(store)

@@ -163,6 +163,11 @@ class CreatorStore:
             state, error = "delayed", "Monitoring is paused: the recorder is not running."
         elif state in ("offline", "recording", "reconnecting") and (checked is None or (now - checked).total_seconds() > DELAY_FACTOR * limits.poll_seconds + 30):
             state, error = "delayed", f"The last check was {int((now - checked).total_seconds()) if checked else 'never'} s ago; monitoring is behind."
+        if row.monitoring_enabled and state in ("recording", "reconnecting") and row.current_recording_id:
+            recording = db.get(LiveRecordingRecord, row.current_recording_id)
+            lapsed = recording is not None and recording.state in ("recording", "reconnecting") and (recording.lease_expires_at is None or _utc(recording.lease_expires_at) <= now)
+            if lapsed:   # the creator is live and was being recorded, but nothing is writing the recording now
+                state, error = "delayed", "Recording is paused: its recorder is not running."
         group = db.get(AccountGroupRecord, row.account_group_id) if row.account_group_id else None
         return {"id": row.id, "name": row.name, "platform": row.platform, "channel": row.channel_ref, "account_group_id": row.account_group_id,
                 "account_name": group.name if group else None, "monitoring": row.monitoring_enabled, "state": state, "error": error,
