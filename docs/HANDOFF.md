@@ -37,7 +37,7 @@ Everything not listed under "Open" is frozen.
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Agent: add versioned clip QA and execute the real clip acceptance in the linked plan. Uploads and ZIP exports have separate Claude branches. Hold integration for operator review.
+Agent: add versioned clip QA and execute the real clip acceptance in the linked plan. Uploads and ZIP exports await review. Claude’s next assignment is live clipping in its reserved worktree; ownership and dependencies are in the plan. Hold integration for operator review.
 
 ## Gotchas
 - Batch queue is strictly FIFO: a script at `script_approval_required` blocks every later job. Deleting the job unblocks; rejecting does not.

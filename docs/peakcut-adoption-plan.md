@@ -2,6 +2,24 @@
 
 23 November 2026. The migration goal is active. The operator approved the bounded in-app editor on 23 November 2026 (“lets do it”). Shared publishing and QA prerequisites precede editor acceptance. Implementation work remains **IMPLEMENTED** in part and unverified. Branch `feat/peakcut-clip-revisions` is held for review.
 
+## Parallel work ownership and integration queue
+
+Updated 24 November 2026. Every branch is held for operator review before integration. An assigned worktree path is a reservation until the worktree actually exists.
+
+| Owner and scope | Branch / base | Worktree | State and integration notes |
+|---|---|---|---|
+| Primary agent — rights review, QA, publishing gate and bounded editor | feat/peakcut-clip-revisions, latest committed 48489e3 | /home/uditaswal/.codex/worktrees/peakcut-migration/Youtube_Video_Producer | IMPLEMENTED in part. Current QA changes are still being validated. Owns revision selection, disclosure and publishing approval. |
+| Claude — Publishing picker and clip-title fixes | fix/ui-polish, a3a6b04 | /home/uditaswal/docker/tubeforge/tubeforge-ui | IMPLEMENTED; integration review pending. Two app.py fixes. |
+| Claude — durable local uploads | feat/peakcut-uploads, 6eb4b32 | /home/uditaswal/docker/tubeforge/tubeforge-uploads | IMPLEMENTED per branch handoff; integration review pending. Owns upload source storage/resolution. Handoff is docs/clip-upload-handoff.md on that branch. |
+| Claude — selected MP4 ZIP export | feat/clip-bulk-export, 8faa308 | /home/uditaswal/docker/tubeforge/tubeforge-export | IMPLEMENTED per branch handoff; integration review pending. Based on fix/ui-polish. Handoff is docs/clip-export-handoff.md on that branch. |
+| Claude — live capture and automatic live moments | feat/peakcut-live-clipping, start from upload commit 6eb4b32 | /home/uditaswal/docker/tubeforge/tubeforge-live-clipping (reserved) | NOT STARTED; assigned by the operator on 24 November. Build manual recording/capture first, then creator monitoring and deterministic signals. New live modules and migration 0038 are reserved to this branch. |
+
+The primary agent reserves migration 0039 for editor revisions if needed. Confirm identifiers against actual migration heads before adding them. The live branch depends on the upload branch. Review uploads before integrating live changes, and compare live-only changes against 6eb4b32 to avoid replaying upload commits. Bulk export inherits the UI fixes; integrate those once. Primary-agent review controls and export/upload panels all touch clips_ui.py, so combine their small insertion points manually and rerun polling, selection, open-form and mobile checks together.
+
+Claude’s live work owns new live_clips modules, its API/UI, recorder process, recording leases, live tables, signal detection and dedicated tests. The primary agent owns clip review, QA, publishing, immutable revisions and selection. Shared registration, Settings definitions and adapter additions must stay small and be called out in the live handoff. Live captures enter the normal job/review workflow with no implicit approval. Paid model calls, account changes, live publication and shared-stack restarts require their existing separate authorization.
+
+Deliver docs/clip-live-handoff.md on the live branch with its actual worktree path, base and final commits, file ownership, interface contracts, validation, artifacts and unresolved issues. The primary agent will update this queue from evidence after inspecting that branch.
+
 ## Decisions and prerequisites
 
 Operator decision recorded on 23 November 2026: build the bounded in-app editor with trim, hook, caption/template and framing controls. Keep its prerequisite review, rights, thumbnail and QA gates. The operator requested an independent Claude work package in a separate worktree. The migration branch remains held for operator review before integration.
