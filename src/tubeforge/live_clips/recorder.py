@@ -52,6 +52,7 @@ class RecordingSession:
         self.lost = False
         self.offline_since: float | None = None
         self.expires_at: float | None = None
+        self.refresh_at: float | None = None
 
     # -- helpers --------------------------------------------------------------------------------------------
     @property
@@ -103,12 +104,12 @@ class RecordingSession:
             self.fenced(state="stopped", stopped_at=self.store.now(), lease_expires_at=self.store.now())
             return False
         if self.process is not None and self.process.poll() is None:
-            if self.expires_at and time.time() >= self.expires_at - 20:
+            if self.refresh_at and time.time() >= self.refresh_at:
                 # the stream's signed link is about to stop working: finish this run cleanly and open a fresh link
                 log.info("recording %s: stream link expires soon, refreshing it", snap["id"])
                 self.stop_process()
                 self.collect(self.store.snapshot(self.claim.recording_id) or snap, final=True)
-                self.process, self.expires_at, self.retry_at, self.attempt = None, None, 0.0, 0
+                self.process, self.expires_at, self.refresh_at, self.retry_at, self.attempt = None, None, None, 0.0, 0
                 self.fenced(state="reconnecting", error="Refreshing the stream link before it expires.")
                 return True
             if snap["state"] != "recording":
@@ -157,6 +158,8 @@ class RecordingSession:
             return self.failed_attempt(snap, f"ffmpeg could not start: {error}", limits)
         import json
         self.expires_at, self.offline_since = handle.expires_at, None
+        # refresh a little before the link lapses: 20 s early, but never more than a quarter of its life (a short link must not make it restart nonstop)
+        self.refresh_at = handle.expires_at - min(20.0, max(2.0, 0.25 * (handle.expires_at - time.time()))) if handle.expires_at else None
         self.fenced(state="recording", error=None, run_wall_start=time.time(), run_media_base=base, gaps_json=json.dumps(gaps))
         log.info("recording %s: run %d started (segment base %d, media base %.1f)", snap["id"], self.run, snap["next_seq"], base)
         return True

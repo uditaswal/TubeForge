@@ -224,7 +224,7 @@ class ChatSpikeDetector:
             earlier = [len({user for at, user in messages if s - self.window <= at < s}) for s in np.arange(t - self.window - self.baseline, t - self.window, 5.0)]
             usual = float(np.mean(earlier)) if earlier else 0.0
             if seen >= self.distinct and seen >= 2 * usual + 3 and len(now) >= seen and t > self.refractory_until:
-                events.append(Event("chat", t - self.window, f"Chat spike ({seen} different chatters in {self.window} s)"))
+                events.append(Event("chat", min(at for at, _ in [m for m in messages if t - self.window <= m[0] < t]), f"Chat spike ({seen} different chatters in {self.window} s)"))
                 self.refractory_until = t + REFRACTORY + self.window
         return events
 
@@ -238,6 +238,8 @@ class _State:
     batch_start: float | None = None
     spent: deque = field(default_factory=deque)       # (wall time, seconds transcribed) over the last hour
     last_chat_to: float = 0.0
+    pending: list = field(default_factory=list)       # events waiting for slower analysis (transcription) before a capture is made
+    horizon: float = 0.0                              # how far into the recording the triggers have looked
     counts: dict[str, int] = field(default_factory=lambda: {"saved": 0, "suppressed": 0, "merged": 0})
 
 
@@ -317,14 +319,23 @@ class AnalysisWorker:
         if state.chat is not None and analysed_to is not None:
             events += state.chat.feed(analysed_to, max(state.last_chat_to, analysed_to - 30.0))
             state.last_chat_to = analysed_to
-        for event in sorted(events, key=lambda e: e.time):
+        if analysed_to is not None:
+            state.horizon = analysed_to
+        # A spoken phrase is only recognised once its batch of audio has been transcribed, up to two batch lengths after it was
+        # said. Waiting that long before saving a moment lets the phrase join the loud moment it belongs to instead of arriving
+        # after the clip was already saved. (If analysis is badly behind, the wait is cut short and the status says delayed.)
+        state.pending.extend(events)
+        hold = 2.0 * limits.phrase_window_seconds if status.get("phrases", {}).get("state") in ("on", "delayed") else 0.0
+        ready = [e for e in state.pending if state.horizon >= e.time + hold or rec["media_end"] >= e.time + hold + limits.analysis_backlog_seconds]
+        state.pending = [e for e in state.pending if e not in ready]
+        for event in sorted(ready, key=lambda e: e.time):
             self.consider(rec, state, event, limits)
         lag = max(0.0, rec["media_end"] - (analysed_to if analysed_to is not None else self.analysed_end(rec, rec["analyzed_seq"])))
         delayed = lag > limits.analysis_backlog_seconds
         for kind in status:
             if delayed and status[kind]["state"] == "on":
                 status[kind] = {"state": "delayed", "detail": f"analysis is {lag:.0f} s behind the recording; moments are still found, later than usual"}
-        self.save_status(rec["id"], last_seq, status, lag, state.counts)
+        self.save_status(rec["id"], last_seq, status, lag, {**state.counts, "waiting": len(state.pending)})
         return len(pending)
 
     def analysed_end(self, rec: dict[str, Any], seq: int) -> float:
