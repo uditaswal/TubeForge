@@ -136,4 +136,6 @@ Run `scripts/with_disk_tmp.sh python .agents/skills/om-video-quality/qa_check.py
 
 The Clips Settings group exposes the minimum duration, total QA time budget and stream-sync tolerance. The job’s snapshotted maximum clip duration supplies the upper bound. Cancellation polls the existing worker guard during hashing, decoding and loudness analysis.
 
+Optional YouTube engagement lookup is bounded by `clips.signal_fetch_timeout_seconds` in Settings (90 seconds by default, snapshotted for new jobs). If comments, captions or chat take too long, their lookup process and helpers are stopped, and selection continues using measured audio and spread windows within the chosen source range. Downloaded media is retained for resume.
+
 Clip audio normalization now targets −2.5 dBTP before AAC encoding to leave headroom under the encoded −1.5 dBTP ceiling. Existing reviewed files keep their original bytes and require a newly rendered artifact and approval for any change.

@@ -286,6 +286,7 @@ class PipelineOrchestrator:
                 "engaging_only": bool(value("clips.engaging_only", self.source_clips.engaging_only)),
                 "max_clip_seconds": min(float(job.request.target_duration_seconds), float(value("clips.max_clip_seconds", self.source_clips.max_clip_seconds))),
                 "signal_windows": value("clips.signal_windows", 8), "signal_window_before": value("clips.signal_window_before", 60),
+                "signal_fetch_timeout_seconds": value("clips.signal_fetch_timeout_seconds", 90),
                 "signal_window_after": value("clips.signal_window_after", 90), "whisper_threads": value("clips.whisper_threads", 4),
                 "max_height": value("clips.max_height", 1080), "cache_days": value("clips.cache_days", 7),
                 "direct_sections": bool(value("clips.direct_sections", True)), "download_connections": value("clips.download_connections", 1),

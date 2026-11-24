@@ -37,7 +37,7 @@ Everything not listed under "Open" is frozen.
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Agent: add stable source/range IDs, then run real three-clip worker acceptance using finished source ZIPCptw_Otg. Four Claude calls/$6 are authorized, zero used. Uploads and ZIP exports await review. Claude’s next assignment is live clipping in its reserved worktree; ownership and dependencies are in the plan. Hold integration for operator review.
+Agent: inspect the resumed isolated three-clip job 23b02217… using finished source ZIPCptw_Otg (worker-v4, artifacts/review/clip-acceptance). Optional-signal deadline passes 19 focused checks and signed-in Settings screenshots. Download is cached; four Claude calls/$6 are authorized, zero used. Inspect real outputs before editor acceptance; stable source/range IDs remain pending. Uploads and ZIP exports await review. Claude’s live-clipping assignment and merge dependencies are in the plan. Hold integration for operator review.
 
 ## Gotchas
 - Batch queue is strictly FIFO: a script at `script_approval_required` blocks every later job. Deleting the job unblocks; rejecting does not.

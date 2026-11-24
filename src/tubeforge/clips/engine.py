@@ -122,6 +122,7 @@ class ClipRequest:
     cache_dir: Optional[Path] = None  # shared download cache (same disk as work_dir, so files are linked, not copied)
     # Operator-tunable limits (Settings page); unset means the engine's own default.
     signal_windows: Optional[int] = None
+    signal_fetch_timeout_seconds: Optional[int] = None
     signal_window_before: Optional[float] = None
     signal_window_after: Optional[float] = None
     whisper_threads: Optional[int] = None
@@ -197,7 +198,7 @@ def build_engine_config(request: ClipRequest, *, whisper_model: Optional[str] = 
         config.youtube_cookies_file = str(request.cookies_file)
     if request.cache_dir:
         config.youtube_source_cache_dir = str(request.cache_dir)
-    for name, value in (("signal_windows", request.signal_windows), ("signal_window_before", request.signal_window_before),
+    for name, value in (("signal_windows", request.signal_windows), ("signal_fetch_timeout_seconds", request.signal_fetch_timeout_seconds), ("signal_window_before", request.signal_window_before),
                         ("signal_window_after", request.signal_window_after), ("whisper_threads", request.whisper_threads),
                         ("youtube_max_height", request.max_height), ("analysis_window_max_chars", request.analysis_window_max_chars)):
         if value:

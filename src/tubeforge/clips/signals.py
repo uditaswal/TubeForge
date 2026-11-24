@@ -391,7 +391,12 @@ def load_or_fetch_signals(url: str, cache_file: Path) -> Optional[dict[str, Any]
     if cached is not None and "chat" in cached:
         return cached
     try:
-        signals = fetch_youtube_signals(url, cache_dir=cache_file.parent)
+        from .config import get_config
+        from .signal_fetch import fetch
+        config = get_config()
+        signals = fetch(url, cache_file.parent,
+                        timeout=getattr(config, "signal_fetch_timeout_seconds", 90),
+                        cookies_file=getattr(config, "youtube_cookies_file", None))
     except Exception as error:  # network, rate limit, extractor change: never fail the task
         logger.warning("Could not fetch engagement signals (%s); falling back to spread windows", error)
         decisions.record("signals", "unavailable", "viewer signals could not be fetched, so parts are spread evenly instead", error=str(error)[:160])

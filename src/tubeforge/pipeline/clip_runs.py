@@ -87,7 +87,7 @@ class EngineClipRunner:
             instructions=params.get("instructions") or None,
             direct_sections=params.get("direct_sections"), download_connections=params.get("download_connections"),
             cookies_file=Path(params["cookies_file"]) if params.get("cookies_file") else None,
-            **{name: params[name] for name in ("signal_windows", "signal_window_before", "signal_window_after", "whisper_threads", "max_height", "cache_days", "analysis_window_max_chars") if params.get(name)},
+            **{name: params[name] for name in ("signal_windows", "signal_fetch_timeout_seconds", "signal_window_before", "signal_window_after", "whisper_threads", "max_height", "cache_days", "analysis_window_max_chars") if params.get(name)},
         )
 
     @staticmethod

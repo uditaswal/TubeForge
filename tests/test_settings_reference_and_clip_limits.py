@@ -35,7 +35,7 @@ def test_the_operators_values_reach_the_clip_plan_and_the_engine(tmp_path, monke
     monkeypatch.setattr(runtime_settings, "shared", lambda: store)
     for key, value in {"clips.max_clip_seconds": 45, "clips.engaging_only": False, "clips.signal_windows": 5, "clips.signal_window_before": 30,
                        "clips.signal_window_after": 40, "clips.whisper_threads": 2, "clips.max_height": 720, "clips.cache_days": 3,
-                       "clips.analysis_window_max_chars": 12_000}.items():
+                       "clips.analysis_window_max_chars": 12_000, "clips.signal_fetch_timeout_seconds": 17}.items():
         store.update(key, value, "test", settings)
     runner = PipelineOrchestrator.__new__(PipelineOrchestrator)
     runner.source_clips = SourceClipConfig(enabled=True)
@@ -45,6 +45,7 @@ def test_the_operators_values_reach_the_clip_plan_and_the_engine(tmp_path, monke
     assert plan["max_clip_seconds"] == 45 and plan["engaging_only"] is False and plan["signal_windows"] == 5
     request = EngineClipRunner.request(tmp_path, plan)
     config = build_engine_config(request)
+    assert config.signal_fetch_timeout_seconds == 17
     assert (config.signal_windows, config.signal_window_before, config.signal_window_after) == (5, 30, 40)
     assert (config.whisper_threads, config.youtube_max_height, config.analysis_window_max_chars) == (2, 720, 12_000)
     assert config.youtube_source_cache_ttl_seconds == 3 * 86_400 and config.analysis_strategy == "full"

@@ -135,3 +135,11 @@ The operator approved up to four Claude selection calls with a $6 total cap ($1.
 ### Acceptance source selected
 
 The operator replaced the active stream with https://www.youtube.com/live/ZIPCptw_Otg. Direct metadata reports EARLY STREAM!, uploader IShowSpeed, duration 15,826 seconds and is_live=false (was_live). The four-call/$6 approval remains the acceptance-run budget, with zero selection calls used so far. Source metadata is saved under artifacts/review/clip-acceptance/source-metadata.json. Next is the isolated signed-in Docker worker run.
+
+### Worker acceptance recovery — 24 November
+
+The signed-in Clips form created job 23b02217b78941c493cfe8ee6b2babff for three captioned clips, at most 60 seconds each, from the first 30 minutes. Separate test containers/database retain the shared host heavy-work lease and shared Claude allowance; a persistent proxy refuses a fifth selection request. Queued screenshots at 390, 768 and 1440 px were inspected. Download completed and was reused after restart. No model calls have been used.
+
+The run exposed an optional engagement lookup without an overall deadline, delaying transcription. Current phase outcome: a Settings-controlled deadline that terminates lookup work and falls back to measured audio/spread windows. Acceptance: real subprocess deadline/cleanup tests, settings propagation and package-boundary tests, then resume this saved worker job and inspect three real clips. Evidence goes under artifacts/review/clip-acceptance. Editor features and publishing remain out of scope for this recovery step. Full worker acceptance remains IMPLEMENTED in part.
+
+The deadline implementation passed 19 focused checks, including a real process-tree timeout, cached-signal fallback, Settings-to-engine propagation and the package boundary. The signed-in Docker dashboard saved the new control at 390, 768 and 1440 px; screenshots under signal-settings were inspected with readable controls and no overflow or script errors. The broader in-process settings reference test stalled and was interrupted; it is excluded from passing evidence. The saved worker job is resuming with the default 90-second optional lookup deadline. Real three-clip output and creative acceptance remain pending.
