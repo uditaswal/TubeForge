@@ -39,6 +39,8 @@ def upgrade():
         sa.Column('run_media_base', sa.Float(), nullable=False, server_default='0'),
         sa.Column('reconnects', sa.Integer(), nullable=False, server_default='0'),
         sa.Column('bytes_on_disk', sa.Integer(), nullable=False, server_default='0'),
+        sa.Column('analyzed_seq', sa.Integer(), nullable=False, server_default='-1'),
+        sa.Column('analysis_json', sa.Text(), nullable=False, server_default='{}'),
         sa.Column('last_segment_at', sa.DateTime(timezone=True)),
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
         sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
@@ -48,6 +50,30 @@ def upgrade():
     op.create_index('ix_live_recordings_creator_id', 'live_recordings', ['creator_id'])
     op.create_index('ix_live_recordings_state', 'live_recordings', ['state'])
     op.create_index('ix_live_recordings_lease_expires_at', 'live_recordings', ['lease_expires_at'])
+    op.create_table(
+        'live_creators',
+        sa.Column('id', sa.String(32), primary_key=True),
+        sa.Column('owner_user_id', sa.String(64), nullable=False),
+        sa.Column('name', sa.String(200), nullable=False),
+        sa.Column('platform', sa.String(32), nullable=False),
+        sa.Column('channel_ref', sa.String(2000), nullable=False),
+        sa.Column('account_group_id', sa.String(64)),
+        sa.Column('monitoring_enabled', sa.Boolean(), nullable=False, server_default=sa.false()),
+        sa.Column('prefs_json', sa.Text(), nullable=False, server_default='{}'),
+        sa.Column('monitor_state', sa.String(16), nullable=False, server_default='off'),
+        sa.Column('monitor_error', sa.String(500)),
+        sa.Column('consecutive_failures', sa.Integer(), nullable=False, server_default='0'),
+        sa.Column('current_recording_id', sa.String(32)),
+        sa.Column('last_checked_at', sa.DateTime(timezone=True)),
+        sa.Column('last_live_at', sa.DateTime(timezone=True)),
+        sa.Column('next_check_at', sa.DateTime(timezone=True)),
+        sa.Column('check_lease_until', sa.DateTime(timezone=True)),
+        sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+        sa.UniqueConstraint('owner_user_id', 'channel_ref', name='uq_live_creator_channel'),
+    )
+    op.create_index('ix_live_creators_owner_user_id', 'live_creators', ['owner_user_id'])
+    op.create_index('ix_live_creators_next_check_at', 'live_creators', ['next_check_at'])
     op.create_table(
         'live_segments',
         sa.Column('recording_id', sa.String(32), sa.ForeignKey('live_recordings.id', ondelete='CASCADE'), primary_key=True),
@@ -88,6 +114,9 @@ def upgrade():
 
 
 def downgrade():
+    op.drop_index('ix_live_creators_next_check_at', table_name='live_creators')
+    op.drop_index('ix_live_creators_owner_user_id', table_name='live_creators')
+    op.drop_table('live_creators')
     for table, indexes in (('live_captures', ('job_id', 'state', 'owner_user_id', 'recording_id')),):
         for name in indexes:
             op.drop_index(f'ix_{table}_{name}', table_name=table)

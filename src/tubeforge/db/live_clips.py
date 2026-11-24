@@ -42,10 +42,37 @@ class LiveRecordingRecord(Base):
     run_media_base: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     reconnects: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     bytes_on_disk: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    analyzed_seq: Mapped[int] = mapped_column(Integer, nullable=False, default=-1)     # last segment the automatic triggers have looked at
+    analysis_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")     # what each trigger is really doing (on, delayed, unavailable and why)
     last_segment_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     stopped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class LiveCreatorRecord(Base):
+    """A saved public channel and the operator's live-recording preferences (monitoring is opt-in per creator)."""
+    __tablename__ = "live_creators"
+    __table_args__ = (UniqueConstraint("owner_user_id", "channel_ref", name="uq_live_creator_channel"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    owner_user_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    platform: Mapped[str] = mapped_column(String(32), nullable=False)
+    channel_ref: Mapped[str] = mapped_column(String(2000), nullable=False)
+    account_group_id: Mapped[str | None] = mapped_column(String(64))   # an existing account (label only; nothing is posted)
+    monitoring_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    prefs_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    # off | offline | recording | reconnecting | delayed | failed
+    monitor_state: Mapped[str] = mapped_column(String(16), nullable=False, default="off")
+    monitor_error: Mapped[str | None] = mapped_column(String(500))
+    consecutive_failures: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    current_recording_id: Mapped[str | None] = mapped_column(String(32))
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_live_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    next_check_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    check_lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class LiveSegmentRecord(Base):

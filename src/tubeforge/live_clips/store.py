@@ -132,7 +132,7 @@ class LiveStore:
                 # an active recording whose lease has lapsed is not being recorded: its recorder is gone
                 "recorder_alive": bool(row.lease_expires_at and _utc(row.lease_expires_at) > self.now()),
                 "segments": int(count), "buffered_seconds": round(float(buffered), 2), "buffer_bytes": int(size), "media_seconds": round(row.media_end, 2),
-                "gaps": json.loads(row.gaps_json or "[]"), "captures": {state: n for state, n in captures},
+                "gaps": json.loads(row.gaps_json or "[]"), "captures": {state: n for state, n in captures}, "analysis": json.loads(row.analysis_json or "{}"),
                 "created_at": _utc(row.created_at).isoformat(), "last_segment_at": _utc(row.last_segment_at).isoformat() if row.last_segment_at else None}
 
     def get(self, owner: str | None, recording_id: str) -> dict[str, Any]:
@@ -269,10 +269,11 @@ class LiveStore:
             raise LiveInvalid("A request id is required so a repeated request makes one capture.")
         now = self.now()
         with self.sessions.begin() as db:
+            recording = self._recording(db, owner if trigger_kind == "manual" else None, recording_id)
+            owner = recording.owner_user_id if trigger_kind != "manual" else owner     # an automatic capture belongs to the recording's owner
             existing = db.scalar(select(LiveCaptureRecord).where(LiveCaptureRecord.owner_user_id == owner, LiveCaptureRecord.request_key == request_key))
             if existing is not None:
                 return self._capture_view(existing) | {"deduplicated": True}
-            recording = self._recording(db, owner if trigger_kind == "manual" else None, recording_id)
             first = db.scalar(select(func.min(LiveSegmentRecord.start_offset)).where(LiveSegmentRecord.recording_id == recording_id))
             if first is None:
                 raise LiveConflict("Nothing has been recorded yet. Try again in a few seconds.")
@@ -292,7 +293,7 @@ class LiveStore:
                 if overlap >= DEDUPE_OVERLAP * min(end - start, other.end_offset - other.start_offset) and other.trigger_kind == trigger_kind:
                     return self._capture_view(other) | {"deduplicated": True}
             gaps = json.loads(recording.gaps_json or "[]")
-            row = LiveCaptureRecord(id=uuid4().hex, recording_id=recording_id, owner_user_id=recording.owner_user_id if trigger_kind != "manual" else owner,
+            row = LiveCaptureRecord(id=uuid4().hex, recording_id=recording_id, owner_user_id=owner,
                                     request_key=request_key, reason=reason[:300], trigger_kind=trigger_kind, seconds_requested=seconds, start_offset=start,
                                     end_offset=end, has_gap=any(start < gap["at"] < end for gap in gaps),
                                     state="waiting_segment" if end > recording.media_end + 0.05 and recording.state in ACTIVE else "queued", created_at=now, updated_at=now)
@@ -337,6 +338,35 @@ class LiveStore:
             elif row.state == "assembling":
                 raise LiveConflict("This capture is being saved right now; it cannot be cancelled.")
             return self._capture_view(row)
+
+    # ---- automatic triggers: merging, the frequency gate and the honest status --------------------------------------
+    def merge_into_overlapping(self, recording_id: str, start: float, end: float, reason: str) -> bool:
+        """A trigger for a moment that already has a capture adds its reason to it instead of making another."""
+        with self.sessions.begin() as db:
+            for other in db.scalars(select(LiveCaptureRecord).where(LiveCaptureRecord.recording_id == recording_id, LiveCaptureRecord.state.not_in(("failed", "cancelled")))):
+                overlap = max(0.0, min(end, other.end_offset) - max(start, other.start_offset))
+                if overlap >= 0.5 * min(end - start, other.end_offset - other.start_offset):
+                    if other.trigger_kind != "manual" and other.state in ("waiting_segment", "queued") and reason not in other.reason:
+                        other.reason, other.updated_at = f"{other.reason}; {reason}"[:300], self.now()
+                    return True
+        return False
+
+    def auto_gate(self, recording_id: str, event_time: float, after: float, limits: LiveLimits) -> str | None:
+        """None when an automatic capture may be made now, otherwise why not (minimum gap or hourly cap)."""
+        hour_ago = self.now() - timedelta(hours=1)
+        with self.sessions() as db:
+            rows = list(db.scalars(select(LiveCaptureRecord).where(LiveCaptureRecord.recording_id == recording_id, LiveCaptureRecord.trigger_kind != "manual",
+                                                                   LiveCaptureRecord.state.not_in(("failed", "cancelled")))))
+        if rows and event_time - max(r.end_offset - after for r in rows) < limits.auto_min_gap_seconds:
+            return "minimum gap"
+        if sum(1 for r in rows if _utc(r.created_at) >= hour_ago) >= limits.auto_max_per_hour:
+            return "hourly limit"
+        return None
+
+    def save_analysis(self, recording_id: str, seq: int, status: dict[str, Any]) -> None:
+        with self.sessions.begin() as db:
+            db.execute(update(LiveRecordingRecord).where(LiveRecordingRecord.id == recording_id)
+                       .values(analyzed_seq=func.max(LiveRecordingRecord.analyzed_seq, seq), analysis_json=json.dumps(status)))
 
     # ---- recorder side: capture processing --------------------------------------------------------------
     def promote_waiting(self) -> int:

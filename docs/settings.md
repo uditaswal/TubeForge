@@ -31,6 +31,18 @@ shared by the web server and the worker. API: `GET /api/runtime-settings`, `PUT`
 | `live_clips.min_free_gb` | built-in 5 | Free disk a recording must leave. |
 | `live_clips.reconnect_attempts` | built-in 5 | Attempts before a recording is marked failed. |
 | `live_clips.lease_seconds` | built-in 15 | How long a dead recorder's recording waits before another takes over. |
+| `live_clips.poll_seconds` | built-in 60 | How often a monitored channel is checked (seconds) |
+| `live_clips.offline_stop_minutes` | built-in 5 | Stop a recording after the stream has been gone for (minutes) |
+| `live_clips.auto_min_gap_seconds` | built-in 90 | Automatic moments: minimum gap (seconds) |
+| `live_clips.auto_max_per_hour` | built-in 6 | Automatic moments: most per recording per hour |
+| `live_clips.moment_before_seconds` | built-in 20 | Automatic moment: seconds before the trigger |
+| `live_clips.moment_after_seconds` | built-in 10 | Automatic moment: seconds after the trigger |
+| `live_clips.loudness_hold_ms` | built-in 400 | Loudness trigger: how long it must stay loud (ms) |
+| `live_clips.analysis_backlog_seconds` | built-in 30 | Analysis counts as delayed after (seconds behind) |
+| `live_clips.analysis_budget_seconds` | built-in 20 | Analysis work per check (seconds of media) |
+| `live_clips.phrase_window_seconds` | built-in 20 | Spoken phrases: length of audio transcribed at once (seconds) |
+| `live_clips.phrase_max_minutes_per_hour` | built-in 20 | Spoken phrases: most audio transcribed per hour (minutes) |
+| `live_clips.chat_baseline_seconds` | built-in 120 | Chat trigger: how much earlier chat counts as the baseline (seconds) |
 | `live_clips.captions` | built-in off | Caption saved moments (local transcription). |
 | `clip_uploads.max_gb` | built-in 6 | Largest recording you can upload. |
 | `clip_uploads.max_minutes` | `pipeline.source_clips.max_source_duration_seconds` / 60 | Longest recording accepted after upload. |

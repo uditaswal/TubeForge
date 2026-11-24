@@ -50,6 +50,8 @@ class RecordingSession:
         self.list_path: Path | None = None
         self.exited_at: float | None = None
         self.lost = False
+        self.offline_since: float | None = None
+        self.expires_at: float | None = None
 
     # -- helpers --------------------------------------------------------------------------------------------
     @property
@@ -101,8 +103,17 @@ class RecordingSession:
             self.fenced(state="stopped", stopped_at=self.store.now(), lease_expires_at=self.store.now())
             return False
         if self.process is not None and self.process.poll() is None:
+            if self.expires_at and time.time() >= self.expires_at - 20:
+                # the stream's signed link is about to stop working: finish this run cleanly and open a fresh link
+                log.info("recording %s: stream link expires soon, refreshing it", snap["id"])
+                self.stop_process()
+                self.collect(self.store.snapshot(self.claim.recording_id) or snap, final=True)
+                self.process, self.expires_at, self.retry_at, self.attempt = None, None, 0.0, 0
+                self.fenced(state="reconnecting", error="Refreshing the stream link before it expires.")
+                return True
             if snap["state"] != "recording":
                 self.fenced(state="recording", error=None)
+            self.offline_since = None
             self.store.prune(self.claim, self.rec.id, limits)
             return True
         if self.process is not None:  # it ended on its own: the stream dropped or finished
@@ -118,8 +129,13 @@ class RecordingSession:
                 raise SourceError("no provider can open this source")
             handle = provider.resolve(snap["source_ref"])
         except SourceOffline:
-            self.fenced(state="reconnecting", error="The creator is offline; waiting for the stream.")
-            self.retry_at = time.time() + BACKOFF[min(self.attempt, len(BACKOFF) - 1)]
+            self.offline_since = self.offline_since or time.time()
+            gone = time.time() - self.offline_since
+            if gone >= limits.offline_stop_seconds:     # it did not come back: the stream has ended
+                self.fenced(state="stopped", error=f"The stream ended (offline for {int(gone // 60)} min).", stopped_at=self.store.now(), lease_expires_at=self.store.now())
+                return False
+            self.fenced(state="reconnecting", error=f"The creator is offline; waiting for the stream ({int(gone)} s so far).")
+            self.retry_at = time.time() + min(BACKOFF[min(self.attempt, len(BACKOFF) - 1)], 5)
             self.attempt += 1
             return True
         except SourceError as error:
@@ -140,6 +156,7 @@ class RecordingSession:
         except OSError as error:
             return self.failed_attempt(snap, f"ffmpeg could not start: {error}", limits)
         import json
+        self.expires_at, self.offline_since = handle.expires_at, None
         self.fenced(state="recording", error=None, run_wall_start=time.time(), run_media_base=base, gaps_json=json.dumps(gaps))
         log.info("recording %s: run %d started (segment base %d, media base %.1f)", snap["id"], self.run, snap["next_seq"], base)
         return True
@@ -187,13 +204,15 @@ class RecordingSession:
 
 class Recorder:
     def __init__(self, store: LiveStore, assembler: CaptureAssembler, heavy: HeavyWorkLeaseRepository, *, ffmpeg: str = "ffmpeg",
-                 tick: float = 2.0, recorder_id: str | None = None, provider_list: list[LiveSourceProvider] | None = None) -> None:
+                 tick: float = 2.0, recorder_id: str | None = None, provider_list: list[LiveSourceProvider] | None = None,
+                 monitor: Any = None, analysis: Any = None) -> None:
         self.store, self.assembler, self.heavy, self.ffmpeg, self.tick = store, assembler, heavy, ffmpeg, tick
         self.id = recorder_id or f"recorder-{uuid4().hex[:12]}"
         self.started_at = datetime.now(UTC)
         self.sessions: dict[str, RecordingSession] = {}
         self.stop = threading.Event()
         self._providers = provider_list
+        self.monitor, self.analysis = monitor, analysis
         self.capture_thread: threading.Thread | None = None
 
     def provider_for(self, ref: str) -> LiveSourceProvider | None:
@@ -241,6 +260,16 @@ class Recorder:
         finally:
             self.heavy.release(owner)
 
+    def side_worker(self, name: str, work: Callable[[], Any]) -> None:
+        """Monitoring and analysis run on their own threads so that a slow platform or a busy analysis never delays the
+        recorder's lease renewals or segment registration."""
+        while not self.stop.is_set():
+            try:
+                work()
+            except Exception:  # noqa: BLE001
+                log.exception("%s error", name)
+            self.stop.wait(self.tick)
+
     # -- main loop --------------------------------------------------------------------------------------------
     def tick_once(self) -> None:
         limits = current_limits()
@@ -267,6 +296,9 @@ class Recorder:
     def run(self) -> None:
         self.capture_thread = threading.Thread(target=self.capture_worker, name="capture-worker", daemon=True)
         self.capture_thread.start()
+        for name, part, call in (("monitor", self.monitor, "tick"), ("analysis", self.analysis, "tick")):
+            if part is not None:
+                threading.Thread(target=self.side_worker, args=(name, getattr(part, call)), name=name, daemon=True).start()
         log.info("recorder %s started", self.id)
         while not self.stop.is_set():
             self.tick_once()
@@ -300,7 +332,14 @@ def main() -> None:  # pragma: no cover - process entry point
     create_job = make_job_creator(JobRepository(database.session_factory), JobEventRepository(database.session_factory), database.session_factory, settings)
     ffmpeg, ffprobe = str(settings.pipeline.voice.ffmpeg_executable), str(settings.pipeline.voice.ffprobe_executable)
     assembler = CaptureAssembler(store, database.session_factory, create_job, ffmpeg=ffmpeg, ffprobe=ffprobe)
-    recorder = Recorder(store, assembler, HeavyWorkLeaseRepository(database.session_factory), ffmpeg=ffmpeg, tick=float(os.environ.get("TUBEFORGE_LIVE_TICK_SECONDS", "2")))
+    from tubeforge.live_clips.analysis import AnalysisWorker, FasterWhisperTranscriber, ToneTranscriber
+    from tubeforge.live_clips.creators import CreatorStore, Monitor
+
+    heavy = HeavyWorkLeaseRepository(database.session_factory)
+    # The tone "transcriber" is a controlled stand-in for tests; it is only ever offered next to controlled fixture sources.
+    transcriber = ToneTranscriber() if os.environ.get("TUBEFORGE_LIVE_FIXTURES") and os.environ.get("TUBEFORGE_LIVE_TONE_TRANSCRIBER") else FasterWhisperTranscriber()
+    recorder = Recorder(store, assembler, heavy, ffmpeg=ffmpeg, tick=float(os.environ.get("TUBEFORGE_LIVE_TICK_SECONDS", "2")),
+                        monitor=Monitor(CreatorStore(database.session_factory, store), store), analysis=AnalysisWorker(store, ffmpeg, heavy=heavy, transcriber=transcriber))
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: recorder.stop.set())
     recorder.run()

@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import HTTPException, Request, status
 from pydantic import BaseModel, ConfigDict, Field
 
+from tubeforge.live_clips.creators import CreatorStore
 from tubeforge.live_clips.limits import current_limits, live_root
 from tubeforge.live_clips.sources import display_host, provider_for
 from tubeforge.live_clips.store import LiveError, LiveStore
@@ -24,9 +25,27 @@ class SaveMoment(BaseModel):
     request_id: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
 
 
+class CreatorCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=200)
+    channel: str = Field(min_length=8, max_length=2000)
+    account_group_id: str | None = Field(default=None, max_length=64)
+    prefs: dict[str, Any] | None = None
+
+
+class CreatorUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    monitoring_enabled: bool | None = None
+    prefs: dict[str, Any] | None = None
+    account_group_id: str | None = Field(default=None, max_length=64)
+    clear_account: bool = False
+
+
 def register_live_routes(app, runtime, settings) -> LiveStore:
     store = LiveStore(runtime.database.session_factory, live_root())
-    app.state.live_store = store
+    creators = CreatorStore(runtime.database.session_factory, store)
+    app.state.live_store, app.state.live_creators = store, creators
 
     def owner(request: Request) -> str:
         session = runtime.auth.session(request.cookies.get("tubeforge_session"))
@@ -44,8 +63,25 @@ def register_live_routes(app, runtime, settings) -> LiveStore:
     def live_status(request: Request) -> dict[str, Any]:
         who, limits = owner(request), current_limits()
         return {"recorder_online": store.recorder_online(),
-                "recordings": store.list(who), "captures": store.list_captures(who, limit=20),
+                "recordings": store.list(who), "captures": store.list_captures(who, limit=20), "creators": creators.list(who),
                 "limits": {"buffer_seconds": limits.buffer_seconds, "max_capture_seconds": limits.max_capture_seconds, "max_recordings": limits.max_recordings}}
+
+    @app.get("/api/live/creators", tags=["clips"])
+    def list_creators(request: Request) -> list[dict[str, Any]]:
+        return creators.list(owner(request))
+
+    @app.post("/api/live/creators", status_code=status.HTTP_201_CREATED, tags=["clips"])
+    def add_creator(value: CreatorCreate, request: Request) -> dict[str, Any]:
+        return guarded(lambda: creators.create(owner(request), value.name, value.channel, account_group_id=value.account_group_id, prefs=value.prefs))
+
+    @app.put("/api/live/creators/{creator_id}", tags=["clips"])
+    def change_creator(creator_id: str, value: CreatorUpdate, request: Request) -> dict[str, Any]:
+        return guarded(lambda: creators.update(owner(request), creator_id, name=value.name, monitoring_enabled=value.monitoring_enabled, prefs=value.prefs,
+                                               account_group_id=value.account_group_id, clear_account=value.clear_account))
+
+    @app.delete("/api/live/creators/{creator_id}", tags=["clips"])
+    def remove_creator(creator_id: str, request: Request) -> dict[str, Any]:
+        return guarded(lambda: creators.delete(owner(request), creator_id))
 
     @app.post("/api/live/recordings", status_code=status.HTTP_201_CREATED, tags=["clips"])
     def start_recording(value: StartRecording, request: Request) -> dict[str, Any]:
