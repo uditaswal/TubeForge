@@ -22,6 +22,11 @@ shared by the web server and the worker. API: `GET /api/runtime-settings`, `PUT`
 | `reference.use_transcript_as_script` | off | Preparing a Short from a reference starts with the transcript used exactly as the script (otherwise fresh AI narration); changeable per Short. |
 | `clips.max_clip_seconds` | `pipeline.source_clips.max_clip_seconds` (60) | No clip is cut longer than this. |
 | `clips.engaging_only` | `pipeline.source_clips.engaging_only` (on) | Transcribe only the busiest parts of a long video. |
+| `clip_exports.max_clips` | built-in 20 | Most clips in one ZIP. |
+| `clip_exports.max_mb` | built-in 1000 | Largest ZIP (total MB of the selected clips). |
+| `clip_exports.max_concurrent` | built-in 1 | ZIPs prepared at the same time. |
+| `clip_exports.keep_minutes` | built-in 30 | How long an unfetched or failed ZIP is kept before it is deleted. |
+| `clip_exports.min_free_gb` | built-in 2 | Free scratch disk a ZIP must leave. |
 | `clips.signal_windows` / `clips.signal_window_before` / `clips.signal_window_after` | 16 parts, 60 s before, 90 s after | How many busy parts are transcribed and how much is kept around each. |
 | `clips.whisper_threads` | 4 | CPU threads for transcription. |
 | `clips.max_height` | 1080 | Highest video quality downloaded. |

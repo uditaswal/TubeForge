@@ -140,7 +140,7 @@ function clipCard(job,clip){const card=el('article',undefined,'clip');
   if(clip.own_video){actions.append(el('span','This job’s own video — review it in Generations','meta'))}
   else if(clip.approved_job_id){actions.append(el('span','Sent to publishing','badge ready'))}
   else if(clip.can_approve){actions.append(button('Approve for publishing','',async()=>{if(!window.confirm('Approve this exact clip for publishing? It becomes its own job and goes through review.'))return;await call('POST','/api/clip-jobs/'+job.id+'/clips/'+clip.name+'/approve',{checksum_sha256:clip.checksum_sha256})}))}
-  card.append(actions);return card}
+  card.append(actions);if(window.clipExportDecorate)window.clipExportDecorate(card,job,clip);return card}
 const gb=b=>b>=1e9?(b/1e9).toFixed(2)+' GB':Math.round(b/1e6)+' MB';
 const lastSeen={};
 function liveBlock(job){const box=el('div',undefined,'live');
@@ -201,7 +201,8 @@ loadEngine();loadJobs();setInterval(()=>{loadEngine();loadJobs()},5000);
 
 
 def render_clips_html(username: str | None = None) -> str:
-    return _PAGE_HEAD + wrap_studio_page("clips", username, "Workspace / Clips", _MAIN_HTML) + _SCRIPT + "</html>"
+    from tubeforge.api.clip_export_ui import CLIP_EXPORT_SCRIPT
+    return _PAGE_HEAD + wrap_studio_page("clips", username, "Workspace / Clips", _MAIN_HTML) + _SCRIPT + CLIP_EXPORT_SCRIPT + "</html>"
 
 
 def register_clips_routes(app, runtime, create_clip_job):
