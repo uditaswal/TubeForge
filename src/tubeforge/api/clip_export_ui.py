@@ -9,8 +9,8 @@ CLIP_EXPORT_SCRIPT = r"""<script>
 (() => {
   const jobs=document.querySelector('#clipJobs'), panel=jobs&&jobs.closest('section.panel'); if(!jobs||!panel)return;
   const selected=new Map(), rendered=new Set();
-  const bar=document.createElement('div');bar.id='exportBar';bar.className='row';bar.setAttribute('role','group');bar.setAttribute('aria-label','Download selected clips');
-  bar.innerHTML='<button id="exportGo" type="button" disabled>Download selected</button><button id="exportClear" type="button" class="secondary" disabled>Clear selection</button><span id="exportCount" class="sub" aria-live="polite">No clips selected.</span>';
+  const bar=document.createElement('div');bar.id='exportBar';bar.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 6px';bar.setAttribute('role','group');bar.setAttribute('aria-label','Download selected clips');
+  bar.innerHTML='<button id="exportGo" type="button" disabled>Download selected</button><button id="exportClear" type="button" class="secondary" disabled>Clear selection</button><span id="exportCount" class="sub" aria-live="polite" style="white-space:nowrap">No clips selected.</span>';
   const note=document.createElement('div');note.id='exportState';note.className='state';note.setAttribute('role','status');note.setAttribute('aria-live','polite');
   panel.querySelector('h2').after(bar,note);
   const $=id=>bar.querySelector('#'+id); let busy=false;
