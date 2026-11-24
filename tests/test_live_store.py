@@ -132,6 +132,19 @@ def test_captures_are_idempotent_validated_and_deduplicated_by_moment(world):
         assert s.query(LiveCaptureRecord).count() == 2
 
 
+def test_a_capture_that_spans_a_recorded_gap_is_flagged_and_one_that_does_not_is_not(world):
+    import json as _json
+    store, clock, db, tmp = world
+    rec = store.create_recording("u1", "https://example.com/a.m3u8", "direct", "A", limits=LIMITS)
+    claim = store.claim_recordings("r", 30)[0]
+    make_buffer(store, claim, "r", 12)                                           # 24 s of media
+    store.fenced(claim, "r", state="stopped", gaps_json=_json.dumps([{"at": 10.0, "seconds": 22.9}]), stopped_at=store.now())
+    across = store.create_capture("u1", rec["id"], 12, "span", limits=LIMITS, end_offset=16.0)      # [4, 16] contains the gap at 10 s
+    clear = store.create_capture("u1", rec["id"], 6, "clear", limits=LIMITS, end_offset=24.0)       # [18, 24] is after it
+    assert across["has_gap"] is True and clear["has_gap"] is False
+    assert store.get("u1", rec["id"])["gaps"] == [{"at": 10.0, "seconds": 22.9}]
+
+
 def test_waiting_capture_is_promoted_when_its_segment_lands_and_claims_are_exclusive(world):
     store, clock, db, tmp = world
     rec = store.create_recording("u1", "https://example.com/a.m3u8", "direct", "A", limits=LIMITS)

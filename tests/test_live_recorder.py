@@ -196,5 +196,12 @@ def test_recorder_crash_is_recovered_with_a_new_fence_the_gap_recorded_and_the_q
         assert len(list((tmp_path / "uploads" / "sources").glob("*.mp4"))) == 1 and w.jobs.get(done["job_id"]).id == f"upload-{done['upload_id']}"
         seqs = sorted(int(p.name.split("-")[1].split(".")[0]) for p in w.store.recording_dir(view["id"]).glob("seg-*.ts"))
         assert len(seqs) == len(set(seqs)) and seqs[0] == 0                                   # numbering continued: nothing overwritten
+        # a moment that spans the outage is flagged, and the saved clip still has exactly the selected length
+        gap_at = snapshot["gaps"][0]["at"]
+        wait_for(lambda: w.recording(view["id"])["media_seconds"] >= gap_at + 6, 40, what="media after the gap")
+        spanning = w.store.create_capture("u1", view["id"], 12, "spans-the-gap", limits=w.lim)
+        assert spanning["has_gap"] is True and spanning["start_offset"] < gap_at < spanning["end_offset"], (spanning, gap_at)
+        saved = wait_for(lambda: (c := w.store.get_capture("u1", spanning["id"]))["state"] in ("job_created", "failed") and c, 90, what="the spanning capture")
+        assert saved["state"] == "job_created" and abs(lm.describe(w.source(saved["upload_id"]))["duration"] - saved["seconds"]) <= 0.2
     finally:
         w.close()
