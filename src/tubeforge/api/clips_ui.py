@@ -324,7 +324,7 @@ def register_clips_routes(app, runtime, create_clip_job):
             candidate = entry.get("candidate") or {}
             key = f"{job.id}:{entry['name']}:{entry['checksum_sha256']}"
             clips.append({
-                "index": number, "name": entry["name"], "checksum_sha256": entry["checksum_sha256"],
+                "index": number, "name": entry["name"], "clip_id": entry.get("clip_id"), "checksum_sha256": entry["checksum_sha256"],
                 "video_url": f"/api/jobs/{job.id}/artifacts/{entry['name']}", "duration": candidate.get("duration"),
                 "hook_title": candidate.get("hook_title"), "virality_score": candidate.get("virality_score"), "start_time": candidate.get("start_time"),
                 "own_video": number == 1, "approved_job_id": children.get(key),

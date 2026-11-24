@@ -26,7 +26,7 @@ The live handoff reports a 61-test run with 60 passes and one capture-deduplicat
 
 The operator approved a bounded in-app editor on 23 November 2026: trim, hook, captions/template and framing controls. Wider timeline editing stays deferred. Keep the feature branch and Claude branches for operator review; do not merge or push.
 
-Clip review and publishing gates are IMPLEMENTED. Signed-in rights/disclosure review binds the exact final, Publishing JPEG and versioned QA report using existing checksum-bound approvals. Both delivery paths accept this clip contract and retain Day-review checks for generated videos. Offline draft/submit tests cover current and stale evidence. The supplied real source has no rights approval and has not been published. Stable clip identity and explicit revision selection remain work for Phase 1.
+Clip review and publishing gates are IMPLEMENTED. Signed-in rights/disclosure review binds the exact final, Publishing JPEG and versioned QA report using existing checksum-bound approvals. Both delivery paths accept this clip contract and retain Day-review checks for generated videos. Offline draft/submit tests cover current and stale evidence. The supplied real source has no rights approval and has not been published. New renders persist stable source/range identities and selected child jobs retain them. Legacy identity adoption and explicit revision selection remain work for Phase 1.
 
 Uploads remain stubs in the primary branch. Claude implemented storage/resolution on feat/peakcut-uploads; review it before integration. Do not describe its existing stub as a reusable resolver.
 
@@ -61,7 +61,7 @@ Propose one queued/running revision per stable clip and one render start per cli
 
 ## Current implementation limits
 
-The internal renderer from df0dfa6 is IMPLEMENTED, with isolated render folders, fake-media resume and original-file preservation tests. It is not the finished editor. It still needs a derived/persisted source-range identity, exact base validation, enforced edit bounds, atomic admission/throttle, durable named revision artifacts, explicit final selection, a fresh thumbnail/approval and signed-in controls. Restore required source ranges before revision rendering; normal clip rendering cleans its assembled source after completion. Keep all clips-package access behind pipeline/clip_runs.py and retain tests/test_clips_boundary.py.
+The internal renderer from df0dfa6 is IMPLEMENTED, with isolated render folders, fake-media resume and original-file preservation tests. It is not the finished editor. New manifests now persist a source/range identity independent of render bytes and clip numbering, and child jobs retain it. It still needs transactional legacy identity adoption, exact base validation, enforced edit bounds, atomic admission/throttle, durable named revision artifacts, explicit final selection, a fresh thumbnail/approval and signed-in controls. Restore required source ranges before revision rendering; normal clip rendering cleans its assembled source after completion. Keep all clips-package access behind pipeline/clip_runs.py and retain tests/test_clips_boundary.py.
 
 ## Foundation evidence and remaining acceptance
 
@@ -84,4 +84,8 @@ Local evidence: artifacts/review/clip-acceptance/source-metadata.json, selection
 
 Signed-in browser evidence includes all three candidate videos and the opened rights review at 390, 768 and 1440 px. The missing-thumbnail regression also passes with an open form preserved during polling.
 
-Next: implement stable clip identities and the immutable bounded editor. No further model call is needed for those steps.
+Phase 1 identity stage — IMPLEMENTED: new manifests and final provenance store the canonical source host/id and ordered candidate ranges at microsecond precision. Names, titles, render cleanup and encoded checksums do not define the anchor. A selected child retains that anchor even when renamed clip_001. Missing legacy timings remain deliverable but cannot authorize an editor identity. Existing files and manifests are not rewritten by listing them.
+
+Acceptance: 17 identity checks and five module-boundary checks pass; three focused pipeline checks pass, including current and legacy selected children. All 11 signed-in Clips API regressions pass. An offline calculation against the supplied recording's three saved candidates produces three distinct IDs unchanged by reversed ordering; inspection/stable-identities.json retains that evidence. No extra model call or media render was made. Out of scope for this stage: legacy adoption, edit admission, rendering/selection API and editor UI.
+
+Next: transactional legacy adoption and immutable bounded editor admission. No further model call is needed for those steps.

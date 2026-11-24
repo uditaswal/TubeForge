@@ -235,6 +235,12 @@ def test_source_clip_pipeline_runs_the_engine_once_and_prepares_publication(pipe
     runner.jobs.create("source-clip", source_request)
     assert runner.run("source-clip").state is JobState.FINAL_READY
     assert runner.artifacts.get("source-clip", JobState.CLIP_RENDERING, "clip_001") and runner.artifacts.get("source-clip", JobState.CLIP_RENDERING, "clip_002")
+    from tubeforge.pipeline.clip_identity import identity
+    manifest = runner._required_json("source-clip", JobState.CLIP_RENDERING, "clip_manifest")
+    source_metadata = runner._required_json("source-clip", JobState.SOURCE_INSPECTING, "source_metadata")
+    assert manifest["clips"][0]["clip_id"] == identity(source_metadata, {"start_time": "00:00", "end_time": "00:20"})["clip_id"]
+    assert manifest["clips"][1]["clip_id"] == identity(source_metadata, {"start_time": "00:30", "end_time": "00:50"})["clip_id"]
+    assert runner._required_json("source-clip", JobState.FINAL_RENDERING, "final_manifest")["clip_id"] == manifest["clips"][0]["clip_id"]
     assert runner.run("source-clip").state is JobState.PUBLICATION_APPROVAL_REQUIRED
     saved_source = runner.source_media.get("source-clip")
     assert saved_source and saved_source.external_id == "video-1"
@@ -1266,7 +1272,8 @@ def test_retired_format_stops_before_any_script_call(pipeline) -> None:
     assert content.calls == 0
 
 
-def test_an_approved_clip_becomes_its_own_job_bound_to_the_approved_file(pipeline, tmp_path: Path, fake_clip_quality) -> None:
+@pytest.mark.parametrize("stable_parent", [False, True])
+def test_an_approved_clip_becomes_its_own_job_bound_to_the_approved_file(pipeline, tmp_path: Path, fake_clip_quality, stable_parent) -> None:
     runner, *_ = pipeline
     from tubeforge.db.repositories import Artifact
     import hashlib, json as _json
@@ -1281,6 +1288,12 @@ def test_an_approved_clip_becomes_its_own_job_bound_to_the_approved_file(pipelin
     clip = files / "clip2.mp4"; clip.write_bytes(b"approved clip bytes")
     digest = save(JobState.CLIP_RENDERING, "clip_002", clip)
     manifest = files / "manifest.json"; manifest.write_text(_json.dumps({"clips": [{"name": "clip_001", "path": "x", "checksum_sha256": "0" * 64, "candidate": {}}, {"name": "clip_002", "path": str(clip), "checksum_sha256": digest, "candidate": {"hook_title": "Second", "duration": 20.0}}]}))
+    if stable_parent:
+        from tubeforge.pipeline.clip_identity import identity
+        contents = _json.loads(manifest.read_text())
+        anchored = identity(_json.loads(meta.read_text()), {"start_time": 10, "end_time": 30})
+        contents["clips"][1].update(anchored)
+        manifest.write_text(_json.dumps(contents))
     save(JobState.CLIP_RENDERING, "clip_manifest", manifest)
 
     class Refuse:
@@ -1292,6 +1305,12 @@ def test_an_approved_clip_becomes_its_own_job_bound_to_the_approved_file(pipelin
     assert runner.run("child").state is JobState.FINAL_READY
     final = runner.artifacts.get("child", JobState.FINAL_RENDERING, "final")
     assert final.checksum_sha256 == digest and Path(final.path).read_bytes() == b"approved clip bytes"
+    child_entry = runner._required_json("child", JobState.CLIP_RENDERING, "clip_manifest")["clips"][0]
+    if stable_parent:
+        assert child_entry["name"] == "clip_001" and child_entry["clip_id"] == anchored["clip_id"]
+        assert runner._required_json("child", JobState.FINAL_RENDERING, "final_manifest")["clip_id"] == anchored["clip_id"]
+    else:
+        assert "clip_id" not in child_entry  # old manifests without timing remain viewable
     assert runner.run("child").state is JobState.PUBLICATION_APPROVAL_REQUIRED
 
     clip.write_bytes(b"edited later")  # a file that no longer matches the approval must never ride on it

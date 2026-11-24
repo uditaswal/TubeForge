@@ -41,6 +41,7 @@ from tubeforge.pipeline.variants import plan_variants
 from tubeforge.pipeline.sources import SourceIngestor, resolve_source_packet, source_packet
 from tubeforge.providers.content.prompts import CONTENT_TEMPLATE_VERSION
 from tubeforge.pipeline import reference_short
+from tubeforge.pipeline.clip_identity import IDENTITY_FIELDS, identity as clip_identity, inherited_identity
 from tubeforge.core.config import ReferenceShortConfig
 from tubeforge.pipeline.diagnostics import stage_clock, stage_measurement
 from tubeforge.rendering.audio import FFmpegAudioAssembler, FFprobe
@@ -239,8 +240,19 @@ class PipelineOrchestrator:
         if digest.hexdigest() != checksum:
             raise ProviderValidationError("the approved clip file changed after approval")
         manifest = self._required_json(parent_id, JobState.CLIP_RENDERING, "clip_manifest")
-        candidate = next((item["candidate"] for item in manifest["clips"] if item["name"] == name), {})
-        return {"path": artifact.path, "candidate": candidate, "source_metadata": self._required_json(parent_id, JobState.SOURCE_INSPECTING, "source_metadata")}
+        entry = next((item for item in manifest["clips"] if item["name"] == name), None)
+        if entry is None or entry.get("checksum_sha256") != checksum:
+            raise ProviderValidationError("the approved clip manifest changed")
+        source = self._required_json(parent_id, JobState.SOURCE_INSPECTING, "source_metadata")
+        try:
+            stable = inherited_identity(entry, source)
+        except ValueError as error:
+            # Old approved clips with no source timings remain deliverable. The
+            # editor must require explicit adoption before accepting an edit.
+            if any(key in entry for key in IDENTITY_FIELDS):
+                raise ProviderValidationError(str(error)) from error
+            stable = {}
+        return {"path": artifact.path, "candidate": entry["candidate"], "source_metadata": source, "identity": stable}
 
     def _clip_limits(self) -> tuple[int, int]:
         """(longest source in seconds, largest download in bytes): the operator's Settings value, else the config default."""
@@ -370,16 +382,22 @@ class PipelineOrchestrator:
                 work = self._artifact_path(job.id, "clip-work/approved.mp4"); work.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(parent["path"], work)
                 artifact = self._save_file(job.id, JobState.CLIP_RENDERING, "clip_001", work, {"clip": parent["candidate"], "approved_from": job.request.clip_of})
-                manifest = {"clips": [{"name": "clip_001", "path": artifact.path, "checksum_sha256": artifact.checksum_sha256, "candidate": parent["candidate"]}]}
+                manifest = {"clips": [{"name": "clip_001", "path": artifact.path, "checksum_sha256": artifact.checksum_sha256, "candidate": parent["candidate"], **parent["identity"]}]}
                 self._replace_json(job.id, JobState.CLIP_RENDERING, "clip_manifest", manifest)
             if manifest is None:
                 if cancellation_requested and cancellation_requested(): raise PipelineCancellation("cancelled before clip render")
                 clips = self._clip_call(self.clip_runner.render, job, cancellation_requested)
                 entries = []
+                source = self._required_json(job.id, JobState.SOURCE_INSPECTING, "source_metadata")
+                anchors = self._required_json(job.id, JobState.SOURCE_ANALYZING, "highlight_candidates")["candidates"]
                 for index, clip in enumerate(clips, 1):
                     name = f"clip_{index:03d}"
                     artifact = self._save_file(job.id, JobState.CLIP_RENDERING, name, Path(clip["path"]), {"clip": {key: clip.get(key) for key in CLIP_PUBLIC_FIELDS}})
-                    entries.append({"name": name, "path": artifact.path, "checksum_sha256": artifact.checksum_sha256, "candidate": {key: clip.get(key) for key in CLIP_PUBLIC_FIELDS}})
+                    try:
+                        stable = clip_identity(source, anchors[index - 1])
+                    except (ValueError, IndexError) as error:
+                        raise ProviderValidationError("clip source identity is unavailable") from error
+                    entries.append({"name": name, "path": artifact.path, "checksum_sha256": artifact.checksum_sha256, "candidate": {key: clip.get(key) for key in CLIP_PUBLIC_FIELDS}, **stable})
                 if not entries: raise ProviderValidationError("source clip render produced no clips")
                 self._replace_json(job.id, JobState.CLIP_RENDERING, "clip_manifest", {"clips": entries})
                 manifest = {"clips": entries}
@@ -387,8 +405,8 @@ class PipelineOrchestrator:
             final_path = self._artifact_path(job.id, "final.mp4")
             if not final_path.exists():
                 final_path.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(str(first["path"]), final_path)
-            final = self._save_file(job.id, JobState.FINAL_RENDERING, "final", final_path, {"source_clip": True, "primary_clip": first["name"], "candidate": first["candidate"]})
-            self._replace_json(job.id, JobState.FINAL_RENDERING, "final_manifest", {"render_identity": final.checksum_sha256, "source_clip": True, "primary_clip": first["name"]})
+            final = self._save_file(job.id, JobState.FINAL_RENDERING, "final", final_path, {"source_clip": True, "primary_clip": first["name"], "candidate": first["candidate"], **{key: first[key] for key in IDENTITY_FIELDS if key in first}})
+            self._replace_json(job.id, JobState.FINAL_RENDERING, "final_manifest", {"render_identity": final.checksum_sha256, "source_clip": True, "primary_clip": first["name"], **{key: first[key] for key in IDENTITY_FIELDS if key in first}})
             self._quality_gate(job, cancellation_requested)
             self._transition(job, JobState.FINAL_READY); return
         if job.state is JobState.CONTENT_GENERATING:
