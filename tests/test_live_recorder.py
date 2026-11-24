@@ -44,16 +44,14 @@ def wait_for(check, timeout, interval=0.4, what="condition"):
 
 
 class World:
-    def __init__(self, tmp: Path, monkeypatch, buffer_seconds=12, lease_ttl=None):
+    def __init__(self, tmp: Path, monkeypatch, buffer_seconds=12, lease_ttl=15):
         monkeypatch.setenv("TUBEFORGE_CLIP_UPLOAD_ROOT", str(tmp / "uploads"))
         monkeypatch.setenv("TUBEFORGE_LIVE_FIXTURES", str(tmp / "fixtures"))
         (tmp / "fixtures").mkdir(exist_ok=True)
         (tmp / "fixtures" / "main.json").write_text(json.dumps({"online": True}))
-        self.lim = limits(buffer_seconds)
+        self.lim = LiveLimits(**{**limits(buffer_seconds).__dict__, "lease_seconds": lease_ttl})
         monkeypatch.setattr(recorder_module, "current_limits", lambda: self.lim)
         monkeypatch.setattr(store_module, "current_limits", lambda: self.lim)
-        if lease_ttl:
-            monkeypatch.setattr(recorder_module, "LEASE_TTL", lease_ttl)
         self.tmp = tmp
         self.database = create_database(DatabaseConfig(url=f"sqlite:///{tmp / 'live.db'}"))
         Base.metadata.create_all(self.database.engine)

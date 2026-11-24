@@ -44,7 +44,10 @@ LIVE_CLIPS_SCRIPT = r"""<script>
       try{await api('POST','/api/live/recordings/'+rec.id+'/stop');say(note,'Stopping…');refresh()}catch(e){say(note,'Could not stop: '+e.message,true);stop.disabled=false}};
     box._refs={title,badge,info,err,save,stop,note,sel};return box}
   function update(box,rec){
-    const r=box._refs,st=STATE[rec.state]||[rec.state,''];r.title.textContent=rec.title;r.badge.textContent=st[0]+(rec.stop_requested&&rec.state!=='stopped'?' (stopping)':'');r.badge.className='badge '+st[1];r.badge.style.marginLeft='10px';
+    const r=box._refs;let st=STATE[rec.state]||[rec.state,''];
+    // an active recording whose recorder has gone is not being recorded: say so instead of showing a stale "Recording"
+    if(['recording','reconnecting'].includes(rec.state)&&rec.recorder_alive===false)st=['Not recording: waiting for the recorder','bad'];
+    r.title.textContent=rec.title;r.badge.textContent=st[0]+(rec.stop_requested&&rec.state!=='stopped'?' (stopping)':'');r.badge.className='badge '+st[1];r.badge.style.marginLeft='10px';
     const gaps=(rec.gaps||[]).length;r.info.textContent=Math.round(rec.buffered_seconds)+' s buffered ('+mmss(rec.media_seconds)+' recorded'+(rec.reconnects?', '+rec.reconnects+' reconnect'+(rec.reconnects===1?'':'s'):'')+(gaps?', '+gaps+' gap'+(gaps===1?'':'s'):'')+')';
     r.err.textContent=rec.error||'';r.err.hidden=!rec.error;
     const active=['requested','recording','reconnecting'].includes(rec.state);r.stop.hidden=!active||rec.stop_requested;r.save.disabled=rec.segments===0;r.save.title=rec.segments===0?'Nothing has been recorded yet':''}

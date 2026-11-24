@@ -26,7 +26,6 @@ from tubeforge.live_clips.sources import LiveSourceProvider, SourceError, Source
 from tubeforge.live_clips.store import ACTIVE, Claim, LiveStore
 
 log = logging.getLogger("tubeforge.live_clips")
-LEASE_TTL = 30
 CAPTURE_TTL = 60
 HEAVY_TTL = 120
 BACKOFF = (2, 4, 8, 15, 30)
@@ -90,7 +89,7 @@ class RecordingSession:
         if snap is None or self.lost:
             self.stop_process(1)
             return False
-        if not self.store.renew(self.claim, self.rec.id, LEASE_TTL):
+        if not self.store.renew(self.claim, self.rec.id, limits.lease_seconds):
             log.warning("recording %s: lease lost, stopping ffmpeg", snap["id"])
             self.lost = True
             self.stop_process(1)
@@ -246,7 +245,7 @@ class Recorder:
     def tick_once(self) -> None:
         limits = current_limits()
         self.store.heartbeat(self.id, self.started_at, f"{len(self.sessions)} recording(s)")
-        for claim in self.store.claim_recordings(self.id, LEASE_TTL):
+        for claim in self.store.claim_recordings(self.id, limits.lease_seconds):
             if claim.recording_id in self.sessions:
                 self.sessions[claim.recording_id].claim = claim
             else:
@@ -291,7 +290,7 @@ def main() -> None:  # pragma: no cover - process entry point
     from tubeforge.live_clips.jobs import make_job_creator
     from tubeforge.live_clips.limits import live_root
 
-    settings = load_settings()
+    settings = load_settings(validate_providers=False)   # the recorder never speaks, so the text-to-speech model is not checked
     try:
         configure_logging("recorder")
     except Exception:  # noqa: BLE001

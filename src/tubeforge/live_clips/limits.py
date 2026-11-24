@@ -23,6 +23,7 @@ class LiveLimits:
     retention_seconds: int
     min_free_bytes: int
     reconnect_attempts: int
+    lease_seconds: int = 15
 
 
 def current_limits() -> LiveLimits:
@@ -36,4 +37,5 @@ def current_limits() -> LiveLimits:
         retention_seconds=int(value("live_clips.retention_minutes", 60)) * 60,
         min_free_bytes=int(value("live_clips.min_free_gb", 5)) * 1_000_000_000,
         reconnect_attempts=int(value("live_clips.reconnect_attempts", 5)),
+        lease_seconds=int(value("live_clips.lease_seconds", 15)),
     )

@@ -129,6 +129,8 @@ class LiveStore:
         captures = db.execute(select(LiveCaptureRecord.state, func.count()).where(LiveCaptureRecord.recording_id == row.id).group_by(LiveCaptureRecord.state)).all()
         return {"id": row.id, "title": row.title, "source": row.source_ref, "provider": row.provider, "origin": row.origin, "creator_id": row.creator_id,
                 "state": row.state, "stop_requested": row.stop_requested, "error": row.error, "reconnects": row.reconnects,
+                # an active recording whose lease has lapsed is not being recorded: its recorder is gone
+                "recorder_alive": bool(row.lease_expires_at and _utc(row.lease_expires_at) > self.now()),
                 "segments": int(count), "buffered_seconds": round(float(buffered), 2), "buffer_bytes": int(size), "media_seconds": round(row.media_end, 2),
                 "gaps": json.loads(row.gaps_json or "[]"), "captures": {state: n for state, n in captures},
                 "created_at": _utc(row.created_at).isoformat(), "last_segment_at": _utc(row.last_segment_at).isoformat() if row.last_segment_at else None}

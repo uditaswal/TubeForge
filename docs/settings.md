@@ -30,6 +30,7 @@ shared by the web server and the worker. API: `GET /api/runtime-settings`, `PUT`
 | `live_clips.retention_minutes` | built-in 60 | How long a stopped recording's buffer stays available. |
 | `live_clips.min_free_gb` | built-in 5 | Free disk a recording must leave. |
 | `live_clips.reconnect_attempts` | built-in 5 | Attempts before a recording is marked failed. |
+| `live_clips.lease_seconds` | built-in 15 | How long a dead recorder's recording waits before another takes over. |
 | `live_clips.captions` | built-in off | Caption saved moments (local transcription). |
 | `clip_uploads.max_gb` | built-in 6 | Largest recording you can upload. |
 | `clip_uploads.max_minutes` | `pipeline.source_clips.max_source_duration_seconds` / 60 | Longest recording accepted after upload. |
