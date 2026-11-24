@@ -310,6 +310,7 @@ class PipelineOrchestrator:
         window, trimmed = self._clip_window(job, float(duration) if duration else None, limit)
         from tubeforge.core import runtime_settings
         value = runtime_settings.shared().value
+        from tubeforge.pipeline.clip_runs import selection_call_forecast
         return {"source_url": str(job.request.source_url), "clip_count": job.request.clip_count, "captions": bool(job.request.captions_enabled),
                 "engaging_only": bool(value("clips.engaging_only", self.source_clips.engaging_only)),
                 "max_clip_seconds": min(float(job.request.target_duration_seconds), float(value("clips.max_clip_seconds", self.source_clips.max_clip_seconds))),
@@ -322,7 +323,8 @@ class PipelineOrchestrator:
                 "whisper_model": self._accurate_whisper_model() if bool(value("clips.accurate_transcription", True)) else None,
                 "max_source_seconds": limit, "max_download_bytes": download_bytes, "cookies_file": str(artifacts_cookies(self.artifact_root)),
                 "instructions": " ".join(note.strip() for note in job.request.notes if note.strip())[:1000] or None,
-                "source_window": window, "source_trimmed": trimmed, "cache_dir": str(self.artifact_root.parent / "cache" / "clips-source"), "source_duration_seconds": duration}
+                "source_window": window, "source_trimmed": trimmed, "cache_dir": str(self.artifact_root.parent / "cache" / "clips-source"), "source_duration_seconds": duration,
+                "selection_call_forecast": selection_call_forecast(duration, window)}
 
     def _clip_call(self, call, job: PipelineJob, cancellation_requested: Callable[[], bool] | None):
         params = self._required_json(job.id, JobState.SOURCE_ACQUIRING, "clip_plan")

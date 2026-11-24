@@ -38,6 +38,11 @@ class ClipRunner(Protocol):
 PROGRESS_FILE = "progress.json"
 
 
+def selection_call_forecast(duration_seconds, source_window=None):
+    from tubeforge.clips.analysis_windows import duration_forecast
+    return duration_forecast(duration_seconds, source_window)
+
+
 def write_progress(work_dir: Path, stage: str, percent: int, message: str) -> None:
     """Record what the engine is doing right now (read by the Clips page; never part of the job's durable state)."""
     try:

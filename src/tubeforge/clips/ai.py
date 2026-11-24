@@ -20,6 +20,8 @@ from .config import Config, get_config
 from .clip_duration import clip_duration
 from .runtime_settings import apply_settings_to_process_env
 from .workflows.prompts import instructions_block
+from .analysis_windows import (window_bounds, ANALYSIS_WINDOW_SECONDS,
+                               ANALYSIS_WINDOW_OVERLAP_SECONDS, ANALYSIS_SINGLE_WINDOW_MAX_SECONDS)
 
 logger = logging.getLogger(__name__)
 
@@ -32,9 +34,6 @@ TRANSCRIPT_ANALYSIS_MAX_ATTEMPTS = 3
 TRANSCRIPT_ANALYSIS_TIMEOUT_SECONDS = 600
 # Long transcripts are analysed in overlapping windows so every part of the
 # source gets the model's full attention; candidates are then reranked together.
-ANALYSIS_WINDOW_SECONDS = 12 * 60
-ANALYSIS_WINDOW_OVERLAP_SECONDS = 2 * 60
-ANALYSIS_SINGLE_WINDOW_MAX_SECONDS = 15 * 60
 ANALYSIS_WINDOW_CONCURRENCY = 3
 ANALYSIS_WINDOW_SEGMENT_TARGET = "3-5"
 # Wall-clock budget for all windows together. Each window additionally keeps
@@ -1114,19 +1113,7 @@ def split_transcript_into_windows(
     if not timed_lines or total_seconds <= single_window_max_seconds:
         return [{"start": 0, "end": total_seconds, "transcript": transcript}]
 
-    step = max(1, window_seconds - overlap_seconds)
-    bounds: List[List[int]] = []
-    window_start = 0
-    while True:
-        window_end = window_start + window_seconds
-        if window_end >= total_seconds:
-            bounds.append([window_start, total_seconds])
-            break
-        bounds.append([window_start, window_end])
-        window_start += step
-    if len(bounds) > 1 and bounds[-1][1] - bounds[-1][0] < window_seconds // 2:
-        bounds.pop()
-        bounds[-1][1] = total_seconds
+    bounds = window_bounds(total_seconds, window_seconds, overlap_seconds, single_window_max_seconds)
 
     windows: List[Dict[str, Any]] = []
     for index, (window_start, window_end) in enumerate(bounds):
