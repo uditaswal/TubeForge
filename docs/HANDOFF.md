@@ -31,13 +31,13 @@ Everything not listed under "Open" is frozen.
 8. **Script audit P5 — IMPLEMENTED,** before/after NOT MEASURED; needs a go-ahead for one Claude call (state cost first). `docs/original-script-audit.md`.
 9. **Stack:** rebuild with `scripts/restart_stack.sh` after each merge to `dev` (the 22 Nov build predates the login/thumbnail button fixes and this merge).
 
-10. **PeakCut adoption — IMPLEMENTED in part.** Signed-in rights review and atomic approval pass fixture/browser checks. Both publishing paths check the reviewed pair and disclosure in offline tests. Three real Docker worker clips pass technical QA and signed-in review checks at 390/768/1440 px. Full playback remains pending. New-render stable identities and child inheritance pass checks. Next: legacy adoption and editor revisions. [Plan and audit](peakcut-adoption-plan.md), branch `feat/peakcut-clip-revisions`.
+10. **PeakCut adoption — IMPLEMENTED in part.** Signed-in rights review and atomic approval pass fixture/browser checks. Both publishing paths check the reviewed pair and disclosure in offline tests. Three real Docker worker clips pass technical QA and signed-in review checks at 390/768/1440 px. Full playback remains pending. New-render stable identities and child inheritance pass checks. Legacy adoption and durable edit admission pass SQLite concurrency, restart and real saved-clip checks. Next: worker dispatch and editor controls. [Plan and audit](peakcut-adoption-plan.md), branch `feat/peakcut-clip-revisions`.
 
 ## Frozen (do not work on until the operator reopens)
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Agent: implement transactional legacy identity adoption and immutable bounded editor admission using the saved ZIPCptw_Otg transcript and clips. Real warm-cache worker acceptance def7f7f7… and review screenshots pass technical checks; evidence is in the plan. One Claude selection call used, $0.1375689 of four calls/$6; no further selection call needed for editing. Claude branch assignments and dependencies are recorded in the plan. Hold integration for operator review.
+Agent: connect admitted edits to typed clip revision jobs through the existing worker/heavy lease. Rematerialize required source ranges and reuse saved word timings; render an immutable named revision, then add explicit final selection and fresh thumbnail/review. Admission migration 0039 is based on primary head 0036; held Claude branches need a later Alembic merge revision after review. One Claude call used, $0.1375689; no new selection call needed. Plan records test evidence and Claude worktree ownership. Hold integration for operator review.
 
 ## Gotchas
 - Batch queue is strictly FIFO: a script at `script_approval_required` blocks every later job. Deleting the job unblocks; rejecting does not.

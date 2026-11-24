@@ -61,7 +61,7 @@ Propose one queued/running revision per stable clip and one render start per cli
 
 ## Current implementation limits
 
-The internal renderer from df0dfa6 is IMPLEMENTED, with isolated render folders, fake-media resume and original-file preservation tests. It is not the finished editor. New manifests now persist a source/range identity independent of render bytes and clip numbering, and child jobs retain it. It still needs transactional legacy identity adoption, exact base validation, enforced edit bounds, atomic admission/throttle, durable named revision artifacts, explicit final selection, a fresh thumbnail/approval and signed-in controls. Restore required source ranges before revision rendering; normal clip rendering cleans its assembled source after completion. Keep all clips-package access behind pipeline/clip_runs.py and retain tests/test_clips_boundary.py.
+The internal renderer from df0dfa6 is IMPLEMENTED, with isolated render folders, fake-media resume and original-file preservation tests. It is not the finished editor. New manifests now persist a source/range identity independent of render bytes and clip numbering, and child jobs retain it. It still needs worker dispatch for the admitted edits, execution fencing/start-time enforcement, durable named revision artifacts, explicit final selection, a fresh thumbnail/approval and signed-in controls. Restore required source ranges before revision rendering; normal clip rendering cleans its assembled source after completion. Keep all clips-package access behind pipeline/clip_runs.py and retain tests/test_clips_boundary.py.
 
 ## Foundation evidence and remaining acceptance
 
@@ -88,4 +88,20 @@ Phase 1 identity stage — IMPLEMENTED: new manifests and final provenance store
 
 Acceptance: 17 identity checks and five module-boundary checks pass; three focused pipeline checks pass, including current and legacy selected children. All 11 signed-in Clips API regressions pass. An offline calculation against the supplied recording's three saved candidates produces three distinct IDs unchanged by reversed ordering; inspection/stable-identities.json retains that evidence. No extra model call or media render was made. Out of scope for this stage: legacy adoption, edit admission, rendering/selection API and editor UI.
 
-Next: transactional legacy adoption and immutable bounded editor admission. No further model call is needed for those steps.
+Next: dispatch the admitted immutable edit through the existing worker, restore the necessary source ranges and render one revised clip. No further model call is needed for those steps.
+
+## Phase 1 durable editor admission — IMPLEMENTED
+
+Outcome: an older clip receives a persisted, checksum-bound anchor under its job lock; an explicit edit request is validated and admitted once. The original manifest, videos and final stay intact. Durable records track the clip's current base, pending revision and cooldown across process restarts. Limits are read from Settings at admission and again before worker execution.
+
+Acceptance: real SQLite concurrency/restart checks prove one pending revision, idempotent replay, stale-base rejection, bounds/source-window enforcement, actor audit and transactional rollback. A migrated temporary DB must match the new model tables. Evidence goes in focused tests and the existing recording's inspection folder. Out of scope for this coherent stage: public submission routes, heavy rendering, revision selection, thumbnail regeneration and editor controls; these follow using the admitted request. No additional paid selection call is needed.
+
+Migration 0039 will descend from the actual primary head 0036. Claude's held upload/live branches independently descend from 0036 through 0037–0038; integrating them later requires an explicit Alembic merge revision after branch review. Do not alter their existing migration history or integrate their code now.
+
+Evidence: 54 combined admission/identity/boundary/migration checks passed. Added cross-job concurrent admission checks cover the same source moment in separate jobs; the final focused admission run passes all 26 checks. The fresh migration and its downgrade/upgrade preserve prior account data; model columns match all three new tables. Existing migration checks now identify the actual head and keep the older long-form round-trip bounded to its own revision.
+
+A fresh migrated editor-admission.db copied the saved recording job/artifact references and exercised adoption, duplicate submission, preflight and cancellation for clip_002 (revision 4f586ea1c60f443098ab69f273b7d84f). The original final and manifest stayed byte-identical, with zero model/render calls; inspection/editor-admission-current.json records the result. The adopted ID matches the original analyzed candidate's offline identity. Signed-in Settings saves and keyboard focus were inspected at 390, 768 and 1440 px with no overflow or browser errors (editor-settings/).
+
+The original acceptance DB was created with Base.metadata rather than Alembic; an attempted full migration correctly refused its existing tables. It was not stamped or reset. The current admission evidence uses a separate fresh Alembic database. Earlier fixture-only identity evidence remains separate. The shared stack/database and publishing approvals were not changed.
+
+Remaining for this stage's consumer: atomically create the typed worker job with the admission, preserve shared heavy-work admission and job ownership fencing, persist the actual render start time and recheck cooldown/bounds there, handle failure/cancellation/retry without duplicate revisions, and register the named result. No public route exposes these incomplete worker actions yet. Selection, regenerated thumbnails and exact approval follow that worker stage.

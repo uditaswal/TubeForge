@@ -30,6 +30,9 @@ shared by the web server and the worker. API: `GET /api/runtime-settings`, `PUT`
 | `clips.signal_fetch_timeout_seconds` | 90 | Total optional YouTube engagement lookup deadline (10–600 seconds). Expiry stops the lookup and uses audio/spread windows. New jobs snapshot the setting. |
 | `clips.inspect_timeout_seconds` | `pipeline.source_clips.timeout_seconds` (45) | Time allowed for the first look-up of a link. |
 | `clips.qa_min_seconds` | 3 | Minimum clip duration for delivery QA. Applies at the next quality check. |
+| `clips.edit_min_seconds` | 3 | Minimum total edited duration; checked at admission and execution preflight. |
+| `clips.edit_max_seconds` | 180 | Maximum total duration across the retained source ranges. |
+| `clips.edit_cooldown_seconds` | 60 | Shared cooldown for a stable source moment, including its copies in other jobs. Repeated identical requests return the existing revision. |
 | `clips.qa_timeout_seconds` | 180 | Total probing, full decoding and loudness measurement budget; also bounds each clip’s measured delivery-audio correction. Applies at the next check. |
 | `clips.qa_sync_tolerance_ms` | 250 | Allowed difference between audio/video stream start or end times, in milliseconds. |
 | `worker.retry_base_seconds` / `worker.retry_max_seconds` | `worker.*` (30 / 900) | First and longest wait between retries. |
@@ -49,3 +52,5 @@ The page ends with a read-only reference built from the loaded config: every oth
 current value and how to change it (edit the file and restart; some are locked on purpose and say why), plus the environment
 variables that change how runs behave. Secrets show only "set" or "not set". Add new settings by the rules in `AGENTS.md`
 ("Settings page upkeep").
+
+Editor controls are under development on the migration branch. These settings currently govern the internal durable admission/preflight service; public submission and worker dispatch are not connected yet. Invalid minimum/maximum combinations refuse edits with a Settings error. The next worker stage must persist the actual start time and recheck both bounds and admission before rendering.
