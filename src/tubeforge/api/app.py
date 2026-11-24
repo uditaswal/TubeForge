@@ -1321,7 +1321,36 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return make_source_clip_job(brief)
 
     from tubeforge.api.clips_ui import register_clips_routes
-    register_clips_routes(app, runtime, lambda body: make_source_clip_job(SourceClipRequest(**body.model_dump())))
+    from tubeforge.api.clip_presets_api import register_clip_preset_routes
+    from tubeforge.pipeline.clip_presets import PresetError, PresetService
+    preset_service = PresetService(runtime.database.session_factory)
+
+    def make_preset_clip_job(body, owner: str) -> dict[str, object]:
+        """The Clips form's creator: resolves the preset, then creates the job and its frozen snapshot in one transaction."""
+        if not application_settings.pipeline.source_clips.enabled:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="source clipping is disabled")
+        explicit = {name: getattr(body, name) for name in ("clip_count", "max_duration_seconds", "captions_enabled", "guidance") if name in body.model_fields_set}
+
+        def build(inputs: dict[str, object]) -> ContentRequest:
+            return _source_clip_request(SourceClipRequest(source_url=body.source_url, start_seconds=body.start_seconds, length_minutes=body.length_minutes, **inputs))
+        try:
+            job, snapshot = preset_service.create_job(owner, runtime.jobs, uuid4().hex, body.preset_id, body.preset_version, explicit, build)
+        except PresetError as error:
+            raise HTTPException(status_code=error.status, detail=str(error)) from error
+        runtime.events.append(job.id, "source_clip_job_created", source_url=str(job.request.source_url), clip_count=job.request.clip_count, preset_id=body.preset_id, preset_version=body.preset_version, actor=owner)
+        return {**_job_payload(job), "watch_url": f"/api/jobs/{job.id}/artifacts/final", "preset": snapshot}
+
+    def clip_copy(job_id: str, package=None) -> dict[str, object]:
+        """Generated clip copy with the frozen preset template and this clip's own override applied (no render, no model call)."""
+        package = package or _publishing_context(job_id)[0]
+        info = package.clip_info
+        job = runtime.jobs.get(job_id)
+        parent = (job.request.clip_of or "").split(":")[0] or None
+        variables = {"clip_title": str(info.get("title") or ""), "clip_description": str(info.get("description") or ""), "clip_duration": str(int(round(package.clip_duration)))}
+        return preset_service.effective_copy(job_id, parent, {"title": str(info.get("title") or "")[:100], "description": str(info.get("description") or ""), "tags": list(info.get("tags") or [])[:30]}, variables)
+
+    register_clips_routes(app, runtime, make_preset_clip_job)
+    register_clip_preset_routes(app, runtime, preset_service, clip_copy)
     register_design_assets(app)
 
     def legacy_video_form() -> str:
