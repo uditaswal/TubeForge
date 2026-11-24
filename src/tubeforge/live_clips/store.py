@@ -27,6 +27,7 @@ OPEN_CAPTURE = ("waiting_segment", "queued", "assembling")
 DONE_CAPTURE = ("stored", "job_created", "failed", "cancelled")
 MIN_CAPTURE_SECONDS = 2.0
 DEDUPE_OVERLAP = 0.9
+DOUBLE_CLICK_SECONDS = 3.0
 ASSEMBLY_ATTEMPTS = 3
 RECORDER_ONLINE_SECONDS = 20
 
@@ -290,7 +291,10 @@ class LiveStore:
                 raise LiveConflict("Not enough has been recorded to save yet. Try again in a few seconds.")
             for other in db.scalars(select(LiveCaptureRecord).where(LiveCaptureRecord.recording_id == recording_id, LiveCaptureRecord.state.not_in(("failed", "cancelled")))):
                 overlap = max(0.0, min(end, other.end_offset) - max(start, other.start_offset))
-                if overlap >= DEDUPE_OVERLAP * min(end - start, other.end_offset - other.start_offset) and other.trigger_kind == trigger_kind:
+                # the same moment (overlapping interval), or the same request again a moment later (a double click on a busy host:
+                # the interval has drifted, but it is the same click)
+                just_now = (now - _utc(other.created_at)).total_seconds() <= DOUBLE_CLICK_SECONDS and other.seconds_requested == seconds
+                if other.trigger_kind == trigger_kind and (just_now or overlap >= DEDUPE_OVERLAP * min(end - start, other.end_offset - other.start_offset)):
                     return self._capture_view(other) | {"deduplicated": True}
             gaps = json.loads(recording.gaps_json or "[]")
             row = LiveCaptureRecord(id=uuid4().hex, recording_id=recording_id, owner_user_id=owner,

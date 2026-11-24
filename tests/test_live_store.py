@@ -124,7 +124,10 @@ def test_captures_are_idempotent_validated_and_deduplicated_by_moment(world):
     clock.t += 1.0
     double = store.create_capture("u1", rec["id"], 8, "another-key", limits=LIMITS)               # a double click: the same moment
     assert double["id"] == first["id"] and double["deduplicated"] is True
-    clock.t += 30.0
+    clock.t += 2.5
+    delayed = store.create_capture("u1", rec["id"], 8, "slow-double-click", limits=LIMITS)         # the same click, 2.5 s late on a busy host
+    assert delayed["id"] == first["id"] and delayed["deduplicated"] is True
+    clock.t += 27.5
     make_buffer(store, claim, "r", 10, base_seq=6)                                                # the stream kept recording
     later = store.create_capture("u1", rec["id"], 8, "later", limits=LIMITS)                      # a different moment is a new capture
     assert later["id"] != first["id"]
