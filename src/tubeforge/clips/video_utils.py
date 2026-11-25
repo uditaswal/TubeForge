@@ -277,6 +277,7 @@ def create_optimized_clip(
     output_offsets: Optional[List[float]] = None,
     point_labels: Optional[List[Dict[str, Any]]] = None,
     framing_mode: str = "auto",
+    framing_spec: Optional[Dict[str, Any]] = None,
 ) -> bool:
     """Create clip with optional subtitles. output_format: 'vertical' (9:16) or 'original' (keep source size).
 
@@ -413,7 +414,17 @@ def create_optimized_clip(
             vertical_plan = None
             caption_y = None
             plan_report: Dict[str, Any] = {}
-            if reframe_format == "vertical" and framing_mode == "center":
+            if reframe_format == "vertical" and framing_mode == "gameplay":
+                # Creator-accepted rectangles only; nothing is detected here.
+                from .media.gameplay_layout import build_gameplay_layout
+                gameplay = build_gameplay_layout(src_w, src_h, framing_spec)
+                vertical_plan = (gameplay["video_filter"], "complex")
+                caption_y = gameplay["caption_y"]
+                plan_report.update(kind="gameplay", hook_center_y=gameplay["hook_center_y"])
+                if layout_report is not None:
+                    layout_report["gameplay_plan"] = {**gameplay["plan"], "framing_spec": framing_spec}
+                decisions.record("layout", "gameplay", "the creator's gameplay layout was applied with the accepted crop rectangles", plan=gameplay["plan"])
+            elif reframe_format == "vertical" and framing_mode == "center":
                 vertical_plan = ("scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1", "vf")
                 plan_report["kind"] = "crop"
             elif reframe_format == "vertical":
