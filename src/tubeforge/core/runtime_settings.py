@@ -76,8 +76,9 @@ DEFINITIONS: tuple[Definition, ...] = (
                "A longer video is not refused: the job reads the first stretch of this length (or the part you pick on the Clips page) "
                "and says so on the job card. Raise it for long shows; the engine only transcribes the busiest parts, but a long video is a big download.",
                "int", lambda s: s.pipeline.source_clips.max_source_duration_seconds // 60, 10, 720),
-    Definition("clips.claude_calls_per_day", "Clips", "Claude calls per day for clip selection",
-               "A separate daily allowance for clip jobs, inside the shared 40-call limit. One clip job usually needs two to six calls. "
+    Definition("clips.claude_calls_per_day", "Clips", "Claude calls per day for clip selection and caption language",
+               "Selection and optional caption translation/romanization share this allowance inside the shared runner call and spend limits. "
+               "Original captions use no call. A caption transformation uses one call with no automatic paid repair. "
                "The Claude runner reads this on every request, so a change applies immediately.",
                "int", lambda s: 12, 1, 40),
     Definition("clips.max_download_gb", "Clips", "Largest download for one clip job (GB)",

@@ -47,9 +47,9 @@ class ClipRunnerTransport:
         status = response.result.package
         if status.get('can_start') is not True:
             raise RunnerBudgetError(
-                f"Clip analysis plans {planned_calls} calls; {status.get('available_calls', 0)} remain "
+                f"Clip processing plans {planned_calls} calls; {status.get('available_calls', 0)} remain "
                 f"across the clip and shared limits, with ${float(status.get('remaining_usd', 0)):.2f} remaining. "
-                'No selection started. Wait for the rolling allowance or change the Clips limit in Settings; shared limits still apply.'
+                'No new AI call started. Wait for the rolling allowance or change the Clips limit in Settings; shared limits still apply.'
             )
         return status
 

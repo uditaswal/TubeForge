@@ -17,7 +17,7 @@ shared by the web server and the worker. API: `GET /api/runtime-settings`, `PUT`
 | `script.exact_by_default` | off | Treat every script you provide as exact (see "Exact script" in `docs/batch-plans.md`): wording forced in, writing checks skipped, scenes re-cut and length fitted around your wording. |
 | `generation.auto_retry_rejected` | on | A script that fails validation is retried by the worker while the source packet still has an attempt left. |
 | `clips.max_source_minutes` | `pipeline.source_clips.max_source_duration_seconds` (720 min) | Longest video a clip job reads; a longer video is trimmed to its first stretch instead of refused. |
-| `clips.claude_calls_per_day` | `TUBEFORGE_CLAUDE_CLIP_CALLS_PER_DAY` on the runner (12) | Claude calls per day for clip selection, inside the shared limit; the runner reads it on every completion and read-only clip budget inspection. Raising it does not reset usage or raise the shared call/spend caps. |
+| `clips.claude_calls_per_day` | `TUBEFORGE_CLAUDE_CLIP_CALLS_PER_DAY` on the runner (12) | Claude calls per day for clip selection and caption-language transformations, inside the shared limit; the runner reads it on every completion and read-only clip budget inspection. Raising it does not reset usage or raise the shared call/spend caps. |
 | `clips.max_download_gb` | `pipeline.source_clips.max_download_bytes` (6 GB) | Largest download for one clip job. |
 | `reference.use_transcript_as_script` | off | Preparing a Short from a reference starts with the transcript used exactly as the script (otherwise fresh AI narration); changeable per Short. |
 | `clips.max_clip_seconds` | `pipeline.source_clips.max_clip_seconds` (60) | No clip is cut longer than this. |

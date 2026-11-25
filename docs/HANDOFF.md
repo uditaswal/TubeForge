@@ -8,7 +8,7 @@ Operator drops a link or brief → AI Short / clip / long script → local rende
 to several social accounts. The AI (Codex or Claude) only returns a strict JSON script + scene plan; pixels, audio and encoding are local.
 
 ## Current focus (one at a time)
-**PeakCut migration on feat/peakcut-clip-revisions.** Continue partial-download timing; Claude has the separate gameplay/facecam assignment. Hold all feature branches for operator review.
+**PeakCut migration on feat/peakcut-clip-revisions.** Build caption language support; Claude owns the separate gameplay/facecam assignment. Hold all feature branches for operator review.
 Everything not listed under "Open" is frozen.
 
 ## Architecture in one screen
@@ -37,7 +37,7 @@ Everything not listed under "Open" is frozen.
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Agent: record the pending 12-versus-20 daily clip-call decision (no live run implied). Exact-window admission and early forecasting are implemented; runner deployment stays held. Approval access returned. Phase 5 diagnostic matches three real sections within 12–20 ms; controlled shifted metadata is recovered. Keep existing production maps; docs/clip-timing-experiment.md records evidence and acceptance gaps. Next primary implementation: Phase 7 caption language/script contracts using fake runner responses; no live writer call or shared deployment. Static upload review found three integration blockers (chunk race, unfenced finalization, dependent-source retention): docs/clip-upload-integration-review.md; fix/prove these before integration. Full listening remains pending. Claude owns gameplay/facecam work on reserved feat/clip-gameplay-framing at /home/uditaswal/docker/tubeforge/tubeforge-gameplay (docs/claude-gameplay-framing-task.md). Obtain the live-completion task's actual branch/path/commit. Hold all branches for operator review.
+Agent: continue Phase 7 with durable caption receipts and the phrase-rendering bridge; coordinate shared editor/domain edits after Claude hands back gameplay work. The typed caption/runner backend is implemented (docs/clip-caption-language-contract.md); no live call or deployment. Record the pending 12-versus-20 daily clip-call decision; keep 12 meanwhile. Phase 5 diagnostic finds current real source maps within 12–20 ms, so automatic correction stays off. Fix/prove upload integration blockers before combining branches (docs/clip-upload-integration-review.md). Full listening/creative acceptance remains pending. Claude reservations and actual known commits are in the adoption plan; obtain live-completion and gameplay handoffs. Hold all branches for operator review.
 
 ## Gotchas
 - Batch queue is strictly FIFO: a script at `script_approval_required` blocks every later job. Deleting the job unblocks; rejecting does not.

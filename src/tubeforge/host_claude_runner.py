@@ -29,6 +29,7 @@ from uuid import uuid4
 from pydantic import ValidationError
 
 from tubeforge.core.errors import InsufficientSourcesError, ProviderValidationError
+from tubeforge.domain.clip_captions import ClipCaptionRequest, ClipCaptionOutput, bind_caption_output, original_caption_output
 from tubeforge.domain.contracts import ContentPackage, generation_request_key_payload
 from tubeforge.host_codex_runner import (
     AllowanceExhaustedError, RejectedContentError, codex_output_schema, consume_invocation,
@@ -80,7 +81,7 @@ def peer_uid(connection: socket.socket) -> int:
     return struct.unpack("3i", connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))[1]
 
 
-def receive_request(connection: socket.socket) -> GenerateShortsScriptRequest | ClipCompletionRequest | InspectClipBudgetRequest:
+def receive_request(connection: socket.socket) -> GenerateShortsScriptRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest:
     if peer_uid(connection) != os.getuid():
         raise PermissionError("runner accepts only the operator's own UID")
     from tubeforge.providers.content.host_runner_protocol import receive_message
@@ -449,12 +450,14 @@ def codex_output_schema_for_research(model_class) -> dict:
 CLIP_MODEL = os.environ.get("TUBEFORGE_CLAUDE_CLIP_MODEL", DEFAULT_MODEL)
 CLIP_CALLS_PER_DAY = int(os.environ.get("TUBEFORGE_CLAUDE_CLIP_CALLS_PER_DAY", "12"))  # default; the Settings page overrides it
 CLIP_LABEL = "clips"
+CLIP_CAPTION_LABEL = "clip-captions"
+CLIP_LABELS = {CLIP_LABEL, CLIP_CAPTION_LABEL}
 
 
 def clip_calls_used(budget: ClaudeBudget | None = None) -> int:
-    """Calls the clip engine made in the budget window (ledger rows labelled "clips")."""
+    """Selection and caption calls in the shared clip allowance window."""
     budget = budget or BUDGET
-    return sum(int(row.get("n", 1)) for row in budget._entries(time.time()) if row.get("label") == CLIP_LABEL)
+    return sum(int(row.get("n", 1)) for row in budget._entries(time.time()) if row.get("label") in CLIP_LABELS)
 
 
 def clip_call_limit() -> int:
@@ -468,21 +471,25 @@ def clip_call_limit() -> int:
 
 def clip_window_frees() -> str:
     """When the oldest counted clip call leaves the 24-hour window (the allowance starts to come back)."""
-    rows = [row for row in BUDGET._entries(time.time()) if row.get("label") == CLIP_LABEL]
+    rows = [row for row in BUDGET._entries(time.time()) if row.get("label") in CLIP_LABELS and int(row.get("n", 1)) > 0]
     if not rows:
         return ""
     seconds = max(0, int(min(float(row["at"]) for row in rows) + BUDGET.window - time.time()))
     return f"the oldest call leaves the window in {seconds // 3600} h {seconds % 3600 // 60} min. "
 
 
-def run_clip_completion(request: ClipCompletionRequest, *, model: str | None = None) -> HostRunnerSuccess:
-    """One tool-less completion for clip selection, under the shared limit and the clip sub-limit."""
+def check_clip_allowance() -> None:
     limit = clip_call_limit()
     if clip_calls_used() >= limit:
         raise BudgetExceededError(
-            f"Clip selection daily call limit reached ({limit} in the last 24 h); {clip_window_frees()}"
+            f"Clip selection/caption daily call limit reached ({limit} in the last 24 h); {clip_window_frees()}"
             "Raise it on the Settings page (Clips) or wait.")
     BUDGET.check()
+
+
+def run_clip_completion(request: ClipCompletionRequest, *, model: str | None = None) -> HostRunnerSuccess:
+    """One tool-less completion for clip selection, under shared and clip limits."""
+    check_clip_allowance()
     schema = request.output_schema or {"type": "object", "additionalProperties": True}
     prompt = (request.system + "\n\n" if request.system else "") + request.prompt
     started = time.monotonic()
@@ -496,7 +503,7 @@ def inspect_clip_budget(request: InspectClipBudgetRequest) -> HostRunnerSuccess:
     now = time.time()
     rows = BUDGET._entries(now)
     used = sum(int(row.get("n", 1)) for row in rows)
-    clip_used = sum(int(row.get("n", 1)) for row in rows if row.get("label") == CLIP_LABEL)
+    clip_used = sum(int(row.get("n", 1)) for row in rows if row.get("label") in CLIP_LABELS)
     spent = sum(float(row.get("usd") or 0) for row in rows)
     limit = clip_call_limit()
     available = max(0, min(limit - clip_used, BUDGET.max_calls - used))
@@ -509,10 +516,32 @@ def inspect_clip_budget(request: InspectClipBudgetRequest) -> HostRunnerSuccess:
         "per_call_usd_ceiling": BUDGET.max_usd_per_call,
         "can_start": available >= request.planned_calls and remaining_usd > 0,
         "reservation": False,
+        "caption_contract": "clip-captions-v1",
+        "caption_modes": ["original", "romanized", "english"],
     }, provenance={"preflight": True, "provider": "host-claude-clips"})
 
 
-def handle(request: GenerateShortsScriptRequest | ClipCompletionRequest | InspectClipBudgetRequest, model: str | None) -> HostRunnerSuccess:
+def run_clip_captions(request: ClipCaptionRequest) -> HostRunnerSuccess:
+    if not request.requires_model:
+        return HostRunnerSuccess(package=bind_caption_output(request, original_caption_output(request)),
+                                 provenance={"provider": "original-captions", "model_calls": 0})
+    check_clip_allowance()
+    from tubeforge.providers.content.clip_caption_prompt import VERSION, build_caption_prompt
+    prompt = build_caption_prompt(request)
+    raw, usage = call_claude(prompt, ClipCaptionOutput.model_json_schema(), model=CLIP_MODEL, label=CLIP_CAPTION_LABEL)
+    try:
+        bound = bind_caption_output(request, ClipCaptionOutput.model_validate(raw))
+    except ValueError as error:
+        raise ValueError("caption output does not match the current phrase contract; review the source or retry explicitly") from error
+    return HostRunnerSuccess(package=bound, usage=usage, provenance={
+        "provider": "host-claude-clip-captions", "model": CLIP_MODEL, "prompt_version": VERSION,
+        "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(), "request_identity": request.identity,
+        "model_calls": 1})
+
+
+def handle(request: GenerateShortsScriptRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest, model: str | None) -> HostRunnerSuccess:
+    if isinstance(request, ClipCaptionRequest):
+        return run_clip_captions(request)
     if isinstance(request, InspectClipBudgetRequest):
         return inspect_clip_budget(request)
     if isinstance(request, ClipCompletionRequest):
