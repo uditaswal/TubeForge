@@ -35,7 +35,7 @@ STABLE_SIZE = 0.20                  # width std as a fraction of median width
 LIVE_MIN = 1.5                      # mean abs grey change inside the face between samples
 PRESENT_CONFIDENT = 0.8
 PRESENT_POSSIBLE = 0.4
-FACE_SHARE = (0.18, 0.65)           # face width / camera width
+FACE_SHARE = (0.10, 0.65)           # face width / camera width (a wide shot of a distant person is ~10%)
 BORDER_COVERAGE = 0.8
 BORDER_SNAP = 0.03                  # an edge this close to the frame border is the border
 
@@ -117,7 +117,7 @@ def _border(greys: List[np.ndarray], face: Tuple[float, float, float, float], ax
         persistent = np.percentile(grads, 30, axis=0)
         strong = persistent > max(8.0, float(np.median(persistent)) * 3.0)
         coverage = strong.mean(axis=0)          # per column: share of face rows with a persistent edge
-        near, far = (fw / FACE_SHARE[1] - fw) / 2, (fw / FACE_SHARE[0] - fw) / 2
+        near, far = (fw / FACE_SHARE[1] - fw) / 2, fw / FACE_SHARE[0] * 0.65
         start = fx - far if direction < 0 else fx + fw + near
         end = fx - near if direction < 0 else fx + fw + far
         edge_limit = width
@@ -129,7 +129,7 @@ def _border(greys: List[np.ndarray], face: Tuple[float, float, float, float], ax
         persistent = np.percentile(grads, 30, axis=0)
         strong = persistent > max(8.0, float(np.median(persistent)) * 3.0)
         coverage = strong.mean(axis=1)
-        near, far = fh * 0.25, fh * 1.6
+        near, far = fh * 0.25, fh * 3.6
         start = fy - far if direction < 0 else fy + fh + near
         end = fy - near if direction < 0 else fy + fh + far
         edge_limit = height

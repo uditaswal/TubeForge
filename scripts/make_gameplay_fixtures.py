@@ -43,10 +43,10 @@ def main():
     if want("gameplay_no_webcam"): comp("gameplay_no_webcam", "0:0", camera=False)
     # misleading: scoreboard panel with a STILL portrait icon cut from the same feed; no live camera
     if want("hud_scoreboard_no_webcam"): run(*base, "-filter_complex",
-        f"[1:v]{feed},select='eq(n,40)',scale=150:112,loop=loop=-1:size=1,setpts=N/FRAME_RATE/TB[still];"
+        f"[1:v]{feed},select='eq(n,40)',scale=260:195,loop=loop=-1:size=1,setpts=N/FRAME_RATE/TB[still];"
         f"[0:v]drawbox=x={W-480-40}:y=40:w=480:h=260:color=black@0.7:t=fill,"
         f"drawtext=text='SCOREBOARD  TEAM A 12   TEAM B 9':x={W-470-40}:y=60:fontsize=26:fontcolor=white[b];"
-        f"[b][still]overlay={W-190-40}:y=70:shortest=1[v]",
+        f"[b][still]overlay={W-300-40}:y=70:shortest=1[v]",
         "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-t", seconds, out / "hud_scoreboard_no_webcam.mp4")
     if want("webcam_over_gameplay_720p"): run("-i", out / "webcam_over_gameplay.mp4", "-vf", "scale=1280:720", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "copy", out / "webcam_over_gameplay_720p.mp4")
     print("written", sorted(p.name for p in out.glob("*.mp4")))
