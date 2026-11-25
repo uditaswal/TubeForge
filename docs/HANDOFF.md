@@ -8,7 +8,7 @@ Operator drops a link or brief → AI Short / clip / long script → local rende
 to several social accounts. The AI (Codex or Claude) only returns a strict JSON script + scene plan; pixels, audio and encoding are local.
 
 ## Current focus (one at a time)
-**PeakCut migration on feat/peakcut-clip-revisions.** Finish clip review, QA and editor integration; hold the feature branch for operator review.
+**PeakCut migration on feat/peakcut-clip-revisions.** Continue partial-download timing; Claude has the separate gameplay/facecam assignment. Hold all feature branches for operator review.
 Everything not listed under "Open" is frozen.
 
 ## Architecture in one screen
@@ -37,7 +37,7 @@ Everything not listed under "Open" is frozen.
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Agent: record the pending operator choice of 12 versus 20 daily clip calls (no live run implied); the early duration forecast is implemented and checkpointed before engine acquisition. While waiting, continue the independent Phase 5 partial-download timing experiment with saved media and deterministic fixtures. Backend exact-window admission and explicit quota failure are implemented with fake-runner evidence; matching runner deployment/restart remains held. Then continue remaining migration phases. Editor APIs, selection, sibling approval, renderer/bounds, pause and publishing checks pass; signed-in screenshots inspected at all three widths. Both real UI edits pass standalone QA and source-relative audio alignment (−5 ms); explicit selection prepares a fresh review thumbnail. Original clips/final.mp4 unchanged; no extra AI call. Full listening/creative acceptance remains pending. Claude next: reliable live moments, Twitch chat and captioned captures on reserved feat/live-clipping-completion at /home/uditaswal/docker/tubeforge/tubeforge-live-completion; docs/claude-live-completion-task.md. Hold all branches for operator review.
+Agent: record the pending 12-versus-20 daily clip-call decision (no live run implied). Exact-window admission and early forecasting are implemented; runner deployment stays held. Phase 5's first experiment command was rejected for approval-service usage exhaustion and did not execute; restore access before retrying it. Static upload review found three integration blockers (chunk race, unfenced finalization, dependent-source retention): docs/clip-upload-integration-review.md; fix/prove these before integration. Full listening remains pending. Claude owns gameplay/facecam work on reserved feat/clip-gameplay-framing at /home/uditaswal/docker/tubeforge/tubeforge-gameplay (docs/claude-gameplay-framing-task.md). Obtain the live-completion task's actual branch/path/commit. Hold all branches for operator review.
 
 ## Gotchas
 - Batch queue is strictly FIFO: a script at `script_approval_required` blocks every later job. Deleting the job unblocks; rejecting does not.
