@@ -196,44 +196,51 @@ def detect_camera(frames: List[np.ndarray], detector: Any, *, source_size: Optio
     snap = {"left": face[0] < width * 0.12, "right": face[0] + face[2] > width * 0.88, "top": face[1] < height * 0.12, "bottom": face[1] + face[3] > height * 0.88}
     found = {k: v for k, v in sides.items() if v is not None}
     result["evidence"]["borders"] = {k: (None if v is None else {"px": round(v[0], 1), "coverage": round(v[1], 2)}) for k, v in sides.items()}
-    # A side is known when its border was found, or the face sits at the frame edge on that side.
-    known = {k: (k in found) or snap[k] for k in sides}
-    x0 = 0.0 if (snap["left"] and "left" not in found) else (found["left"][0] if "left" in found else None)
-    x1 = float(width) if (snap["right"] and "right" not in found) else (found["right"][0] if "right" in found else None)
-    y0 = 0.0 if (snap["top"] and "top" not in found) else (found["top"][0] if "top" in found else None)
-    y1 = float(height) if (snap["bottom"] and "bottom" not in found) else (found["bottom"][0] if "bottom" in found else None)
-    estimated = not all(known.values())
-    cam_w = (face[2] / 0.40)
-    if x0 is None and x1 is None:
-        x0 = face[0] + face[2] / 2 - cam_w / 2
-        x1 = x0 + cam_w
-    elif x0 is None:
-        x0 = x1 - cam_w
-    elif x1 is None:
-        x1 = x0 + cam_w
-    cam_h_default = (x1 - x0) * 9 / 16
-    if y0 is None and y1 is None:
-        y0 = face[1] + face[3] / 2 - cam_h_default * 0.46
-        y1 = y0 + cam_h_default
-    elif y0 is None:
-        y0 = y1 - cam_h_default
-    elif y1 is None:
-        y1 = y0 + cam_h_default
-    x0, y0, x1, y1 = max(0.0, x0), max(0.0, y0), min(float(width), x1), min(float(height), y1)
-    # Snap an edge that is nearly on the frame border onto it.
-    # (only sides whose border was NOT measured; a measured border is kept where it is)
-    if "left" not in found and x0 < width * BORDER_SNAP: x0 = 0.0
-    if "top" not in found and y0 < height * BORDER_SNAP: y0 = 0.0
-    if "right" not in found and x1 > width * (1 - BORDER_SNAP): x1 = float(width)
-    if "bottom" not in found and y1 > height * (1 - BORDER_SNAP): y1 = float(height)
-    cw, ch = x1 - x0, y1 - y0
-    plausible = (0.10 * width <= cw <= 0.55 * width and 0.10 * height <= ch <= 0.65 * height and 0.6 <= cw / ch <= 2.4
-                 and FACE_SHARE[0] <= face[2] / cw <= FACE_SHARE[1]
-                 and x0 <= face[0] and y0 <= face[1] and face[0] + face[2] <= x1 and face[1] + face[3] <= y1)
-    if not plausible:
+    def assemble(found):
+        """The rectangle implied by the borders found (the rest estimated around the face), or None if implausible."""
+        known = {k: (k in found) or snap[k] for k in sides}
+        x0 = 0.0 if (snap["left"] and "left" not in found) else (found["left"][0] if "left" in found else None)
+        x1 = float(width) if (snap["right"] and "right" not in found) else (found["right"][0] if "right" in found else None)
+        y0 = 0.0 if (snap["top"] and "top" not in found) else (found["top"][0] if "top" in found else None)
+        y1 = float(height) if (snap["bottom"] and "bottom" not in found) else (found["bottom"][0] if "bottom" in found else None)
+        cam_w = (face[2] / 0.40)
+        if x0 is None and x1 is None:
+            x0 = face[0] + face[2] / 2 - cam_w / 2
+            x1 = x0 + cam_w
+        elif x0 is None:
+            x0 = x1 - cam_w
+        elif x1 is None:
+            x1 = x0 + cam_w
+        cam_h_default = (x1 - x0) * 9 / 16
+        if y0 is None and y1 is None:
+            y0 = face[1] + face[3] / 2 - cam_h_default * 0.46
+            y1 = y0 + cam_h_default
+        elif y0 is None:
+            y0 = y1 - cam_h_default
+        elif y1 is None:
+            y1 = y0 + cam_h_default
+        x0, y0, x1, y1 = max(0.0, x0), max(0.0, y0), min(float(width), x1), min(float(height), y1)
+        # (only sides whose border was NOT measured snap onto a nearby frame edge; a measured border stays where it is)
+        if "left" not in found and x0 < width * BORDER_SNAP: x0 = 0.0
+        if "top" not in found and y0 < height * BORDER_SNAP: y0 = 0.0
+        if "right" not in found and x1 > width * (1 - BORDER_SNAP): x1 = float(width)
+        if "bottom" not in found and y1 > height * (1 - BORDER_SNAP): y1 = float(height)
+        cw, ch = x1 - x0, y1 - y0
+        plausible = (0.10 * width <= cw <= 0.55 * width and 0.10 * height <= ch <= 0.65 * height and 0.6 <= cw / ch <= 2.4
+                     and FACE_SHARE[0] <= face[2] / cw <= FACE_SHARE[1]
+                     and x0 <= face[0] and y0 <= face[1] and face[0] + face[2] <= x1 and face[1] + face[3] <= y1)
+        return (x0, y0, cw, ch, not all(known.values())) if plausible else None
+
+    assembled = assemble(found)
+    if assembled is None and found:  # a static HUD edge near the face can masquerade as a border: fall back to a pure estimate
+        reasons.append("a straight edge near the face gave an implausible rectangle (likely a HUD element), so the borders were ignored")
+        found = {}
+        assembled = assemble(found)
+    if assembled is None:
         reasons.append("the face is stable and live, but no plausible camera rectangle fits around it")
         result["outcome"], result["confidence"] = "no_camera", 0.0
         return result
+    x0, y0, cw, ch, estimated = assembled
     rect = {"x": round(x0 / width, 4), "y": round(y0 / height, 4), "w": round(cw / width, 4), "h": round(ch / height, 4)}
     border_strength = float(np.mean([v[1] for v in found.values()])) if found else 0.0
     confidence = 0.35 + 0.35 * (1 if not estimated else 0) + 0.15 * border_strength + 0.15 * min(1.0, (presence - 0.4) / 0.6)
