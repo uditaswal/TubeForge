@@ -134,6 +134,7 @@ def reviewed_clip_disclosure(session, asset, root):
         "reviewed_identity": identity, "evidence_identity": identity,
         "record_sha256": record_artifact.checksum_sha256,
         "thumbnail_sha256": evidence["thumbnail_checksum"],
+        **({"selection": evidence["selection"]} if "selection" in evidence else {}),
     }
 
 

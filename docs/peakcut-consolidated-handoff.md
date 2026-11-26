@@ -1,9 +1,19 @@
-# PeakCut migration — consolidated handoff (Claude)
+# PeakCut migration — consolidated handoff
 
-- **Branch / worktree:** `feat/clip-integration` at `/home/uditaswal/docker/tubeforge/tubeforge-integration`. Not merged, not pushed; `dev`, `main`, the primary checkout, Codex's branches and the shared stack are untouched.
-- **Base:** `dev` @ `3415497` is the merge base. **Head:** see `git log -1` (the commit that adds this document); the assignment's observed head was `1c91518`.
+- **Branch / worktree:** `feat/peakcut-migration` at `/home/uditaswal/.codex/worktrees/peakcut-migration/Youtube_Video_Producer`. Not merged, not pushed; `dev`, `main`, the primary checkout, Codex's branches and the shared stack are untouched.
+- **Base:** `dev` @ `3415497`. **Head:** see `git log -1`; consolidation merge `8001812` includes Claude 298e5bf and primary recovery/review history through 696eea7.
 - **Diff against `dev`:** 164 files, +16,544 / −185 over 70 commits (includes Codex's foundations already merged in `e37478a`).
 - **Status words:** only NOT STARTED, IMPLEMENTED, VERIFIED, BLOCKED. VERIFIED means tests plus an inspected real artifact or measured run on the stated material.
+
+## Current consolidation and repair checkpoint
+
+The operator authorized one migration branch/worktree and primary to finish the remaining fixes. Both histories are combined in 8001812. The absorbed feat/clip-integration branch and checkout are removed; unrelated worktrees remain untouched. All 95 Claude review evidence files were copied with checksum verification to artifacts/review/claude-integration. Every ignored local-state path from the retired checkout was separately archived and verified under the private artifacts/review/retired-integration-state directory (manifest.json). Historical paths below resolve through these retained copies or git history.
+
+Host recovery commits 97dcc15 and 342c1c2 are now included. The outcome report now binds observations to publication, channel and source job; recorded selection identity disambiguates identical bytes, and ambiguous or unavailable identities stay unknown. Same-byte reselection is tracked by selection ID. The rights gate carries its approved selection into immutable destination metadata. Old selected-revision drafts lacking this field must be prepared/reviewed again; no rerender or paid selection is implied.
+
+Signed-in actual-app screenshots were inspected at 390/768/1440 px: unknown render/selection and unavailable wrong-channel metrics render honestly, no horizontal overflow or browser errors, navy layout retained. Evidence: artifacts/review/consolidated-repairs/browser-confirmation/. The UI detector returned no findings (ui-detector.json). Fixtures were used; no real publication or analytics is claimed.
+
+The obsolete old-head review and old Claude combined run were explicitly cancelled after preserving partial logs, to retire their checkout and avoid duplicate IO-heavy verification. They are not final green runs. Consolidated repair suite: 98 passed in 870.86 s (artifacts/review/consolidated-repairs/tests.log), covering outcomes, host/worker caption recovery, caption contracts/receipts, YouTube review, revision selection and module boundaries. Two later-added exact-binding assertions passed separately in 21.26 s (binding-tests.log): actual rights disclosure retains selection/revision IDs, and the authenticated API returns the bound publication identity. Those two cases overlap the 98-test suite. Finish the remaining implementation and final qualification. The historical requirement table below remains a record of Claude's reported state at 298e5bf; this checkpoint supersedes its split ownership and missing-host-patch statements.
 
 ## Incorporated work (all tips are ancestors of HEAD)
 

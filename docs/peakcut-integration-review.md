@@ -1,5 +1,7 @@
 # Integration review at 298e5bf
 
+Historical review snapshot. Both confirmed outcome defects are now repaired on the consolidated feat/peakcut-migration branch; see docs/peakcut-consolidated-handoff.md for the 98-check repair run, two additional overlapping assertions and inspected UI evidence. The obsolete baseline review below was intentionally cancelled during consolidation, and its source checkout was retired after preserving local state.
+
 26 November 2026. Review target: feat/clip-integration, /home/uditaswal/docker/tubeforge/tubeforge-integration. The checkout was clean. This review changes no integration code, shared data, running services or branch history. Nothing is merged or published.
 
 Scope: independently inspect the consolidated handoff, changed identity joins and retained evidence; run focused offline regression and defect reproductions. Acceptance is a review with concrete evidence and next actions. This is not final UI/video acceptance or a complete 164-file audit. Primary's recovery implementation remains on feat/peakcut-clip-revisions; Claude owns the remaining product work.

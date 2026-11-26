@@ -16,7 +16,7 @@ function card(r){const box=el('article','','job');const m=r.metrics;
   box.append(el('p',(r.account_name||r.account_id)+' · '+r.delivery_state+(r.remote_url?' · ':''),'sub'));if(r.remote_url){const a=el('a','open post');a.href=r.remote_url;a.rel='noopener';box.lastChild.append(a)}
   const rows=[['Published render',r.published_render.kind==='revision'?'Revision '+r.published_render.revision_id.slice(0,8):r.published_render.kind==='original'?'The original clip':'Not matched to a known render'],
     ['Video SHA-256',r.published_video_sha256.slice(0,16)+'…'],['Thumbnail SHA-256',r.thumbnail_sha256?r.thumbnail_sha256.slice(0,16)+'…':'not recorded'],['Review',r.review_identity?r.review_identity.slice(0,16)+'…':'not recorded'],
-    ['Selection',r.superseded?'Superseded: a different final was selected later':'Still the selected final'],
+    ['Selection',r.superseded===true?'Superseded: a different final was selected later':r.superseded===false?'Still the selected final':'Current selection could not be verified'],
     ['Metrics',m.state==='observed'?(m.views===null?'views unavailable':m.views+' views')+(m.impressions!==null&&m.impressions!==undefined?' · '+m.impressions+' impressions':'')+' · observed '+m.observed_at.slice(0,10)+' · '+m.origin:'Unavailable: '+m.reason]];
   const dl=el('dl');for(const [k,v] of rows){dl.append(el('dt',k),el('dd',v))}box.append(dl);return box}
 async function load(){try{const r=await fetch('/api/clip-outcomes');if(!r.ok)throw Error((await r.json().catch(()=>({}))).detail||r.status);const data=await r.json();const list=$('#outList');

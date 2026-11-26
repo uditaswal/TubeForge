@@ -128,6 +128,9 @@ def test_same_bytes_still_require_a_new_selection_bound_review(context,ready):
     reviews=ClipReviewService(db.session_factory,root)
     before=reviews.preview('source',rights)
     reviews.approve('source',rights,before['reviewed_identity'],'operator')
+    with db.session_factory() as session:
+        disclosure=reviewed_clip_disclosure(session,SimpleNamespace(source_job_id='source',sha256=ready[1]),root)
+    assert disclosure['selection']=={'selection_id':first['selection_id'],'revision_id':first['revision_id']}
     now[0]+=timedelta(seconds=61)
     second_request=service.admit('source','clip_001',expected_base_checksum=ready[1],base_revision_id=ready[0]['id'],
         edit=edit().model_copy(update={'hook_title':'Another fixture edit'}),actor='operator')

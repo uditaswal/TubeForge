@@ -8,7 +8,7 @@ Operator drops a link or brief → AI Short / clip / long script → local rende
 to several social accounts. The AI (Codex or Claude) only returns a strict JSON script + scene plan; pixels, audio and encoding are local.
 
 ## Current focus (one at a time)
-**PeakCut migration:** primary owns consolidation and remaining fixes on feat/peakcut-migration in /home/uditaswal/.codex/worktrees/peakcut-migration/Youtube_Video_Producer. Claude integration 298e5bf and primary recovery are combined here. Retire the old integration checkout only after its live tests finish and local state is preserved. No dev/main merge.
+**PeakCut migration:** primary owns consolidation and remaining fixes on feat/peakcut-migration in /home/uditaswal/.codex/worktrees/peakcut-migration/Youtube_Video_Producer. Claude integration 298e5bf and primary recovery are combined here. The absorbed integration checkout/branch is retired; evidence and local state are preserved in ignored artifacts/review archives. No dev/main merge.
 Everything not listed under "Open" is frozen.
 
 ## Architecture in one screen
@@ -37,7 +37,7 @@ Everything not listed under "Open" is frozen.
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Finish consolidation and the repair stages in docs/peakcut-adoption-plan.md. Poll existing review test session 12169 (artifacts/review/integration-review-298e5bf/tests.log); do not delete its source checkout or start a duplicate run while live. Claude evidence is checksum-copied to artifacts/review/claude-integration. Fix outcome publication/channel joins and identical-byte revision identity, then qualify host receipts with the integrated worker. Preserve the call cap and all approval/lease gates. No release merge, push, paid call, publication or shared deployment without the applicable approval.
+Finish consolidation and the repair stages in docs/peakcut-adoption-plan.md. Both obsolete pre-repair baseline runs were explicitly cancelled with partial evidence retained; the absorbed integration checkout/branch is retired. Repair suite: 98 passed; two added exact-binding assertions pass separately (overlapping cases). Signed-in 390/768/1440 screenshots inspected; UI detector clean. Details: docs/peakcut-consolidated-handoff.md. Claude evidence is checksum-copied to artifacts/review/claude-integration. Outcome identities and integrated host recovery now pass the repair checks. Next implement the disabled-by-default progressive preview stage, then real captioned live-worker acceptance and deterministic FFmpeg tests. Preserve the call cap and all approval/lease gates. No release merge, push, paid call, publication or shared deployment without the applicable approval.
 
 ## Gotchas
 - Batch queue is strictly FIFO: a script at `script_approval_required` blocks every later job. Deleting the job unblocks; rejecting does not.

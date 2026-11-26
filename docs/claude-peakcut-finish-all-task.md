@@ -1,5 +1,7 @@
 # Claude: consolidate and finish the remaining PeakCut migration
 
+Historical assignment, superseded by the operator’s later request for primary to consolidate and finish the repairs. Canonical branch/worktree: feat/peakcut-migration in /home/uditaswal/.codex/worktrees/peakcut-migration/Youtube_Video_Producer. The absorbed integration checkout is retired; do not recreate it. Current execution: docs/HANDOFF.md and docs/peakcut-adoption-plan.md.
+
 Assigned 26 November 2026. The operator requests one complete assignment for all remaining work outside the primary agent's narrow caption-call recovery stream. This supersedes the earlier separate Claude assignments and ownership reservations. Implement features and finish the integrated workflow; do not stop at a plan, schemas or fixture-only success.
 
 ## One canonical branch and worktree
