@@ -54,7 +54,7 @@ def test_the_clip_sub_limit_stops_calls_before_the_shared_limit(budget, monkeypa
     fake_claude(monkeypatch)
     for _ in range(2):
         runner.handle(ClipCompletionRequest(prompt="p"), None)
-    with pytest.raises(BudgetExceededError, match="Clip selection daily call limit"):
+    with pytest.raises(BudgetExceededError, match="Clip selection/caption daily call limit"):
         runner.handle(ClipCompletionRequest(prompt="p"), None)
     budget.check()  # the shared limit (10) still has room, so Shorts are unaffected
 

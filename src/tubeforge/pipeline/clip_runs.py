@@ -270,3 +270,9 @@ class EngineClipRunner:
                 return self._delivery_clips(result.clips, work_dir, cancelled)
         finally:
             self._close_timings(work_dir)
+
+
+def inspect_audio_alignment(reference, section, expected_seconds, **options):
+    """Read-only experiment; materialization retains its existing source map."""
+    from tubeforge.clips.media.audio_alignment import estimate_start
+    return estimate_start(reference, section, expected_seconds, **options)
