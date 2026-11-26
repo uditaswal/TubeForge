@@ -31,7 +31,7 @@ from tubeforge.core import runtime_settings
 from tubeforge.domain.states import JobState
 
 CHUNK = 1024 * 1024
-_ARTIFACT = re.compile(r"^[a-z0-9_]{1,40}$")
+_ARTIFACT = re.compile(r"^[a-z0-9_]{1,60}$")
 _EXPORT_ID = re.compile(r"^[0-9a-f]{32}$")
 
 
@@ -79,7 +79,7 @@ def archive_names(entries: list[dict[str, Any]]) -> list[str]:
     seen: dict[str, int] = {}
     names = []
     for entry in entries:
-        base = f"{int(entry['index']):02d}-{slug(entry['title'])}-{str(entry['job_id'])[:8]}"
+        base = f"{int(entry['index']):02d}-{slug(entry['title'])}-{'revision-' + str(entry['revision_id'])[:8] + '-' if entry.get('kind') == 'revision' else ''}{str(entry['job_id'])[:8]}"
         count = seen.get(base.lower(), 0) + 1
         seen[base.lower()] = count
         names.append(f"{base}.mp4" if count == 1 else f"{base}-{count}.mp4")
@@ -158,14 +158,32 @@ def register_clip_export_routes(app, runtime, settings) -> None:
             raise ExportError(404, f"The job for {label} no longer exists. Reload the Clips page.") from None
         if job.request.production_mode != "source_clip" or job.request.clip_of:
             raise ExportError(403, f"{label.capitalize()} is not a finished clip, so it cannot be exported here.")
-        entry = manifest_entries(job.id).get(item.artifact)
-        if entry is None:
-            raise ExportError(403, f"{label.capitalize()} is not one of this job's finished clips.")
-        title = (entry.get("candidate") or {}).get("hook_title") or job.request.topic
-        registered = next((a for a in runtime.artifacts.list_for_job(job.id) if a.name == item.artifact), None)
-        recorded = entry.get("checksum_sha256")
-        if recorded != item.checksum_sha256 or (registered is not None and registered.checksum_sha256 != item.checksum_sha256):
-            raise ExportError(409, f"{label.capitalize()} (\"{title}\") changed after you selected it. Reload the Clips page and select it again.")
+        revision_id = item.artifact[len("clip_revision_"):] if re.fullmatch(r"clip_revision_[0-9a-f]{32}", item.artifact) else None
+        if revision_id is not None:
+            from tubeforge.db.models import ClipRevisionRecord
+            with runtime.database.session_factory() as db:
+                row = db.get(ClipRevisionRecord, revision_id)
+                clip_name = row.clip_name if row is not None and row.job_id == job.id and row.state == "ready" else None
+            if clip_name is None:
+                raise ExportError(403, f"{label.capitalize()} is not a finished revision of this job.")
+            entry = manifest_entries(job.id).get(clip_name) or {}
+            title = (entry.get("candidate") or {}).get("hook_title") or job.request.topic
+            media = runtime.artifacts.get(revision_id, JobState.CLIP_RENDERING, item.artifact) or runtime.artifacts.get(job.id, JobState.CLIP_RENDERING, item.artifact)
+            if media is None:
+                raise ExportError(410, f"The revision file for {label} (\"{title}\") is no longer available.")
+            if media.checksum_sha256 != item.checksum_sha256:
+                raise ExportError(409, f"{label.capitalize()} (\"{title}\") changed after you selected it. Reload the Clips page and select it again.")
+            registered, recorded, label = media, media.checksum_sha256, f"revision of clip {clip_name} of job {item.job_id[:8]}"
+        else:
+            entry = manifest_entries(job.id).get(item.artifact)
+            if entry is None:
+                raise ExportError(403, f"{label.capitalize()} is not one of this job's finished clips.")
+            clip_name = item.artifact
+            title = (entry.get("candidate") or {}).get("hook_title") or job.request.topic
+            registered = next((a for a in runtime.artifacts.list_for_job(job.id) if a.name == item.artifact), None)
+            recorded = entry.get("checksum_sha256")
+            if recorded != item.checksum_sha256 or (registered is not None and registered.checksum_sha256 != item.checksum_sha256):
+                raise ExportError(409, f"{label.capitalize()} (\"{title}\") changed after you selected it. Reload the Clips page and select it again.")
         raw = Path(str((registered.path if registered is not None else entry.get("path")) or ""))
         try:
             path, root = raw.resolve(strict=True), artifact_root.resolve(strict=True)
@@ -176,8 +194,9 @@ def register_clip_export_routes(app, runtime, settings) -> None:
         size = path.stat().st_size
         if size > limits.max_bytes:
             raise ExportError(413, f"{label.capitalize()} is {size / 1e6:.0f} MB, over the {limits.max_bytes // 1_000_000} MB export limit (Settings, Clip exports).")
-        index = next((n for n, name in enumerate(manifest_entries(job.id), 1) if name == item.artifact), 1)
-        return {"job_id": job.id, "artifact": item.artifact, "checksum_sha256": item.checksum_sha256, "path": path, "bytes": size, "title": title, "index": index, "label": label}
+        index = next((n for n, name in enumerate(manifest_entries(job.id), 1) if name == clip_name), 1)
+        return {"job_id": job.id, "artifact": item.artifact, "checksum_sha256": item.checksum_sha256, "path": path, "bytes": size, "title": title, "index": index, "label": label,
+                "kind": "revision" if revision_id else "original", "revision_id": revision_id}
 
     def build(resolved: list[dict[str, Any]], names: list[str], target: Path) -> None:
         part = target.with_suffix(".zip.part")
@@ -237,7 +256,7 @@ def register_clip_export_routes(app, runtime, settings) -> None:
             runtime.events.append(resolved[0]["job_id"], "clip_export_prepared", clips=len(resolved), bytes=target.stat().st_size, actor=who)
             return {"export_id": export_id, "download_url": f"/api/clip-exports/{export_id}/download", "filename": filename, "count": len(resolved),
                     "duplicates_ignored": ignored, "bytes": target.stat().st_size, "expires_at": expires.isoformat(),
-                    "files": [{"name": name, "job_id": item["job_id"], "artifact": item["artifact"], "bytes": item["bytes"], "sha256": item["checksum_sha256"]} for item, name in zip(resolved, names)]}
+                    "files": [{"name": name, "kind": item.get("kind", "original"), "job_id": item["job_id"], "artifact": item["artifact"], "bytes": item["bytes"], "sha256": item["checksum_sha256"]} for item, name in zip(resolved, names)]}
         except BaseException:
             for leftover in (root / f"{export_id}.zip", root / f"{export_id}.zip.part", root / f"{export_id}.json"):
                 leftover.unlink(missing_ok=True)

@@ -220,3 +220,47 @@ def test_clips_page_has_the_selection_controls_and_settings_are_listed(world):
         assert needle in page
     keys = {entry["key"] for entry in w.alice.get("/api/runtime-settings").json()["settings"]}
     assert {"clip_exports.max_clips", "clip_exports.max_mb", "clip_exports.max_concurrent", "clip_exports.keep_minutes", "clip_exports.min_free_gb"} <= keys
+
+
+def add_revision(w, job, clip, rid, state="ready"):
+    from datetime import UTC, datetime
+    from tubeforge.db.models import ClipRevisionRecord
+    now = datetime.now(UTC)
+    data = os.urandom(7000)
+    folder = w.root / rid
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "revision.mp4"
+    path.write_bytes(data)
+    digest = hashlib.sha256(data).hexdigest()
+    with w.runtime.database.session_factory.begin() as db:
+        db.add(ClipRevisionRecord(id=rid, job_id=job, clip_id="cid-" + clip["name"], clip_name=clip["name"], base_checksum="b" * 64, request_key=hashlib.sha256(rid.encode()).hexdigest(),
+                                  edit_json="{}", source_identity_checksum="s" * 64, actor="u", state=state, created_at=now, updated_at=now))
+    name = "clip_revision_" + rid
+    w.runtime.artifacts.save(Artifact(rid, JobState.CLIP_RENDERING, name, str(path), digest, {}))
+    return {"job_id": job, "artifact": name, "checksum_sha256": digest}, data
+
+
+def test_a_selected_revision_exports_its_own_bytes_beside_an_original_with_distinct_safe_names(world):
+    w, job = world, "j" + "8" * 31
+    one, two, three = w.make_job(job)
+    rid = "ab" * 16
+    revision, revision_bytes = add_revision(w, job, two, rid)
+    response = post(w.alice, [item(job, one), revision])
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert [f["kind"] for f in body["files"]] == ["original", "revision"] and f"revision-{rid[:8]}" in body["files"][1]["name"]
+    with zipfile.ZipFile(BytesIO(w.alice.get(body["download_url"]).content)) as archive:
+        contents = {n: archive.read(n) for n in archive.namelist()}
+    assert sorted(hashlib.sha256(v).hexdigest() for v in contents.values()) == sorted([one["sha"], hashlib.sha256(revision_bytes).hexdigest()])
+    assert two["sha"] not in {hashlib.sha256(v).hexdigest() for v in contents.values()} and len(set(contents)) == 2      # the original of clip two was not silently exported
+
+
+def test_revision_exports_refuse_changed_unfinished_and_foreign_references(world):
+    w, job, other = world, "j" + "9" * 31, "j" + "a" * 31
+    clips, others = w.make_job(job), w.make_job(other)
+    revision, _ = add_revision(w, job, clips[1], "cd" * 16)
+    assert post(w.alice, [{**revision, "checksum_sha256": "0" * 64}]).status_code == 409                       # changed since it was selected
+    pending, _ = add_revision(w, job, clips[0], "ef" * 16, state="pending")
+    assert post(w.alice, [pending]).status_code == 403                                                        # not a finished revision
+    assert post(w.alice, [{**revision, "job_id": other}]).status_code == 403                                  # another job's revision id
+    assert leftovers(w) == []

@@ -351,14 +351,20 @@ def register_clips_routes(app, runtime, create_clip_job):
         final=runtime.artifacts.get(job.id,JobState.FINAL_RENDERING,"final")
         selected=runtime.artifacts.get(job.id,JobState.FINAL_RENDERING,"final_manifest")
         try:
-            selection_id=json.loads(Path(selected.path).read_text()).get("selection_id") if selected else None
+            selection_doc=json.loads(Path(selected.path).read_text()) if selected else {}
         except (OSError,ValueError):
-            selection_id=None
+            selection_doc={}
+        selection_id=selection_doc.get("selection_id")
+        selected_revision=selection_doc.get("selected_revision_id")
         for number, entry in enumerate(entries, 1):
             candidate = entry.get("candidate") or {}
             own_video=final.checksum_sha256==entry["checksum_sha256"] if final else number==1
             key = f"{job.id}:{entry['name']}:{entry['checksum_sha256']}"
+            chosen = None
+            if selected_revision and final is not None and selection_doc.get("primary_clip") in (None, entry["name"]) and (entry.get("clip_id") is None or entry.get("clip_id") == selection_doc.get("clip_id")):
+                chosen = {"revision_id": selected_revision, "artifact": "clip_revision_" + selected_revision, "checksum_sha256": final.checksum_sha256}
             clips.append({
+                "selected_revision": chosen,
                 "index": number, "name": entry["name"], "clip_id": entry.get("clip_id"), "checksum_sha256": entry["checksum_sha256"],
                 "video_url": f"/api/jobs/{job.id}/artifacts/{entry['name']}", "duration": candidate.get("duration"),
                 "hook_title": candidate.get("hook_title"), "virality_score": candidate.get("virality_score"), "start_time": candidate.get("start_time"),

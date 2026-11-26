@@ -21,11 +21,18 @@ CLIP_EXPORT_SCRIPT = r"""<script>
     $('exportGo').textContent=busy?'Preparing…':(n?'Download selected ('+n+')':'Download selected')}
   window.clipExportDecorate=(card,job,clip)=>{
     if(!clip.checksum_sha256||!clip.name)return;
-    const key=job.id+':'+clip.name+':'+clip.checksum_sha256;rendered.add(key);
-    const label=document.createElement('label');label.className='checkbox';const box=document.createElement('input');box.type='checkbox';box.checked=selected.has(key);box.dataset.exportKey=key;
-    box.setAttribute('aria-label','Select clip '+clip.index+' ('+(clip.hook_title||'untitled')+') of job '+job.short_id+' for download');
-    box.onchange=()=>{if(box.checked)selected.set(key,{job_id:job.id,artifact:clip.name,checksum_sha256:clip.checksum_sha256,label:'Clip '+clip.index+' · '+(clip.hook_title||'Untitled')});else selected.delete(key);say('');refreshBar()};
-    label.append(box,document.createTextNode(' Select'));
+    const revision=clip.selected_revision&&clip.selected_revision.checksum_sha256?clip.selected_revision:null;
+    const options=revision?[{kind:'revision',artifact:revision.artifact,checksum:revision.checksum_sha256,text:'Selected revision'},{kind:'original',artifact:clip.name,checksum:clip.checksum_sha256,text:'Original clip'}]:[{kind:'original',artifact:clip.name,checksum:clip.checksum_sha256,text:'Original clip'}];
+    const keyOf=o=>job.id+':'+o.artifact+':'+o.checksum;options.forEach(o=>rendered.add(keyOf(o)));
+    const label=document.createElement('label');label.className='checkbox';const box=document.createElement('input');box.type='checkbox';box.dataset.exportKey=keyOf(options[0]);
+    const pick=document.createElement('select');pick.setAttribute('aria-label','Which version of clip '+clip.index+' to download');pick.hidden=options.length<2;
+    options.forEach((o,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=o.text;pick.append(option)});
+    const current=()=>options[Number(pick.value)];
+    const title='Clip '+clip.index+' · '+(clip.hook_title||'Untitled');
+    const sync=()=>{box.checked=selected.has(keyOf(current()));box.dataset.exportKey=keyOf(current());box.setAttribute('aria-label','Select '+current().text.toLowerCase()+' of clip '+clip.index+' ('+(clip.hook_title||'untitled')+') of job '+job.short_id+' for download')};
+    box.onchange=()=>{for(const o of options)selected.delete(keyOf(o));if(box.checked){const o=current();selected.set(keyOf(o),{job_id:job.id,artifact:o.artifact,checksum_sha256:o.checksum,label:title+' ('+o.text.toLowerCase()+')'})}say('');refreshBar()};
+    pick.onchange=()=>{const was=box.checked;for(const o of options)selected.delete(keyOf(o));sync();if(was){box.checked=true;box.onchange()}};
+    sync();label.append(box,document.createTextNode(revision?' Select version ':' Select'),pick);
     const actions=card.querySelector('.actions');if(actions)actions.prepend(label);else card.append(label)};
   // After each background refresh, drop selections whose clip is no longer on the page unchanged, and say so.
   new MutationObserver(()=>{
