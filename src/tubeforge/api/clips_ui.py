@@ -259,7 +259,8 @@ loadEngine();loadJobs();setInterval(()=>{loadEngine();loadJobs()},5000);
 
 def render_clips_html(username: str | None = None) -> str:
     from tubeforge.api.clip_upload_ui import CLIP_UPLOAD_SCRIPT
-    return _PAGE_HEAD + wrap_studio_page("clips", username, "Workspace / Clips", _MAIN_HTML) + _SCRIPT + CLIP_UPLOAD_SCRIPT + "</html>"
+    from tubeforge.api.live_clips_ui import LIVE_CLIPS_SCRIPT
+    return _PAGE_HEAD + wrap_studio_page("clips", username, "Workspace / Clips", _MAIN_HTML) + _SCRIPT + CLIP_UPLOAD_SCRIPT + LIVE_CLIPS_SCRIPT + "</html>"
 
 
 def register_clips_routes(app, runtime, create_clip_job):
