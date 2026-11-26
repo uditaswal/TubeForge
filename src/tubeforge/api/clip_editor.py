@@ -79,6 +79,8 @@ def register_clip_editor(app,runtime):
         owner=actor(request)
         if body.edit.framing not in {'auto','center','gameplay'}:raise HTTPException(422,'Choose automatic, center or gameplay framing')
         if not app.state.settings.pipeline.source_clips.enabled:raise HTTPException(409,'Clipping is disabled')
+        adapts=body.edit.caption_language=='romanized' or (body.edit.caption_language=='english' and body.edit.caption_source_language!='en')
+        if adapts and not app.state.settings.pipeline.claude.enabled:raise HTTPException(409,'Romanized and translated captions need the Claude runner, which is not enabled')
         return invoke(lambda:service().admit(job_id,name,expected_base_checksum=body.expected_base_checksum,
             base_revision_id=body.base_revision_id,edit=body.edit,actor=owner))
     @app.post('/api/clip-jobs/{job_id}/clips/{name}/revisions/{revision_id}/select',tags=['clips'])

@@ -82,6 +82,23 @@ class ClipEdit(BaseModel):
     caption_template: Literal["default", "hormozi", "mrbeast", "minimal", "tiktok", "neon", "podcast"] = "default"
     framing: Literal["auto", "center", "reaction", "gameplay"] = "auto"
     framing_spec: GameplayFraming | None = None
+    # Caption language: "original" burns the saved words as before. "romanized"/"english" show a bounded, reviewable
+    # adaptation of the saved words (domain/clip_captions.py) as line-timed phrases; the source language is then required.
+    caption_language: Literal["original", "romanized", "english"] = "original"
+    caption_source_language: str | None = Field(default=None, pattern=r"^[a-z]{2,3}$")
+
+    @model_validator(mode="after")
+    def caption_language_matches(self):
+        if self.caption_language == "original":
+            if self.caption_source_language is not None:
+                raise ValueError("a caption source language is only valid with romanized or English captions")
+            return self
+        if not self.captions:
+            raise ValueError("turn captions on to choose a caption language")
+        allowed = {"hi", "ar"} if self.caption_language == "romanized" else {"hi", "ar", "en"}
+        if self.caption_source_language not in allowed:
+            raise ValueError("romanization supports Hindi and Arabic; English captions support Hindi and Arabic (English passes through)")
+        return self
 
     @model_validator(mode="after")
     def spec_matches_framing(self):
@@ -97,6 +114,9 @@ class ClipEdit(BaseModel):
         data = handler(self)
         if data.get("framing_spec") is None:
             data.pop("framing_spec", None)
+        if data.get("caption_language") == "original":  # earlier edits keep their exact serialization and identity
+            data.pop("caption_language", None)
+            data.pop("caption_source_language", None)
         return data
 
     @property

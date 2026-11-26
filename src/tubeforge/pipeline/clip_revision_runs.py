@@ -1,11 +1,33 @@
 """Execute an admitted edit using the ordinary pipeline job and worker lease."""
+import asyncio
 import os
 from pathlib import Path
 
 from tubeforge.core import runtime_settings
 from tubeforge.core.errors import ProviderValidationError, RetryableProviderError
 from tubeforge.domain.states import JobState
+from tubeforge.pipeline.clip_caption_plan import caption_request, display_words, phrases_from_words
 from tubeforge.pipeline.clip_edits import ClipEditConflict, ClipEditService
+
+
+def _caption_receipt(runner, inputs, edit, words):
+    """The accepted caption adaptation for this edit. One bounded request; a model-made adaptation needs the runner, and
+    nothing here retries a paid call."""
+    from tubeforge.providers.content.clip_caption_runner import ClipCaptionTransport
+    from tubeforge.providers.content.clip_runner import RunnerBudgetError, RunnerError
+    ranges=[(item['start_us'],item['end_us']) for item in edit['ranges']]
+    try:
+        request=caption_request(inputs['base_checksum'],edit['caption_source_language'],edit['caption_language'],phrases_from_words(words['words'],ranges))
+    except ValueError as error:
+        raise ProviderValidationError(str(error)) from error
+    base=getattr(runner.clip_runner,'transport',None)
+    if request.requires_model and base is None:
+        raise ProviderValidationError('caption adaptation needs the Claude runner, which is not configured')
+    transport=ClipCaptionTransport(getattr(base,'socket_path','/nonexistent'),timeout_seconds=getattr(base,'timeout_seconds',600))
+    try:
+        return asyncio.run(transport.transform(request)).package
+    except (RunnerBudgetError,RunnerError) as error:
+        raise ProviderValidationError(str(error)) from error
 
 
 def run_stage(runner, job, worker_id, clock, cancelled):
@@ -50,6 +72,8 @@ def run_stage(runner, job, worker_id, clock, cancelled):
                 raise ProviderValidationError('this revision framing is not supported by the worker')
             parent_work=runner._artifact_path(inputs['job_id'],'clip-work')
             words=runner.clip_runner.revision_transcript(parent_work,inputs['plan'],str(inputs['metadata']['id']))
+            if edit.get('caption_language','original')!='original' and runner._load_json_artifact(job.id,job.state,'caption_receipt') is None:
+                runner._checkpoint_json(job.id,job.state,'caption_receipt',_caption_receipt(runner,inputs,edit,words))
             params=runner._required_json(job.id,JobState.SOURCE_ACQUIRING,'clip_plan')
             analysis=runner._clip_call(
                 lambda jid,wd,p,c:runner.clip_runner.prepare_revision(jid,wd,p,
@@ -65,10 +89,15 @@ def run_stage(runner, job, worker_id, clock, cancelled):
                 raise ProviderValidationError('stored revision video changed')
         else:
             analysis=runner._required_json(job.id,JobState.SOURCE_ANALYZING,'revision_analysis')
+            render_segment=segment
+            if edit.get('caption_language','original')!='original':
+                receipt=runner._required_json(job.id,JobState.SOURCE_ANALYZING,'caption_receipt')
+                render_segment={**segment,'caption_words':display_words(receipt),'caption_receipt':receipt['request_identity'],
+                                'caption_language':edit['caption_language']}
             clips=runner._clip_call(
                 lambda jid,wd,p,c:runner.clip_runner.render_revision(jid,wd,p,analysis,
                     clip_identity=inputs['clip_id'],base_checksum=inputs['base_checksum'],
-                    segment=segment,cancelled=c),job,cancelled)
+                    segment=render_segment,cancelled=c),job,cancelled)
             if len(clips)!=1:
                 raise ProviderValidationError('revision must produce exactly one video')
             artifact=runner._save_file(job.id,job.state,name,Path(clips[0]['path']),

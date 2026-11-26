@@ -278,6 +278,7 @@ def create_optimized_clip(
     point_labels: Optional[List[Dict[str, Any]]] = None,
     framing_mode: str = "auto",
     framing_spec: Optional[Dict[str, Any]] = None,
+    caption_words: Optional[List[Dict[str, Any]]] = None,
 ) -> bool:
     """Create clip with optional subtitles. output_format: 'vertical' (9:16) or 'original' (keep source size).
 
@@ -499,6 +500,10 @@ def create_optimized_clip(
                 hook_title=hook_title,
                 include_captions=add_subtitles,
                 position_y_override=caption_y,
+                # An adapted (romanized/English) caption is shown line by line at the saved phrase times, not word by word.
+                **({"caption_words": caption_words, "wrap_lines": True,
+                    "template_override": {**get_template(caption_template), "animation": "none", "word_pop": False, "emoji": False, "max_words_per_line": 7}}
+                   if caption_words else {}),
                 avoid_band=source_caption_band,
                 caption_layout_report=layout_report,
                 **offsets_kwargs,

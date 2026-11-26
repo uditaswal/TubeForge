@@ -6,13 +6,13 @@ function clipEditor(job,clip){
   const note=el('p','Open to trim saved source words, change the hook or captions, and render a revision.','meta');content.append(note);
   let data=null,status=null,timer=null,busy=false,awaitingReview=false;
   const base='/api/clip-jobs/'+job.id+'/clips/'+clip.name;
-  let form,rangesBox,hook,captions,template,framing,render,list,availability;
+  let form,rangesBox,hook,captions,template,framing,render,list,availability,capLang,capSource;
   const rows=[],nodes=new Map();
   const message=(text,bad=false)=>{note.textContent=text;note.className=bad?'state bad':'meta'};
   const field=(label,input,parent=form)=>{const box=el('label',label);input.setAttribute('aria-label',label);box.append(input);parent.append(box);return input};
   const initialEdit=()=>data.initial_edit||{ranges:data.anchor_ranges_us.map(([a,b])=>({start_us:a,end_us:b})),hook_title:clip.hook_title||'',captions:data.captions,caption_template:'default',framing:'auto'};
   const gp={accepted:null,on:true,rect:{x:.72,y:.04,w:.26,h:.3},hide:true,proposal:null,frame:false,dirty:false};
-  const readEdit=()=>({ranges:rows.map(row=>({start_us:Math.round(Number(row.start.value)*1e6),end_us:Math.round(Number(row.end.value)*1e6)})),hook_title:hook.value,captions:captions.checked,caption_template:template.value,framing:framing.value,...(framing.value==='gameplay'?{framing_spec:gpSpec()}:{})});
+  const readEdit=()=>({ranges:rows.map(row=>({start_us:Math.round(Number(row.start.value)*1e6),end_us:Math.round(Number(row.end.value)*1e6)})),hook_title:hook.value,captions:captions.checked,caption_template:template.value,framing:framing.value,...(framing.value==='gameplay'?{framing_spec:gpSpec()}:{}),...(capLang.value!=='original'?{caption_language:capLang.value,caption_source_language:capSource.value}:{})});
   const gpSpec=()=>{if(!gp.accepted)throw Error('Accept the gameplay crop first (or choose a different framing).');return gp.accepted};
   const validate=()=>{const edit=readEdit();const total=edit.ranges.reduce((n,r)=>n+r.end_us-r.start_us,0)/1e6;
     if(edit.ranges.some(r=>!Number.isFinite(r.start_us+r.end_us)||r.end_us-r.start_us<=50000||r.start_us<data.source_window_us[0]||r.end_us>data.source_window_us[1]))throw Error('Each range must be inside the source part and longer than 0.05 seconds.');
@@ -126,6 +126,10 @@ function clipEditor(job,clip){
     const add=el('button','Add source range','secondary');add.type='button';add.onclick=()=>addRange({start_us:data.anchor_ranges_us[0][0],end_us:Math.min(data.anchor_ranges_us[0][0]+3000000,data.source_window_us[1])});form.append(add);
     hook=field('On-screen hook',el('textarea'));hook.maxLength=120;hook.value=initial.hook_title;
     captions=el('input');captions.type='checkbox';captions.checked=initial.captions;field('Burn in captions',captions);
+    capLang=field('Caption language',el('select'));for(const [value,label] of [['original','Original words'],['romanized','Romanized (Latin letters)'],['english','English translation']]){const option=el('option',label);option.value=value;capLang.append(option)}capLang.value=initial.caption_language||'original';
+    capSource=field('Spoken language',el('select'));for(const [value,label] of [['hi','Hindi'],['ar','Arabic'],['en','English']]){const option=el('option',label);option.value=value;capSource.append(option)}capSource.value=initial.caption_source_language||'hi';
+    const capNote=el('p','','meta');capNote.setAttribute('role','status');capNote.setAttribute('aria-live','polite');capLang.parentElement.after(capNote);
+    const syncCaption=()=>{capSource.parentElement.hidden=capLang.value==='original';const asks=capLang.value==='romanized'||(capLang.value==='english'&&capSource.value!=='en');capNote.hidden=capLang.value==='original';capNote.textContent=asks?'This uses one AI call from the clip allowance and shows the result line by line. It needs your review (names, meaning, pronunciation) and cannot be previewed before rendering. Hindi and Arabic only.':capLang.value==='english'?'English speech is shown as written, line by line. No AI call.':''};capLang.onchange=syncCaption;capSource.onchange=syncCaption;syncCaption();
     template=field('Caption style',el('select'));for(const name of ['default','hormozi','mrbeast','minimal','tiktok','neon','podcast']){const option=el('option',name[0].toUpperCase()+name.slice(1));option.value=name;template.append(option)}template.value=initial.caption_template;
     framing=field('Framing',el('select'));for(const [value,label] of [['auto','Automatic'],['center','Center crop'],['gameplay','Gameplay with camera view']]){const option=el('option',label);option.value=value;framing.append(option)}framing.value=initial.framing;
     gameplayPanel(initial);

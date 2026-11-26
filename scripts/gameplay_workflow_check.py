@@ -119,7 +119,8 @@ def render(name, spec, label, interrupt_once=False):
     editor = client.post(f"{base}/{name}/editor", json={}).json()
     ranges = editor["initial_edit"]["ranges"] if editor.get("initial_edit") else [{"start_us": a, "end_us": b} for a, b in editor["anchor_ranges_us"]]
     body = {"expected_base_checksum": editor["base_checksum"], "base_revision_id": editor["base_revision_id"],
-            "edit": {"ranges": ranges, "hook_title": "Clutch round", "captions": True, "caption_template": "default", "framing": "gameplay", "framing_spec": spec}}
+            "edit": {"ranges": ranges, "hook_title": "Clutch round", "captions": True, "caption_template": "default", "framing": "gameplay", "framing_spec": spec,
+                     **({"caption_language": "english", "caption_source_language": "en"} if os.environ.get("CAPTION_EN") and label == "revision_clip_one" else {})}}
     reply = client.post(f"{base}/{name}/revisions", json=body)
     assert reply.status_code == 201, reply.text
     rid = reply.json()["id"]
