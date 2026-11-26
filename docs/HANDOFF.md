@@ -8,7 +8,7 @@ Operator drops a link or brief → AI Short / clip / long script → local rende
 to several social accounts. The AI (Codex or Claude) only returns a strict JSON script + scene plan; pixels, audio and encoding are local.
 
 ## Current focus (one at a time)
-**PeakCut migration on feat/peakcut-clip-revisions.** Build caption language support; Claude owns the separate gameplay/facecam assignment. Hold all feature branches for operator review.
+**PeakCut migration:** primary owns host caption-call durability on feat/peakcut-clip-revisions; Claude owns all other finishing work on feat/clip-integration in /home/uditaswal/docker/tubeforge/tubeforge-integration. Release merges remain held for operator review.
 Everything not listed under "Open" is frozen.
 
 ## Architecture in one screen
@@ -37,7 +37,7 @@ Everything not listed under "Open" is frozen.
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Agent: continue Phase 7 with durable caption receipts and the phrase-rendering bridge; coordinate shared editor/domain edits after Claude hands back gameplay work. The typed caption/runner backend is implemented (docs/clip-caption-language-contract.md); no live call or deployment. Record the pending 12-versus-20 daily clip-call decision; keep 12 meanwhile. Phase 5 diagnostic finds current real source maps within 12–20 ms, so automatic correction stays off. Fix/prove upload integration blockers before combining branches (docs/clip-upload-integration-review.md). Full listening/creative acceptance remains pending. Claude reservations and actual known commits are in the adoption plan; obtain live-completion and gameplay handoffs. Hold all branches for operator review.
+Primary: implement only host-side at-most-once caption receipts/recovery; Claude already added worker receipt caching, phrase rendering and editor wiring in f899002. Claude: finish docs/claude-peakcut-finish-all-task.md in the existing feat/clip-integration worktree (observed 1c91518), consolidating all prior work and completing the remaining backlog. Prioritize migration ancestry compatibility and final combined failures, then integrated workflows, progressive previews and read-only outcomes. The reported 255-pass/2-fail suite is not final green evidence. Keep the pending clip-call cap unchanged. No release merge, push, live writer call, publication or shared deployment without the applicable operator approval. Plan and current ownership: docs/peakcut-adoption-plan.md.
 
 ## Gotchas
 - Batch queue is strictly FIFO: a script at `script_approval_required` blocks every later job. Deleting the job unblocks; rejecting does not.
