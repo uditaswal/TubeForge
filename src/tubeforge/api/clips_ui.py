@@ -15,7 +15,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import HTTPException, Request, status
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from tubeforge.api.clip_editor_ui import EDITOR_SCRIPT
@@ -25,6 +25,7 @@ from tubeforge.core import runtime_settings as runtime_values
 from tubeforge.db.repositories import PAUSABLE_STATES
 from tubeforge.domain.states import JobState
 from tubeforge.pipeline.clip_review import ClipRights, ClipReviewService
+from tubeforge.pipeline.clip_runs import read_early_preview
 
 # Where each state sits on the progress bar. Clip work is dominated by analysis and rendering.
 STAGE_PERCENT = {
@@ -226,18 +227,34 @@ function whyBlock(list,id){const box=document.createElement('details');box.class
   const sum=document.createElement('summary');sum.textContent='Why these clips · '+list.length+' decisions';box.append(sum);
   for(const [area,label] of WHY_AREAS){const rows=list.filter(d=>d.area===area);if(!rows.length)continue;const h=document.createElement('h4');h.textContent=label;const ul=document.createElement('ul');for(const d of rows)ul.append(whyLine(d));box.append(h,ul)}
   return box}
-function renderJob(job){const box=el('div',undefined,'job');box.dataset.id=job.id;
+function earlyPreview(job,reuseKey){const data=job.early_preview,key=data.candidate_id+':'+data.checksum_sha256;
+  const section=el('section',undefined,'early-preview');section.dataset.previewKey=key;
+  section.append(el('h3','Provisional preview'));
+  section.append(el('p','An excerpt from an analysed window. Final clips may differ. This preview cannot be approved or published.','sub'));
+  section.append(el('p',data.completed_windows+' of '+data.total_windows+' transcript windows analysed','early-state sub'));
+  if(key!==reuseKey){const video=el('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.className='video';video.style.maxHeight='400px';video.style.objectFit='contain';video.src=data.video_url;
+    video.addEventListener('error',()=>{section.querySelector('.early-state').textContent='Preview unavailable. Refresh after checking the job status.'});section.append(video)}
+  return section}
+function indexJobParts(box){const counts=new Map();for(const child of box.children){const kind=child.tagName+'.'+child.className;const count=counts.get(kind)||0;counts.set(kind,count+1);child.dataset.jobPart=kind+':'+count}}
+function patchPreviewJob(node,fresh){let deferred=false;const old=new Map([...node.children].map(child=>[child.dataset.jobPart,child]));
+  const parts=[...fresh.children];for(const [index,child] of parts.entries()){const previous=old.get(child.dataset.jobPart);
+    if(previous&&child.classList.contains('early-preview')&&previous.dataset.previewKey===child.dataset.previewKey){
+      if(!previous.querySelector('video')?.error)previous.querySelector('.early-state').textContent=child.querySelector('.early-state').textContent;
+    }else if(previous){if(previous.tagName==='DETAILS'&&previous.open)child.open=true;const active=previous.contains(document.activeElement)?document.activeElement:null;const label=active?.textContent;if(previous.classList.contains('actions')&&previous.querySelector('button:disabled')){deferred=true;old.delete(child.dataset.jobPart);continue}previous.replaceWith(child);if(active&&label){[...child.querySelectorAll('button,a')].find(control=>control.textContent===label)?.focus()}}else{const next=parts.slice(index+1).map(part=>old.get(part.dataset.jobPart)).find(part=>part?.parentNode===node);node.insertBefore(child,next||null)}
+    old.delete(child.dataset.jobPart)}for(const child of old.values())child.remove();node.dataset.signature=deferred?'':fresh.dataset.signature}
+function renderJob(job,reuseKey=null){const box=el('div',undefined,'job');box.dataset.id=job.id;
   const head=el('div',undefined,'job-head');head.append(el('strong',job.title));head.append(el('span',job.stage+(job.failure_message?' — failed':''),'badge '+(job.failure_message?'danger':job.percent>=100?'ready':'pending')));box.append(head);
   const bar=el('div',undefined,'bar');bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuenow',job.percent);bar.setAttribute('aria-valuemin',0);bar.setAttribute('aria-valuemax',100);const fill=el('span');fill.style.width=job.percent+'%';bar.append(fill);box.append(bar);
   box.append(el('div',(job.parent?'Approved clip · ':'')+'Job '+job.short_id+' · '+job.state.replace(/_/g,' ')+' · started '+(job.created_at?new Date(job.created_at).toLocaleString():''),'meta'));
   if(job.progress||job.percent<100){box.append(liveBlock(job))}
+  if(job.early_preview)box.append(earlyPreview(job,reuseKey));
   if(job.note)box.append(el('div',job.note,'meta'));
   if(job.call_estimate&&job.call_estimate.state==='estimate'&&!job.parent)box.append(el('div','AI calls: about '+job.call_estimate.planned_calls+' (estimate: '+job.call_estimate.window_calls+' window call'+(job.call_estimate.window_calls===1?'':'s')+(job.call_estimate.rerank_calls?' + 1 comparison':'')+'). '+job.call_estimate.note,'meta'));
   if(job.failure_message)box.append(el('div',job.failure_message,'state bad'));
   const actions=el('div',undefined,'actions');
   if(job.can_pause)actions.append(button('Pause','',()=>call('POST','/api/jobs/'+job.id+'/pause')));
   if(job.can_resume)actions.append(button('Resume','',()=>call('POST','/api/jobs/'+job.id+'/resume')));
-  if(job.can_retry_as_new)actions.append(button('Retry','',()=>call('POST','/api/jobs/'+job.id+'/retry',{})));
+  if(job.can_retry_as_new)actions.append(button('Retry as new','',()=>call('POST','/api/jobs/'+job.id+'/retry',{})));
   if(job.cancellable)actions.append(button('Cancel','',async()=>{if(window.confirm('Cancel this job? Finished clips are kept.'))await call('POST','/api/jobs/'+job.id+'/pause')}));
   if(job.deletable)actions.append(button('Delete','danger',async()=>{if(window.confirm('Delete this job and its files?'))await call('DELETE','/api/jobs/'+job.id)}));
   box.append(actions);
@@ -245,10 +262,11 @@ function renderJob(job){const box=el('div',undefined,'job');box.dataset.id=job.i
   if(job.decisions&&job.decisions.length)box.append(whyBlock(job.decisions,job.id));
   if(job.clips.length){const grid=el('div',undefined,'clips');for(const clip of job.clips)grid.append(clipCard(job,clip));box.append(grid)}
   if(['final_ready','publication_approval_required','publication_ready'].includes(job.state))box.append(clipReview(job));
+  indexJobParts(box);
   return box}
 const jobNodes=new Map();
 async function loadJobs(){try{const data=await call('GET','/api/clip-jobs');const holder=document.querySelector('#clipJobs');const keep=new Set(data.jobs.map(job=>job.id));for(const [id,node] of jobNodes){if(!keep.has(id)){node.remove();jobNodes.delete(id)}}
-for(const [index,job] of data.jobs.entries()){const signature=JSON.stringify(job);let node=jobNodes.get(job.id);if(node&&node.dataset.signature===signature)continue;if(node&&node.querySelector('.clip-review[open],.clip-editor[open]')){if(node.dataset.cardSignature!==signature){let updated=true;for(const clip of job.clips){const card=[...node.querySelectorAll(':scope > .clips > .clip')].find(card=>card.dataset.name===clip.name);const actions=card?.querySelector(':scope > .clip-actions');if(actions&&!actions.contains(document.activeElement)&&!actions.querySelector('button:disabled'))actions.replaceWith(clipActions(job,clip));else if(actions)updated=false}if(updated)node.dataset.cardSignature=signature}continue;}const fresh=renderJob(job);fresh.dataset.signature=signature;if(node)node.replaceWith(fresh);else holder.insertBefore(fresh,holder.children[index]||null);jobNodes.set(job.id,fresh)}document.querySelector('#jobsEmpty').textContent=data.jobs.length?'':'No clip jobs yet.'}catch(error){document.querySelector('#jobsEmpty').textContent='Could not load clip jobs: '+error.message}}
+for(const [index,job] of data.jobs.entries()){const signature=JSON.stringify(job);let node=jobNodes.get(job.id);if(node&&node.dataset.signature===signature)continue;if(node&&node.querySelector('.clip-review[open],.clip-editor[open]')){if(node.dataset.cardSignature!==signature){let updated=true;for(const clip of job.clips){const card=[...node.querySelectorAll(':scope > .clips > .clip')].find(card=>card.dataset.name===clip.name);const actions=card?.querySelector(':scope > .clip-actions');if(actions&&!actions.contains(document.activeElement)&&!actions.querySelector('button:disabled'))actions.replaceWith(clipActions(job,clip));else if(actions)updated=false}if(updated)node.dataset.cardSignature=signature}continue;}const preview=node?.querySelector(':scope > .early-preview');const fresh=renderJob(job,preview?.dataset.previewKey);fresh.dataset.signature=signature;if(node&&preview&&fresh.querySelector(':scope > .early-preview')?.dataset.previewKey===preview.dataset.previewKey){patchPreviewJob(node,fresh)}else{if(node)node.replaceWith(fresh);else holder.insertBefore(fresh,holder.children[index]||null);jobNodes.set(job.id,fresh)}}document.querySelector('#jobsEmpty').textContent=data.jobs.length?'':'No clip jobs yet.'}catch(error){document.querySelector('#jobsEmpty').textContent='Could not load clip jobs: '+error.message}}
 const parseTime=text=>{text=text.trim();if(!text)return null;const parts=text.split(':').map(Number);if(parts.some(n=>!Number.isFinite(n)||n<0)||parts.length>3)throw new Error('Start time must look like 1:05:00, 12:30 or 90.');return parts.reduce((total,n)=>total*60+n,0)};
 document.querySelector('#clipForm').onsubmit=async event=>{event.preventDefault();const state=document.querySelector('#clipState'),submit=document.querySelector('#clipSubmit');
   submit.disabled=true;state.className='state';state.textContent='Creating…';
@@ -332,6 +350,19 @@ def register_clips_routes(app, runtime, create_clip_job):
                 "seconds_since_update": round(time.time() - info["updated_at"]) if info.get("updated_at") else None,
                 "disk_bytes": _disk_bytes(work)}
 
+    def early_preview_payload(job):
+        work = Path(app.state.settings.pipeline.voice.artifact_root) / job.id / "clip-work"
+        try:
+            saved = read_early_preview(work)
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+        if saved is None:
+            return None
+        fields = ("candidate_id", "checksum_sha256", "source_ranges_us", "duration", "completed_windows",
+                  "total_windows", "first_playable_seconds", "provisional", "publishable")
+        return {**{key: saved[key] for key in fields},
+                "video_url": f"/api/clip-jobs/{job.id}/early-preview?sha256={saved['checksum_sha256']}"}
+
     def timings(job):
         """Where this job's time went, stage by stage (a running stage counts up to now)."""
         from tubeforge.clips.stage_clock import StageClock, TIMINGS_FILE, summarize
@@ -380,6 +411,7 @@ def register_clips_routes(app, runtime, create_clip_job):
             "id": job.id, "title": source_title(job), "state": job.state.value, "stage": STAGE_LABEL.get(job.state, job.state.value.replace("_", " ").capitalize()),
             "percent": percent, "failure_message": job.failure_message, "created_at": job.created_at.isoformat() if job.created_at else None,
             "short_id": job.id[:8], "progress": progress, "timings": timings(job), "decisions": decision_log(job), "claimed": job.claim_owner is not None, "note": part_note(job.id), "call_estimate": call_estimate(job.id), "parent": bool(job.request.clip_of), "clips": clips, "clip_of": job.request.clip_of,"selection_id":selection_id,
+            "early_preview": early_preview_payload(job),
             "can_pause": job.state in PAUSABLE_STATES and job.cancellation_requested_at is None,
             "can_resume": job.state is JobState.CANCELLED and job.resume_state is not None and job.claim_owner is None,
             "cancellable": job.state in STAGE_PERCENT and job.state is not JobState.FINAL_READY and job.cancellation_requested_at is None,
@@ -415,6 +447,24 @@ def register_clips_routes(app, runtime, create_clip_job):
         if job is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="clip job not found")
         return payload(job, jobs)
+
+    @app.get("/api/clip-jobs/{job_id}/early-preview", tags=["clips"])
+    def early_preview_media(job_id: str, request: Request, sha256: str = ""):
+        if runtime.auth.session(request.cookies.get("tubeforge_session")) is None:
+            raise HTTPException(status_code=403, detail="Sign in to view provisional media")
+        if not any(job.id == job_id for job in clip_jobs()):
+            raise HTTPException(status_code=404, detail="clip job not found")
+        work = Path(app.state.settings.pipeline.voice.artifact_root) / job_id / "clip-work"
+        try:
+            saved = read_early_preview(work)
+            if saved is None:
+                raise ValueError("no provisional preview is ready")
+            if sha256 and sha256 != saved["checksum_sha256"]:
+                raise ValueError("the provisional preview identity changed")
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            raise HTTPException(status_code=409, detail="Provisional preview is unavailable or changed") from error
+        return FileResponse(saved["media_path"], media_type="video/mp4",
+                            headers={"ETag": '"'+saved["checksum_sha256"]+'"', "Cache-Control": "private, no-cache"})
 
     @app.post("/api/clip-jobs", status_code=status.HTTP_201_CREATED, tags=["clips"])
     def create_clip_job_route(body: ClipJobRequest, request: Request):

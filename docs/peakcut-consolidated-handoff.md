@@ -5,6 +5,12 @@
 - **Diff against `dev`:** 164 files, +16,544 / −185 over 70 commits (includes Codex's foundations already merged in `e37478a`).
 - **Status words:** only NOT STARTED, IMPLEMENTED, VERIFIED, BLOCKED. VERIFIED means tests plus an inspected real artifact or measured run on the stated material.
 
+## Progressive preview checkpoint — 27 November 2026
+
+**IMPLEMENTED**, default off. Completed windows/ranking are durably source/request-bound; unresolved launches refuse replay. Later windows still compete for final selection. One private checksummed 360×640 captioned preview is separately displayed and cannot pass final approval gates. Polling preserves playback. Allowances are unchanged.
+
+Evidence: artifacts/review/progressive/. Focused group: 80 passed; later overlapping finalizer/wiring group: 45 passed, 1 skipped (Node missing from PATH; actual browser executes JS). Real saved-media preview passed all nine QA checks (9.6 s, 30 fps, −13.70 LUFS, −3.33 dBTP), source waveform start matched within one frame, checksum unchanged on resume. Zero model/transcription/network calls. Contact sheet and opening/middle/closing frames inspected; captions readable, source proportions retained. Controlled grid/speech media is not real gameplay. Signed-in 390/768/1440 screenshots inspected: no overflow or browser/server errors, playback preserved. No fresh-source speed A/B or whole-video listening claimed. Remaining implementation: captioned live-worker acceptance and deterministic live tests, then migration compatibility/final regression. Historical tables below are superseded by these checkpoints.
+
 ## Current consolidation and repair checkpoint
 
 The operator authorized one migration branch/worktree and primary to finish the remaining fixes. Both histories are combined in 8001812. The absorbed feat/clip-integration branch and checkout are removed; unrelated worktrees remain untouched. All 95 Claude review evidence files were copied with checksum verification to artifacts/review/claude-integration. Every ignored local-state path from the retired checkout was separately archived and verified under the private artifacts/review/retired-integration-state directory (manifest.json). Historical paths below resolve through these retained copies or git history.

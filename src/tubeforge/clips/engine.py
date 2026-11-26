@@ -85,12 +85,23 @@ class FileClipStore:
                 stream.flush()
                 os.fsync(stream.fileno())
             os.replace(temporary, path)
+            directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
         except BaseException:
             Path(temporary).unlink(missing_ok=True)
             raise
 
     def load_checkpoint(self, key: str) -> Dict[str, Any]:
-        return self._read(self._path("checkpoint", key)) or {}
+        path = self._path("checkpoint", key)
+        if not path.exists():
+            return {}
+        saved = self._read(path)
+        if path.is_symlink() or saved is None:
+            raise ValueError("The engine checkpoint is unreadable; inspect it before replaying paid work")
+        return saved
 
     def save_checkpoint(self, key: str, patch: Dict[str, Any]) -> None:
         current = self.load_checkpoint(key)
@@ -134,12 +145,16 @@ class ClipRequest:
     cookies_file: Optional[Path] = None  # YouTube cookies (a credential): passed to yt-dlp only
     instructions: Optional[str] = None  # the operator's steering text for the AI ("find scenes about X"); empty means none
     analysis_window_max_chars: Optional[int] = None
+    early_previews: bool = False
+    early_preview_seconds: float = 15.0
 
     def __post_init__(self) -> None:
         if not 1 <= self.clip_count <= MAX_CLIPS:
             raise ValueError(f"clip_count must be between 1 and {MAX_CLIPS}")
         if self.source_type not in {"youtube", "upload"}:
             raise ValueError("source_type must be youtube or upload")
+        if self.early_previews and not 3 <= self.early_preview_seconds <= 60:
+            raise ValueError("early preview length must be between 3 and 60 seconds")
 
 
 @dataclass
@@ -278,12 +293,24 @@ class ClipEngine:
         *,
         progress: Optional[ProgressCallback] = None,
         should_cancel: Optional[CancelCallback] = None,
+        finalize_preview=None,
     ) -> ClipAnalysis:
         """Download, transcribe the engaging parts and let the AI pick the moments. Resumable."""
         work_dir = Path(request.work_dir)
         (work_dir / "temp").mkdir(parents=True, exist_ok=True)
         cache_key, input_key = self._keys(request)
         checkpoint = dict(self.store.load_checkpoint(input_key))
+        journal_path = work_dir / "provisional" / "analysis.json"
+        journal_key = hashlib.sha256(input_key.encode()).hexdigest()
+        if request.early_previews and journal_path.exists():
+            from .progressive import identity
+            journal = FileClipStore._read(journal_path)
+            if (journal_path.is_symlink() or not isinstance(journal, dict)
+                    or journal.get("input_key") != journal_key
+                    or identity(journal.get("state")) != journal.get("state_sha256")):
+                raise ValueError("The progressive-analysis journal changed; no paid work will replay")
+            # The journal is committed first and survives a missing main checkpoint.
+            checkpoint["progressive"] = journal["state"]
         saved = self._completed_analysis(checkpoint)
         legacy = checkpoint.get("analysis")
         # Older completed engine runs used the same key as the pipeline's AI
@@ -307,8 +334,24 @@ class ClipEngine:
             cache = self.store.get_cache(cache_key) or {}
 
             async def save_checkpoint(patch: Dict[str, Any]) -> None:
+                if request.early_previews and "progressive" in patch:
+                    from .progressive import identity
+                    journal_path.parent.mkdir(parents=True, exist_ok=True)
+                    FileClipStore._write(journal_path, {
+                        "input_key": journal_key, "state": patch["progressive"],
+                        "state_sha256": identity(patch["progressive"]),
+                    })
                 self.store.save_checkpoint(input_key, patch)
                 checkpoint.update(patch)
+
+            preview_lock = asyncio.Lock()
+
+            async def early_preview(window_id, raw, status, source):
+                from .provisional_media import render_preview
+                async with preview_lock:
+                    await check_cancelled()
+                    await render_preview(self, request, raw, status, source, should_cancel=should_cancel,
+                                         finalize=finalize_preview)
 
             pipeline = await VideoService.process_video_complete(
                 url=request.url,
@@ -325,6 +368,7 @@ class ClipEngine:
                 clip_length=request.clip_length,
                 checkpoint=checkpoint,
                 checkpoint_callback=save_checkpoint,
+                **({"progressive_callback": early_preview} if request.early_previews else {}),
             )
         segments = list(pipeline.get("segments_to_render") or [])[: request.clip_count]
         if not segments:
@@ -450,6 +494,8 @@ class ClipEngine:
         should_cancel: Optional[CancelCallback] = None,
         on_clip: Optional[ClipCallback] = None,
         preserve_source: bool = False,
+        _session_active: bool = False,
+        max_short_side: Optional[int] = None,
     ) -> ClipRunResult:
         """Render the chosen moments, one clip at a time. Finished clips are never redone."""
         work_dir = Path(request.work_dir)
@@ -477,7 +523,11 @@ class ClipEngine:
                 await progress(percent, message)
 
         try:
-            with self._session(request):
+            if _session_active:
+                from .config import _config_override
+                if _config_override is None:
+                    raise ValueError("A provisional render requires the active analysis session")
+            with (contextlib.nullcontext() if _session_active else self._session(request)):
                 time_map = await run_in_thread(load_time_map, video_path)
                 finished: Dict[str, Dict[str, Any]] = dict(self.store.load_checkpoint(input_key).get("clips") or {})
                 segments = analysis.segments
@@ -504,6 +554,7 @@ class ClipEngine:
                         caption_template=request.caption_template,
                         add_subtitles=request.captions,
                         max_clip_seconds=max_seconds,
+                        **({"max_short_side": max_short_side} if max_short_side else {}),
                     )
                     await check_cancelled()
                     if info is not None:

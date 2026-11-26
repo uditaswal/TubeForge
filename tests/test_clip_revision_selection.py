@@ -212,3 +212,15 @@ def test_each_selection_regenerates_thumbnail_even_for_identical_video_and_title
     metadata=pipeline._required_json('source',JobState.PUBLICATION_PREPARING,'metadata')
     assert metadata['provenance']['candidate']['source_ranges']==[[10.0,30.0]]
     assert metadata['provenance']['selection_id']
+
+
+def test_passing_provisional_quality_cannot_be_selected_as_a_final(context,ready):
+    db,_,_,_,*_=context
+    repo=ArtifactRepository(db.session_factory)
+    previous=repo.get(ready[0]['id'],JobState.FINAL_READY,'quality_report')
+    path=Path(previous.path)
+    data=json.loads(path.read_text());data.update(profile='source-clip-preview-v1',publishable=False)
+    path.write_text(json.dumps(data))
+    repo.save(Artifact(ready[0]['id'],JobState.FINAL_READY,'quality_report',str(path),
+                       hashlib.sha256(path.read_bytes()).hexdigest(),{}))
+    with pytest.raises(ValueError,match='quality|QA|checks'):choose(context,ready)

@@ -183,3 +183,11 @@ A typed host operation for Hindi/Arabic romanization and English translation is 
 ### Outcome identity and consolidated migration
 
 The migration is consolidated on feat/peakcut-migration in the managed PeakCut worktree; dev/main are held for review. The read-only outcome report attaches normalized YouTube observations only when publication, source job, channel and remote video identity agree. Unbound or other-platform observations remain unavailable. A saved reviewed selection identifies its revision even when two renders have identical bytes; legacy hash-only matches remain unknown when ambiguous. The page also says when the current selection cannot be verified. Changing selection with identical bytes still requires new review. Prepared selected-revision drafts from before selection identity was saved must be prepared/reviewed again, without re-rendering or resetting any allowance.
+
+### Provisional previews during analysis
+
+On the migration branch, Settings → `clips.early_previews` enables one short, captioned 360×640 preview after an analysis window completes. It is off by default. `clips.early_preview_seconds` controls the excerpt (3–60 seconds, default 15); both values freeze when the worker creates the clip plan. The preview appears separately on `/clips`, preserves playback during background refresh, and cannot be selected, approved or published. Final clips still compete across all transcript windows, including later moments.
+
+Completed window replies, ranking and the preview are durably cached against the source/request. Resume reuses them without another selection call. A launched call with no durably recorded result stops for inspection rather than automatically charging again. Existing call and spend limits remain unchanged. Preview files have their own checksum and QA profile; final review still requires full-resolution final QA and exact-artifact approval.
+
+Qualification used saved speech words and actual controlled-source media, with no model/transcription/network calls. The real preview passed technical QA and waveform alignment within one frame; authenticated 390/768/1440 px browser checks preserved playing video during updates. Fresh-source A/B speed and whole-video listening remain unverified; keep the setting off pending those checks.

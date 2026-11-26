@@ -16,6 +16,13 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Protocol
 
+
+def read_early_preview(work_dir: Path) -> dict | None:
+    """The only application gateway to checksum-bound provisional clip media."""
+    from tubeforge.clips.provisional_media import read_preview, media_path
+    saved = read_preview(work_dir)
+    return {**saved, "media_path": str(media_path(work_dir, saved))} if saved else None
+
 from tubeforge.core.config import SourceClipConfig
 
 
@@ -111,6 +118,8 @@ class EngineClipRunner:
             cache_dir=Path(params["cache_dir"]) if params.get("cache_dir") else None,
             instructions=params.get("instructions") or None,
             direct_sections=params.get("direct_sections"), download_connections=params.get("download_connections"),
+            early_previews=bool(params.get("early_previews", False)),
+            early_preview_seconds=float(params.get("early_preview_seconds", 15)),
             cookies_file=Path(params["cookies_file"]) if params.get("cookies_file") else None,
             **{name: params[name] for name in ("signal_windows", "signal_fetch_timeout_seconds", "signal_window_before", "signal_window_after", "whisper_threads", "max_height", "cache_days", "analysis_window_max_chars") if params.get(name)},
         )
@@ -173,9 +182,14 @@ class EngineClipRunner:
             return self._saved_moment_analysis(work_dir, params, moment)
         write_progress(work_dir, "analyze", 5, "Starting")
         self._adopt_earlier_downloads(work_dir, params)
+        async def finalize_preview(clips):
+            return await asyncio.to_thread(self._delivery_clips, clips, work_dir / "provisional", cancelled)
         try:
             with self._keepalive(cancelled):
-                analysis = asyncio.run(self._engine(work_dir, params).analyze(self.request(work_dir, params), progress=self._progress(work_dir, "analyze"), should_cancel=self._cancel(cancelled)))
+                analysis = asyncio.run(self._engine(work_dir, params).analyze(
+                    self.request(work_dir, params), progress=self._progress(work_dir, "analyze"),
+                    should_cancel=self._cancel(cancelled),
+                    **({"finalize_preview": finalize_preview} if params.get("early_previews") else {})))
         finally:
             self._close_timings(work_dir)
         return {"video_path": analysis.video_path, "segments": analysis.segments, "summary": analysis.summary, "key_topics": analysis.key_topics}

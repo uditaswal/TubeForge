@@ -89,3 +89,7 @@ variables that change how runs behave. Secrets show only "set" or "not set". Add
 ("Settings page upkeep").
 
 Editor controls are under development on the migration branch. These settings govern durable admission and worker execution; public editor submission is not connected yet. The maximum editable duration can be set between 3 and 180 seconds. Invalid minimum/maximum combinations refuse edits with a Settings error. The worker persists the actual render start time and rechecks bounds and admission before rendering.
+
+### Early clip previews
+
+`clips.early_previews` (default false) opts clip analyses whose plan is created after enabling into one provisional preview during transcript analysis. `clips.early_preview_seconds` (default 15, range 3–60) bounds that excerpt without changing final clip length. Both values are read when building clip_plan and remain frozen across job restarts. Completed windows and the final ranking are reused; unresolved dispatches stop for inspection. These settings never raise or reset the existing clip/shared allowance. Provisional media uses a separate source-clip-preview-v1 QA profile and cannot satisfy final selection or rights review.

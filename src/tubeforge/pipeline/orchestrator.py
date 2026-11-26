@@ -320,6 +320,8 @@ class PipelineOrchestrator:
                 "max_height": value("clips.max_height", 1080), "cache_days": value("clips.cache_days", 7),
                 "direct_sections": bool(value("clips.direct_sections", True)), "download_connections": value("clips.download_connections", 1),
                 "analysis_window_max_chars": value("clips.analysis_window_max_chars", 24_000),
+                "early_previews": bool(value("clips.early_previews", False)),
+                "early_preview_seconds": int(value("clips.early_preview_seconds", 15)),
                 "whisper_model": self._accurate_whisper_model() if bool(value("clips.accurate_transcription", True)) else None,
                 "max_source_seconds": limit, "max_download_bytes": download_bytes, "cookies_file": str(artifacts_cookies(self.artifact_root)),
                 "instructions": " ".join(note.strip() for note in job.request.notes if note.strip())[:1000] or None,

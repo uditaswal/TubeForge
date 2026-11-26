@@ -15,16 +15,20 @@ from tubeforge.core.errors import ProviderValidationError, RetryableProviderErro
 from tubeforge.rendering.loudness import analyze, LoudnessCancelled
 
 PROFILE = "source-clip-v1"
+PREVIEW_PROFILE = "source-clip-preview-v1"
 
 
 def options(plan):
     values = runtime_settings.shared()
-    return {
+    resolved = {
         "min_seconds": values.value("clips.qa_min_seconds", 3),
         "max_seconds": float(plan.get("max_clip_seconds") or values.value("clips.max_clip_seconds", 60)),
         "timeout_seconds": values.value("clips.qa_timeout_seconds", 180),
         "sync_tolerance_ms": values.value("clips.qa_sync_tolerance_ms", 250),
     }
+    if plan.get("provisional_preview") is True:
+        resolved.update(preview=True, min_seconds=1/30)
+    return resolved
 
 
 def _run(command, deadline, cancelled):
@@ -49,7 +53,11 @@ def _run(command, deadline, cancelled):
 
 
 def validate(path: Path, *, ffmpeg="ffmpeg", ffprobe="ffprobe", cancelled=None, **settings):
-    report = {"profile": PROFILE, "quality_inputs": settings, "passed": False, "findings": [], "media": {}}
+    preview = settings.get("preview") is True
+    report = {"profile": PREVIEW_PROFILE if preview else PROFILE, "quality_inputs": settings,
+              "passed": False, "findings": [], "media": {}}
+    if preview:
+        report["publishable"] = False
     deadline = time.monotonic() + float(settings["timeout_seconds"])
     def check(code, passed, message):
         report["findings"].append({"code": code, "severity": "info" if passed else "error", "message": message})
@@ -80,8 +88,9 @@ def validate(path: Path, *, ffmpeg="ffmpeg", ffprobe="ffprobe", cancelled=None, 
             return report
         duration = float(raw["format"]["duration"])
         fps = float(Fraction(video["r_frame_rate"]))
-        check("clip_geometry", (video.get("width"), video.get("height")) == (1080, 1920),
-              "Delivery frame must be 1080 by 1920")
+        expected_geometry = (360, 640) if preview else (1080, 1920)
+        check("clip_geometry", (video.get("width"), video.get("height")) == expected_geometry,
+              f"{'Provisional preview' if preview else 'Delivery'} frame must be {expected_geometry[0]} by {expected_geometry[1]}")
         check("clip_frame_rate", math.isfinite(fps) and abs(fps - 30) < .01, "Delivery frame rate must be 30 fps")
         check("clip_duration", math.isfinite(duration) and settings["min_seconds"] <= duration <= settings["max_seconds"] + 1 / 30,
               f"Duration {duration:.3f}s must fit the job bounds")
