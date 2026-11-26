@@ -90,8 +90,15 @@ def prepare(request, video_id, segment, transcript_data, *, duration, cancelled=
     parent.mkdir(parents=True, exist_ok=True)
     temporary = Path(tempfile.mkdtemp(dir=parent, prefix='.preparing-'))
     try:
-        source = materialize_clip_source(request.url, video_id, [segment], task_id=identity,
-                                         duration=duration)
+        if getattr(request, 'source_type', 'youtube') == 'upload':
+            # A stored upload is already durable and its timeline is the source time: nothing is downloaded or mapped.
+            from .media.upload_ingest import _stored_path
+            source = _stored_path(request.url)
+            if source is None or not source.is_file():
+                raise ValueError('the uploaded recording is no longer stored; upload it again')
+        else:
+            source = materialize_clip_source(request.url, video_id, [segment], task_id=identity,
+                                             duration=duration)
         _check(cancelled)
         _verify(source, ranges, cancelled)
         media = temporary / 'source.mp4'
