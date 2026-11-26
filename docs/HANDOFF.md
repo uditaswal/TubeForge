@@ -8,7 +8,7 @@ Operator drops a link or brief → AI Short / clip / long script → local rende
 to several social accounts. The AI (Codex or Claude) only returns a strict JSON script + scene plan; pixels, audio and encoding are local.
 
 ## Current focus (one at a time)
-**PeakCut migration:** primary has implemented host caption-call recovery (84 focused checks) on feat/peakcut-clip-revisions; Claude owns all other finishing work on feat/clip-integration in /home/uditaswal/docker/tubeforge/tubeforge-integration. Release merges remain held for operator review.
+**PeakCut migration:** primary has implemented host caption-call recovery (84 focused + 2 combined worker checks) on feat/peakcut-clip-revisions; Claude owns all other finishing work on feat/clip-integration in /home/uditaswal/docker/tubeforge/tubeforge-integration. Release merges remain held for operator review.
 Everything not listed under "Open" is frozen.
 
 ## Architecture in one screen
@@ -37,7 +37,7 @@ Everything not listed under "Open" is frozen.
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Primary host recovery is IMPLEMENTED; pickup and limits: docs/clip-caption-recovery-handoff.md. Claude should integrate the focused patch alongside its worker receipt caching, phrase rendering and editor wiring in f899002. Claude: finish docs/claude-peakcut-finish-all-task.md in the existing feat/clip-integration worktree (observed 1c91518), consolidating all prior work and completing the remaining backlog. Prioritize migration ancestry compatibility and final combined failures, then integrated workflows, progressive previews and read-only outcomes. The reported 255-pass/2-fail suite is not final green evidence. Keep the pending clip-call cap unchanged. No release merge, push, live writer call, publication or shared deployment without the applicable operator approval. Plan and current ownership: docs/peakcut-adoption-plan.md.
+Primary host recovery and combined worker checks are IMPLEMENTED; pickup and limits: docs/clip-caption-recovery-handoff.md. Claude should integrate the focused patch alongside its worker receipt caching, phrase rendering and editor wiring in f899002. Claude: finish docs/claude-peakcut-finish-all-task.md in the existing feat/clip-integration worktree (observed 1c91518), consolidating all prior work and completing the remaining backlog. Prioritize migration ancestry compatibility and final combined failures, then integrated workflows, progressive previews and read-only outcomes. The reported 255-pass/2-fail suite is not final green evidence. Confirm whether Claude is executing the master task before primary takes over overlapping implementation (operator question pending). Keep the pending clip-call cap unchanged. No release merge, push, live writer call, publication or shared deployment without the applicable operator approval. Plan and current ownership: docs/peakcut-adoption-plan.md.
 
 ## Gotchas
 - Batch queue is strictly FIFO: a script at `script_approval_required` blocks every later job. Deleting the job unblocks; rejecting does not.

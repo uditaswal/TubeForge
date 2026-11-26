@@ -36,3 +36,13 @@ These tests use fake model calls, actual socket pairs, SQLite concurrency and a 
 Claude should prove its integrated worker checkpoint/restart behavior with this patch, rerun the relevant combined tests, and retain actual caption/render evidence required by the master task. Preserve phrase intervals; do not invent translated-word timing. Fluent language review and real signed-in workflows remain outstanding. The original data, selection, thumbnail, rights and approval gates stay authoritative.
 
 At later authorized deployment, install matching host/worker code and restart the host runner; require caption_receipts=clip-caption-receipts-v1 before paid transformation. Inspect any legacy in-flight caption attempt first: absence from the new store cannot rule out a launch by older code. This implementation has made no live caption calls and does not authorize deployment or paid acceptance.
+
+## Combined host/worker recovery check (26 November)
+
+Two additional cross-branch checks passed in 43.25 seconds against integration 1c91518 plus primary host patch 97dcc15. A temporary source overlay symlinked Claude's package and replaced only the six host/domain/transport modules listed above; neither checkout was merged or modified. Evidence and exact module/test hashes: artifacts/review/caption-combined-check/evidence.json; output: tests.log in that folder.
+
+The first check interrupts after a successful actual socket/host exchange but before the worker saves caption_receipt. With no budget remaining, the resumed worker fetches the existing host success, saves the checkpoint and finishes its fixture revision with one total fake CLI invocation, no new ledger rows and unchanged original-final bytes. The second seeds an unresolved host attempt and proves the consumer fails validation without preparation, rendering or a CLI invocation.
+
+The regression file is tests/test_clip_caption_host_worker_recovery.py. It runs normally once the caption consumer is integrated; on the primary-only branch it skips explicitly because pipeline/clip_caption_plan.py is supplied by Claude. The first experiment used PipelineInterrupted, which the clip gateway correctly treated as an ordinary provider exception. The final checks simulate process death with BaseException so normal error conversion cannot hide the interruption. All invocations, rendered media and quality results in this fixture are fake. These checks prove recovery wiring, not actual media quality, translation quality or production restart/deployment.
+
+After integrating both patches, run this test file with the normal project pytest command. Claude still owns the broader combined suite and real-workflow acceptance in the master assignment.
