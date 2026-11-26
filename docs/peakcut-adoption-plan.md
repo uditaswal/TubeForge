@@ -1,5 +1,11 @@
 # PeakCut adoption for TubeForge Clips
 
+## Consolidation and repair execution (operator request, 26 November)
+
+1. **One migration checkout:** combine both histories in this managed worktree, retain all review evidence, then retire the absorbed migration checkout/branch only after its live test process is terminal. Acceptance: both prior tips are ancestors, no source changes are lost, and one migration branch/worktree remains. Preserve unrelated checkouts; no dev/main merge or push.
+2. **Correct identities and recovery:** bind outcome observations to the publication/channel and identify revisions by recorded selection evidence; ambiguous hashes remain unknown. Include the released caption recovery patches. Acceptance: defect reproductions become passing regressions, combined caption consumer checks and boundary tests pass, and original source artifacts stay unchanged. No model call or deployment.
+3. **Finish outstanding implementation:** implement durable progressive previews with the feature off by default, qualify captioned live output through the normal worker without AI access, and repair deterministic FFmpeg/restart tests. Acceptance: focused tests plus inspected real media, followed by final affected regression and an updated review package. Keep the current call cap. External credentials, fluent review and paid/provider acceptance remain explicit dependencies; no publication or shared-stack restart.
+
 23 November 2026. The migration goal is active. The operator approved the bounded in-app editor on 23 November 2026 (“lets do it”). Shared publishing and QA prerequisites precede editor acceptance. Implementation work remains **IMPLEMENTED** in part and unverified. Branch `feat/peakcut-clip-revisions` is held for review.
 
 ## Parallel work ownership and integration queue
