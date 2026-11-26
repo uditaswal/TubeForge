@@ -140,23 +140,58 @@ class ToneTranscriber:
         return words
 
 
+def installed_whisper_models() -> list[tuple[str, str]]:
+    """(name, folder) of faster-whisper models already on this machine, smallest-and-good first. Nothing is downloaded."""
+    from pathlib import Path as _Path
+    roots = [_Path(os.environ["HF_HOME"]) / "hub"] if os.environ.get("HF_HOME") else []
+    roots.append(_Path.home() / ".cache" / "huggingface" / "hub")
+    order = ["base.en", "small.en", "tiny.en", "base", "small", "tiny"]
+    found: dict[str, str] = {}
+    for root in roots:
+        for name in order:
+            for model in sorted((root / f"models--Systran--faster-whisper-{name}" / "snapshots").glob("*/model.bin")):
+                found.setdefault(name, str(model.parent))
+    return [(name, found[name]) for name in order if name in found]
+
+
 class FasterWhisperTranscriber:
-    """Local transcription with faster-whisper when it (and a model) is installed; otherwise it says it is unavailable."""
+    """Local transcription with faster-whisper using a model that is already installed (never downloaded implicitly).
+
+    ``TUBEFORGE_LIVE_WHISPER_MODEL`` may name a folder or an installed model name; otherwise the best installed one is used.
+    When the library or every model is missing, ``available()`` says exactly that and phrases stay unavailable."""
 
     def __init__(self, model: str | None = None) -> None:
-        self.model_name, self._model, self._reason = model or os.environ.get("TUBEFORGE_LIVE_WHISPER_MODEL") or "tiny", None, ""
+        self.requested, self._model, self.model_name = model or os.environ.get("TUBEFORGE_LIVE_WHISPER_MODEL"), None, ""
+
+    def _resolve(self) -> tuple[str, str] | None:
+        from pathlib import Path as _Path
+        installed = installed_whisper_models()
+        if self.requested:
+            if _Path(self.requested).is_dir():
+                return _Path(self.requested).name, self.requested
+            return next(((n, f) for n, f in installed if n == self.requested), None)
+        return installed[0] if installed else None
 
     def available(self) -> tuple[bool, str]:
         if importlib.util.find_spec("faster_whisper") is None:
             return False, "no speech-to-text engine (faster-whisper) is installed on the recorder"
+        if self._resolve() is None:
+            return False, "faster-whisper is installed but no speech model is on this machine (none is downloaded automatically); install one or set TUBEFORGE_LIVE_WHISPER_MODEL"
         return True, ""
 
     def transcribe(self, samples: np.ndarray, start_offset: float) -> list[Word]:  # pragma: no cover - needs the model
         from faster_whisper import WhisperModel
         if self._model is None:
-            self._model = WhisperModel(self.model_name, device="cpu", compute_type="int8")
+            resolved = self._resolve()
+            if resolved is None:
+                raise RuntimeError("no local speech model is installed")
+            self.model_name = resolved[0]
+            self._model = WhisperModel(resolved[1], device="cpu", compute_type="int8", local_files_only=True)
         segments, _ = self._model.transcribe(samples, word_timestamps=True, language=None, vad_filter=True)
         return [Word(w.word.strip(), start_offset + w.start, start_offset + w.end) for s in segments for w in (s.words or [])]
+
+
+PHRASE_TAIL_SECONDS = 3
 
 
 def find_phrase(words: list[Word], phrases: list[str]) -> list[Event]:
@@ -255,6 +290,8 @@ class _State:
     spent: deque = field(default_factory=deque)       # (wall time, seconds transcribed) over the last hour
     last_chat_to: float = 0.0
     batch_first_seq: int | None = None                # first segment of the audio still waiting to be transcribed
+    tail: np.ndarray | None = None                    # the last seconds of the previous batch, so a phrase cut at a batch edge is still heard
+    tail_end: float = 0.0
     busy: str | None = None                           # set while the database could not be reached, shown in the status
     horizon: float = 0.0                              # how far into the recording the triggers have looked
     counts: dict[str, int] = field(default_factory=lambda: {"saved": 0, "suppressed": 0, "merged": 0})
@@ -349,6 +386,8 @@ class AnalysisWorker:
                 if state.batch_start is None:
                     state.batch_start = start
                     state.batch_first_seq = seq
+                    if state.tail is not None and abs(state.tail_end - start) < 0.5:   # contiguous: start this batch with the previous tail
+                        state.batch, state.batch_start = [state.tail], start - len(state.tail) / SAMPLE
                 state.batch.append(samples)
                 if sum(len(b) for b in state.batch) / SAMPLE >= limits.phrase_window_seconds:
                     events += self.transcribe_batch(rec, state, auto["phrases"]["list"], limits, status)
@@ -412,6 +451,8 @@ class AnalysisWorker:
             if self.heavy is not None:
                 self.heavy.release(owner)
         state.spent.append((now, seconds))
+        joined = np.concatenate(state.batch)
+        state.tail, state.tail_end = joined[-PHRASE_TAIL_SECONDS * SAMPLE:], (state.batch_start or 0.0) + len(joined) / SAMPLE
         state.batch, state.batch_start, state.batch_first_seq = [], None, None
         return find_phrase(words, phrases)
 
