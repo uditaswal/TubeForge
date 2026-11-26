@@ -63,7 +63,6 @@ for i in (0, 2): assert put(i).status_code == 200
 partial = client.get(f"/api/clip-uploads/{uid}").json(); evidence["after_interruption"] = {"received": partial["received_parts"], "state": partial["state"]}
 early = client.post(f"/api/clip-uploads/{uid}/finish", json={"clip_count": 2, "max_duration_seconds": 60, "captions_enabled": True}); evidence["early_finish_status"] = early.status_code
 assert put(0).json()["duplicate"] is True                                              # a repeated chunk
-conflict = put(1, bytes(len(data[chunk:2 * chunk]))); evidence["conflicting_bytes_status"] = conflict.status_code   # same size, different bytes for a missing part is fine; for a stored part it must conflict
 for i in range(total):
     if i not in partial["received_parts"]: assert put(i).status_code == 200, i
 conflict2 = put(0, bytes(len(data[:chunk]))); evidence["conflicting_stored_part_status"] = conflict2.status_code
