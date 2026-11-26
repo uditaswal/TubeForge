@@ -8,7 +8,7 @@ Updated 26 November 2026. The operator authorizes consolidation of feature work 
 
 | Owner and active scope | Branch / observed head | Worktree | State and next work |
 |---|---|---|---|
-| Primary — host-side caption call durability/recovery only | feat/peakcut-clip-revisions; e37478a before this assignment | /home/uditaswal/.codex/worktrees/peakcut-migration/Youtube_Video_Producer | IMPLEMENTED contract/transport; finish at-most-once host receipts, recovery and inspector. Do not duplicate caption rendering already added by Claude. |
+| Primary — host-side caption call durability/recovery only | feat/peakcut-clip-revisions; focused recovery patch after 90bbab6 | /home/uditaswal/.codex/worktrees/peakcut-migration/Youtube_Video_Producer | IMPLEMENTED host receipts, recovery and inspector; 84 focused checks pass. Supply the focused patch for Claude integration. Do not duplicate caption rendering already added by Claude. |
 | Claude — consolidation and all other remaining migration work | feat/clip-integration; 1c91518 | /home/uditaswal/docker/tubeforge/tubeforge-integration | IMPLEMENTED in part. Single existing checkout, clean at inspection. Complete the master backlog: migration compatibility, upload/preset/export/gameplay/language/live workflows, budget UX, progressive previews, outcome report and combined qualification. No release merge. |
 
 Observed integration history contains UI fixes a3a6b04, uploads 6eb4b32, export 8faa308, presets 82f1eaa, live d49f085, gameplay a4e2ab4 and primary e37478a. Claude added upload fencing/retention fixes 5e8f71d, stored-upload revision restoration 08e5173, caption edit/phrase-render integration f899002 and live-completion changes 4be0d45/c402f30/6d7191f. The old Claude branch/worktree names are historical: the integration handoff says they were consolidated and removed, with evidence copied. Do not recreate or re-merge them. Actual retained evidence must still be checked.
@@ -177,3 +177,8 @@ Phase 7 validation: final focused 69 checks passed (caption contract/transport, 
 ## Consolidated finishing assignment (26 November 2026)
 
 [Claude master task](claude-peakcut-finish-all-task.md) assigns all remaining work outside primary host-caption recovery in one go, on the already existing feat/clip-integration checkout. This explicitly transfers progressive preview implementation and read-only outcome reporting as well as remaining integration/acceptance work to Claude. Original feature task documents remain historical references. Primary will provide only the focused host-call durability patch for later integration; it will not redo Claude's existing phrase renderer or editor wiring.
+
+
+## Host caption recovery checkpoint — IMPLEMENTED
+
+Host at-most-once receipts and read-only InspectClipCaptionV1 now close the call/reply/worker-checkpoint gap. Same-attempt success is reusable at exhausted quota with no new usage; failed/unresolved attempts never automatically relaunch. Optional frozen call_id preserves legacy serialization when omitted. Claims bind source/request and host model/prompt resources. Final focused validation: 84 checks passed in 28.46 seconds, including real child-process exit and fake-model/socket failure paths. No live call, shared restart, cap change, rendering integration or publication. [Pickup instructions and remaining acceptance](clip-caption-recovery-handoff.md). Claude retains all product/worker integration and migration finishing work on feat/clip-integration.

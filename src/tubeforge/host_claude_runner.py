@@ -29,7 +29,7 @@ from uuid import uuid4
 from pydantic import ValidationError
 
 from tubeforge.core.errors import InsufficientSourcesError, ProviderValidationError
-from tubeforge.domain.clip_captions import ClipCaptionRequest, ClipCaptionOutput, bind_caption_output, original_caption_output
+from tubeforge.domain.clip_captions import ClipCaptionRequest, InspectClipCaptionRequest, ClipCaptionOutput, bind_caption_output, original_caption_output
 from tubeforge.domain.contracts import ContentPackage, generation_request_key_payload
 from tubeforge.host_codex_runner import (
     AllowanceExhaustedError, RejectedContentError, codex_output_schema, consume_invocation,
@@ -81,7 +81,7 @@ def peer_uid(connection: socket.socket) -> int:
     return struct.unpack("3i", connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))[1]
 
 
-def receive_request(connection: socket.socket) -> GenerateShortsScriptRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest:
+def receive_request(connection: socket.socket) -> GenerateShortsScriptRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest | InspectClipCaptionRequest:
     if peer_uid(connection) != os.getuid():
         raise PermissionError("runner accepts only the operator's own UID")
     from tubeforge.providers.content.host_runner_protocol import receive_message
@@ -518,6 +518,7 @@ def inspect_clip_budget(request: InspectClipBudgetRequest) -> HostRunnerSuccess:
         "reservation": False,
         "caption_contract": "clip-captions-v1",
         "caption_modes": ["original", "romanized", "english"],
+        "caption_receipts": "clip-caption-receipts-v1",
     }, provenance={"preflight": True, "provider": "host-claude-clips"})
 
 
@@ -525,21 +526,42 @@ def run_clip_captions(request: ClipCaptionRequest) -> HostRunnerSuccess:
     if not request.requires_model:
         return HostRunnerSuccess(package=bind_caption_output(request, original_caption_output(request)),
                                  provenance={"provider": "original-captions", "model_calls": 0})
-    check_clip_allowance()
     from tubeforge.providers.content.clip_caption_prompt import VERSION, build_caption_prompt
     prompt = build_caption_prompt(request)
-    raw, usage = call_claude(prompt, ClipCaptionOutput.model_json_schema(), model=CLIP_MODEL, label=CLIP_CAPTION_LABEL)
-    try:
-        bound = bind_caption_output(request, ClipCaptionOutput.model_validate(raw))
-    except ValueError as error:
-        raise ValueError("caption output does not match the current phrase contract; review the source or retry explicitly") from error
-    return HostRunnerSuccess(package=bound, usage=usage, provenance={
-        "provider": "host-claude-clip-captions", "model": CLIP_MODEL, "prompt_version": VERSION,
-        "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(), "request_identity": request.identity,
-        "model_calls": 1})
+    def invoke():
+        raw, usage = call_claude(prompt, ClipCaptionOutput.model_json_schema(), model=CLIP_MODEL, label=CLIP_CAPTION_LABEL)
+        try:
+            bound = bind_caption_output(request, ClipCaptionOutput.model_validate(raw))
+        except ValueError as error:
+            rejected=ValueError("caption output does not match the current phrase contract")
+            rejected.caption_evidence={"usage":usage,"raw_output":raw}
+            raise rejected from error
+        return HostRunnerSuccess(package=bound, usage=usage, provenance={
+            "provider": "host-claude-clip-captions", "model": CLIP_MODEL, "prompt_version": VERSION,
+            "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(), "request_identity": request.identity,
+            "model_calls": 1})
+    store, runtime_identity = caption_receipt_context(request)
+    return store.execute(request, runtime_identity, check=check_clip_allowance, invoke=invoke)
 
 
-def handle(request: GenerateShortsScriptRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest, model: str | None) -> HostRunnerSuccess:
+def caption_receipt_context(request):
+    from tubeforge.providers.content.clip_caption_receipts import CaptionReceiptStore
+    from tubeforge.providers.content.clip_caption_prompt import VERSION, build_caption_prompt
+    runtime_identity=hashlib.sha256(json.dumps({'model':CLIP_MODEL,'version':VERSION,
+        'prompt':build_caption_prompt(request)},sort_keys=True).encode()).hexdigest()
+    return CaptionReceiptStore(BUDGET.ledger.parent/'caption-receipts'), runtime_identity
+
+
+def handle(request: GenerateShortsScriptRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest | InspectClipCaptionRequest, model: str | None) -> HostRunnerSuccess:
+    if isinstance(request, InspectClipCaptionRequest):
+        store, runtime_identity=caption_receipt_context(request.request)
+        from tubeforge.providers.content.clip_caption_receipts import CaptionReceiptError
+        try:
+            view=store.inspect(request.request,runtime_identity)
+        except CaptionReceiptError as error:
+            error.invocation_started=False
+            raise
+        return HostRunnerSuccess(package=view,provenance={'preflight':True,'model_calls':0})
     if isinstance(request, ClipCaptionRequest):
         return run_clip_captions(request)
     if isinstance(request, InspectClipBudgetRequest):
@@ -574,7 +596,7 @@ def serve_connection(connection: socket.socket, model: str | None) -> None:
             started_operation = False
             try:
                 request = receive_request(connection)
-                started_operation = request.operation not in {"InspectClipBudgetV1","PreflightContentV1","PreflightLongFormV1","PrepareLongFormCallV1","InspectLongFormCallV1"}
+                started_operation = request.operation not in {"InspectClipCaptionV1","InspectClipBudgetV1","PreflightContentV1","PreflightLongFormV1","PrepareLongFormCallV1","InspectLongFormCallV1"}
                 response = HostRunnerResponse(ok=True, result=handle(request, model)).model_dump_json().encode()
                 if len(response) > MAX_RESPONSE_BYTES:
                     raise ValueError("runner response exceeds its socket limit")

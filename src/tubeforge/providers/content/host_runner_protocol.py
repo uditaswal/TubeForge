@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from tubeforge.domain.contracts import ContentRequest
 from tubeforge.domain.long_form_writing import LongFormHostRequest
-from tubeforge.domain.clip_captions import ClipCaptionRequest
+from tubeforge.domain.clip_captions import ClipCaptionRequest, InspectClipCaptionRequest
 
 
 CLIP_PROMPT_MAX_CHARS = 48_000  # keeps the whole request inside the runner's 64 KiB socket read
@@ -81,7 +81,7 @@ MAX_REQUEST_BYTES = 65_536
 REQUEST_READ_SECONDS = 30.0
 
 
-def encode_request(message: GenerateShortsScriptRequest | LongFormHostRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest) -> bytes:
+def encode_request(message: GenerateShortsScriptRequest | LongFormHostRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest | InspectClipCaptionRequest) -> bytes:
     """Reject oversized evidence before transport or invocation reservation."""
     from tubeforge.core.errors import ProviderValidationError
 
@@ -99,7 +99,7 @@ def encode_request(message: GenerateShortsScriptRequest | LongFormHostRequest | 
 
 
 def receive_message(connection, *, maximum_bytes: int = MAX_REQUEST_BYTES,
-                    timeout_seconds: float = REQUEST_READ_SECONDS) -> GenerateShortsScriptRequest | LongFormHostRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest:
+                    timeout_seconds: float = REQUEST_READ_SECONDS) -> GenerateShortsScriptRequest | LongFormHostRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest | InspectClipCaptionRequest:
     """Read fragmented JSON with bounded bytes/time, including legacy clients.
 
     New clients half-close their write side; older clients wait for a response
@@ -120,6 +120,11 @@ def receive_message(connection, *, maximum_bytes: int = MAX_REQUEST_BYTES,
                 return ClipCaptionRequest.model_validate(value)
             except ValueError as error:
                 raise ValueError('caption request does not match the supported contract') from error
+        if isinstance(value,dict) and value.get('operation')=='InspectClipCaptionV1':
+            try:
+                return InspectClipCaptionRequest.model_validate(value)
+            except ValueError as error:
+                raise ValueError('caption inspection does not match the supported contract') from error
         if isinstance(value,dict) and value.get('operation') in {'PreflightLongFormV1','PrepareLongFormCallV1','LongFormStageV1','InspectLongFormCallV1'}:
             return LongFormHostRequest.model_validate(value)
         return GenerateShortsScriptRequest.model_validate(value)

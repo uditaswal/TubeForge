@@ -111,7 +111,7 @@ def test_transform_and_selection_share_the_clip_allowance(host,monkeypatch):
     runner.handle(request(),None)
     assert runner.clip_calls_used()==3
     assert runner.inspect_clip_budget(InspectClipBudgetRequest()).package['available_calls']==0
-    for value in (request(),ClipCompletionRequest(prompt='selection')):
+    for value in (request(call_id='b'*32),ClipCompletionRequest(prompt='selection')):
         reply=HostRunnerResponse.model_validate_json(socket_call('',encode_request(value),1))
         assert not reply.ok and reply.failure.code=='quota_exhausted' and not reply.failure.invocation_started
     assert len(calls)==1 and host.usage()[0]==3

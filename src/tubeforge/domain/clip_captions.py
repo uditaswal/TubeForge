@@ -6,7 +6,7 @@ import json
 from typing import Literal
 import unicodedata
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator, model_serializer
 
 
 class CaptionPhrase(BaseModel):
@@ -29,7 +29,14 @@ class ClipCaptionRequest(BaseModel):
     video_sha256:str=Field(pattern=r'^[0-9a-f]{64}$')
     source_language:str=Field(pattern=r'^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$')
     mode:Literal['original','romanized','english']='original'
+    call_id:str|None=Field(default=None,pattern=r'^[0-9a-f]{32}$')
     phrases:tuple[CaptionPhrase,...]=Field(min_length=1,max_length=120)
+
+    @model_serializer(mode='wrap')
+    def serialize(self,handler):
+        data=handler(self)
+        if self.call_id is None:data.pop('call_id',None)
+        return data
 
     @model_validator(mode='after')
     def valid_request(self):
@@ -91,3 +98,9 @@ def bind_caption_output(request:ClipCaptionRequest,output:ClipCaptionOutput):
 
 def original_caption_output(request):
     return ClipCaptionOutput(lines=tuple(CaptionDisplayLine(id=p.id,text=p.text) for p in request.phrases))
+
+
+class InspectClipCaptionRequest(BaseModel):
+    model_config=ConfigDict(extra='forbid',frozen=True)
+    operation:Literal['InspectClipCaptionV1']='InspectClipCaptionV1'
+    request:ClipCaptionRequest
