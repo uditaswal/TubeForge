@@ -15,6 +15,7 @@ def clip_publication(monkeypatch, tmp_path):
     pipeline.publication_config = PublicationPreparationConfig()
     job = SimpleNamespace(id="clip-job", request=SimpleNamespace(
         production_mode="source_clip", topic="Talk", source_url="https://example.com/talk",
+        clip_revision_id=None,
     ))
     artifacts = {
         "final": SimpleNamespace(path=str(tmp_path / "final.mp4"), checksum_sha256="video-hash"),
