@@ -19,6 +19,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from tubeforge.api.clip_editor_ui import EDITOR_SCRIPT
+from tubeforge.api.clip_presets_api import PICKER_HTML, PICKER_SCRIPT
 from tubeforge.api.studio_shell import STUDIO_STATIC_MENU_SCRIPT, wrap_studio_page
 from tubeforge.core import runtime_settings as runtime_values
 from tubeforge.db.repositories import PAUSABLE_STATES
@@ -46,6 +47,9 @@ class ClipJobRequest(BaseModel):
     start_seconds: int | None = Field(default=None, ge=0, le=172_800)
     length_minutes: int | None = Field(default=None, ge=1, le=2_880)
     guidance: str | None = Field(default=None, max_length=1_000)
+    # Creator presets: fields left out of the request take the preset's saved value (see pipeline/clip_presets.py).
+    preset_id: str | None = Field(default=None, min_length=32, max_length=32)
+    preset_version: int | None = Field(default=None, ge=1)
 
 
 class ClipReviewAction(BaseModel):
@@ -102,6 +106,7 @@ _MAIN_HTML = '''<main>
 <section class="panel" aria-labelledby="createTitle"><h2 id="createTitle">New clips</h2>
 <form id="clipForm" class="clip-form">
 <label>Video link<input id="clipUrl" type="url" required maxlength="2000" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off"></label>
+''' + PICKER_HTML + '''
 <div class="row"><label>Clips<input id="clipCount" type="number" min="1" max="12" value="3" required></label>
 <label>Longest clip (seconds)<input id="clipLength" type="number" min="10" max="900" value="60" required></label>
 <label class="checkbox"><input id="clipCaptions" type="checkbox" checked> Captions</label></div>
@@ -244,11 +249,11 @@ for(const [index,job] of data.jobs.entries()){const signature=JSON.stringify(job
 const parseTime=text=>{text=text.trim();if(!text)return null;const parts=text.split(':').map(Number);if(parts.some(n=>!Number.isFinite(n)||n<0)||parts.length>3)throw new Error('Start time must look like 1:05:00, 12:30 or 90.');return parts.reduce((total,n)=>total*60+n,0)};
 document.querySelector('#clipForm').onsubmit=async event=>{event.preventDefault();const state=document.querySelector('#clipState'),submit=document.querySelector('#clipSubmit');
   submit.disabled=true;state.className='state';state.textContent='Creating…';
-  try{await call('POST','/api/clip-jobs',{source_url:document.querySelector('#clipUrl').value.trim(),clip_count:Number(document.querySelector('#clipCount').value),max_duration_seconds:Number(document.querySelector('#clipLength').value),captions_enabled:document.querySelector('#clipCaptions').checked,start_seconds:parseTime(document.querySelector('#clipStart').value),length_minutes:document.querySelector('#clipMinutes').value?Number(document.querySelector('#clipMinutes').value):null,guidance:document.querySelector('#clipGuidance').value.trim()||null});state.className='state good';state.textContent='Queued. The worker picks it up next.';document.querySelector('#clipUrl').value='';document.querySelector('#clipStart').value='';document.querySelector('#clipMinutes').value='';document.querySelector('#clipGuidance').value='';await loadJobs()}
+  try{await call('POST','/api/clip-jobs',presetPicker.attach({source_url:document.querySelector('#clipUrl').value.trim(),clip_count:Number(document.querySelector('#clipCount').value),max_duration_seconds:Number(document.querySelector('#clipLength').value),captions_enabled:document.querySelector('#clipCaptions').checked,start_seconds:parseTime(document.querySelector('#clipStart').value),length_minutes:document.querySelector('#clipMinutes').value?Number(document.querySelector('#clipMinutes').value):null,guidance:document.querySelector('#clipGuidance').value.trim()||null}));presetPicker.reset();state.className='state good';state.textContent='Queued. The worker picks it up next.';document.querySelector('#clipUrl').value='';document.querySelector('#clipStart').value='';document.querySelector('#clipMinutes').value='';document.querySelector('#clipGuidance').value='';await loadJobs()}
   catch(error){state.className='state bad';state.textContent=error.message}
   await loadEngine()};
 loadEngine();loadJobs();setInterval(()=>{loadEngine();loadJobs()},5000);
-''' + STUDIO_STATIC_MENU_SCRIPT + '''
+''' + PICKER_SCRIPT + STUDIO_STATIC_MENU_SCRIPT + '''
 </script>'''
 
 
@@ -391,8 +396,9 @@ def register_clips_routes(app, runtime, create_clip_job):
         return payload(job, jobs)
 
     @app.post("/api/clip-jobs", status_code=status.HTTP_201_CREATED, tags=["clips"])
-    def create_clip_job_route(body: ClipJobRequest):
-        return create_clip_job(body)
+    def create_clip_job_route(body: ClipJobRequest, request: Request):
+        login = runtime.auth.session(request.cookies.get("tubeforge_session"))
+        return create_clip_job(body, str(login.user_id) if login else "operator")
 
     @app.post("/api/clip-jobs/{job_id}/clips/{name}/approve", status_code=status.HTTP_201_CREATED, tags=["clips"])
     def approve_clip(job_id: str, name: str, body: ClipApproval, request: Request):
