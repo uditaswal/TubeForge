@@ -156,7 +156,7 @@ function clipCard(job,clip){const card=el('article',undefined,'clip');card.datas
   const video=document.createElement('video');video.controls=true;video.preload='none';video.muted=false;video.src=clip.video_url;video.setAttribute('aria-label','Clip '+clip.index);card.append(video);
   card.append(el('h3','Clip '+clip.index+' · '+(clip.hook_title||'Untitled'),'clip-title'));card.append(el('div',clip.name+' · '+job.short_id,'meta mono'));
   const meta=el('div',undefined,'meta');meta.append(el('span',mmss(clip.duration)+' long'));if(clip.virality_score!=null)meta.append(el('span','Score '+clip.virality_score));if(clip.start_time)meta.append(el('span','From '+clip.start_time));card.append(meta);
-  card.append(clipActions(job,clip));if(['final_ready','publication_approval_required','publication_ready'].includes(job.state))card.append(clipEditor(job,clip));return card}
+  card.append(clipActions(job,clip));if(['final_ready','publication_approval_required','publication_ready'].includes(job.state))card.append(clipEditor(job,clip));if(window.clipExportDecorate)window.clipExportDecorate(card,job,clip);return card}
 function clipReview(job){
   const details=el('details',undefined,'clip-review');details.append(el('summary','Review clip rights and disclosure'));
   const form=el('form');form.append(el('p','Review this job’s final video and Publishing thumbnail, then record ownership or permission and the platform disclosure decision.'));
@@ -260,7 +260,8 @@ loadEngine();loadJobs();setInterval(()=>{loadEngine();loadJobs()},5000);
 def render_clips_html(username: str | None = None) -> str:
     from tubeforge.api.clip_upload_ui import CLIP_UPLOAD_SCRIPT
     from tubeforge.api.live_clips_ui import LIVE_CLIPS_SCRIPT
-    return _PAGE_HEAD + wrap_studio_page("clips", username, "Workspace / Clips", _MAIN_HTML) + _SCRIPT + CLIP_UPLOAD_SCRIPT + LIVE_CLIPS_SCRIPT + "</html>"
+    from tubeforge.api.clip_export_ui import CLIP_EXPORT_SCRIPT
+    return _PAGE_HEAD + wrap_studio_page("clips", username, "Workspace / Clips", _MAIN_HTML) + _SCRIPT + CLIP_UPLOAD_SCRIPT + LIVE_CLIPS_SCRIPT + CLIP_EXPORT_SCRIPT + "</html>"
 
 
 def register_clips_routes(app, runtime, create_clip_job):

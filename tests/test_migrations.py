@@ -179,7 +179,7 @@ def test_clip_revision_migration_round_trip_preserves_prior_data(tmp_path):
     config = Config(str(root/'alembic.ini'))
     config.set_main_option('script_location', str(root/'migrations'))
     config.cmd_opts = Namespace(x=[f'database_url={url}'])
-    command.upgrade(config, '20261122_0036')
+    command.upgrade(config, '20261124_0038')
     engine = create_engine(url)
     with engine.begin() as connection:
         connection.execute(text("INSERT INTO account_groups (id,name,category,default_description,created_at,updated_at) VALUES ('retained','Retained','general','',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)"))
@@ -192,7 +192,7 @@ def test_clip_revision_migration_round_trip_preserves_prior_data(tmp_path):
         assert columns == expected
     assert inspect(engine).get_pk_constraint('clip_edit_heads')['constrained_columns'] == ['job_id', 'clip_id']
     assert {tuple(item['column_names']) for item in inspect(engine).get_unique_constraints('clip_revisions')} == {('request_key',)}
-    command.downgrade(config, '20261122_0036')
+    command.downgrade(config, '20261124_0038')
     assert set(inspect(engine).get_table_names()) == before
     with engine.connect() as connection:
         assert connection.execute(text("SELECT name FROM account_groups WHERE id='retained'")).scalar_one() == 'Retained'

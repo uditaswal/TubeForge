@@ -92,6 +92,7 @@ _ENVIRONMENT = (
     ("TUBEFORGE_LIVE_ROOT", "web, recorder", "Where live recordings and capture staging are kept (default data/live). Web and recorder must see the same folder; restart after a change.", True),
     ("TUBEFORGE_LIVE_TICK_SECONDS", "recorder", "How often the recorder checks its recordings (default 2).", True),
     ("TUBEFORGE_CLIP_UPLOAD_ROOT", "web, worker", "Where uploaded recordings are stored (default data/clip-uploads). Web and worker must see the same folder; restart after a change.", True),
+    ("TUBEFORGE_CLIP_EXPORT_ROOT", "web", "Where clip ZIPs are built before download (default: clip-exports inside TMPDIR, the data-disk scratch folder). Restart after a change.", True),
     ("TUBEFORGE_CLAUDE_MAX_CALLS_PER_DAY", "Claude runner", "Shared daily call limit across scripts and clips (default 40).", True),
     ("TUBEFORGE_CLAUDE_MAX_USD_PER_DAY", "Claude runner", "Shared daily spend limit (default $8).", True),
     ("TUBEFORGE_CLAUDE_MAX_USD_PER_CALL", "Claude runner", "Spend limit for a single call (default $1.50).", True),
