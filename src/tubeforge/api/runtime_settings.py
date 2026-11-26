@@ -89,6 +89,7 @@ _ENVIRONMENT = (
     ("TUBEFORGE_CONFIG", "web, worker", "Which config file to load.", True),
     ("TUBEFORGE_WORKER_MODES", "worker", "all, clips or shorts: which kind of job this worker takes (scripts/stackctl.sh sets it).", True),
     ("TUBEFORGE_RUNTIME_SETTINGS", "web, worker, runner", "Where this page's values are stored.", True),
+    ("TUBEFORGE_CLIP_UPLOAD_ROOT", "web, worker", "Where uploaded recordings are stored (default data/clip-uploads). Web and worker must see the same folder; restart after a change.", True),
     ("TUBEFORGE_CLAUDE_MAX_CALLS_PER_DAY", "Claude runner", "Shared daily call limit across scripts and clips (default 40).", True),
     ("TUBEFORGE_CLAUDE_MAX_USD_PER_DAY", "Claude runner", "Shared daily spend limit (default $8).", True),
     ("TUBEFORGE_CLAUDE_MAX_USD_PER_CALL", "Claude runner", "Spend limit for a single call (default $1.50).", True),

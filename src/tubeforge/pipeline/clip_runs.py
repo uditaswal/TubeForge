@@ -91,8 +91,18 @@ class EngineClipRunner:
     def request(work_dir: Path, params: dict[str, Any]):
         from tubeforge.clips.engine import ClipRequest
 
+        from tubeforge.clipping.stored_upload import engine_reference, parse_stored_upload_url
+        upload_id = parse_stored_upload_url(params["source_url"])
+        source_url, source_extra = params["source_url"], {}
+        if upload_id is not None:  # an operator upload: the engine reads it from the data volume, not the network
+            root = Path(os.environ.get("TUBEFORGE_CLIP_UPLOAD_ROOT") or "data/clip-uploads") / "sources"
+            from tubeforge.clipping.stored_upload import EXTENSIONS
+            extension = next((ext for ext in EXTENSIONS if (root / f"{upload_id}.{ext}").is_file()), None)
+            if extension is None:
+                raise ValueError("the uploaded recording is no longer stored; upload it again")
+            source_url, source_extra = engine_reference(upload_id, extension), {"source_type": "upload"}
         return ClipRequest(
-            url=params["source_url"], work_dir=work_dir, clip_count=int(params["clip_count"]),
+            url=source_url, work_dir=work_dir, **source_extra, clip_count=int(params["clip_count"]),
             captions=bool(params["captions"]), caption_template=params.get("caption_template", "default"), engaging_only=bool(params.get("engaging_only", True)),
             max_clip_seconds=float(params["max_clip_seconds"]) if params.get("max_clip_seconds") else None,
             max_video_duration=int(params["max_source_seconds"]) if params.get("max_source_seconds") else None,

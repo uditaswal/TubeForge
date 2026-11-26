@@ -1361,6 +1361,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_clips_routes(app, runtime, make_preset_clip_job)
     register_clip_preset_routes(app, runtime, preset_service, clip_copy)
+    from tubeforge.api.clip_uploads import register_clip_upload_routes
+    register_clip_upload_routes(app, runtime, application_settings)
     register_design_assets(app)
 
     def legacy_video_form() -> str:
