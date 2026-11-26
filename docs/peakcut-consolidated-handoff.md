@@ -2,7 +2,7 @@
 
 - **Branch / worktree:** `feat/peakcut-migration` at `/home/uditaswal/.codex/worktrees/peakcut-migration/Youtube_Video_Producer`. Not merged, not pushed; `dev`, `main`, the primary checkout, Codex's branches and the shared stack are untouched.
 - **Base:** `dev` @ `3415497`. **Head:** see `git log -1`; consolidation merge `8001812` includes Claude 298e5bf and primary recovery/review history through 696eea7.
-- **Diff against `dev`:** 164 files, +16,544 / −185 over 70 commits (includes Codex's foundations already merged in `e37478a`).
+- **Diff against `dev`:** use `git diff --stat dev...HEAD`; historical counts below describe the earlier integration snapshot.
 - **Status words:** only NOT STARTED, IMPLEMENTED, VERIFIED, BLOCKED. VERIFIED means tests plus an inspected real artifact or measured run on the stated material.
 
 ## Progressive preview checkpoint — 27 November 2026
@@ -44,7 +44,7 @@ Evidence from the deleted worktrees is under `artifacts/review/` (git-ignored). 
 | 0040 presets | yes | preset row | 0037, 0038, 0041 |
 | 0041 | no-op | — | — |
 
-`downgrade 20261125_0040` removes only `live_triggers`; `downgrade 20261122_0036` unwinds every clip table and keeps older data; re-upgrade works. One head, no ambiguity. Not run on shared dev/production data. A DB built from the superseded linearized graph (throwaway only) must be rebuilt.
+`downgrade 20261125_0040` removes only `live_triggers`; `downgrade 20261122_0036` unwinds every clip table and keeps older data; re-upgrade works. One head, no ambiguity. Not run on shared dev/production data. A database actually built from the retired linearized 0041 graph also upgrades without stamping or rebuilding and retains seeded rows; current downgrade/re-upgrade works. This additional case is proven in test_migration_lineages.py; all nine lineage checks passed in 859.11 s (artifacts/review/migration-compatibility/tests.log). No shared database was migrated.
 
 ## Requirement status
 
@@ -83,3 +83,9 @@ See the section appended below by the final run.
 ## Not done, in order of value
 
 1. Phase 8 (needs the allowance decision first); 2. captioned live moment through the worker; 3. repair of the two load-sensitive live tests; 4. real gameplay footage; 5. real Hindi/Arabic with the primary's host patch and authorization; 6. real Twitch connection (token); 7. Phase 5 closure and listening; 8. preset defaults for caption/layout choices.
+
+## Live-test and lineage checkpoint — 27 November 2026
+
+Both previously load-sensitive live checks now pass with explicit release of pre-encoded real FFmpeg segments. Production collection, fenced persistence, pruning, trigger analysis, capture admission and real assembly remain exercised; original exact-cut/sync/dedupe/disk assertions are unchanged. Reconnect/post-roll is flushed explicitly after two runs. Evidence: artifacts/review/live-deterministic/confirmation.log, 2 passed (101.60 s). Other tests retain actual real-time processes, heavy-lease deferral, pins and crash recovery.
+
+The original and retired-linearized migration histories pass all nine isolated upgrade/data-retention/downgrade checks. A real saved-moment worker run exposed missing spoken captions despite captions=true and a passing technical QA report: only the title rendered. The adapter now prepares local timed words without selection, persists/restores them across analyze/render restarts, refuses requested captions with no recognized words, and preserves fractional exact source bounds. Five focused caption checks pass, including direct render resume without reanalysis. Actual local Whisper produced 40 timed words with pinned PyAV 16.1.0 (the stale benchmark PyAV 19 environment was not changed). **BLOCKED:** captioned real-worker completion/inspection after repeated shared SQLite heartbeat locks, including a 30-second wait. Ownership checks stopped final promotion. Do not retry rendering again until the shared DB is stable; diagnose/stabilize it first, or retain this incomplete acceptance. Final affected regression is in progress. The earlier title-only artifact is retained as rejected evidence, never approved.

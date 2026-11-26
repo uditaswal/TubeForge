@@ -386,6 +386,37 @@ class ClipEngine:
         self.store.save_checkpoint(input_key, {"clip_analysis": analysis.__dict__})
         return analysis
 
+    async def prepare_saved_moment(self, request: ClipRequest, video_path: Path,
+                                   segment: dict, should_cancel: Optional[CancelCallback] = None) -> ClipAnalysis:
+        """Prepare already-selected local media, including its caption words; never select with AI."""
+        from .media.transcription import get_video_transcript, load_cached_transcript_data
+
+        async def check():
+            if should_cancel and await should_cancel():
+                raise TaskCancelled()
+
+        await check()
+        _, input_key = self._keys(request)
+        saved = self.store.load_checkpoint(input_key)
+        data = None
+        with self._session(request):
+            if request.captions:
+                data = saved.get("transcript_data") or await run_in_thread(load_cached_transcript_data, video_path)
+                if not isinstance(data, dict) or not data.get("words"):
+                    await run_in_thread(get_video_transcript, video_path)
+                    await check()
+                    data = await run_in_thread(load_cached_transcript_data, video_path)
+                if not isinstance(data, dict) or not data.get("words"):
+                    raise ValueError("No timed speech words were recognized for this saved moment; disable captions or choose a moment with speech")
+                await check()
+                # Rendering reads the source-side cache; restore it on a checkpointed retry.
+                FileClipStore._write(video_path.with_suffix(".transcript_cache.json"), data)
+        await check()
+        analysis = ClipAnalysis(video_path=str(video_path), segments=[segment], summary=None, key_topics=[])
+        self.store.save_checkpoint(input_key, {"analysis": analysis.__dict__, "saved_moment": True,
+                                              **({"transcript_data": data} if data else {})})
+        return analysis
+
     def revision_transcript(self, request: ClipRequest, video_id: str) -> dict:
         """Read saved source-time words; never invoke a recognizer as a fallback."""
         with self._session(request):
@@ -528,8 +559,15 @@ class ClipEngine:
                 if _config_override is None:
                     raise ValueError("A provisional render requires the active analysis session")
             with (contextlib.nullcontext() if _session_active else self._session(request)):
+                await check_cancelled()
+                checkpoint = self.store.load_checkpoint(input_key)
+                if request.captions and checkpoint.get("saved_moment"):
+                    data = checkpoint.get("transcript_data")
+                    if not isinstance(data, dict) or not data.get("words"):
+                        raise ValueError("The saved moment's caption words are missing; analyze it again before rendering")
+                    FileClipStore._write(video_path.with_suffix(".transcript_cache.json"), data)
                 time_map = await run_in_thread(load_time_map, video_path)
-                finished: Dict[str, Dict[str, Any]] = dict(self.store.load_checkpoint(input_key).get("clips") or {})
+                finished: Dict[str, Dict[str, Any]] = dict(checkpoint.get("clips") or {})
                 segments = analysis.segments
                 total = len(segments)
                 render_started = perf_counter()

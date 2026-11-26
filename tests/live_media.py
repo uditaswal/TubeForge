@@ -7,11 +7,80 @@ whether picture and sound are still in sync.
 from __future__ import annotations
 
 import subprocess
+import csv
+import shutil
+from types import SimpleNamespace
 from pathlib import Path
 
 import numpy as np
 
 W, H, RATE, SAMPLE = 320, 180, 25, 16000
+
+
+class RecordedSegments:
+    """Real FFmpeg packets with an explicit producer barrier, independent of host speed.
+
+    Only the recorder's process clock is controlled. Segment collection, fencing,
+    pruning, analysis and capture assembly use their ordinary implementation.
+    Other tests exercise the real-time recorder process and its crash behaviour.
+    """
+
+    def __init__(self, root, monkeypatch, *, seconds, bursts=None, tones=None):
+        from tubeforge.live_clips import recorder
+        from tubeforge.live_clips.media import record_command, read_segment_list
+        from tubeforge.live_clips.sources import StreamHandle, controlled_stream_args
+        self.root = root / "producer"
+        self.root.mkdir()
+        inputs, codecs = controlled_stream_args(seconds=seconds, bursts=bursts, tones=tones)
+        handle = StreamHandle(tuple(x for x in inputs if x != "-re"), codecs,
+                              ("-map", "0:v:0", "-map", "1:a:0"))
+        subprocess.run(record_command("ffmpeg", handle, self.root, segment_seconds=2, start_number=0, run=1),
+                       capture_output=True, check=True, timeout=120)
+        self.rows = read_segment_list(self.root / "list-001.csv")
+        assert self.rows and self.rows[-1][2] >= seconds
+        self.runs = []
+        # Do not patch the shared subprocess module: assembly must run real FFmpeg.
+        monkeypatch.setattr(recorder, "subprocess", SimpleNamespace(
+            Popen=self.start, PIPE=subprocess.PIPE, DEVNULL=subprocess.DEVNULL,
+            TimeoutExpired=subprocess.TimeoutExpired))
+
+    def start(self, command, **kwargs):
+        listing = Path(command[command.index("-segment_list") + 1])
+        base = int(command[command.index("-segment_start_number") + 1])
+        run = _SegmentRun(self, listing, base)
+        self.runs.append(run)
+        return run
+
+
+class _SegmentRun:
+    def __init__(self, source, listing, base):
+        self.source, self.listing, self.base = source, listing, base
+        self.count, self.returncode = 0, None
+        self.stdin = None
+
+    def publish(self, count):
+        assert self.count <= count <= len(self.source.rows)
+        for index in range(self.count, count):
+            name = self.source.rows[index][0]
+            shutil.copyfile(self.source.root / name, self.listing.parent / f"seg-{self.base + index:06d}.ts")
+        self.count = count
+        pending = self.listing.with_suffix(".part")
+        with pending.open("w", newline="") as stream:
+            csv.writer(stream).writerows((f"seg-{self.base + i:06d}.ts", a, b)
+                                        for i, (_, a, b) in enumerate(self.source.rows[:count]))
+        pending.replace(self.listing)
+
+    def poll(self):
+        return self.returncode
+
+    def wait(self, timeout=None):
+        self.returncode = 0
+        return 0
+
+    def terminate(self):
+        self.returncode = 0
+
+    kill = terminate
 
 
 def _raw(args: list[str]) -> bytes:

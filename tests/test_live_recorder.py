@@ -108,18 +108,26 @@ def check_clip(world, capture) -> dict:
 
 def test_controlled_stream_capture_is_exact_deduplicated_and_disk_is_bounded(tmp_path, monkeypatch):
     w = World(tmp_path, monkeypatch, buffer_seconds=12)
+    producer = lm.RecordedSegments(tmp_path, monkeypatch, seconds=34)
+    recorder = Recorder(w.store, CaptureAssembler(w.store, w.database.session_factory, w.create_job), w.heavy)
     try:
         view = w.store.create_recording("u1", "fixture:main", "fixture", "Controlled stream", limits=w.lim)
-        w.start_recorder()
-        wait_for(lambda: w.recording(view["id"])["media_seconds"] >= 16, 60, what="16 s of media")
+        recorder.tick_once()
+        run = producer.runs[0]
+        run.publish(9)
+        recorder.tick_once()
+        assert w.recording(view["id"])["media_seconds"] >= 16
         assert w.recording(view["id"])["state"] == "recording"
-        capture = w.store.create_capture("u1", view["id"], 6, "click-1", limits=w.lim)
+        # Advance the selected source clock explicitly; offline packet publication is faster than wall time.
+        selected_end = w.recording(view["id"])["media_seconds"]
+        capture = w.store.create_capture("u1", view["id"], 6, "click-1", limits=w.lim, end_offset=selected_end)
         crossing = w.store.segments_for(view["id"], capture["start_offset"], capture["end_offset"])
         assert len(crossing) >= 3, "the moment must cross segment boundaries"
-        retry = w.store.create_capture("u1", view["id"], 6, "click-1", limits=w.lim)
-        double = w.store.create_capture("u1", view["id"], 6, "click-2", limits=w.lim)
+        retry = w.store.create_capture("u1", view["id"], 6, "click-1", limits=w.lim, end_offset=selected_end)
+        double = w.store.create_capture("u1", view["id"], 6, "click-2", limits=w.lim, end_offset=selected_end)
         assert retry["id"] == double["id"] == capture["id"] and retry["deduplicated"] and double["deduplicated"]
-        done = wait_for(lambda: (c := w.store.get_capture("u1", capture["id"]))["state"] in ("job_created", "failed") and c, 90, what="capture saved")
+        assert recorder.process_one_capture("test-capture")
+        done = w.store.get_capture("u1", capture["id"])
         assert done["state"] == "job_created", done
         info = check_clip(w, done)
         assert info["phase0"] is None or min(abs(info["phase0"] - done["start_offset"] % 10), 10 - abs(info["phase0"] - done["start_offset"] % 10)) <= 0.25
@@ -133,16 +141,20 @@ def test_controlled_stream_capture_is_exact_deduplicated_and_disk_is_bounded(tmp
         assert moment["trigger"] == "manual" and moment["reason"] == "manual" and moment["source_interval"] == [done["start_offset"], done["end_offset"]]
         assert abs(moment["end"] - done["seconds"]) <= 0.15 and moment["start"] == 0.0
         # the buffer stayed bounded while the stream kept running, and disk matches the database (nothing orphaned)
-        wait_for(lambda: w.recording(view["id"])["media_seconds"] >= 30, 40, what="30 s of media")
+        for count in range(10, len(producer.rows) + 1):
+            run.publish(count)
+            recorder.tick_once()
+        assert w.recording(view["id"])["media_seconds"] >= 30
         state = w.recording(view["id"])
         assert state["buffered_seconds"] <= w.lim.buffer_seconds + 2 * SEGMENT, state
         on_disk = sorted(p.name for p in w.store.recording_dir(view["id"]).glob("seg-*.ts"))
         assert len(on_disk) <= state["segments"] + 1          # + the segment still being written
         assert w.store.disk_bytes(view["id"]) < 50_000_000
         w.store.request_stop("u1", view["id"])
-        wait_for(lambda: w.recording(view["id"])["state"] == "stopped", 20, what="stopped")
+        recorder.tick_once()
+        assert w.recording(view["id"])["state"] == "stopped"
     finally:
-        w.close()
+        recorder.shutdown()
 
 
 def test_a_render_holding_the_heavy_lease_delays_the_capture_but_not_the_recording(tmp_path, monkeypatch):

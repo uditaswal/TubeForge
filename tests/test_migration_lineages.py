@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from argparse import Namespace
 from pathlib import Path
+import shutil
 
 import pytest
 from alembic import command
@@ -114,3 +115,37 @@ def test_fresh_upgrade_creates_the_live_tables_before_the_trigger_table(tmp_path
         order.append(revision.revision)
     order.reverse()
     assert order.index(LIVE) < order.index(HEAD) and order.index(PRESETS) < order.index(HEAD)
+
+
+def test_a_database_built_with_the_retired_linear_head_keeps_its_schema_and_data(tmp_path):
+    """Build the actual old ancestry; do not manufacture compatibility with stamp()."""
+    historical = tmp_path / "historical"
+    shutil.copytree(ROOT / "migrations", historical, ignore=shutil.ignore_patterns("__pycache__"))
+    revisions = historical / "versions"
+    revision = next(revisions.glob("*0039*"))
+    original = revision.read_text()
+    changed = original.replace(f'down_revision = "{BASE}"', f'down_revision = "{LIVE}"')
+    assert changed != original
+    revision.write_text(changed)
+    merge = next(revisions.glob("*0041*"))
+    original = merge.read_text()
+    changed = original.replace(f'down_revision = ("{LIVE}", "{PRESETS}")', f'down_revision = "{PRESETS}"')
+    assert changed != original
+    merge.write_text(changed)
+    path = tmp_path / "old-linear.sqlite"
+    old = config(path)
+    old.set_main_option("script_location", str(historical))
+    command.upgrade(old, "head")
+    assert version(path) == {HEAD} and ALL <= tables(path)
+    kept = seed(path, "linear-kept")
+    command.upgrade(config(path), "head")
+    assert version(path) == {HEAD} and ALL <= tables(path)
+    assert count(path, "account_groups", "linear-kept") == 1
+    for table in kept:
+        assert count(path, table, "linear-kept") == 1
+    command.downgrade(config(path), PRESETS)
+    assert "live_triggers" not in tables(path)
+    command.upgrade(config(path), "head")
+    assert version(path) == {HEAD} and ALL <= tables(path)
+    for table in kept:
+        assert count(path, table, "linear-kept") == 1

@@ -208,15 +208,40 @@ def test_frequency_limits_merge_overlapping_triggers_and_suppress_the_rest(world
 def test_automatic_moments_across_a_reconnect_with_real_ffmpeg(tmp_path, monkeypatch):
     w = StreamWorld(tmp_path, monkeypatch, auto_min_gap_seconds=10, moment_before_seconds=6, moment_after_seconds=4, phrase_window_seconds=10,
                     analysis_backlog_seconds=30, analysis_budget_seconds=30)
+    from tubeforge.live_clips.assembly import CaptureAssembler
+    from tubeforge.live_clips.recorder import Recorder
+    from tubeforge.live_clips.creators import Monitor
+    producer = lm.RecordedSegments(tmp_path, monkeypatch, seconds=22, bursts=[[8, 1.5], [16, .1]], tones=[[11, .5]])
+    analysis_worker = AnalysisWorker(w.store, heavy=w.heavy, transcriber=ToneTranscriber())
+    recorder = Recorder(w.store, CaptureAssembler(w.store, w.database.session_factory, w.create_job), w.heavy)
     try:
         # the timeline repeats on reconnect: a loud burst at 8 s (1.5 s long), a spoken marker at 11 s, a 0.1 s click at 16 s, then the stream ends at 22 s
         w.fixture(online=True, seconds=22, bursts=[[8, 1.5], [16, 0.1]], tones=[[11, 0.5]])
         creator = w.creators.create("u1", "Controlled creator", "fixture:main", prefs={"auto": {"loudness": {"enabled": True, "delta_db": 10}, "phrases": {"enabled": True, "list": ["clip that"]}}})
-        w.start_recorder(with_analysis=True, transcriber=ToneTranscriber())
         w.creators.update("u1", creator["id"], monitoring_enabled=True)
-        recording_id = wait_for(lambda: (r := w.recordings()) and r[0][0], 25, what="monitor to start the recording")
-        wait_for(lambda: w.recording(recording_id)["media_seconds"] >= 44 and w.recording(recording_id)["reconnects"] >= 1, 120, what="a reconnect and 44 s of media")
-        rows = wait_for(lambda: (c := w.store.list_captures("u1", recording_id)) and len(c) >= 2 and all(x["state"] in ("job_created", "failed") for x in c) and c, 150, what="both moments saved")
+        Monitor(w.creators, w.store).tick()
+        recording_id = w.recordings()[0][0]
+        recorder.tick_once()
+        for attempt in range(2):
+            run = producer.runs[attempt]
+            for count in range(1, len(producer.rows) + 1):
+                run.publish(count)
+                recorder.tick_once()
+                analysis_worker.tick()
+                recorder.process_one_capture("test-auto-capture")
+            run.returncode = 0
+            recorder.tick_once()  # real supervision records the reconnect
+            if attempt == 0:
+                recorder.tick_once()  # resolve the next run with a new segment sequence
+        assert w.recording(recording_id)["media_seconds"] >= 44
+        assert w.recording(recording_id)["reconnects"] >= 1
+        # Ending the second run flushes the post-roll/phrase hold without a third connection.
+        w.store.request_stop("u1", recording_id)
+        recorder.tick_once()
+        analysis_worker.tick()
+        while recorder.process_one_capture("test-auto-capture"):
+            pass
+        rows = w.store.list_captures("u1", recording_id)
         rows = sorted(rows, key=lambda c: c["start_offset"])
         assert len(rows) == 2 and all(r["state"] == "job_created" for r in rows), rows                 # the click and everything already analysed made nothing
         first, second = rows
@@ -233,4 +258,4 @@ def test_automatic_moments_across_a_reconnect_with_real_ffmpeg(tmp_path, monkeyp
         moment = json.loads(w.source(first["upload_id"]).with_suffix(".moment.json").read_text())
         assert moment["trigger"] == "loudness" and "Loud moment" in moment["reason"] and moment["source_interval"] == [first["start_offset"], first["end_offset"]]
     finally:
-        w.close()
+        recorder.shutdown()

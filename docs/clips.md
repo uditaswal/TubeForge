@@ -191,3 +191,9 @@ On the migration branch, Settings → `clips.early_previews` enables one short, 
 Completed window replies, ranking and the preview are durably cached against the source/request. Resume reuses them without another selection call. A launched call with no durably recorded result stops for inspection rather than automatically charging again. Existing call and spend limits remain unchanged. Preview files have their own checksum and QA profile; final review still requires full-resolution final QA and exact-artifact approval.
 
 Qualification used saved speech words and actual controlled-source media, with no model/transcription/network calls. The real preview passed technical QA and waveform alignment within one frame; authenticated 390/768/1440 px browser checks preserved playing video during updates. Fresh-source A/B speed and whole-video listening remain unverified; keep the setting off pending those checks.
+
+### Captions on saved live moments
+
+Saving a live moment chooses the interval before the clip worker runs. With captions enabled, the worker still transcribes that saved local media with Whisper; it never asks the selection model to choose the interval again. Timed words are checkpointed and restored on render resume. A requested caption render without recognized speech refuses clearly instead of producing a title-only clip labelled as captioned. Captions off skips transcription. Saved-moment bounds retain fractional seconds and bypass sentence snapping, pause removal and teaser insertion.
+
+Earlier saved-moment finals may have only their headline despite captions being enabled. Use **Retry as new** with captions enabled, then review the new video and thumbnail. This repair does not overwrite those existing finals. Local transcription needs the repository's pinned dependencies, including `av>=14,<17` with faster-whisper 1.2.1; a stale benchmark environment with PyAV 19 is incompatible.
