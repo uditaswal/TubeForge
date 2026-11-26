@@ -6,7 +6,7 @@ from pathlib import Path
 from tubeforge.core import runtime_settings
 from tubeforge.core.errors import ProviderValidationError, RetryableProviderError
 from tubeforge.domain.states import JobState
-from tubeforge.pipeline.clip_caption_plan import caption_request, display_words, phrases_from_words
+from tubeforge.pipeline.clip_caption_plan import UnreadableCaption, caption_request, display_words, phrases_from_words
 from tubeforge.pipeline.clip_edits import ClipEditConflict, ClipEditService
 
 
@@ -95,7 +95,11 @@ def run_stage(runner, job, worker_id, clock, cancelled):
             render_segment=segment
             if edit.get('caption_language','original')!='original':
                 receipt=runner._required_json(job.id,JobState.SOURCE_ANALYZING,'caption_receipt')
-                render_segment={**segment,'caption_words':display_words(receipt),'caption_receipt':receipt['request_identity'],
+                try:
+                    shown=display_words(receipt)
+                except UnreadableCaption as error:
+                    raise ProviderValidationError(str(error)) from error
+                render_segment={**segment,'caption_words':shown,'caption_receipt':receipt['request_identity'],
                                 'caption_language':edit['caption_language']}
             clips=runner._clip_call(
                 lambda jid,wd,p,c:runner.clip_runner.render_revision(jid,wd,p,analysis,

@@ -502,7 +502,7 @@ def create_optimized_clip(
                 position_y_override=caption_y,
                 # An adapted (romanized/English) caption is shown line by line at the saved phrase times, not word by word.
                 **({"caption_words": caption_words, "wrap_lines": True,
-                    "template_override": {**get_template(caption_template), "animation": "none", "word_pop": False, "emoji": False, "max_words_per_line": 7}}
+                    "template_override": {**get_template(caption_template), "animation": "none", "word_pop": False, "emoji": False, "max_words_per_line": 24}}
                    if caption_words else {}),
                 avoid_band=source_caption_band,
                 caption_layout_report=layout_report,

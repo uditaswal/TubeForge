@@ -10,9 +10,8 @@ from typing import Any, Sequence
 
 from tubeforge.domain.clip_captions import CaptionPhrase, ClipCaptionRequest
 
-MAX_PHRASES, MAX_CHARS, MAX_PHRASE_SECONDS, MAX_PHRASE_WORDS, PAUSE_MS = 120, 12_000, 6.0, 12, 600
+MAX_PHRASES, MAX_CHARS, MAX_PHRASE_SECONDS, MAX_PHRASE_WORDS, PAUSE_MS = 120, 12_000, 5.0, 10, 600   # small source phrases keep translated lines short
 SENTENCE_END = re.compile(r"[.!?؟۔।…]+[\"')\]]*$")
-DISPLAY_WORDS_PER_LINE = 7
 
 
 def phrases_from_words(words: Sequence[dict[str, Any]], ranges_us: Sequence[tuple[int, int]]) -> list[CaptionPhrase]:
@@ -54,24 +53,31 @@ def caption_request(video_sha256: str, source_language: str, mode: str, phrases:
     return ClipCaptionRequest(video_sha256=video_sha256, source_language=source_language, mode=mode, phrases=tuple(phrases))
 
 
-def display_words(receipt: dict[str, Any]) -> list[dict[str, Any]]:
-    """Renderer words (seconds, output timeline) for an accepted receipt: line timing, never invented per-word timing.
+MAX_DISPLAY_CHARS = 140       # about three wrapped lines at the caption size; longer text is refused, never squeezed
+MAX_DISPLAY_WORDS = 24
 
-    A line longer than a few words is cut into consecutive chunks whose times split the phrase interval in proportion to
-    their length; the words of one chunk share its interval, so they appear together.
+
+class UnreadableCaption(ValueError):
+    """An adapted line that cannot be shown readably inside its phrase interval."""
+
+
+def display_words(receipt: dict[str, Any]) -> list[dict[str, Any]]:
+    """Renderer words (seconds, output timeline) for an accepted receipt.
+
+    Every word of a line carries that phrase's own interval, so the line appears and disappears with the original phrase;
+    nothing is split into timed pieces and no per-word or per-chunk timing is invented. The renderer wraps the line inside
+    the interval. A line that would not be readable there (too long for roughly three lines, or too many words) is refused
+    with a clear message instead of being compressed.
     """
     words: list[dict[str, Any]] = []
     for line in receipt["lines"]:
-        tokens = str(line["display_text"]).split()
+        text = " ".join(str(line["display_text"]).split())
+        tokens = text.split()
         if not tokens:
             continue
-        chunks = [tokens[i:i + DISPLAY_WORDS_PER_LINE] for i in range(0, len(tokens), DISPLAY_WORDS_PER_LINE)]
+        seconds = (line["end_us"] - line["start_us"]) / 1e6
+        if len(text) > MAX_DISPLAY_CHARS or len(tokens) > MAX_DISPLAY_WORDS or len(text) / max(seconds, 0.1) > 28:
+            raise UnreadableCaption(f"The adapted caption for {line['id']} is too long to read in {seconds:.1f} s ({len(text)} characters); shorten the clip range or use the original words.")
         start, end = line["start_us"] / 1e6, line["end_us"] / 1e6
-        total = sum(len(" ".join(c)) for c in chunks)
-        cursor = start
-        for chunk in chunks:
-            span = (end - start) * len(" ".join(chunk)) / total
-            for token in chunk:
-                words.append({"text": token, "start": round(cursor, 3), "end": round(cursor + span, 3)})
-            cursor += span
+        words.extend({"text": token, "start": round(start, 3), "end": round(end, 3)} for token in tokens)
     return words

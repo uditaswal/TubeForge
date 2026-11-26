@@ -1,9 +1,15 @@
-"""Durable automatic live triggers (pending moments survive a restart)."""
+"""Durable automatic live triggers, and the merge of the two clip lineages.
+
+This revision has two parents on purpose. One lineage is 0036 -> 0037 (uploads) -> 0038 (live capture); the other is
+0036 -> 0039 (revisions) -> 0040 (presets). A database stamped on either lineage, or on both, upgrades here and receives
+exactly the revisions it is missing. 0039 keeps its original parent (0036), so a database stamped 0039 under the original
+layout is upgraded by running 0037 and 0038 rather than being assumed to have them.
+"""
 from alembic import op
 import sqlalchemy as sa
 
 revision = "20261125_0041"
-down_revision = "20261125_0040"
+down_revision = ("20261124_0038", "20261125_0040")
 branch_labels = None
 depends_on = None
 

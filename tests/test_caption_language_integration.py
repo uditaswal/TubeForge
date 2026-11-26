@@ -39,12 +39,20 @@ def test_a_word_cut_by_the_range_boundary_is_dropped_and_an_uncovered_edit_is_re
         phrases_from_words(saved, [(50_000_000, 51_000_000)])
 
 
-def test_display_words_keep_line_timing_and_split_long_lines_without_inventing_word_times():
-    receipt = {"lines": [{"id": "p001", "display_text": " ".join(f"w{i}" for i in range(10)), "start_us": 1_000_000, "end_us": 5_000_000}]}
+def test_display_words_keep_the_phrase_interval_and_never_invent_inner_timing():
+    receipt = {"lines": [{"id": "p001", "display_text": " ".join(f"w{i}" for i in range(10)), "start_us": 1_000_000, "end_us": 5_000_000},
+                         {"id": "p002", "display_text": "next line", "start_us": 5_500_000, "end_us": 7_000_000}]}
     shown = display_words(receipt)
-    assert len(shown) == 10
-    assert {(w["start"], w["end"]) for w in shown[:7]} == {(1.0, shown[0]["end"])}      # one chunk: all words share its interval
-    assert shown[0]["end"] == shown[7]["start"] and shown[-1]["end"] == pytest.approx(5.0, abs=0.01)
+    assert [(w["start"], w["end"]) for w in shown[:10]] == [(1.0, 5.0)] * 10 and {(w["start"], w["end"]) for w in shown[10:]} == {(5.5, 7.0)}
+
+
+def test_an_unreadable_adapted_line_is_refused_not_squeezed():
+    from tubeforge.pipeline.clip_caption_plan import UnreadableCaption
+    long_text = " ".join(["word"] * 40)
+    with pytest.raises(UnreadableCaption, match="too long to read"):
+        display_words({"lines": [{"id": "p001", "display_text": long_text, "start_us": 0, "end_us": 6_000_000}]})
+    with pytest.raises(UnreadableCaption):                                       # readable length but far too fast for its interval
+        display_words({"lines": [{"id": "p001", "display_text": "x" * 100, "start_us": 0, "end_us": 1_000_000}]})
 
 
 # ---- contract and identity ---------------------------------------------------------------------------------------------------------
@@ -134,3 +142,26 @@ def test_missing_runner_or_exhausted_allowance_fails_visibly_without_a_retry(con
     first = admit(context, edit(caption_language="romanized", caption_source_language="ar"))
     result = worker.run_once()
     assert result.state is JobState.FAILED_VALIDATION and "needs the Claude runner" in (runner.jobs.get(first["id"]) and runner.jobs.get(first["id"]).failure_message or "") and seen == []
+
+
+def test_exhausted_allowance_old_runner_and_unreadable_text_each_fail_visibly_without_a_render(context, revision_worker, monkeypatch):
+    from datetime import timedelta
+    from tubeforge.providers.content.clip_runner import RunnerError
+    runner, worker, clips, seen = worker_with_render_capture(revision_worker)
+    outcomes = iter([RunnerBudgetError("Caption transformation refused by the shared clip allowance: used up"),
+                     RunnerError("The host runner lacks caption transformation support; install the matching runner and restart it."), "long"])
+
+    async def transform(self, request):
+        outcome = next(outcomes)
+        if isinstance(outcome, Exception):
+            raise outcome
+        lines = tuple(CaptionDisplayLine(id=p.id, text=" ".join(["latin"] * 40)) for p in request.phrases)
+        return SimpleNamespace(package=bind_caption_output(request, ClipCaptionOutput(lines=lines)))
+    monkeypatch.setattr(runner_module.ClipCaptionTransport, "transform", transform)
+    for expected in ("allowance", "lacks caption transformation support", "too long to read"):
+        first = admit(context, edit(caption_language="romanized", caption_source_language="hi", hook_title=expected))
+        done = worker.run_once()
+        message = runner.jobs.get(first["id"]).failure_message or ""
+        assert done.state is JobState.FAILED_VALIDATION and expected in message, (expected, message)
+        assert seen == []                                                       # nothing was rendered, no automatic retry
+        context[-1][0] += timedelta(hours=1)
