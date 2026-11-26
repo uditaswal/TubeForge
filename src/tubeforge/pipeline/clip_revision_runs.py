@@ -20,10 +20,13 @@ def _caption_receipt(runner, inputs, edit, words):
         request=caption_request(inputs['base_checksum'],edit['caption_source_language'],edit['caption_language'],phrases_from_words(words['words'],ranges))
     except ValueError as error:
         raise ProviderValidationError(str(error)) from error
-    base=getattr(runner.clip_runner,'transport',None)
-    if request.requires_model and base is None:
-        raise ProviderValidationError('caption adaptation needs the Claude runner, which is not configured')
-    transport=ClipCaptionTransport(getattr(base,'socket_path','/nonexistent'),timeout_seconds=getattr(base,'timeout_seconds',600))
+    if request.requires_model:
+        base=getattr(runner.clip_runner,'transport',None)
+        if base is None:
+            raise ProviderValidationError('caption adaptation needs the Claude runner, which is not configured')
+        transport=ClipCaptionTransport(base.socket_path,timeout_seconds=getattr(base,'timeout_seconds',600))
+    else:  # original and English speech pass through locally: the runner is never touched
+        transport=ClipCaptionTransport('/nonexistent')
     try:
         return asyncio.run(transport.transform(request)).package
     except (RunnerBudgetError,RunnerError) as error:

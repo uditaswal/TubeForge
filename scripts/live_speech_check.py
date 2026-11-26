@@ -13,7 +13,7 @@ from pathlib import Path
 repo = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(repo / "src"))
 src, offset, out = sys.argv[1], sys.argv[2], Path(sys.argv[3]).resolve()
 seconds = int(sys.argv[4]) if len(sys.argv) > 4 else 70
-out.mkdir(parents=True, exist_ok=True); os.environ["TMPDIR"] = str(out)
+out.mkdir(parents=True, exist_ok=True); os.environ["TMPDIR"] = str(out); os.environ["TUBEFORGE_LIVE_FIXTURES"] = str(out)
 import numpy as np
 from tubeforge.core.config import DatabaseConfig
 from tubeforge.db.models import Base

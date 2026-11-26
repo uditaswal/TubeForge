@@ -26,7 +26,7 @@ from typing import Any, Callable, Protocol
 import numpy as np
 from sqlalchemy import func, select
 
-from tubeforge.db.live_clips import LiveCaptureRecord, LiveCreatorRecord, LiveRecordingRecord, LiveSegmentRecord
+from tubeforge.db.live_clips import LiveCaptureRecord, LiveCreatorRecord, LiveRecordingRecord, LiveSegmentRecord, LiveTriggerRecord
 from tubeforge.live_clips.limits import LiveLimits, current_limits
 from tubeforge.live_clips.store import LiveBusy, LiveConflict, LiveError, LiveStore
 
@@ -292,6 +292,7 @@ class _State:
     batch_first_seq: int | None = None                # first segment of the audio still waiting to be transcribed
     tail: np.ndarray | None = None                    # the last seconds of the previous batch, so a phrase cut at a batch edge is still heard
     tail_end: float = 0.0
+    fed_seq: int = -1                                 # last segment this process already fed to its detectors (the stored position may lag behind it)
     busy: str | None = None                           # set while the database could not be reached, shown in the status
     horizon: float = 0.0                              # how far into the recording the triggers have looked
     counts: dict[str, int] = field(default_factory=lambda: {"saved": 0, "suppressed": 0, "merged": 0})
@@ -310,12 +311,18 @@ class AnalysisWorker:
     def candidates(self) -> list[dict[str, Any]]:
         with self.store.sessions() as db:
             rows = db.execute(select(LiveRecordingRecord, LiveCreatorRecord).join(LiveCreatorRecord, LiveCreatorRecord.id == LiveRecordingRecord.creator_id)
-                              .where(LiveRecordingRecord.state == "recording")).all()
+                              .where(LiveRecordingRecord.state.in_(("recording", "stopped", "failed")))).all()
             out = []
             for rec, creator in rows:
+                final = rec.state != "recording"
+                if final:  # a finished recording is analysed only until its stored position and pending triggers are settled
+                    last = db.scalar(select(func.max(LiveSegmentRecord.seq)).where(LiveSegmentRecord.recording_id == rec.id))
+                    open_triggers = db.scalar(select(func.count()).select_from(LiveTriggerRecord).where(LiveTriggerRecord.recording_id == rec.id, LiveTriggerRecord.state == "pending"))
+                    if (last is None or rec.analyzed_seq >= last) and not open_triggers:
+                        continue
                 prefs = json.loads(creator.prefs_json or "{}")
                 auto = prefs.get("auto", {})
-                out.append({"id": rec.id, "provider": rec.provider, "ref": rec.source_ref, "analyzed_seq": rec.analyzed_seq, "media_end": rec.media_end,
+                out.append({"id": rec.id, "final": final, "provider": rec.provider, "ref": rec.source_ref, "analyzed_seq": rec.analyzed_seq, "media_end": rec.media_end,
                             "auto": {k: v for k, v in auto.items() if v.get("enabled")}, "all_auto": auto})
             return out
 
@@ -372,7 +379,7 @@ class AnalysisWorker:
             status["phrases"] = {"state": "on", "detail": f"{len(auto['phrases'].get('list', []))} phrase(s)"} if ok and auto["phrases"].get("list") else {"state": "unavailable", "detail": why or "no phrases are configured"}
         with self.store.sessions() as db:
             pending_segments = [(s.seq, s.filename, s.start_offset, s.duration) for s in db.scalars(select(LiveSegmentRecord).where(
-                LiveSegmentRecord.recording_id == rec["id"], LiveSegmentRecord.seq > rec["analyzed_seq"]).order_by(LiveSegmentRecord.seq))]
+                LiveSegmentRecord.recording_id == rec["id"], LiveSegmentRecord.seq > max(rec["analyzed_seq"], state.fed_seq)).order_by(LiveSegmentRecord.seq))]
         budget, events, last_seq, analysed_to = float(limits.analysis_budget_seconds), [], rec["analyzed_seq"], None
         directory = self.store.recording_dir(rec["id"])
         for seq, filename, start, duration in pending_segments:
@@ -392,6 +399,9 @@ class AnalysisWorker:
                 if sum(len(b) for b in state.batch) / SAMPLE >= limits.phrase_window_seconds:
                     events += self.transcribe_batch(rec, state, auto["phrases"]["list"], limits, status)
             last_seq, analysed_to = seq, start + duration
+            state.fed_seq = seq
+        if rec.get("final") and state.batch and "phrases" in auto and last_seq >= (self.last_seq(rec) or -1):
+            events += self.transcribe_batch(rec, state, auto["phrases"]["list"], limits, status)   # the last, shorter stretch of a finished recording
         if state.chat is not None and analysed_to is not None:
             events += state.chat.feed(analysed_to, max(state.last_chat_to, analysed_to - 30.0))
             state.last_chat_to = analysed_to
@@ -411,19 +421,23 @@ class AnalysisWorker:
         before = min(limits.moment_before_seconds, limits.max_capture_seconds - 2)
         after = max(2, min(limits.moment_after_seconds, limits.max_capture_seconds - before))
         hold = (after + 2.0 * limits.phrase_window_seconds) if status.get("phrases", {}).get("state") in ("on", "delayed") else 0.0
-        due = [e for e in pending if state.horizon >= e.time + hold or rec["media_end"] >= e.time + hold + limits.analysis_backlog_seconds]
+        due = [e for e in pending if rec.get("final") or state.horizon >= e.time + hold or rec["media_end"] >= e.time + hold + limits.analysis_backlog_seconds]
         # once one moment is due, every pending trigger inside it is judged with it (so a phrase said just after a loud burst
         # joins that moment's capture instead of becoming a second one)
         ready = [e for e in pending if any(abs(e.time - d.time) <= before + after for d in due)]
         for event in sorted(ready, key=lambda e: e.time):
             self.consider(rec, state, event, limits)
-        lag = max(0.0, rec["media_end"] - (analysed_to if analysed_to is not None else self.analysed_end(rec, rec["analyzed_seq"])))
+        lag = max(0.0, rec["media_end"] - (analysed_to if analysed_to is not None else self.analysed_end(rec, max(rec["analyzed_seq"], state.fed_seq))))
         delayed = lag > limits.analysis_backlog_seconds
         for kind in status:
             if delayed and status[kind]["state"] == "on":
                 status[kind] = {"state": "delayed", "detail": f"analysis is {lag:.0f} s behind the recording; moments are still found, later than usual"}
         self.save_status(rec["id"], stored_seq, status, lag, {**state.counts, "waiting": len(pending) - len(ready), "stored": self.store.trigger_counts(rec["id"])})
         return len(pending_segments)
+
+    def last_seq(self, rec: dict[str, Any]) -> int | None:
+        with self.store.sessions() as db:
+            return db.scalar(select(func.max(LiveSegmentRecord.seq)).where(LiveSegmentRecord.recording_id == rec["id"]))
 
     def analysed_end(self, rec: dict[str, Any], seq: int) -> float:
         with self.store.sessions() as db:

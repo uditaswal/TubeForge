@@ -126,3 +126,31 @@ def test_migration_0041_round_trip(tmp_path):
     command.downgrade(config, "20261125_0040")
     assert "live_triggers" not in inspect(create_engine(url)).get_table_names()
     command.upgrade(config, "head")
+
+
+def test_a_finished_recording_still_settles_its_pending_triggers_and_flushes_its_last_audio(world):
+    store, database, tmp = world
+    rid, claim = seed(store, database, tmp, prefs=AUTO)
+    store.advance_analysis(rid, 29, [Event("phrase", 55.0, 'Spoken phrase: "clip that"')])
+    store.fenced(claim, "r", state="stopped")                                   # the stream ended right after the phrase
+    AnalysisWorker(store).tick()
+    assert [c[:2] for c in captures(database)] == [("phrase", 'Spoken phrase: "clip that"')] and triggers(database)[0][2] == "captured"
+    AnalysisWorker(store).tick()                                               # nothing left to settle: no second capture
+    assert len(captures(database)) == 1
+
+
+def test_the_last_short_stretch_of_a_finished_recording_is_transcribed(world):
+    store, database, tmp = world
+    heard = []
+
+    class Engine:
+        def available(self):
+            return True, ""
+
+        def transcribe(self, samples, start):
+            heard.append((round(start, 1), round(len(samples) / 16000, 1)))
+            return []
+    rid, claim = seed(store, database, tmp, segments=3, prefs={"auto": {"phrases": {"enabled": True, "list": ["clip that"]}}})
+    store.fenced(claim, "r", state="stopped")
+    AnalysisWorker(store, transcriber=Engine()).tick()
+    assert len(heard) == 1                                                     # 6 s of audio is below the 20 s window, but the recording is over

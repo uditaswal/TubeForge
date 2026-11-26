@@ -222,7 +222,7 @@ def test_automatic_moments_across_a_reconnect_with_real_ffmpeg(tmp_path, monkeyp
         first, second = rows
         assert first["trigger"] == "loudness" and "Loud moment" in first["reason"] and 'Spoken phrase: "clip that"' in first["reason"]       # the burst and the spoken marker are one moment
         assert first["start_offset"] <= 8.3 and first["end_offset"] >= 11.0 and 9.0 <= first["seconds"] <= 10.1
-        assert second["start_offset"] >= 22 and "Loud moment" in second["reason"]                        # found again after the reconnect, in the new run
+        assert second["start_offset"] >= 22 and "Loud moment" in second["reason"], [(r["trigger"], r["reason"], r["start_offset"], r["end_offset"]) for r in rows]                        # found again after the reconnect, in the new run
         analysis = w.recording(recording_id)["analysis"]
         assert analysis["counts"]["saved"] == 2 and analysis["counts"]["merged"] >= 1 and analysis["loudness"]["state"] == "on"
         # ground truth in the saved clip: the burst and the marker are where the persisted interval says they are

@@ -69,7 +69,10 @@ LIVE_CLIPS_SCRIPT = r"""<script>
     for(const [id,box] of creatorCards)if(!seen.has(id)){box.remove();creatorCards.delete(id)}}
   function analysisLine(a){
     if(!a||!a.updated)return '';const parts=[];for(const k of ['loudness','phrases','chat']){if(a[k])parts.push(({loudness:'Loudness',phrases:'Phrases',chat:'Chat'})[k]+': '+a[k].state+(a[k].state==='on'?'':' ('+a[k].detail+')'))}
-    const c=a.counts||{};return parts.join(' · ')+(parts.length?' · ':'')+'behind by '+Math.round(a.lag_seconds||0)+' s · saved '+(c.saved||0)+', merged '+(c.merged||0)+', held back '+(c.suppressed||0)}
+    if(a.chat&&a.chat.connection){const n=a.chat.connection;parts.push('Chat connection: '+n.state+', '+n.messages+' messages read'+(n.duplicates?', '+n.duplicates+' repeats ignored':'')+(n.dropped?', '+n.dropped+' dropped (backlog full)':'')+(n.reconnects?', '+n.reconnects+' reconnect'+(n.reconnects===1?'':'s'):''))}
+    if(a.analysis&&a.analysis.state!=='on')parts.push('Analysis: '+a.analysis.state+' ('+a.analysis.detail+')');
+    const c=a.counts||{};const stored=c.stored||{};
+    return parts.join(' · ')+(parts.length?' · ':'')+'behind by '+Math.round(a.lag_seconds||0)+' s · saved '+(c.saved||0)+', merged '+(c.merged||0)+', held back '+(c.suppressed||0)+(c.waiting?', waiting '+c.waiting+' for transcription':'')+(stored.failed?', '+stored.failed+' could not be saved':'')}
   function card(rec,limits){
     const box=el('article',undefined,'clip');box.dataset.rec=rec.id;box.style.margin='12px 0';
     const head=el('div',undefined,'row');const title=el('strong');const badge=el('span');head.append(title,badge);
