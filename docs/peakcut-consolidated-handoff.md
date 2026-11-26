@@ -1,0 +1,69 @@
+# PeakCut migration — consolidated handoff (Claude)
+
+- **Branch / worktree:** `feat/clip-integration` at `/home/uditaswal/docker/tubeforge/tubeforge-integration`. Not merged, not pushed; `dev`, `main`, the primary checkout, Codex's branches and the shared stack are untouched.
+- **Base:** `dev` @ `3415497` is the merge base. **Head:** see `git log -1` (the commit that adds this document); the assignment's observed head was `1c91518`.
+- **Diff against `dev`:** 164 files, +16,544 / −185 over 70 commits (includes Codex's foundations already merged in `e37478a`).
+- **Status words:** only NOT STARTED, IMPLEMENTED, VERIFIED, BLOCKED. VERIFIED means tests plus an inspected real artifact or measured run on the stated material.
+
+## Incorporated work (all tips are ancestors of HEAD)
+
+| Work | Tip | | Work | Tip |
+|---|---|---|---|---|
+| Publishing picker/title fixes | a3a6b04 | | Creator presets/posting copy | 82f1eaa |
+| Durable uploads | 6eb4b32 | | Gameplay/facecam | a4e2ab4 |
+| MP4 ZIP export | 8faa308 | | Primary foundations | e37478a |
+| Live capture | d49f085 | | Upload fixes / stored-upload revisions | 5e8f71d / 08e5173 |
+| Caption editor/phrase render | f899002 | | Live completion/fixes | 4be0d45, c402f30, 6d7191f |
+
+Evidence from the deleted worktrees is under `artifacts/review/` (git-ignored). Scratch evidence outside the repo is under `~/tmp` (`gp-*`, `up-e2e`, `live-speech`, `presets-shots-*`); nothing was deleted this session.
+
+## Migration compatibility matrix (VERIFIED — `tests/test_migration_lineages.py`, 16 migration tests passed together with `test_migrations.py`)
+
+| Database stamped at | Upgrade to head `20261125_0041` | Data kept | Revisions it receives |
+|---|---|---|---|
+| 0036 baseline | yes | account group row | 0037, 0038, 0039, 0040, 0041 |
+| 0037 uploads | yes | upload session row | 0038, 0039, 0040, 0041 |
+| 0038 live | yes | live recorder row | 0039, 0040, 0041 |
+| 0039 (original lineage, 0036→0039) | yes — gains the upload/live tables it lacks | edit-head row | 0037, 0038, 0040, 0041 |
+| 0040 presets | yes | preset row | 0037, 0038, 0041 |
+| 0041 | no-op | — | — |
+
+`downgrade 20261125_0040` removes only `live_triggers`; `downgrade 20261122_0036` unwinds every clip table and keeps older data; re-upgrade works. One head, no ambiguity. Not run on shared dev/production data. A DB built from the superseded linearized graph (throwaway only) must be rebuilt.
+
+## Requirement status
+
+| # | Requirement | Status | Evidence / prerequisite |
+|---|---|---|---|
+| 1 | Inventory and ancestry | VERIFIED | all 13 listed tips are in history; working tree was clean at start |
+| 1 | HANDOFF refreshed (<60 lines) | IMPLEMENTED | `docs/HANDOFF.md` |
+| 1 | Migration compatibility | VERIFIED | matrix above |
+| 2 | Upload P1 fixes (concurrent parts, per-part verification, fenced finalization, retention, Setting) | VERIFIED | `tests/test_clip_upload_fencing.py` (8), `test_clip_uploads*.py` |
+| 2 | Real recording: interrupted upload → resume → finalize once → restart → render → saved-word edit → select → fresh thumbnail | VERIFIED on a **controlled recording** (generated gameplay + real speech); moment selection was a **labelled saved analysis**; AI transport raised on any access; non-loopback network raised | `artifacts/review/upload-workflow/evidence.json`: finish twice → one job, restart status `complete`, original clips and sibling unchanged, thumbnail changed (`e721…`→`7e71…`), revision QA PASS (−14.54 LUFS, −4.75 dBTP, 15.8 s), contact sheet inspected. Not listened to by ear. A real creator upload and the real selection call are not exercised |
+| 3 | Presets freeze effective inputs (clip count, length, captions, guidance) incl. overrides/false/archive/restart | VERIFIED (tests) | `tests/test_clip_presets.py` |
+| 3 | Presets carrying caption template/language/framing defaults | NOT STARTED | those are per-revision edit choices in this build; job creation has no such inputs, so no control was exposed. Prerequisite: decide whether presets should seed the editor's defaults |
+| 3 | Posting-copy templates/overrides on real saved clips through Publishing | IMPLEMENTED | verified on a tiny generated clip in a browser earlier; not on a real saved primary clip |
+| 3 | Export of a selected revision beside an original, no render, exact hashes, distinct safe names, explicit choice | VERIFIED (API tests) + browser (select visible) | `tests/test_clip_exports.py` (9) |
+| 4 | Gameplay/facecam on real gaming footage | BLOCKED | needs a real gameplay recording with a webcam, a HUD/scoreboard and a no-camera sample. Controlled composites only (VERIFIED as such, `docs/clip-gameplay-handoff.md`) |
+| 4 | Caption presentation: phrase interval kept, no invented timing, unreadable text refused | IMPLEMENTED, tests VERIFIED | `tests/test_caption_language_integration.py` (10). The English-passthrough render evidence predates the interval-only change; not re-rendered |
+| 4 | Adaptations with the primary host backend; Hindi/Arabic samples; fluent review | BLOCKED | needs real Hindi/Arabic source, the primary's released host receipt patch, and the operator's go-ahead for model calls (provider: Claude CLI via the host runner; at most one call per language revision; cost per call per the runner ledger, not estimated here) |
+| 4 | Original/English need no model; exhausted/old runner fail truthfully; selection/thumbnail/review gates | VERIFIED (fake runner) | worker tests |
+| 5 | Durable triggers, post-roll across restart, idempotent capture, end-of-stream flush | VERIFIED | `tests/test_live_durable_triggers.py` (7) |
+| 5 | Local speech on real speech | VERIFIED on real interview audio | `artifacts/review/live-completion/speech-evidence.json` |
+| 5 | Captioned saved live moment through the normal worker, model forbidden | NOT STARTED | prerequisite: none external; remaining work |
+| 5 | Twitch chat reader | IMPLEMENTED (fixtures); real connection BLOCKED | needs `TUBEFORGE_TWITCH_CHAT_TOKEN` (chat:read user token) and `TUBEFORGE_TWITCH_CHAT_LOGIN` on the recorder; Twitch's documented login needs a token. Stream capture (yt-dlp) and chat credentials are reported separately; stream capture was not re-verified against provider documentation |
+| 5 | Two load-sensitive real-FFmpeg tests | NOT STARTED (not repaired) | both pass alone; fail under heavy concurrent load. Analysis in `docs/clip-live-completion-handoff.md`: the second shows a clip starting ~0.2 s earlier than its recorded interval. Needs a deterministic design (pre-segmented media with real-time ownership checks) rather than looser assertions |
+| 6 | Honest allowance/estimate presentation | IMPLEMENTED, tests VERIFIED (fake ledger) | `pipeline/clip_budget.py`, `/api/clip-budget`, job estimate line, Clips strip; runner-absent state seen in the browser. The 12-vs-20 decision stays pending (operator); cap unchanged, no reset |
+| 7 | Progressive candidates and early previews (Phase 8) | NOT STARTED | needs changes inside the multi-window analysis (`clips/ai.py`, `analysis_windows.py`, engine checkpoints) that I judged unsafe to start without the Phase 0C decision; prerequisite: operator decision on the allowance and a design review of per-window checkpoint ownership |
+| 8 | Revision-to-outcome report (Phase 11) | IMPLEMENTED; tests VERIFIED on fixtures | `pipeline/clip_outcomes.py`, `/api/clip-outcomes`, `/clip-outcomes`; live acceptance BLOCKED: needs a real, separately authorized publication and provider metrics |
+| 9 | Combined regression after final fixes | see "Final test results" | |
+| 9 | Signed-in combined Clips workflow at 390/768/1440 px | VERIFIED | `artifacts/review/combined-ui/` (screenshots + `report.json`): 0 px sideways overflow on `/clips`, `/clip-presets`, `/clip-outcomes`; unsaved editor input and the open editor survived a 6.5 s silent poll; keyboard Tab moves on; only console error is the expected 409 (no stored source frame) |
+| 9 | Phase 5 timing acceptance (playable A/B openings, listening) | NOT STARTED | production time maps unchanged; the experiment's evidence was not re-inspected |
+| 9 | Real-video listening and rights | NOT DONE | no complete clip was listened to by ear; no rights were approved |
+
+## Final test results
+
+See the section appended below by the final run.
+
+## Not done, in order of value
+
+1. Phase 8 (needs the allowance decision first); 2. captioned live moment through the worker; 3. repair of the two load-sensitive live tests; 4. real gameplay footage; 5. real Hindi/Arabic with the primary's host patch and authorization; 6. real Twitch connection (token); 7. Phase 5 closure and listening; 8. preset defaults for caption/layout choices.

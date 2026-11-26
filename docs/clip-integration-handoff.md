@@ -15,9 +15,9 @@ Branch `feat/clip-integration`, worktree `/home/uditaswal/docker/tubeforge/tubef
 
 Codex's worktrees and branches were not touched. The main checkout (`feat/long-form-reference-plan`) was not touched.
 
-## Migration chain (single head `20261125_0041`)
+## Migration chain (single head `20261125_0041`) — corrected 26 November
 
-`0036 account groups → 0037 clip uploads → 0038 live clips → 0039 clip revisions → 0040 creator presets → 0041 live triggers`. To make it linear I changed `down_revision` of `0039` from `0036` to `0038` (the feature branches had been written as parallel lineages) and updated the 0039 round-trip test in `tests/test_migrations.py` to start from `0038`. `0041` descends from `0040` here (the live-completion task asked for 0041 after 0038 on the live lineage; in this single lineage it cannot skip 0039/0040). No Alembic merge revision is needed. Upgrade/downgrade of 0041 is tested.
+An earlier version of this document said `0039`'s parent had been changed to `0038`. **That was reverted**: a database stamped `0039` under its original lineage (0036 → 0039) would then have skipped the upload and live tables. Now `0039` keeps its original parent (`0036`) and `0041` is an explicit two-parent merge (`0038` and `0040`) that also creates `live_triggers`, so each database receives exactly the revisions it lacks. `tests/test_migration_lineages.py` upgrades isolated databases stamped at 0036, 0037, 0038, 0039 and 0040 to the head with retained data, and checks idempotence, the `downgrade 0040` / re-upgrade path and the full unwind to 0036. A database built from the *earlier* version of this branch (0039 after 0038) exists only as throwaway test databases; rebuild those rather than stamping them.
 
 ## Work added on top of the merge
 

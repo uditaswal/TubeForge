@@ -8,8 +8,7 @@ Operator drops a link or brief → AI Short / clip / long script → local rende
 to several social accounts. The AI (Codex or Claude) only returns a strict JSON script + scene plan; pixels, audio and encoding are local.
 
 ## Current focus (one at a time)
-**PeakCut migration on feat/peakcut-clip-revisions.** Build caption language support; Claude owns the separate gameplay/facecam assignment. Hold all feature branches for operator review.
-Everything not listed under "Open" is frozen.
+**PeakCut migration on `feat/clip-integration`** (worktree `../tubeforge-integration`): one reviewable branch holding uploads, export, live capture, presets, gameplay layouts, caption language, outcomes report and honest budgets. Claude owns all remaining integration; the primary agent owns only host-side caption-call durability/recovery. Review package: `docs/peakcut-consolidated-handoff.md`. Everything not listed under "Open" is frozen.
 
 ## Architecture in one screen
 - Dashboard (`api/app.py`, port 62065, loopback; operator uses an SSH tunnel) → durable job → worker (`workers/`, Docker) → `pipeline/orchestrator.py`.
@@ -31,13 +30,13 @@ Everything not listed under "Open" is frozen.
 8. **Script audit P5 — IMPLEMENTED,** before/after NOT MEASURED; needs a go-ahead for one Claude call (state cost first). `docs/original-script-audit.md`.
 9. **Stack:** rebuild with `scripts/restart_stack.sh` after each merge to `dev` (the 22 Nov build predates the login/thumbnail button fixes and this merge).
 
-10. **PeakCut adoption — IMPLEMENTED in part.** Signed-in rights review and atomic approval pass fixture/browser checks. Both publishing paths check the reviewed pair and disclosure in offline tests. Three real Docker worker clips pass technical QA and signed-in review checks at 390/768/1440 px. Full playback remains pending. New-render stable identities and child inheritance pass checks. Legacy adoption and durable edit admission pass SQLite concurrency, restart and real saved-clip checks. A real captioned revision now renders through the leased worker and stays unpublishable until selection. Editor controls and explicit selection now pass real saved-clip browser/worker checks; full listening remains pending. Claude completed creator presets/copy on feat/clip-creator-presets (82f1eaa), held for integration review; [task](claude-creator-presets-task.md). [Plan and audit](peakcut-adoption-plan.md), branch `feat/peakcut-clip-revisions`.
+10. **PeakCut adoption — IMPLEMENTED on `feat/clip-integration`, held for review.** Migration head `20261125_0041` (two lineages merged; compatibility matrix in the consolidated handoff). Pending: Phase 8 (needs the 12-vs-20 clip-call decision), captioned live moment, two load-sensitive live tests, real gameplay footage, real Hindi/Arabic (primary's host patch + model-call go-ahead), real Twitch token, Phase 5 listening. Nothing is merged to `dev`/`main`.
 
 ## Frozen (do not work on until the operator reopens)
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Agent: continue Phase 7 with durable caption receipts and the phrase-rendering bridge; coordinate shared editor/domain edits after Claude hands back gameplay work. The typed caption/runner backend is implemented (docs/clip-caption-language-contract.md); no live call or deployment. Record the pending 12-versus-20 daily clip-call decision; keep 12 meanwhile. Phase 5 diagnostic finds current real source maps within 12–20 ms, so automatic correction stays off. Fix/prove upload integration blockers before combining branches (docs/clip-upload-integration-review.md). Full listening/creative acceptance remains pending. Claude reservations and actual known commits are in the adoption plan; obtain live-completion and gameplay handoffs. Hold all branches for operator review.
+Operator: review `docs/peakcut-consolidated-handoff.md`; decide the daily clip-call cap (12 vs 20). Agent: integrate the primary's released caption-call patch once, then the remaining items above in the order listed in that handoff. Do not merge, push or restart the shared stack.
 
 ## Gotchas
 - Batch queue is strictly FIFO: a script at `script_approval_required` blocks every later job. Deleting the job unblocks; rejecting does not.
