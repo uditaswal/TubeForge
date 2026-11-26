@@ -6,12 +6,14 @@ function clipEditor(job,clip){
   const note=el('p','Open to trim saved source words, change the hook or captions, and render a revision.','meta');content.append(note);
   let data=null,status=null,timer=null,busy=false,awaitingReview=false;
   const base='/api/clip-jobs/'+job.id+'/clips/'+clip.name;
-  let form,rangesBox,hook,captions,template,framing,render,list,availability;
+  let form,rangesBox,hook,captions,template,framing,render,list,availability,capLang,capSource;
   const rows=[],nodes=new Map();
   const message=(text,bad=false)=>{note.textContent=text;note.className=bad?'state bad':'meta'};
   const field=(label,input,parent=form)=>{const box=el('label',label);input.setAttribute('aria-label',label);box.append(input);parent.append(box);return input};
   const initialEdit=()=>data.initial_edit||{ranges:data.anchor_ranges_us.map(([a,b])=>({start_us:a,end_us:b})),hook_title:clip.hook_title||'',captions:data.captions,caption_template:'default',framing:'auto'};
-  const readEdit=()=>({ranges:rows.map(row=>({start_us:Math.round(Number(row.start.value)*1e6),end_us:Math.round(Number(row.end.value)*1e6)})),hook_title:hook.value,captions:captions.checked,caption_template:template.value,framing:framing.value});
+  const gp={accepted:null,on:true,rect:{x:.72,y:.04,w:.26,h:.3},hide:true,proposal:null,frame:false,dirty:false};
+  const readEdit=()=>({ranges:rows.map(row=>({start_us:Math.round(Number(row.start.value)*1e6),end_us:Math.round(Number(row.end.value)*1e6)})),hook_title:hook.value,captions:captions.checked,caption_template:template.value,framing:framing.value,...(framing.value==='gameplay'?{framing_spec:gpSpec()}:{}),...(capLang.value!=='original'?{caption_language:capLang.value,caption_source_language:capSource.value}:{})});
+  const gpSpec=()=>{if(!gp.accepted)throw Error('Accept the gameplay crop first (or choose a different framing).');return gp.accepted};
   const validate=()=>{const edit=readEdit();const total=edit.ranges.reduce((n,r)=>n+r.end_us-r.start_us,0)/1e6;
     if(edit.ranges.some(r=>!Number.isFinite(r.start_us+r.end_us)||r.end_us-r.start_us<=50000||r.start_us<data.source_window_us[0]||r.end_us>data.source_window_us[1]))throw Error('Each range must be inside the source part and longer than 0.05 seconds.');
     if(total<data.minimum_seconds||total>data.maximum_seconds)throw Error('The edit must total '+data.minimum_seconds+'–'+data.maximum_seconds+' seconds.');return edit};
@@ -35,6 +37,59 @@ function clipEditor(job,clip){
     }catch(error){wordState.textContent=error.message}finally{load.disabled=false}};
     const remove=el('button','Remove range','secondary');remove.type='button';remove.onclick=()=>{if(rows.length===1){wordState.textContent='Keep at least one source range.';return}rows.splice(rows.indexOf(row),1);box.remove()};
     const actions=el('div',undefined,'actions');actions.append(load,remove);box.append(actions,wordState,words);rows.push(row);rangesBox.append(box)
+  }
+
+  function gameplayPanel(initial){
+    const box=el('fieldset',undefined,'gameplay-panel');box.append(el('legend','Gameplay layout'));box.hidden=framing.value!=='gameplay';
+    const state=el('p','','meta');state.setAttribute('role','status');state.setAttribute('aria-live','polite');
+    const stage=el('div');stage.style.cssText='position:relative;max-width:560px;background:#0b1220;border:1px solid #31415f;border-radius:8px;overflow:hidden;touch-action:none';
+    const img=el('img');img.alt='Source frame to place the camera crop on';img.style.cssText='display:block;width:100%;height:auto;min-height:120px';img.hidden=true;
+    const rectEl=el('div');rectEl.tabIndex=0;rectEl.setAttribute('role','group');rectEl.setAttribute('aria-label','Camera crop. Arrow keys move it, Alt plus arrows resize it.');rectEl.style.cssText='position:absolute;border:2px solid #4fd1c5;box-shadow:0 0 0 9999px rgba(0,0,0,.45);cursor:move;outline-offset:2px';
+    const proposalEl=el('div');proposalEl.style.cssText='position:absolute;border:2px dashed #f6c453;pointer-events:none';proposalEl.hidden=true;
+    stage.append(img,proposalEl,rectEl);
+    const cameraOn=el('input');cameraOn.type='checkbox';cameraOn.checked=true;
+    const hide=el('input');hide.type='checkbox';hide.checked=true;
+    const nums={};const grid=el('div',undefined,'editor-range-grid');
+    for(const [key,label] of [['x','Camera left (%)'],['y','Camera top (%)'],['w','Camera width (%)'],['h','Camera height (%)']]){const input=el('input');input.type='number';input.step='0.5';input.min='0';input.max='100';nums[key]=field(label,input,grid)}
+    const detect=el('button','Look for a camera','secondary');detect.type='button';
+    const useProposal=el('button','Use the proposed crop','secondary');useProposal.type='button';useProposal.hidden=true;
+    const reset=el('button','Reset crop','secondary');reset.type='button';
+    const accept=el('button','Accept this layout');accept.type='button';
+    const accepted=el('p','','meta');accepted.setAttribute('role','status');
+    const clamp=()=>{const r=gp.rect;r.w=Math.min(1,Math.max(.04,r.w));r.h=Math.min(1,Math.max(.04,r.h));r.x=Math.min(1-r.w,Math.max(0,r.x));r.y=Math.min(1-r.h,Math.max(0,r.y))};
+    const paint=()=>{clamp();for(const [element,r] of [[rectEl,gp.rect],[proposalEl,gp.proposal]]){if(!r)continue;element.style.left=r.x*100+'%';element.style.top=r.y*100+'%';element.style.width=r.w*100+'%';element.style.height=r.h*100+'%'}
+      rectEl.hidden=!gp.on||!gp.frame;for(const key of Object.keys(nums)){nums[key].value=(gp.rect[key]*100).toFixed(1);nums[key].disabled=!gp.on}
+      detect.disabled=!gp.frame;useProposal.hidden=!gp.proposal;proposalEl.hidden=!gp.proposal||!gp.frame;hide.disabled=!gp.on;
+      const same=gp.accepted&&JSON.stringify(gp.accepted)===JSON.stringify(current());accepted.textContent=!gp.accepted?'Not accepted yet. Rendering with this framing needs an accepted layout.':same?'Accepted. The next render uses exactly this layout.':'You changed the layout after accepting it. Press Accept to use the new one; a render now would use the older accepted layout.';
+      accepted.className=!gp.accepted||!same?'state bad':'meta'};
+    const current=()=>gp.on?{camera:{x:+gp.rect.x.toFixed(4),y:+gp.rect.y.toFixed(4),w:+gp.rect.w.toFixed(4),h:+gp.rect.h.toFixed(4)},hide_camera_in_gameplay:gp.hide}:{hide_camera_in_gameplay:gp.hide};
+    for(const key of Object.keys(nums))nums[key].oninput=()=>{const v=Number(nums[key].value);if(Number.isFinite(v)){gp.rect[key]=v/100;gp.dirty=true;paint()}};
+    cameraOn.onchange=()=>{gp.on=cameraOn.checked;gp.dirty=true;paint()};hide.onchange=()=>{gp.hide=hide.checked;paint()};
+    field('Show a camera panel above the gameplay',cameraOn,box);field('Blur the camera area inside the gameplay view',hide,box);
+    rectEl.onkeydown=event=>{const step=event.shiftKey?.0025:.01,key=event.key,d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[key];if(!d)return;event.preventDefault();
+      if(event.altKey){gp.rect.w+=d[0]*step;gp.rect.h+=d[1]*step}else{gp.rect.x+=d[0]*step;gp.rect.y+=d[1]*step}gp.dirty=true;paint()};
+    let drag=null;rectEl.onpointerdown=event=>{drag={x:event.clientX,y:event.clientY,r:{...gp.rect}};rectEl.setPointerCapture(event.pointerId);rectEl.focus()};
+    rectEl.onpointermove=event=>{if(!drag)return;const b=stage.getBoundingClientRect();gp.rect.x=drag.r.x+(event.clientX-drag.x)/b.width;gp.rect.y=drag.r.y+(event.clientY-drag.y)/b.height;gp.dirty=true;paint()};
+    rectEl.onpointerup=()=>{drag=null};
+    reset.onclick=()=>{gp.rect={x:.72,y:.04,w:.26,h:.3};gp.dirty=false;paint();state.textContent='Crop reset. Nothing is saved until you accept it.'};
+    useProposal.onclick=()=>{if(gp.dirty&&!confirm('Replace the crop you adjusted with the proposal?'))return;gp.rect={...gp.proposal};gp.on=true;cameraOn.checked=true;gp.dirty=false;paint();state.textContent='Proposed crop loaded. Check it, then accept.'};
+    accept.onclick=()=>{if(gp.on&&(gp.rect.w<.04||gp.rect.h<.04)){state.textContent='The camera crop is too small.';return}gp.accepted=current();paint();state.textContent=gp.on?'Layout accepted with your camera crop.':'Layout accepted without a camera panel.'};
+    async function loadFrame(){state.textContent='Loading a source frame…';try{const ranges=rows.map(row=>[Number(row.start.value),Number(row.end.value)]).filter(r=>Number.isFinite(r[0]+r[1])&&r[1]>r[0]);const middle=ranges.length?(ranges[0][0]+ranges[0][1])/2:data.source_window_us[0]/1e6;
+      const response=await fetch(base+'/source-frame?t_us='+Math.round(middle*1e6),{headers:{'x-csrf-token':csrf()}});if(!response.ok){const body=await response.json().catch(()=>({}));throw Error(body.detail||'No source frame is available.')}
+      const blob=await response.blob();img.src=URL.createObjectURL(blob);img.hidden=false;gp.frame=true;state.textContent='Place the camera crop on the camera, or press Look for a camera. Original clips stay unchanged.';paint()}
+    catch(error){gp.frame=false;img.hidden=true;state.textContent=error.message+' You can still accept the layout without a camera panel.';cameraOn.checked=false;gp.on=false;paint()}}
+    detect.onclick=async()=>{detect.disabled=true;state.textContent='Looking for a camera in the source. This runs on this machine and can take a minute…';gp.proposal=null;try{
+      const ranges=rows.map(row=>[Math.round(Number(row.start.value)*1e6),Math.round(Number(row.end.value)*1e6)]);const result=await call('POST',base+'/camera-detection',{ranges_us:ranges});
+      const why=(result.reasons||[]).join(' ');
+      if(result.camera&&(result.outcome==='camera'||result.outcome==='possible')){gp.proposal=result.camera;state.textContent=(result.outcome==='camera'?'Camera found':'A camera may be here')+' (confidence '+Math.round(result.confidence*100)+'%). The dashed box is the proposal; it is not applied. '+why}
+      else if(result.outcome==='unavailable')state.textContent='Camera detection is unavailable: '+why;
+      else state.textContent='No webcam found. '+why+' Draw one yourself, or accept the layout without a camera panel.'}
+    catch(error){state.textContent='Camera detection failed: '+error.message+' You can still place the crop yourself.'}finally{paint()}};
+    const actions=el('div',undefined,'actions');actions.append(detect,useProposal,reset,accept);
+    box.append(state,stage,grid,actions,accepted);framing.parentElement.after(box);
+    framing.addEventListener('change',()=>{box.hidden=framing.value!=='gameplay';if(!box.hidden&&!gp.frame&&!box.dataset.tried){box.dataset.tried='1';loadFrame()}});
+    if(initial.framing==='gameplay'&&initial.framing_spec){gp.accepted=initial.framing_spec;gp.on=!!initial.framing_spec.camera;cameraOn.checked=gp.on;gp.hide=initial.framing_spec.hide_camera_in_gameplay!==false;hide.checked=gp.hide;if(initial.framing_spec.camera)gp.rect={...initial.framing_spec.camera};box.dataset.tried='1';loadFrame()}
+    paint();
   }
   function syncButton(){if(render)render.disabled=busy||!status||!!status.pending_revision_id||status.retry_after_seconds>0||status.source_claimed}
   function showRevisions(next){
@@ -71,8 +126,13 @@ function clipEditor(job,clip){
     const add=el('button','Add source range','secondary');add.type='button';add.onclick=()=>addRange({start_us:data.anchor_ranges_us[0][0],end_us:Math.min(data.anchor_ranges_us[0][0]+3000000,data.source_window_us[1])});form.append(add);
     hook=field('On-screen hook',el('textarea'));hook.maxLength=120;hook.value=initial.hook_title;
     captions=el('input');captions.type='checkbox';captions.checked=initial.captions;field('Burn in captions',captions);
+    capLang=field('Caption language',el('select'));for(const [value,label] of [['original','Original words'],['romanized','Romanized (Latin letters)'],['english','English translation']]){const option=el('option',label);option.value=value;capLang.append(option)}capLang.value=initial.caption_language||'original';
+    capSource=field('Spoken language',el('select'));for(const [value,label] of [['hi','Hindi'],['ar','Arabic'],['en','English']]){const option=el('option',label);option.value=value;capSource.append(option)}capSource.value=initial.caption_source_language||'hi';
+    const capNote=el('p','','meta');capNote.setAttribute('role','status');capNote.setAttribute('aria-live','polite');capLang.parentElement.after(capNote);
+    const syncCaption=()=>{capSource.parentElement.hidden=capLang.value==='original';const asks=capLang.value==='romanized'||(capLang.value==='english'&&capSource.value!=='en');capNote.hidden=capLang.value==='original';capNote.textContent=asks?'This uses one AI call from the clip allowance and shows the result line by line. It needs your review (names, meaning, pronunciation) and cannot be previewed before rendering. Hindi and Arabic only.':capLang.value==='english'?'English speech is shown as written, line by line. No AI call.':''};capLang.onchange=syncCaption;capSource.onchange=syncCaption;syncCaption();
     template=field('Caption style',el('select'));for(const name of ['default','hormozi','mrbeast','minimal','tiktok','neon','podcast']){const option=el('option',name[0].toUpperCase()+name.slice(1));option.value=name;template.append(option)}template.value=initial.caption_template;
-    framing=field('Framing',el('select'));for(const [value,label] of [['auto','Automatic'],['center','Center crop']]){const option=el('option',label);option.value=value;framing.append(option)}framing.value=initial.framing;
+    framing=field('Framing',el('select'));for(const [value,label] of [['auto','Automatic'],['center','Center crop'],['gameplay','Gameplay with camera view']]){const option=el('option',label);option.value=value;framing.append(option)}framing.value=initial.framing;
+    gameplayPanel(initial);
     render=el('button','Render revision');render.type='submit';availability=el('p','','meta');availability.setAttribute('role','status');form.append(availability);form.append(el('p','Total '+data.minimum_seconds+'–'+data.maximum_seconds+' seconds. Rendering starts only when you press this button.','meta'),render);
     form.onsubmit=async event=>{event.preventDefault();if(!form.reportValidity())return;busy=true;syncButton();try{const edit=validate();message('Queuing the revision…');const result=await call('POST',base+'/revisions',{expected_base_checksum:data.base_checksum,base_revision_id:data.base_revision_id,edit});message(result.repeated?'This exact edit already has a revision; check its status below.':'Queued. The worker will render this revision.')}catch(error){message(error.message,true)}finally{busy=false;await refresh()}};
     form.oninput=()=>message('Changes are not rendered. Render a revision to preview them.');

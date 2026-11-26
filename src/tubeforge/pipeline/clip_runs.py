@@ -91,8 +91,18 @@ class EngineClipRunner:
     def request(work_dir: Path, params: dict[str, Any]):
         from tubeforge.clips.engine import ClipRequest
 
+        from tubeforge.clipping.stored_upload import engine_reference, parse_stored_upload_url
+        upload_id = parse_stored_upload_url(params["source_url"])
+        source_url, source_extra = params["source_url"], {}
+        if upload_id is not None:  # an operator upload: the engine reads it from the data volume, not the network
+            root = Path(os.environ.get("TUBEFORGE_CLIP_UPLOAD_ROOT") or "data/clip-uploads") / "sources"
+            from tubeforge.clipping.stored_upload import EXTENSIONS
+            extension = next((ext for ext in EXTENSIONS if (root / f"{upload_id}.{ext}").is_file()), None)
+            if extension is None:
+                raise ValueError("the uploaded recording is no longer stored; upload it again")
+            source_url, source_extra = engine_reference(upload_id, extension), {"source_type": "upload"}
         return ClipRequest(
-            url=params["source_url"], work_dir=work_dir, clip_count=int(params["clip_count"]),
+            url=source_url, work_dir=work_dir, **source_extra, clip_count=int(params["clip_count"]),
             captions=bool(params["captions"]), caption_template=params.get("caption_template", "default"), engaging_only=bool(params.get("engaging_only", True)),
             max_clip_seconds=float(params["max_clip_seconds"]) if params.get("max_clip_seconds") else None,
             max_video_duration=int(params["max_source_seconds"]) if params.get("max_source_seconds") else None,
@@ -138,7 +148,29 @@ class EngineClipRunner:
         folders = [folder for folder in artifact_root.glob("*/clip-work/temp/youtube-cache/*") if folder.is_dir()]
         adopt_cache_dirs(folders, Path(params["cache_dir"]))
 
+    def _saved_moment_analysis(self, work_dir, params, moment):
+        """A live capture: the operator already chose the moment, so there is nothing for the AI to select. The engine's
+        own analysis checkpoint is filled in, and the normal render step then cuts exactly this moment."""
+        def clock(seconds: float) -> str:
+            seconds = max(0, int(round(seconds)))
+            return f"{seconds // 60}:{seconds % 60:02d}"
+
+        write_progress(work_dir, "analyze", 20, "Using the moment you saved from the live recording")
+        title = str(moment.get("title") or "Live moment")[:100]
+        segment = {"start_time": clock(moment["start"]), "end_time": clock(moment["end"]), "duration": round(moment["end"] - moment["start"], 2),
+                   "hook_title": title, "reasoning": f"Saved by the operator from a live recording ({moment.get('trigger') or 'manual'}): {moment.get('reason') or 'no reason given'}"}
+        analysis = {"video_path": moment["path"], "segments": [segment], "summary": None, "key_topics": []}
+        engine = self._engine(work_dir, params)
+        _, input_key = engine._keys(self.request(work_dir, params))
+        engine.store.save_checkpoint(input_key, {"analysis": analysis})
+        write_progress(work_dir, "analyze", 65, "Moment ready")
+        return analysis
+
     def analyze(self, job_id, work_dir, params, cancelled=None):
+        from tubeforge.clipping.stored_upload import stored_moment
+        moment = stored_moment(params.get("source_url"))
+        if moment is not None:
+            return self._saved_moment_analysis(work_dir, params, moment)
         write_progress(work_dir, "analyze", 5, "Starting")
         self._adopt_earlier_downloads(work_dir, params)
         try:

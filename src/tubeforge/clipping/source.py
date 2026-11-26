@@ -61,6 +61,10 @@ class YtDlpSourceProvider:
         return True
 
     def inspect(self, url: str) -> dict[str, object]:
+        from tubeforge.clipping.stored_upload import parse_stored_upload_url
+        upload_id = parse_stored_upload_url(url)
+        if upload_id is not None:  # an operator upload on the data volume: no network, nothing for yt-dlp to do
+            return _stored_upload_metadata(url, upload_id)
         safe_url = validate_source_url(url)
         try:
             completed = subprocess.run(
@@ -85,6 +89,25 @@ class YtDlpSourceProvider:
         # local file is probed before analysis and becomes authoritative.
         duration_seconds = float(duration) if isinstance(duration, (int, float)) and duration > 0 else None
         return {"url": safe_url, "extractor": raw.get("extractor_key"), "id": raw.get("id"), "title": raw.get("title"), "uploader": raw.get("uploader"), "duration_seconds": duration_seconds, "webpage_url": raw.get("webpage_url") or safe_url}
+
+
+def _stored_upload_metadata(url: str, upload_id: str) -> dict[str, object]:
+    """Metadata for a finished upload, read with ffprobe from the stored file (the name the operator gave it is the title)."""
+    import os
+    from tubeforge.clipping.stored_upload import EXTENSIONS
+    root = Path(os.environ.get("TUBEFORGE_CLIP_UPLOAD_ROOT") or "data/clip-uploads") / "sources"
+    path = next((root / f"{upload_id}.{ext}" for ext in EXTENSIONS if (root / f"{upload_id}.{ext}").is_file()), None)
+    if path is None:
+        raise ProviderValidationError("the uploaded recording is no longer stored; upload it again")
+    try:
+        done = subprocess.run([shutil.which("ffprobe") or "ffprobe", "-v", "error", "-show_entries", "format=duration:format_tags=title", "-of", "json", str(path)],
+                              capture_output=True, text=True, timeout=60, check=False)
+        data = json.loads(done.stdout or "{}") if done.returncode == 0 else {}
+        duration = float((data.get("format") or {}).get("duration"))
+    except (OSError, ValueError, TypeError, subprocess.SubprocessError) as error:
+        raise ProviderValidationError("the uploaded recording could not be read") from error
+    title = ((data.get("format") or {}).get("tags") or {}).get("title") or "Uploaded recording"
+    return {"url": url, "extractor": "upload", "id": upload_id, "title": title, "uploader": None, "duration_seconds": duration, "webpage_url": url}
 
 
 def _diagnostic(stderr: str, fallback: str) -> str:

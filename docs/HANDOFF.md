@@ -8,7 +8,7 @@ Operator drops a link or brief → AI Short / clip / long script → local rende
 to several social accounts. The AI (Codex or Claude) only returns a strict JSON script + scene plan; pixels, audio and encoding are local.
 
 ## Current focus (one at a time)
-**PeakCut migration:** primary is reviewing integration head 298e5bf; host recovery (84 focused + 2 combined checks) is ready on feat/peakcut-clip-revisions; Claude owns the remaining fixes on feat/clip-integration in /home/uditaswal/docker/tubeforge/tubeforge-integration. Release merges remain held for operator review.
+**PeakCut migration:** primary owns consolidation and remaining fixes on feat/peakcut-migration in /home/uditaswal/.codex/worktrees/peakcut-migration/Youtube_Video_Producer. Claude integration 298e5bf and primary recovery are combined here. Retire the old integration checkout only after its live tests finish and local state is preserved. No dev/main merge.
 Everything not listed under "Open" is frozen.
 
 ## Architecture in one screen
@@ -31,13 +31,13 @@ Everything not listed under "Open" is frozen.
 8. **Script audit P5 — IMPLEMENTED,** before/after NOT MEASURED; needs a go-ahead for one Claude call (state cost first). `docs/original-script-audit.md`.
 9. **Stack:** rebuild with `scripts/restart_stack.sh` after each merge to `dev` (the 22 Nov build predates the login/thumbnail button fixes and this merge).
 
-10. **PeakCut adoption — IMPLEMENTED in part.** Signed-in rights review and atomic approval pass fixture/browser checks. Both publishing paths check the reviewed pair and disclosure in offline tests. Three real Docker worker clips pass technical QA and signed-in review checks at 390/768/1440 px. Full playback remains pending. New-render stable identities and child inheritance pass checks. Legacy adoption and durable edit admission pass SQLite concurrency, restart and real saved-clip checks. A real captioned revision now renders through the leased worker and stays unpublishable until selection. Editor controls and explicit selection now pass real saved-clip browser/worker checks; full listening remains pending. Claude completed creator presets/copy on feat/clip-creator-presets (82f1eaa), held for integration review; [task](claude-creator-presets-task.md). [Plan and audit](peakcut-adoption-plan.md), branch `feat/peakcut-clip-revisions`.
+10. **PeakCut adoption — IMPLEMENTED in part.** Single canonical branch: feat/peakcut-migration. Fix outcome identity joins; finish progressive previews, captioned live-worker acceptance and deterministic live tests. Existing clip gates/revision/QA evidence and current caveats: docs/peakcut-adoption-plan.md, docs/peakcut-consolidated-handoff.md and docs/peakcut-integration-review.md. Host receipts and worker recovery are included; nothing merged to dev/main.
 
 ## Frozen (do not work on until the operator reopens)
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Primary: finish the focused integration review; poll existing test session 12169 and artifacts/review/integration-review-298e5bf/tests.log, without duplicate execution. Two outcome-identity defects are reproduced; details and remaining work: docs/peakcut-integration-review.md. Claude: fix those joins, integrate 97dcc15 and 342c1c2, finish the outstanding master assignment in the existing feat/clip-integration checkout (observed 298e5bf), then supply final combined regression and real acceptance evidence. The consolidated handoff still lists early previews, captioned live-worker acceptance and two FFmpeg test repairs NOT STARTED; final test results are absent. Keep the current call cap unchanged. No release merge, push, live writer call, publication or shared deployment without the applicable operator approval.
+Finish consolidation and the repair stages in docs/peakcut-adoption-plan.md. Poll existing review test session 12169 (artifacts/review/integration-review-298e5bf/tests.log); do not delete its source checkout or start a duplicate run while live. Claude evidence is checksum-copied to artifacts/review/claude-integration. Fix outcome publication/channel joins and identical-byte revision identity, then qualify host receipts with the integrated worker. Preserve the call cap and all approval/lease gates. No release merge, push, paid call, publication or shared deployment without the applicable approval.
 
 ## Gotchas
 - Batch queue is strictly FIFO: a script at `script_approval_required` blocks every later job. Deleting the job unblocks; rejecting does not.

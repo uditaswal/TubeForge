@@ -22,6 +22,41 @@ shared by the web server and the worker. API: `GET /api/runtime-settings`, `PUT`
 | `reference.use_transcript_as_script` | off | Preparing a Short from a reference starts with the transcript used exactly as the script (otherwise fresh AI narration); changeable per Short. |
 | `clips.max_clip_seconds` | `pipeline.source_clips.max_clip_seconds` (60) | No clip is cut longer than this. |
 | `clips.engaging_only` | `pipeline.source_clips.engaging_only` (on) | Transcribe only the busiest parts of a long video. |
+| `live_clips.buffer_minutes` | built-in 10 | Rolling buffer per live recording. |
+| `live_clips.max_buffer_gb` | built-in 4 | Hard disk cap for one recording's buffer. |
+| `live_clips.segment_seconds` | built-in 4 | Segment length of a new recording. |
+| `live_clips.max_capture_seconds` | built-in 60 | Longest "Save last N seconds" (never above `clips.max_clip_seconds`). |
+| `live_clips.max_recordings` | built-in 1 | Recordings running at once. |
+| `live_clips.retention_minutes` | built-in 60 | How long a stopped recording's buffer stays available. |
+| `live_clips.min_free_gb` | built-in 5 | Free disk a recording must leave. |
+| `live_clips.reconnect_attempts` | built-in 5 | Attempts before a recording is marked failed. |
+| `live_clips.lease_seconds` | built-in 15 | How long a dead recorder's recording waits before another takes over. |
+| `live_clips.poll_seconds` | built-in 60 | How often a monitored channel is checked (seconds) |
+| `live_clips.offline_stop_minutes` | built-in 5 | Stop a recording after the stream has been gone for (minutes) |
+| `live_clips.auto_min_gap_seconds` | built-in 90 | Automatic moments: minimum gap (seconds) |
+| `live_clips.auto_max_per_hour` | built-in 6 | Automatic moments: most per recording per hour |
+| `live_clips.moment_before_seconds` | built-in 20 | Automatic moment: seconds before the trigger |
+| `live_clips.moment_after_seconds` | built-in 10 | Automatic moment: seconds after the trigger |
+| `live_clips.loudness_hold_ms` | built-in 400 | Loudness trigger: how long it must stay loud (ms) |
+| `live_clips.analysis_backlog_seconds` | built-in 30 | Analysis counts as delayed after (seconds behind) |
+| `live_clips.analysis_budget_seconds` | built-in 20 | Analysis work per check (seconds of media) |
+| `live_clips.phrase_window_seconds` | built-in 20 | Spoken phrases: length of audio transcribed at once (seconds) |
+| `live_clips.phrase_max_minutes_per_hour` | built-in 20 | Spoken phrases: most audio transcribed per hour (minutes) |
+| `live_clips.chat_baseline_seconds` | built-in 120 | Chat trigger: how much earlier chat counts as the baseline (seconds) |
+| `live_clips.db_retry_seconds` | built-in 10 | How long a locked database is retried before analysis is reported as delayed. |
+| `live_clips.captions` | built-in off | Caption saved moments (local transcription). |
+| `clip_uploads.max_gb` | built-in 6 | Largest recording you can upload. |
+| `clip_uploads.max_minutes` | `pipeline.source_clips.max_source_duration_seconds` / 60 | Longest recording accepted after upload. |
+| `clip_uploads.chunk_mb` | built-in 8 | Size of each uploaded part (smaller resumes sooner). |
+| `clip_uploads.session_hours` | built-in 24 | How long an unfinished upload can be resumed before its parts are deleted. |
+| `clip_uploads.keep_days` | built-in 7 | How long a stored recording is kept after its clip job is deleted. |
+| `clip_uploads.min_free_gb` | built-in 5 | Free disk space an upload must leave. |
+| `clip_uploads.finalize_lease_seconds` | built-in 600 | How long one finalizing attempt may run before another request can take over (the first can then no longer change the upload). |
+| `clip_exports.max_clips` | built-in 20 | Most clips in one ZIP. |
+| `clip_exports.max_mb` | built-in 1000 | Largest ZIP (total MB of the selected clips). |
+| `clip_exports.max_concurrent` | built-in 1 | ZIPs prepared at the same time. |
+| `clip_exports.keep_minutes` | built-in 30 | How long an unfetched or failed ZIP is kept before it is deleted. |
+| `clip_exports.min_free_gb` | built-in 2 | Free scratch disk a ZIP must leave. |
 | `clips.signal_windows` / `clips.signal_window_before` / `clips.signal_window_after` | 16 parts, 60 s before, 90 s after | How many busy parts are transcribed and how much is kept around each. |
 | `clips.whisper_threads` | 4 | CPU threads for transcription. |
 | `clips.max_height` | 1080 | Highest video quality downloaded. |

@@ -19,6 +19,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from tubeforge.api.clip_editor_ui import EDITOR_SCRIPT
+from tubeforge.api.clip_presets_api import PICKER_HTML, PICKER_SCRIPT
 from tubeforge.api.studio_shell import STUDIO_STATIC_MENU_SCRIPT, wrap_studio_page
 from tubeforge.core import runtime_settings as runtime_values
 from tubeforge.db.repositories import PAUSABLE_STATES
@@ -46,6 +47,9 @@ class ClipJobRequest(BaseModel):
     start_seconds: int | None = Field(default=None, ge=0, le=172_800)
     length_minutes: int | None = Field(default=None, ge=1, le=2_880)
     guidance: str | None = Field(default=None, max_length=1_000)
+    # Creator presets: fields left out of the request take the preset's saved value (see pipeline/clip_presets.py).
+    preset_id: str | None = Field(default=None, min_length=32, max_length=32)
+    preset_version: int | None = Field(default=None, ge=1)
 
 
 class ClipReviewAction(BaseModel):
@@ -102,6 +106,7 @@ _MAIN_HTML = '''<main>
 <section class="panel" aria-labelledby="createTitle"><h2 id="createTitle">New clips</h2>
 <form id="clipForm" class="clip-form">
 <label>Video link<input id="clipUrl" type="url" required maxlength="2000" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off"></label>
+''' + PICKER_HTML + '''
 <div class="row"><label>Clips<input id="clipCount" type="number" min="1" max="12" value="3" required></label>
 <label>Longest clip (seconds)<input id="clipLength" type="number" min="10" max="900" value="60" required></label>
 <label class="checkbox"><input id="clipCaptions" type="checkbox" checked> Captions</label></div>
@@ -135,6 +140,8 @@ function renderEngine(e){engine=e;const strip=document.querySelector('#engineStr
   strip.append(el('li',e.youtube_cookies?'YouTube cookies found':'No YouTube cookies (only needed if YouTube asks to confirm you are not a bot)',e.youtube_cookies?'ok':''));
   if(e.max_source_minutes){document.querySelector('#clipLimitNote').textContent='A video longer than '+e.max_source_minutes+' minutes is trimmed to its first '+e.max_source_minutes+' minutes instead of refused. Pick a start time to use a different part, or raise the limit in Settings.'}
   if(e.free_ram_mb!==null)strip.append(el('li','Free memory '+e.free_ram_mb+' MB'));
+  const slot=el('li','Checking the AI allowance…');strip.append(slot);
+  fetch('/api/clip-budget').then(r=>r.json()).then(b=>{const a=b.allowance;if(a.state==='known'){slot.textContent='AI allowance: '+(a.available_calls!==undefined?a.available_calls+' call'+(a.available_calls===1?'':'s')+' available across the clip and shared limits':'reported by the runner')+(a.remaining_usd!==undefined?', $'+Number(a.remaining_usd).toFixed(2)+' of daily spend left':'')+(a.next_release_at?'; the oldest call leaves the window '+new Date(a.next_release_at).toLocaleString():'')+'. Your Settings limit is '+b.clip_limit_setting.value+' clip calls a day (a ceiling, not what remains).';slot.className=a.can_start===false?'bad':'ok'}else{slot.textContent='AI allowance unknown: '+a.reason+'. Your Settings limit is '+b.clip_limit_setting.value+' clip calls a day (a ceiling, not what remains).';slot.className=''}}).catch(()=>{slot.textContent='AI allowance could not be loaded.'});
   strip.append(el('li',e.running+' running · '+e.queued+' queued'));
   const submit=document.querySelector('#clipSubmit');submit.disabled=!e.can_create;submit.title=e.can_create?'':e.reason}
 async function loadEngine(){try{renderEngine(await call('GET','/api/clips/engine/status'))}catch(error){renderEngine({enabled:false,runner_reachable:false,free_ram_mb:null,running:0,queued:0,can_create:false,reason:error.message})}}
@@ -151,7 +158,7 @@ function clipCard(job,clip){const card=el('article',undefined,'clip');card.datas
   const video=document.createElement('video');video.controls=true;video.preload='none';video.muted=false;video.src=clip.video_url;video.setAttribute('aria-label','Clip '+clip.index);card.append(video);
   card.append(el('h3','Clip '+clip.index+' · '+(clip.hook_title||'Untitled'),'clip-title'));card.append(el('div',clip.name+' · '+job.short_id,'meta mono'));
   const meta=el('div',undefined,'meta');meta.append(el('span',mmss(clip.duration)+' long'));if(clip.virality_score!=null)meta.append(el('span','Score '+clip.virality_score));if(clip.start_time)meta.append(el('span','From '+clip.start_time));card.append(meta);
-  card.append(clipActions(job,clip));if(['final_ready','publication_approval_required','publication_ready'].includes(job.state))card.append(clipEditor(job,clip));return card}
+  card.append(clipActions(job,clip));if(['final_ready','publication_approval_required','publication_ready'].includes(job.state))card.append(clipEditor(job,clip));if(window.clipExportDecorate)window.clipExportDecorate(card,job,clip);return card}
 function clipReview(job){
   const details=el('details',undefined,'clip-review');details.append(el('summary','Review clip rights and disclosure'));
   const form=el('form');form.append(el('p','Review this job’s final video and Publishing thumbnail, then record ownership or permission and the platform disclosure decision.'));
@@ -225,6 +232,7 @@ function renderJob(job){const box=el('div',undefined,'job');box.dataset.id=job.i
   box.append(el('div',(job.parent?'Approved clip · ':'')+'Job '+job.short_id+' · '+job.state.replace(/_/g,' ')+' · started '+(job.created_at?new Date(job.created_at).toLocaleString():''),'meta'));
   if(job.progress||job.percent<100){box.append(liveBlock(job))}
   if(job.note)box.append(el('div',job.note,'meta'));
+  if(job.call_estimate&&job.call_estimate.state==='estimate'&&!job.parent)box.append(el('div','AI calls: about '+job.call_estimate.planned_calls+' (estimate: '+job.call_estimate.window_calls+' window call'+(job.call_estimate.window_calls===1?'':'s')+(job.call_estimate.rerank_calls?' + 1 comparison':'')+'). '+job.call_estimate.note,'meta'));
   if(job.failure_message)box.append(el('div',job.failure_message,'state bad'));
   const actions=el('div',undefined,'actions');
   if(job.can_pause)actions.append(button('Pause','',()=>call('POST','/api/jobs/'+job.id+'/pause')));
@@ -244,16 +252,19 @@ for(const [index,job] of data.jobs.entries()){const signature=JSON.stringify(job
 const parseTime=text=>{text=text.trim();if(!text)return null;const parts=text.split(':').map(Number);if(parts.some(n=>!Number.isFinite(n)||n<0)||parts.length>3)throw new Error('Start time must look like 1:05:00, 12:30 or 90.');return parts.reduce((total,n)=>total*60+n,0)};
 document.querySelector('#clipForm').onsubmit=async event=>{event.preventDefault();const state=document.querySelector('#clipState'),submit=document.querySelector('#clipSubmit');
   submit.disabled=true;state.className='state';state.textContent='Creating…';
-  try{await call('POST','/api/clip-jobs',{source_url:document.querySelector('#clipUrl').value.trim(),clip_count:Number(document.querySelector('#clipCount').value),max_duration_seconds:Number(document.querySelector('#clipLength').value),captions_enabled:document.querySelector('#clipCaptions').checked,start_seconds:parseTime(document.querySelector('#clipStart').value),length_minutes:document.querySelector('#clipMinutes').value?Number(document.querySelector('#clipMinutes').value):null,guidance:document.querySelector('#clipGuidance').value.trim()||null});state.className='state good';state.textContent='Queued. The worker picks it up next.';document.querySelector('#clipUrl').value='';document.querySelector('#clipStart').value='';document.querySelector('#clipMinutes').value='';document.querySelector('#clipGuidance').value='';await loadJobs()}
+  try{await call('POST','/api/clip-jobs',presetPicker.attach({source_url:document.querySelector('#clipUrl').value.trim(),clip_count:Number(document.querySelector('#clipCount').value),max_duration_seconds:Number(document.querySelector('#clipLength').value),captions_enabled:document.querySelector('#clipCaptions').checked,start_seconds:parseTime(document.querySelector('#clipStart').value),length_minutes:document.querySelector('#clipMinutes').value?Number(document.querySelector('#clipMinutes').value):null,guidance:document.querySelector('#clipGuidance').value.trim()||null}));presetPicker.reset();state.className='state good';state.textContent='Queued. The worker picks it up next.';document.querySelector('#clipUrl').value='';document.querySelector('#clipStart').value='';document.querySelector('#clipMinutes').value='';document.querySelector('#clipGuidance').value='';await loadJobs()}
   catch(error){state.className='state bad';state.textContent=error.message}
   await loadEngine()};
 loadEngine();loadJobs();setInterval(()=>{loadEngine();loadJobs()},5000);
-''' + STUDIO_STATIC_MENU_SCRIPT + '''
+''' + PICKER_SCRIPT + STUDIO_STATIC_MENU_SCRIPT + '''
 </script>'''
 
 
 def render_clips_html(username: str | None = None) -> str:
-    return _PAGE_HEAD + wrap_studio_page("clips", username, "Workspace / Clips", _MAIN_HTML) + _SCRIPT + "</html>"
+    from tubeforge.api.clip_upload_ui import CLIP_UPLOAD_SCRIPT
+    from tubeforge.api.live_clips_ui import LIVE_CLIPS_SCRIPT
+    from tubeforge.api.clip_export_ui import CLIP_EXPORT_SCRIPT
+    return _PAGE_HEAD + wrap_studio_page("clips", username, "Workspace / Clips", _MAIN_HTML) + _SCRIPT + CLIP_UPLOAD_SCRIPT + LIVE_CLIPS_SCRIPT + CLIP_EXPORT_SCRIPT + "</html>"
 
 
 def register_clips_routes(app, runtime, create_clip_job):
@@ -280,6 +291,15 @@ def register_clips_routes(app, runtime, create_clip_job):
         except (OSError, ValueError):
             data = {}
         return str(data.get("title") or job.request.topic)
+
+    def call_estimate(job_id: str):
+        from tubeforge.pipeline.clip_budget import estimate_text
+        artifact = runtime.artifacts.get(job_id, JobState.SOURCE_ACQUIRING, "clip_plan")
+        try:
+            plan = json.loads(Path(artifact.path).read_text(encoding="utf-8")) if artifact else {}
+        except (OSError, ValueError):
+            plan = {}
+        return estimate_text(plan.get("selection_call_forecast")) if plan else None
 
     def hms(seconds) -> str:
         seconds = int(seconds or 0)
@@ -331,14 +351,20 @@ def register_clips_routes(app, runtime, create_clip_job):
         final=runtime.artifacts.get(job.id,JobState.FINAL_RENDERING,"final")
         selected=runtime.artifacts.get(job.id,JobState.FINAL_RENDERING,"final_manifest")
         try:
-            selection_id=json.loads(Path(selected.path).read_text()).get("selection_id") if selected else None
+            selection_doc=json.loads(Path(selected.path).read_text()) if selected else {}
         except (OSError,ValueError):
-            selection_id=None
+            selection_doc={}
+        selection_id=selection_doc.get("selection_id")
+        selected_revision=selection_doc.get("selected_revision_id")
         for number, entry in enumerate(entries, 1):
             candidate = entry.get("candidate") or {}
             own_video=final.checksum_sha256==entry["checksum_sha256"] if final else number==1
             key = f"{job.id}:{entry['name']}:{entry['checksum_sha256']}"
+            chosen = None
+            if selected_revision and final is not None and selection_doc.get("primary_clip") in (None, entry["name"]) and (entry.get("clip_id") is None or entry.get("clip_id") == selection_doc.get("clip_id")):
+                chosen = {"revision_id": selected_revision, "artifact": "clip_revision_" + selected_revision, "checksum_sha256": final.checksum_sha256}
             clips.append({
+                "selected_revision": chosen,
                 "index": number, "name": entry["name"], "clip_id": entry.get("clip_id"), "checksum_sha256": entry["checksum_sha256"],
                 "video_url": f"/api/jobs/{job.id}/artifacts/{entry['name']}", "duration": candidate.get("duration"),
                 "hook_title": candidate.get("hook_title"), "virality_score": candidate.get("virality_score"), "start_time": candidate.get("start_time"),
@@ -353,7 +379,7 @@ def register_clips_routes(app, runtime, create_clip_job):
         return {
             "id": job.id, "title": source_title(job), "state": job.state.value, "stage": STAGE_LABEL.get(job.state, job.state.value.replace("_", " ").capitalize()),
             "percent": percent, "failure_message": job.failure_message, "created_at": job.created_at.isoformat() if job.created_at else None,
-            "short_id": job.id[:8], "progress": progress, "timings": timings(job), "decisions": decision_log(job), "claimed": job.claim_owner is not None, "note": part_note(job.id), "parent": bool(job.request.clip_of), "clips": clips, "clip_of": job.request.clip_of,"selection_id":selection_id,
+            "short_id": job.id[:8], "progress": progress, "timings": timings(job), "decisions": decision_log(job), "claimed": job.claim_owner is not None, "note": part_note(job.id), "call_estimate": call_estimate(job.id), "parent": bool(job.request.clip_of), "clips": clips, "clip_of": job.request.clip_of,"selection_id":selection_id,
             "can_pause": job.state in PAUSABLE_STATES and job.cancellation_requested_at is None,
             "can_resume": job.state is JobState.CANCELLED and job.resume_state is not None and job.claim_owner is None,
             "cancellable": job.state in STAGE_PERCENT and job.state is not JobState.FINAL_READY and job.cancellation_requested_at is None,
@@ -391,8 +417,9 @@ def register_clips_routes(app, runtime, create_clip_job):
         return payload(job, jobs)
 
     @app.post("/api/clip-jobs", status_code=status.HTTP_201_CREATED, tags=["clips"])
-    def create_clip_job_route(body: ClipJobRequest):
-        return create_clip_job(body)
+    def create_clip_job_route(body: ClipJobRequest, request: Request):
+        login = runtime.auth.session(request.cookies.get("tubeforge_session"))
+        return create_clip_job(body, str(login.user_id) if login else "operator")
 
     @app.post("/api/clip-jobs/{job_id}/clips/{name}/approve", status_code=status.HTTP_201_CREATED, tags=["clips"])
     def approve_clip(job_id: str, name: str, body: ClipApproval, request: Request):

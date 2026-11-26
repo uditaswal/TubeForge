@@ -1085,6 +1085,8 @@ class VideoService:
                 burned_hook_title(segment),
                 extend_to_sentence=False,
                 **({"framing_mode": "center"} if segment.get("framing") == "center" else {}),
+                **({"framing_mode": "gameplay", "framing_spec": segment.get("framing_spec") or {}} if segment.get("framing") == "gameplay" else {}),
+                **({"caption_words": segment["caption_words"]} if segment.get("caption_words") else {}),
                 layout_report=render_report,
                 broll_overlays=broll_overlays,
                 **({"output_offsets": output_offsets} if output_offsets is not None else {}),
