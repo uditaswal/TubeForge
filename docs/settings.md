@@ -50,6 +50,7 @@ shared by the web server and the worker. API: `GET /api/runtime-settings`, `PUT`
 | `clip_uploads.session_hours` | built-in 24 | How long an unfinished upload can be resumed before its parts are deleted. |
 | `clip_uploads.keep_days` | built-in 7 | How long a stored recording is kept after its clip job is deleted. |
 | `clip_uploads.min_free_gb` | built-in 5 | Free disk space an upload must leave. |
+| `clip_uploads.finalize_lease_seconds` | built-in 600 | How long one finalizing attempt may run before another request can take over (the first can then no longer change the upload). |
 | `clip_exports.max_clips` | built-in 20 | Most clips in one ZIP. |
 | `clip_exports.max_mb` | built-in 1000 | Largest ZIP (total MB of the selected clips). |
 | `clip_exports.max_concurrent` | built-in 1 | ZIPs prepared at the same time. |

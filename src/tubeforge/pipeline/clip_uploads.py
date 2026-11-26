@@ -26,7 +26,6 @@ from tubeforge.clipping.stored_upload import EXTENSIONS, stored_upload_url
 from tubeforge.core import runtime_settings
 from tubeforge.db.clip_uploads import ClipUploadPartRecord, ClipUploadSessionRecord
 
-FINALIZE_LEASE_SECONDS = 600
 MIN_CHUNK_BYTES = 256 * 1024
 _NAME_SAFE = re.compile(r"[^A-Za-z0-9._ -]+")
 
@@ -55,6 +54,7 @@ class Limits:
     session_hours: int
     keep_days: int
     min_free_bytes: int
+    finalize_lease_seconds: int = 600
 
 
 def current_limits() -> Limits:
@@ -67,6 +67,7 @@ def current_limits() -> Limits:
         session_hours=int(shared.value("clip_uploads.session_hours", 24)),
         keep_days=int(shared.value("clip_uploads.keep_days", 7)),
         min_free_bytes=int(shared.value("clip_uploads.min_free_gb", 5)) * 1_000_000_000,
+        finalize_lease_seconds=int(shared.value("clip_uploads.finalize_lease_seconds", 600)),
     )
 
 
@@ -164,8 +165,11 @@ class ClipUploadService:
     def status(self, owner: str, upload_id: str) -> dict[str, Any]:
         with self.sessions() as db:
             row = self._owned(db, owner, upload_id)
-            parts = sorted(db.scalars(select(ClipUploadPartRecord.idx).where(ClipUploadPartRecord.session_id == upload_id)))
-            received = int(db.scalar(select(func.coalesce(func.sum(ClipUploadPartRecord.size_bytes), 0)).where(ClipUploadPartRecord.session_id == upload_id)) or 0)
+            rows = list(db.execute(select(ClipUploadPartRecord.idx, ClipUploadPartRecord.size_bytes).where(ClipUploadPartRecord.session_id == upload_id)))
+            if row.state == "open":  # a recorded part whose file is gone is not received: the client must send it again
+                rows = [(i, n) for i, n in rows if (self._incoming(upload_id) / f"{i:06d}.part").is_file()]
+            parts = sorted(i for i, _ in rows)
+            received = sum(n for _, n in rows)
             return {"id": row.id, "filename": row.filename, "state": row.state, "error": row.error, "size_bytes": row.size_bytes,
                     "chunk_bytes": row.chunk_bytes, "total_chunks": row.total_chunks, "received_parts": parts, "received_bytes": received,
                     "progress": round(received / row.size_bytes, 4) if row.size_bytes else 0.0, "job_id": row.job_id,
@@ -191,127 +195,197 @@ class ClipUploadService:
                 raise UploadInvalid("Part checksum does not match; send it again.")
             existing = db.get(ClipUploadPartRecord, (upload_id, index))
             if existing is not None:
-                if existing.sha256 == digest:
-                    return {"part": index, "duplicate": True}
-                raise UploadConflict(f"Part {index} was already stored with different content.")
+                if existing.sha256 != digest:
+                    raise UploadConflict(f"Part {index} was already stored with different content.")
+                repaired = self._ensure_part_file(upload_id, index, data, digest)
+                return {"part": index, "duplicate": True, **({"repaired": True} if repaired else {})}
             directory = self._incoming(upload_id)
             directory.mkdir(parents=True, exist_ok=True)
-            target, temporary = directory / f"{index:06d}.part", directory / f"{index:06d}.{uuid4().hex}.tmp"
+            temporary = directory / f"{index:06d}.{uuid4().hex}.tmp"
             with open(temporary, "wb") as handle:
                 handle.write(data)
                 handle.flush()
                 os.fsync(handle.fileno())
-            os.replace(temporary, target)
-            _fsync_dir(directory)
             try:
+                # Claim the part first. Only the request whose insert wins may put bytes at the final path, so a losing
+                # request with different same-sized bytes can never replace what the winner acknowledged.
                 db.add(ClipUploadPartRecord(session_id=upload_id, idx=index, size_bytes=len(data), sha256=digest))
                 db.execute(update(ClipUploadSessionRecord).where(ClipUploadSessionRecord.id == upload_id).values(updated_at=_now()))
                 db.commit()
-            except IntegrityError:  # a concurrent request stored the same part first
+            except IntegrityError:
                 db.rollback()
+                temporary.unlink(missing_ok=True)
                 again = db.get(ClipUploadPartRecord, (upload_id, index))
                 if again is not None and again.sha256 == digest:
+                    self._ensure_part_file(upload_id, index, data, digest)
                     return {"part": index, "duplicate": True}
                 raise UploadConflict(f"Part {index} was already stored with different content.")
+            os.replace(temporary, directory / f"{index:06d}.part")  # a crash before this line is repaired by the client's retry
+            _fsync_dir(directory)
         return {"part": index, "duplicate": False}
+
+    def _part_ok(self, upload_id: str, index: int, size: int, digest: str) -> bool:
+        path = self._incoming(upload_id) / f"{index:06d}.part"
+        try:
+            return path.stat().st_size == size and self._hash_file(path)[0] == digest
+        except OSError:
+            return False
+
+    def _ensure_part_file(self, upload_id: str, index: int, data: bytes, digest: str) -> bool:
+        """Make the recorded part present and intact on disk (crash between the row and the file, or a tampered file)."""
+        if self._part_ok(upload_id, index, len(data), digest):
+            return False
+        directory = self._incoming(upload_id)
+        directory.mkdir(parents=True, exist_ok=True)
+        temporary = directory / f"{index:06d}.{uuid4().hex}.tmp"
+        with open(temporary, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, directory / f"{index:06d}.part")
+        _fsync_dir(directory)
+        return True
 
     # ---- finish ------------------------------------------------------------------------------------------------
     def _result(self, row: ClipUploadSessionRecord) -> dict[str, Any]:
         return {"id": row.id, "state": row.state, "job_id": row.job_id, "sha256": row.sha256, "duration_seconds": row.duration_seconds,
                 "stored_url": stored_upload_url(row.id)}
 
-    def finish(self, owner: str, upload_id: str, options: dict[str, Any]) -> dict[str, Any]:
-        if self.create_job is None:
-            raise UploadError("job creation is not configured")
-        limits, now = current_limits(), _now()
+    def _claim(self, owner: str, upload_id: str, now: datetime, lease_seconds: int):
+        """Take finalization by compare-and-set. Returns ``(token, parts, meta)`` or ``(None, result, None)`` when complete.
+
+        The token is the claim time stored in ``finalizing_since``; every later transition (hold check, release, reject,
+        completion) must still find that exact token, so an expired owner that wakes up later cannot touch the new owner's work.
+        """
         with self.sessions.begin() as db:
             row = self._owned(db, owner, upload_id)
             if row.state == "complete":
-                return self._result(row)
+                return None, self._result(row), None
             if row.state in {"cancelled", "expired", "rejected", "reclaimed"}:
                 raise UploadConflict(f"This upload is {row.state}" + (f": {row.error}" if row.error else "") + ".")
-            if row.state == "finalizing" and row.finalizing_since and _utc(row.finalizing_since) > now - timedelta(seconds=FINALIZE_LEASE_SECONDS):
+            previous = _utc(row.finalizing_since) if row.finalizing_since else None
+            if row.state == "finalizing" and previous and previous > now - timedelta(seconds=lease_seconds):
                 raise UploadConflict("This upload is being finalized; try again in a moment.")
             if row.state == "open" and _utc(row.expires_at) <= now:
                 raise UploadConflict("This upload expired; start a new one.")
-            claimed = db.execute(update(ClipUploadSessionRecord).where(ClipUploadSessionRecord.id == upload_id, ClipUploadSessionRecord.state == row.state)
-                                 .values(state="finalizing", finalizing_since=now, updated_at=now)).rowcount
+            token = now if previous is None or now > previous else previous + timedelta(microseconds=1)
+            claimed = db.execute(update(ClipUploadSessionRecord).where(
+                ClipUploadSessionRecord.id == upload_id, ClipUploadSessionRecord.state == row.state,
+                ClipUploadSessionRecord.finalizing_since == row.finalizing_since).values(state="finalizing", finalizing_since=token, updated_at=now)).rowcount
             if claimed != 1:
                 raise UploadConflict("This upload is being finalized; try again in a moment.")
-            parts = {idx: size for idx, size in db.execute(select(ClipUploadPartRecord.idx, ClipUploadPartRecord.size_bytes).where(ClipUploadPartRecord.session_id == upload_id))}
-            meta = (row.extension, row.total_chunks, row.size_bytes)
+            parts = {idx: (size, digest) for idx, size, digest in db.execute(
+                select(ClipUploadPartRecord.idx, ClipUploadPartRecord.size_bytes, ClipUploadPartRecord.sha256).where(ClipUploadPartRecord.session_id == upload_id))}
+            return token, parts, (row.extension, row.total_chunks, row.size_bytes)
+
+    def _hold(self, upload_id: str, token: datetime) -> bool:
+        """True while this claim is still the current one (a no-op write that only succeeds for the token holder)."""
+        with self.sessions.begin() as db:
+            return db.execute(update(ClipUploadSessionRecord).where(
+                ClipUploadSessionRecord.id == upload_id, ClipUploadSessionRecord.state == "finalizing",
+                ClipUploadSessionRecord.finalizing_since == token).values(updated_at=_now())).rowcount == 1
+
+    def _require_hold(self, upload_id: str, token: datetime) -> None:
+        if not self._hold(upload_id, token):
+            raise UploadConflict("Another request took over finalizing this upload; check its status.")
+
+    def finish(self, owner: str, upload_id: str, options: dict[str, Any]) -> dict[str, Any]:
+        if self.create_job is None:
+            raise UploadError("job creation is not configured")
+        limits = current_limits()
+        token, parts, meta = self._claim(owner, upload_id, _now(), limits.finalize_lease_seconds)
+        if token is None:
+            return parts  # already complete: the stored result
         extension, total, size = meta
         missing = [index for index in range(total) if index not in parts]
-        if missing or sum(parts.values()) != size:
-            self._release(upload_id)
+        if missing or sum(item[0] for item in parts.values()) != size:
+            self._release(upload_id, token)
             raise UploadConflict(f"{len(missing)} part(s) are missing (first: {missing[:5]}); resume the upload.")
+        bad = [index for index, (psize, digest) in sorted(parts.items()) if not self._part_ok(upload_id, index, psize, digest)]
+        if bad:  # a recorded part that is missing or no longer matches what was acknowledged: forget it so the client sends it again
+            self._forget_parts(upload_id, token, bad)
+            raise UploadConflict(f"Part(s) {bad[:5]} are missing or damaged on disk; resume the upload to send them again.")
         destination = self.source_path(upload_id, extension)
         try:
-            digest, duration = self._assemble(upload_id, extension, total, size, destination, limits)
+            digest, duration = self._assemble(upload_id, extension, total, size, destination, limits, token)
         except UploadInvalid as error:
-            self._reject(upload_id, str(error))
+            self._reject(upload_id, str(error), token)
             raise
         except BaseException:
-            self._release(upload_id)
+            self._release(upload_id, token)
             raise
         try:
+            self._require_hold(upload_id, token)
             job_id = self._ensure_job(upload_id, options, duration)
         except BaseException:
-            self._release(upload_id)  # the source stays stored; finishing again creates the job
+            self._release(upload_id, token)  # the source stays stored; finishing again creates the job
             raise
         with self.sessions.begin() as db:
-            db.execute(update(ClipUploadSessionRecord).where(ClipUploadSessionRecord.id == upload_id)
-                       .values(state="complete", sha256=digest, duration_seconds=duration, job_id=job_id, finalizing_since=None, error=None, updated_at=_now()))
-            row = self._owned(db, owner, upload_id)
-            result = self._result(row)
+            done = db.execute(update(ClipUploadSessionRecord).where(
+                ClipUploadSessionRecord.id == upload_id, ClipUploadSessionRecord.state == "finalizing", ClipUploadSessionRecord.finalizing_since == token)
+                .values(state="complete", sha256=digest, duration_seconds=duration, job_id=job_id, finalizing_since=None, error=None, updated_at=_now())).rowcount
+            if done != 1:
+                raise UploadConflict("Another request took over finalizing this upload; check its status.")
+            result = self._result(self._owned(db, owner, upload_id))
         with self.sessions.begin() as db:
             db.execute(delete(ClipUploadPartRecord).where(ClipUploadPartRecord.session_id == upload_id))
         shutil.rmtree(self._incoming(upload_id), ignore_errors=True)
         return result
 
-    def _release(self, upload_id: str) -> None:
+    def _release(self, upload_id: str, token: datetime) -> None:
         with self.sessions.begin() as db:
-            db.execute(update(ClipUploadSessionRecord).where(ClipUploadSessionRecord.id == upload_id, ClipUploadSessionRecord.state == "finalizing")
-                       .values(state="open", finalizing_since=None, updated_at=_now()))
+            db.execute(update(ClipUploadSessionRecord).where(ClipUploadSessionRecord.id == upload_id, ClipUploadSessionRecord.state == "finalizing",
+                                                             ClipUploadSessionRecord.finalizing_since == token).values(state="open", finalizing_since=None, updated_at=_now()))
 
-    def _reject(self, upload_id: str, message: str) -> None:
+    def _forget_parts(self, upload_id: str, token: datetime, indexes: list[int]) -> None:
         with self.sessions.begin() as db:
-            db.execute(update(ClipUploadSessionRecord).where(ClipUploadSessionRecord.id == upload_id)
-                       .values(state="rejected", error=message[:500], finalizing_since=None, updated_at=_now()))
-        shutil.rmtree(self._incoming(upload_id), ignore_errors=True)
+            held = db.execute(update(ClipUploadSessionRecord).where(ClipUploadSessionRecord.id == upload_id, ClipUploadSessionRecord.finalizing_since == token)
+                              .values(state="open", finalizing_since=None, updated_at=_now())).rowcount == 1
+            if held:
+                db.execute(delete(ClipUploadPartRecord).where(ClipUploadPartRecord.session_id == upload_id, ClipUploadPartRecord.idx.in_(indexes)))
+        if held:
+            for index in indexes:
+                (self._incoming(upload_id) / f"{index:06d}.part").unlink(missing_ok=True)
 
-    def _assemble(self, upload_id: str, extension: str, total: int, size: int, destination: Path, limits: Limits) -> tuple[str, float]:
+    def _reject(self, upload_id: str, message: str, token: datetime) -> None:
+        with self.sessions.begin() as db:
+            held = db.execute(update(ClipUploadSessionRecord).where(ClipUploadSessionRecord.id == upload_id, ClipUploadSessionRecord.finalizing_since == token)
+                              .values(state="rejected", error=message[:500], finalizing_since=None, updated_at=_now())).rowcount == 1
+        if held:  # a stale owner must not delete what the current owner is assembling
+            shutil.rmtree(self._incoming(upload_id), ignore_errors=True)
+
+    def _assemble(self, upload_id: str, extension: str, total: int, size: int, destination: Path, limits: Limits, token: datetime) -> tuple[str, float]:
         if destination.is_file():  # a repeated finish after the move: trust the stored bytes only if they match
             digest, written = self._hash_file(destination)
             if written == size:
                 return digest, self._validated_duration(destination, limits)
+            self._require_hold(upload_id, token)
             destination.unlink()
         directory = self._incoming(upload_id)
-        staging = directory / "assembled.tmp"
+        staging = directory / f"assembled.{token.strftime('%Y%m%d%H%M%S%f')}.tmp"  # private to this claim
         digest = hashlib.sha256()
         written = 0
-        with open(staging, "wb") as out:
-            for index in range(total):
-                part = directory / f"{index:06d}.part"
-                try:
-                    chunk = part.read_bytes()
-                except OSError as error:
-                    raise UploadConflict(f"Part {index} is missing on disk; resume the upload.") from error
-                digest.update(chunk)
-                out.write(chunk)
-                written += len(chunk)
-            out.flush()
-            os.fsync(out.fileno())
-        if written != size:
-            staging.unlink(missing_ok=True)
-            raise UploadConflict("The stored parts do not add up to the file size; resume the upload.")
         try:
+            with open(staging, "wb") as out:
+                for index in range(total):
+                    part = directory / f"{index:06d}.part"
+                    try:
+                        chunk = part.read_bytes()
+                    except OSError as error:
+                        raise UploadConflict(f"Part {index} is missing on disk; resume the upload.") from error
+                    digest.update(chunk)
+                    out.write(chunk)
+                    written += len(chunk)
+                out.flush()
+                os.fsync(out.fileno())
+            if written != size:
+                raise UploadConflict("The stored parts do not add up to the file size; resume the upload.")
             duration = self._validated_duration(staging, limits)
-        except UploadInvalid:
+            self._require_hold(upload_id, token)  # promote only while this claim is still the current one
+            os.replace(staging, destination)
+            _fsync_dir(destination.parent)
+        finally:
             staging.unlink(missing_ok=True)
-            raise
-        os.replace(staging, destination)
-        _fsync_dir(destination.parent)
         return digest.hexdigest(), duration
 
     def _validated_duration(self, path: Path, limits: Limits) -> float:
@@ -371,6 +445,10 @@ class ClipUploadService:
             for row in db.scalars(select(ClipUploadSessionRecord).where(ClipUploadSessionRecord.state == "complete", ClipUploadSessionRecord.updated_at < cutoff)):
                 if row.job_id and db.get(PipelineJobRecord, row.job_id) is not None:
                     continue  # a job still uses this source (and later revisions will)
+                # Clip publishing children and revision jobs copy the parent's request, marker URL included, so they keep
+                # the source alive after the original job is gone. Any retained or queued job that names it counts.
+                if db.scalar(select(PipelineJobRecord.id).where(PipelineJobRecord.request_json.contains(row.id)).limit(1)) is not None:
+                    continue
                 self.source_path(row.id, row.extension).unlink(missing_ok=True)
                 self.source_path(row.id, row.extension).with_suffix(".moment.json").unlink(missing_ok=True)  # live captures' sidecar
                 row.state, row.updated_at, counts["sources"] = "reclaimed", now, counts["sources"] + 1
