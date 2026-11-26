@@ -1365,6 +1365,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_clip_upload_routes(app, runtime, application_settings)
     from tubeforge.api.live_clips import register_live_routes
     register_live_routes(app, runtime, application_settings)
+    from tubeforge.api.clip_budget import register_clip_budget_routes
+    register_clip_budget_routes(app, runtime)
     from tubeforge.api.clip_outcomes import register_clip_outcome_routes
     register_clip_outcome_routes(app, runtime)
     from tubeforge.api.clip_exports import register_clip_export_routes

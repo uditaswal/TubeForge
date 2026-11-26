@@ -140,6 +140,8 @@ function renderEngine(e){engine=e;const strip=document.querySelector('#engineStr
   strip.append(el('li',e.youtube_cookies?'YouTube cookies found':'No YouTube cookies (only needed if YouTube asks to confirm you are not a bot)',e.youtube_cookies?'ok':''));
   if(e.max_source_minutes){document.querySelector('#clipLimitNote').textContent='A video longer than '+e.max_source_minutes+' minutes is trimmed to its first '+e.max_source_minutes+' minutes instead of refused. Pick a start time to use a different part, or raise the limit in Settings.'}
   if(e.free_ram_mb!==null)strip.append(el('li','Free memory '+e.free_ram_mb+' MB'));
+  const slot=el('li','Checking the AI allowance…');strip.append(slot);
+  fetch('/api/clip-budget').then(r=>r.json()).then(b=>{const a=b.allowance;if(a.state==='known'){slot.textContent='AI allowance: '+(a.available_calls!==undefined?a.available_calls+' call'+(a.available_calls===1?'':'s')+' available across the clip and shared limits':'reported by the runner')+(a.remaining_usd!==undefined?', $'+Number(a.remaining_usd).toFixed(2)+' of daily spend left':'')+(a.next_release_at?'; the oldest call leaves the window '+new Date(a.next_release_at).toLocaleString():'')+'. Your Settings limit is '+b.clip_limit_setting.value+' clip calls a day (a ceiling, not what remains).';slot.className=a.can_start===false?'bad':'ok'}else{slot.textContent='AI allowance unknown: '+a.reason+'. Your Settings limit is '+b.clip_limit_setting.value+' clip calls a day (a ceiling, not what remains).';slot.className=''}}).catch(()=>{slot.textContent='AI allowance could not be loaded.'});
   strip.append(el('li',e.running+' running · '+e.queued+' queued'));
   const submit=document.querySelector('#clipSubmit');submit.disabled=!e.can_create;submit.title=e.can_create?'':e.reason}
 async function loadEngine(){try{renderEngine(await call('GET','/api/clips/engine/status'))}catch(error){renderEngine({enabled:false,runner_reachable:false,free_ram_mb:null,running:0,queued:0,can_create:false,reason:error.message})}}
@@ -230,6 +232,7 @@ function renderJob(job){const box=el('div',undefined,'job');box.dataset.id=job.i
   box.append(el('div',(job.parent?'Approved clip · ':'')+'Job '+job.short_id+' · '+job.state.replace(/_/g,' ')+' · started '+(job.created_at?new Date(job.created_at).toLocaleString():''),'meta'));
   if(job.progress||job.percent<100){box.append(liveBlock(job))}
   if(job.note)box.append(el('div',job.note,'meta'));
+  if(job.call_estimate&&job.call_estimate.state==='estimate'&&!job.parent)box.append(el('div','AI calls: about '+job.call_estimate.planned_calls+' (estimate: '+job.call_estimate.window_calls+' window call'+(job.call_estimate.window_calls===1?'':'s')+(job.call_estimate.rerank_calls?' + 1 comparison':'')+'). '+job.call_estimate.note,'meta'));
   if(job.failure_message)box.append(el('div',job.failure_message,'state bad'));
   const actions=el('div',undefined,'actions');
   if(job.can_pause)actions.append(button('Pause','',()=>call('POST','/api/jobs/'+job.id+'/pause')));
@@ -288,6 +291,15 @@ def register_clips_routes(app, runtime, create_clip_job):
         except (OSError, ValueError):
             data = {}
         return str(data.get("title") or job.request.topic)
+
+    def call_estimate(job_id: str):
+        from tubeforge.pipeline.clip_budget import estimate_text
+        artifact = runtime.artifacts.get(job_id, JobState.SOURCE_ACQUIRING, "clip_plan")
+        try:
+            plan = json.loads(Path(artifact.path).read_text(encoding="utf-8")) if artifact else {}
+        except (OSError, ValueError):
+            plan = {}
+        return estimate_text(plan.get("selection_call_forecast")) if plan else None
 
     def hms(seconds) -> str:
         seconds = int(seconds or 0)
@@ -361,7 +373,7 @@ def register_clips_routes(app, runtime, create_clip_job):
         return {
             "id": job.id, "title": source_title(job), "state": job.state.value, "stage": STAGE_LABEL.get(job.state, job.state.value.replace("_", " ").capitalize()),
             "percent": percent, "failure_message": job.failure_message, "created_at": job.created_at.isoformat() if job.created_at else None,
-            "short_id": job.id[:8], "progress": progress, "timings": timings(job), "decisions": decision_log(job), "claimed": job.claim_owner is not None, "note": part_note(job.id), "parent": bool(job.request.clip_of), "clips": clips, "clip_of": job.request.clip_of,"selection_id":selection_id,
+            "short_id": job.id[:8], "progress": progress, "timings": timings(job), "decisions": decision_log(job), "claimed": job.claim_owner is not None, "note": part_note(job.id), "call_estimate": call_estimate(job.id), "parent": bool(job.request.clip_of), "clips": clips, "clip_of": job.request.clip_of,"selection_id":selection_id,
             "can_pause": job.state in PAUSABLE_STATES and job.cancellation_requested_at is None,
             "can_resume": job.state is JobState.CANCELLED and job.resume_state is not None and job.claim_owner is None,
             "cancellable": job.state in STAGE_PERCENT and job.state is not JobState.FINAL_READY and job.cancellation_requested_at is None,
