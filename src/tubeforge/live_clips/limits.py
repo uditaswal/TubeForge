@@ -36,6 +36,7 @@ class LiveLimits:
     phrase_window_seconds: int = 20
     phrase_max_minutes_per_hour: int = 20
     chat_baseline_seconds: int = 120
+    db_retry_seconds: int = 10
 
 
 def current_limits() -> LiveLimits:
@@ -62,4 +63,5 @@ def current_limits() -> LiveLimits:
         phrase_window_seconds=int(value("live_clips.phrase_window_seconds", 20)),
         phrase_max_minutes_per_hour=int(value("live_clips.phrase_max_minutes_per_hour", 20)),
         chat_baseline_seconds=int(value("live_clips.chat_baseline_seconds", 120)),
+        db_retry_seconds=int(value("live_clips.db_retry_seconds", 10)),
     )

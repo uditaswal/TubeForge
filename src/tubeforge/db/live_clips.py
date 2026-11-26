@@ -109,3 +109,24 @@ class LiveCaptureRecord(Base):
     job_id: Mapped[str | None] = mapped_column(String(64), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class LiveTriggerRecord(Base):
+    """An automatic moment the detectors found, kept until its capture exists so a restart cannot lose or repeat it.
+
+    ``state``: pending -> captured | merged | suppressed | failed. ``(recording_id, kind, time_key)`` is unique, so a
+    detector that replays a stretch of audio after a restart finds the same trigger again and it is stored once.
+    """
+    __tablename__ = "live_triggers"
+    __table_args__ = (UniqueConstraint("recording_id", "kind", "time_key", name="uq_live_trigger_moment"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    recording_id: Mapped[str] = mapped_column(String(32), ForeignKey("live_recordings.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(24), nullable=False)          # loudness | phrase | chat
+    event_time: Mapped[float] = mapped_column(Float, nullable=False)       # media seconds on the recording's timeline
+    time_key: Mapped[int] = mapped_column(Integer, nullable=False)         # event_time in tenths of a second
+    reason: Mapped[str] = mapped_column(String(300), nullable=False)
+    state: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    capture_id: Mapped[str | None] = mapped_column(String(32))
+    error: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

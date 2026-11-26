@@ -236,7 +236,13 @@ class Recorder:
             return False
         now = self.store.now()
         # The shared heavy-work lease first: a render in progress keeps the capture queued (and its segments pinned).
-        if not self.heavy.acquire(owner, now=now, lease_seconds=HEAVY_TTL):
+        from tubeforge.live_clips.limits import current_limits
+        from tubeforge.live_clips.store import LiveBusy
+        try:  # a locked database is retried for a bounded time; if it stays busy the capture simply stays queued for the next pass
+            if not self.store.retrying(lambda: self.heavy.acquire(owner, now=now, lease_seconds=HEAVY_TTL), current_limits().db_retry_seconds):
+                return False
+        except LiveBusy:
+            log.warning("the database stayed busy; the queued capture will be tried again on the next pass")
             return False
         try:
             capture = self.store.claim_capture(owner, CAPTURE_TTL)

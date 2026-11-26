@@ -16,10 +16,11 @@ from typing import Any, Callable
 from uuid import uuid4
 
 from sqlalchemy import and_, delete, func, or_, select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
-from tubeforge.db.live_clips import LiveCaptureRecord, LiveRecorderRecord, LiveRecordingRecord, LiveSegmentRecord
+from tubeforge.db.live_clips import LiveCaptureRecord, LiveRecorderRecord, LiveRecordingRecord, LiveSegmentRecord, LiveTriggerRecord
 from tubeforge.live_clips.limits import LiveLimits, current_limits
 
 ACTIVE = ("requested", "recording", "reconnecting")
@@ -46,6 +47,11 @@ class LiveConflict(LiveError):
 
 class LiveInvalid(LiveError):
     status = 422
+
+
+class LiveBusy(LiveError):
+    """The database stayed locked for the whole retry window; the step is tried again later and the status says so."""
+    status = 503
 
 
 @dataclass(frozen=True)
@@ -371,6 +377,55 @@ class LiveStore:
         with self.sessions.begin() as db:
             db.execute(update(LiveRecordingRecord).where(LiveRecordingRecord.id == recording_id)
                        .values(analyzed_seq=func.max(LiveRecordingRecord.analyzed_seq, seq), analysis_json=json.dumps(status)))
+
+    # ---- durable automatic triggers ------------------------------------------------------------------------------
+    def retrying(self, call: Callable[[], Any], seconds: float, *, sleep: Callable[[float], None] = time.sleep) -> Any:
+        """Run a database step, retrying a locked database with growing pauses for at most ``seconds`` before giving up
+        with ``LiveBusy`` (never swallowed: the caller reports the delay)."""
+        waited, pause = 0.0, 0.05
+        while True:
+            try:
+                return call()
+            except OperationalError as error:
+                if "locked" not in str(error).lower() and "busy" not in str(error).lower():
+                    raise
+                if waited >= seconds:
+                    raise LiveBusy(f"The database stayed busy for {seconds:.0f} s.") from error
+                sleep(pause)
+                waited, pause = waited + pause, min(pause * 2, 1.0)
+
+    def advance_analysis(self, recording_id: str, seq: int, events: list[Any]) -> int:
+        """One transaction: store the triggers found and move the analysis position past the audio they came from.
+
+        A crash before the commit repeats the audio (the triggers are found again and stored once); after it, nothing is
+        lost and nothing is replayed. Returns how many triggers were new."""
+        now, added = self.now(), 0
+        with self.sessions.begin() as db:
+            for event in events:
+                key = int(round(event.time * 10))
+                inserted = db.execute(sqlite_insert(LiveTriggerRecord).values(
+                    id=uuid4().hex, recording_id=recording_id, kind=event.kind, event_time=event.time, time_key=key, reason=event.reason[:300],
+                    state="pending", created_at=now, updated_at=now).on_conflict_do_nothing(index_elements=["recording_id", "kind", "time_key"]))
+                added += inserted.rowcount or 0
+            db.execute(update(LiveRecordingRecord).where(LiveRecordingRecord.id == recording_id)
+                       .values(analyzed_seq=func.max(LiveRecordingRecord.analyzed_seq, seq)))
+        return added
+
+    def pending_triggers(self, recording_id: str) -> list[dict[str, Any]]:
+        with self.sessions() as db:
+            return [{"id": r.id, "kind": r.kind, "time": r.event_time, "reason": r.reason} for r in db.scalars(
+                select(LiveTriggerRecord).where(LiveTriggerRecord.recording_id == recording_id, LiveTriggerRecord.state == "pending").order_by(LiveTriggerRecord.event_time))]
+
+    def resolve_trigger(self, trigger_id: str, state: str, *, capture_id: str | None = None, error: str | None = None) -> bool:
+        """Settle a pending trigger exactly once (compare-and-set on ``pending``); False when someone else already did."""
+        with self.sessions.begin() as db:
+            return db.execute(update(LiveTriggerRecord).where(LiveTriggerRecord.id == trigger_id, LiveTriggerRecord.state == "pending")
+                              .values(state=state, capture_id=capture_id, error=(error or None) and error[:500], updated_at=self.now())).rowcount == 1
+
+    def trigger_counts(self, recording_id: str) -> dict[str, int]:
+        with self.sessions() as db:
+            rows = db.execute(select(LiveTriggerRecord.state, func.count()).where(LiveTriggerRecord.recording_id == recording_id).group_by(LiveTriggerRecord.state)).all()
+        return {state: count for state, count in rows}
 
     # ---- recorder side: capture processing --------------------------------------------------------------
     def promote_waiting(self) -> int:

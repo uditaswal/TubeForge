@@ -28,7 +28,7 @@ from sqlalchemy import func, select
 
 from tubeforge.db.live_clips import LiveCaptureRecord, LiveCreatorRecord, LiveRecordingRecord, LiveSegmentRecord
 from tubeforge.live_clips.limits import LiveLimits, current_limits
-from tubeforge.live_clips.store import LiveConflict, LiveError, LiveStore
+from tubeforge.live_clips.store import LiveBusy, LiveConflict, LiveError, LiveStore
 
 log = logging.getLogger("tubeforge.live_clips.analysis")
 SAMPLE = 16000
@@ -43,6 +43,7 @@ class Event:
     kind: str                     # loudness | phrase | chat
     time: float                   # media seconds at which the moment happened
     reason: str
+    trigger_id: str | None = None  # the stored trigger this event was read back from
 
 
 @dataclass(frozen=True)
@@ -253,17 +254,19 @@ class _State:
     batch_start: float | None = None
     spent: deque = field(default_factory=deque)       # (wall time, seconds transcribed) over the last hour
     last_chat_to: float = 0.0
-    pending: list = field(default_factory=list)       # events waiting for slower analysis (transcription) before a capture is made
+    batch_first_seq: int | None = None                # first segment of the audio still waiting to be transcribed
+    busy: str | None = None                           # set while the database could not be reached, shown in the status
     horizon: float = 0.0                              # how far into the recording the triggers have looked
     counts: dict[str, int] = field(default_factory=lambda: {"saved": 0, "suppressed": 0, "merged": 0})
 
 
 class AnalysisWorker:
     def __init__(self, store: LiveStore, ffmpeg: str = "ffmpeg", *, heavy=None, transcriber: Transcriber | None = None,
-                 chat_lookup: Callable[[str, str], ChatSource | None] = chat_source_for, owner: str = "live-analysis") -> None:
+                 chat_lookup: Callable[[str, str], ChatSource | None] = chat_source_for, owner: str = "live-analysis", twitch=None) -> None:
         self.store, self.ffmpeg, self.heavy, self.owner = store, ffmpeg, heavy, owner
         self.transcriber = transcriber or FasterWhisperTranscriber()
         self.chat_lookup = chat_lookup
+        self.twitch = twitch  # a chat_twitch.TwitchChatManager, built on first use
         self.state: dict[str, _State] = {}
 
     # -- selection ---------------------------------------------------------------------------------------------
@@ -281,13 +284,20 @@ class AnalysisWorker:
 
     def tick(self) -> int:
         limits, handled = current_limits(), 0
-        for rec in self.candidates():
+        candidates = self.candidates()
+        if self.twitch is not None:
+            self.twitch.prune({c["id"] for c in candidates if "chat" in c["auto"]})   # a finished recording's chat connection is closed
+        for rec in candidates:
             if not rec["auto"]:
                 continue
             try:
                 handled += self.analyse(rec, limits)
-            except Exception:  # noqa: BLE001 - one recording's trouble must not stop the others
+            except LiveBusy as busy:
+                self.state.setdefault(rec["id"], _State()).busy = str(busy)
+                self.report_trouble(rec["id"], "delayed", f"the database is busy; analysis will try again ({busy})")
+            except Exception as error:  # noqa: BLE001 - one recording's trouble must not stop the others, and it is never silent
                 log.exception("analysis of %s failed", rec["id"])
+                self.report_trouble(rec["id"], "failed", f"analysis hit an error ({type(error).__name__}); it will try again")
         return handled
 
     # -- one recording -----------------------------------------------------------------------------------------
@@ -300,24 +310,35 @@ class AnalysisWorker:
                 state.loudness = LoudnessDetector(cfg.get("delta_db", 10), limits.loudness_hold_ms)
             status["loudness"] = {"state": "on", "detail": f"{cfg.get('delta_db', 10):.0f} dB over the recent level, held {limits.loudness_hold_ms} ms"}
         if "chat" in auto:
-            source = self.chat_lookup(rec["provider"], rec["ref"])
+            if rec["provider"] == "twitch":
+                if self.twitch is None:
+                    from tubeforge.live_clips.chat_twitch import TwitchChatManager
+                    self.twitch = TwitchChatManager(self.store)
+                source = self.twitch.source_for(rec)
+            else:
+                source = self.chat_lookup(rec["provider"], rec["ref"])
             ok, why = source.available() if source else (False, f"chat is not available for {rec['provider']} in this build")
             if ok:
                 cfg = auto["chat"]
                 if state.chat is None:
                     state.chat = ChatSpikeDetector(source, cfg.get("distinct", 8), cfg.get("window_seconds", 10), limits.chat_baseline_seconds)
                 status["chat"] = {"state": "on", "detail": f"{cfg.get('distinct', 8)} different chatters within {cfg.get('window_seconds', 10)} s"}
+                if hasattr(source, "status"):
+                    live = source.status()
+                    status["chat"]["connection"] = {k: live[k] for k in ("state", "detail", "messages", "duplicates", "dropped", "reconnects")}
+                    if live["state"] in ("reconnecting", "connecting", "starting"):
+                        status["chat"] = {"state": "delayed", "detail": f"Twitch chat is {live['state']}; chat spikes cannot be seen until it is back", "connection": status["chat"]["connection"]}
             else:
                 status["chat"] = {"state": "unavailable", "detail": why[:200]}
         if "phrases" in auto:
             ok, why = self.transcriber.available()
             status["phrases"] = {"state": "on", "detail": f"{len(auto['phrases'].get('list', []))} phrase(s)"} if ok and auto["phrases"].get("list") else {"state": "unavailable", "detail": why or "no phrases are configured"}
         with self.store.sessions() as db:
-            pending = [(s.seq, s.filename, s.start_offset, s.duration) for s in db.scalars(select(LiveSegmentRecord).where(
+            pending_segments = [(s.seq, s.filename, s.start_offset, s.duration) for s in db.scalars(select(LiveSegmentRecord).where(
                 LiveSegmentRecord.recording_id == rec["id"], LiveSegmentRecord.seq > rec["analyzed_seq"]).order_by(LiveSegmentRecord.seq))]
         budget, events, last_seq, analysed_to = float(limits.analysis_budget_seconds), [], rec["analyzed_seq"], None
         directory = self.store.recording_dir(rec["id"])
-        for seq, filename, start, duration in pending:
+        for seq, filename, start, duration in pending_segments:
             if budget <= 0:
                 break
             samples = decode_audio(self.ffmpeg, directory / filename)
@@ -327,6 +348,7 @@ class AnalysisWorker:
             if "phrases" in auto and status.get("phrases", {}).get("state") == "on":
                 if state.batch_start is None:
                     state.batch_start = start
+                    state.batch_first_seq = seq
                 state.batch.append(samples)
                 if sum(len(b) for b in state.batch) / SAMPLE >= limits.phrase_window_seconds:
                     events += self.transcribe_batch(rec, state, auto["phrases"]["list"], limits, status)
@@ -336,18 +358,24 @@ class AnalysisWorker:
             state.last_chat_to = analysed_to
         if analysed_to is not None:
             state.horizon = analysed_to
+        elif state.horizon == 0.0 and rec["analyzed_seq"] >= 0:
+            state.horizon = self.analysed_end(rec, rec["analyzed_seq"])      # after a restart: where the stored position is
+        # Audio still waiting for transcription is not "analysed": the stored position stops before it, so a restart reads it
+        # again instead of losing a phrase that was said in it. Triggers found twice are stored once (unique moment).
+        stored_seq = last_seq if not state.batch else max(rec["analyzed_seq"], (state.batch_first_seq if state.batch_first_seq is not None else last_seq + 1) - 1)
+        self.store.retrying(lambda: self.store.advance_analysis(rec["id"], stored_seq, events), limits.db_retry_seconds)
+        state.busy = None
         # A spoken phrase is only recognised once its batch of audio has been transcribed, up to two batch lengths after it was
         # said. Waiting that long before saving a moment lets the phrase join the loud moment it belongs to instead of arriving
         # after the clip was already saved. (If analysis is badly behind, the wait is cut short and the status says delayed.)
-        state.pending.extend(events)
+        pending = [Event(t["kind"], t["time"], t["reason"], t["id"]) for t in self.store.pending_triggers(rec["id"])]
         before = min(limits.moment_before_seconds, limits.max_capture_seconds - 2)
         after = max(2, min(limits.moment_after_seconds, limits.max_capture_seconds - before))
         hold = (after + 2.0 * limits.phrase_window_seconds) if status.get("phrases", {}).get("state") in ("on", "delayed") else 0.0
-        due = [e for e in state.pending if state.horizon >= e.time + hold or rec["media_end"] >= e.time + hold + limits.analysis_backlog_seconds]
+        due = [e for e in pending if state.horizon >= e.time + hold or rec["media_end"] >= e.time + hold + limits.analysis_backlog_seconds]
         # once one moment is due, every pending trigger inside it is judged with it (so a phrase said just after a loud burst
         # joins that moment's capture instead of becoming a second one)
-        ready = [e for e in state.pending if any(abs(e.time - d.time) <= before + after for d in due)]
-        state.pending = [e for e in state.pending if e not in ready]
+        ready = [e for e in pending if any(abs(e.time - d.time) <= before + after for d in due)]
         for event in sorted(ready, key=lambda e: e.time):
             self.consider(rec, state, event, limits)
         lag = max(0.0, rec["media_end"] - (analysed_to if analysed_to is not None else self.analysed_end(rec, rec["analyzed_seq"])))
@@ -355,8 +383,8 @@ class AnalysisWorker:
         for kind in status:
             if delayed and status[kind]["state"] == "on":
                 status[kind] = {"state": "delayed", "detail": f"analysis is {lag:.0f} s behind the recording; moments are still found, later than usual"}
-        self.save_status(rec["id"], last_seq, status, lag, {**state.counts, "waiting": len(state.pending)})
-        return len(pending)
+        self.save_status(rec["id"], stored_seq, status, lag, {**state.counts, "waiting": len(pending) - len(ready), "stored": self.store.trigger_counts(rec["id"])})
+        return len(pending_segments)
 
     def analysed_end(self, rec: dict[str, Any], seq: int) -> float:
         with self.store.sessions() as db:
@@ -372,7 +400,7 @@ class AnalysisWorker:
         used = sum(s for _, s in state.spent) / 60.0
         if used + seconds / 60.0 > limits.phrase_max_minutes_per_hour:
             status["phrases"] = {"state": "delayed", "detail": f"paused: {limits.phrase_max_minutes_per_hour} minutes of transcription per hour are used"}
-            state.batch, state.batch_start = [], None            # skip this audio rather than fall ever further behind
+            state.batch, state.batch_start, state.batch_first_seq = [], None, None  # skip this audio rather than fall ever further behind
             return []
         owner = f"{self.owner}:{rec['id'][:8]}"
         if self.heavy is not None and not self.heavy.acquire(owner, now=self.store.now(), lease_seconds=120):
@@ -384,29 +412,48 @@ class AnalysisWorker:
             if self.heavy is not None:
                 self.heavy.release(owner)
         state.spent.append((now, seconds))
-        state.batch, state.batch_start = [], None
+        state.batch, state.batch_start, state.batch_first_seq = [], None, None
         return find_phrase(words, phrases)
 
     # -- from event to capture -----------------------------------------------------------------------------------
     def consider(self, rec: dict[str, Any], state: _State, event: Event, limits: LiveLimits) -> None:
+        """Turn one stored trigger into a capture (or settle it as merged/suppressed). Every outcome is recorded on the
+        trigger exactly once, and the capture id is derived from the moment, so repeating this after a crash is harmless."""
         before = min(limits.moment_before_seconds, limits.max_capture_seconds - 2)
         after = max(2, min(limits.moment_after_seconds, limits.max_capture_seconds - before))
         start, end = max(0.0, event.time - before), event.time + after
-        merged = self.store.merge_into_overlapping(rec["id"], start, end, event.reason)
-        if merged:
+        retry = limits.db_retry_seconds
+
+        def settle(outcome: str, capture_id: str | None = None, error: str | None = None) -> None:
+            if event.trigger_id:
+                self.store.retrying(lambda: self.store.resolve_trigger(event.trigger_id, outcome, capture_id=capture_id, error=error), retry)
+        if self.store.retrying(lambda: self.store.merge_into_overlapping(rec["id"], start, end, event.reason), retry):
             state.counts["merged"] += 1
-            return
-        if self.store.auto_gate(rec["id"], event.time, after, limits) is not None:
+            return settle("merged")
+        if self.store.retrying(lambda: self.store.auto_gate(rec["id"], event.time, after, limits), retry) is not None:
             state.counts["suppressed"] += 1
-            return
+            return settle("suppressed")
         try:
-            self.store.create_capture("system", rec["id"], int(round(before + after)), f"auto-{rec['id'][:8]}-{event.kind}-{int(event.time * 10)}", reason=event.reason,
-                                      trigger_kind=event.kind, limits=limits, end_offset=end)
+            made = self.store.retrying(lambda: self.store.create_capture(
+                "system", rec["id"], int(round(before + after)), f"auto-{rec['id'][:8]}-{event.kind}-{int(event.time * 10)}", reason=event.reason,
+                trigger_kind=event.kind, limits=limits, end_offset=end), retry)
             state.counts["saved"] += 1
-        except LiveConflict:
+            settle("captured", made.get("id"))
+        except LiveConflict as error:
             state.counts["suppressed"] += 1
-        except LiveError:
+            settle("suppressed", error=str(error))
+        except LiveBusy:
+            raise                                   # left pending: the next pass tries again and the status says delayed
+        except LiveError as error:
             log.exception("automatic capture refused")
+            settle("failed", error=str(error))
+
+    def report_trouble(self, recording_id: str, state: str, detail: str) -> None:
+        """Put the trouble on the recording's status, best effort (the database may be the very thing that is busy)."""
+        try:
+            self.store.save_analysis(recording_id, -1, {"analysis": {"state": state, "detail": detail[:200]}, "updated": self.store.now().isoformat()})
+        except Exception:  # noqa: BLE001
+            log.warning("could not record the analysis trouble for %s", recording_id)
 
     def save_status(self, recording_id: str, seq: int, status: dict[str, Any], lag: float, counts: dict[str, int]) -> None:
         self.store.save_analysis(recording_id, seq, {**status, "lag_seconds": round(lag, 1), "counts": dict(counts), "updated": self.store.now().isoformat()})

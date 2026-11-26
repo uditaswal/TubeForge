@@ -43,6 +43,7 @@ shared by the web server and the worker. API: `GET /api/runtime-settings`, `PUT`
 | `live_clips.phrase_window_seconds` | built-in 20 | Spoken phrases: length of audio transcribed at once (seconds) |
 | `live_clips.phrase_max_minutes_per_hour` | built-in 20 | Spoken phrases: most audio transcribed per hour (minutes) |
 | `live_clips.chat_baseline_seconds` | built-in 120 | Chat trigger: how much earlier chat counts as the baseline (seconds) |
+| `live_clips.db_retry_seconds` | built-in 10 | How long a locked database is retried before analysis is reported as delayed. |
 | `live_clips.captions` | built-in off | Caption saved moments (local transcription). |
 | `clip_uploads.max_gb` | built-in 6 | Largest recording you can upload. |
 | `clip_uploads.max_minutes` | `pipeline.source_clips.max_source_duration_seconds` / 60 | Longest recording accepted after upload. |

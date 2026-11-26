@@ -187,6 +187,8 @@ def test_analysis_that_cannot_keep_up_says_it_is_delayed_and_stays_within_its_bu
 def test_frequency_limits_merge_overlapping_triggers_and_suppress_the_rest(world):
     store, database, tmp = world
     rid, claim = seed(store, database, tmp, prefs={})
+    ticks = iter(range(3_000_000, 4_000_000, 5))
+    store.clock = lambda: float(next(ticks))   # time moves on between decisions, so the double-click rule does not apply
     worker = AnalysisWorker(store)
     state = analysis_module._State()
     rec = {"id": rid}
