@@ -70,9 +70,13 @@ while ticks < 80:
         if db.get(LiveRecordingRecord, rid).analyzed_seq >= len(files) - 1:
             worker.tick(); break
 evidence["analysis_seconds"], evidence["ticks"] = round(time.time() - t0, 1), ticks
+evidence["triggers_while_recording"] = store.trigger_counts(rid)          # the post-roll hold keeps late moments pending while the stream is live
+store.fenced(claim, "r", state="stopped")                                  # the stream ends: pending moments are settled and the last audio is flushed
+for _ in range(6):
+    worker.tick()
 evidence["triggers"] = store.trigger_counts(rid)
 caps = store.list_captures("u1", rid)
-evidence["captures"] = [{k: c[k] for k in ("trigger_kind", "reason", "start_offset", "end_offset", "state")} for c in caps]
+evidence["captures"] = [{k: c[k] for k in ("trigger", "reason", "start_offset", "end_offset", "state")} for c in caps]
 evidence["status"] = store.get("u1", rid)["analysis"]
 # 3) independent check: a fresh transcription of a window around the claimed time must contain the phrase near that time
 if caps:
