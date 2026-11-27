@@ -11,7 +11,7 @@ from tubeforge.clips.services.video_service import VideoService, resolve_upload_
 def isolated_upload_lookup(monkeypatch):
     from unittest.mock import AsyncMock
     monkeypatch.setattr(video_service_module, "materialize_stored_upload", AsyncMock(return_value=None))
-    monkeypatch.setattr(video_service_module, "upload_needs_remote_copy", AsyncMock(return_value=False))
+    # Exercise the real async local-upload policy; a mock hid an await/bool failure.
 
 
 class _EmptyAnalysis:

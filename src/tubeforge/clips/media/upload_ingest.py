@@ -33,7 +33,7 @@ def read_upload_reference(path: Path) -> str | None:
     return None  # no separate object store: the file itself is the durable copy
 
 
-def upload_needs_remote_copy(url: str) -> bool:
+async def upload_needs_remote_copy(url: str) -> bool:
     return False
 
 

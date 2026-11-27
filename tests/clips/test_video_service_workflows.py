@@ -88,7 +88,7 @@ def _legacy_environment(monkeypatch, tmp_path, *, analysis=None, max_clips=10):
     config = SimpleNamespace(max_video_duration=5400, clip_duration=30, max_clips=max_clips, fast_mode_max_clips=4)
     monkeypatch.setattr(video_service_module, "get_config", lambda: config)
     monkeypatch.setattr(video_service_module, "materialize_stored_upload", AsyncMock(return_value=source))
-    monkeypatch.setattr(video_service_module, "upload_needs_remote_copy", AsyncMock(return_value=False))
+    # Exercise the real async local-upload policy; a mock hid an await/bool failure.
     monkeypatch.setattr(VideoService, "resolve_local_video_path", staticmethod(lambda _url: source))
     monkeypatch.setattr(VideoService, "_get_file_duration", staticmethod(lambda _path: 900.0))
     monkeypatch.setattr(VideoService, "_drop_static_segments", staticmethod(lambda _path, segments: segments))
