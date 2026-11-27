@@ -145,6 +145,8 @@ def installed_whisper_models() -> list[tuple[str, str]]:
     from pathlib import Path as _Path
     roots = [_Path(os.environ["HF_HOME"]) / "hub"] if os.environ.get("HF_HOME") else []
     roots.append(_Path.home() / ".cache" / "huggingface" / "hub")
+    # The recorder mounts the shared data volume, not the host user's Hugging Face home.
+    roots.append(_Path("data/benchmark/models"))
     order = ["base.en", "small.en", "tiny.en", "base", "small", "tiny"]
     found: dict[str, str] = {}
     for root in roots:

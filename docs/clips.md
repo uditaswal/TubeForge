@@ -205,3 +205,5 @@ Presets can save caption style, caption language, spoken language and framing al
 When source inspection reports a non-English language, clipping uses an installed multilingual small/base Whisper snapshot beside the configured speech-model cache. It refuses before selection if neither is available, rather than transcribing Hindi or Arabic with an English-only model. Unknown-language sources retain the existing configured model behavior. No model is downloaded automatically.
 
 The local upload adapter follows the asynchronous workflow contract; local durable files never need remote copying. The worker image includes Noto core fonts for Devanagari fallback. Installed language support does not guarantee accurate speech recognition: review the saved words and rendered captions, especially Hindi gameplay with mixed English/game audio, before approval.
+
+The live recorder also discovers installed faster-whisper snapshots in `data/benchmark/models` on the shared data volume. It retains the existing Hugging Face cache/model preference and never downloads a model during discovery. `TUBEFORGE_LIVE_WHISPER_MODEL` still selects an installed name or explicit folder.
