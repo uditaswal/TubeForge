@@ -79,5 +79,6 @@ def display_words(receipt: dict[str, Any]) -> list[dict[str, Any]]:
         if len(text) > MAX_DISPLAY_CHARS or len(tokens) > MAX_DISPLAY_WORDS or len(text) / max(seconds, 0.1) > 28:
             raise UnreadableCaption(f"The adapted caption for {line['id']} is too long to read in {seconds:.1f} s ({len(text)} characters); shorten the clip range or use the original words.")
         start, end = line["start_us"] / 1e6, line["end_us"] / 1e6
-        words.extend({"text": token, "start": round(start, 3), "end": round(end, 3)} for token in tokens)
+        words.extend({"text": token, "start": round(start, 3), "end": round(end, 3),
+                      "caption_line_id": line["id"]} for token in tokens)
     return words

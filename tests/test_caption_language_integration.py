@@ -165,3 +165,44 @@ def test_exhausted_allowance_old_runner_and_unreadable_text_each_fail_visibly_wi
         assert done.state is JobState.FAILED_VALIDATION and expected in message, (expected, message)
         assert seen == []                                                       # nothing was rendered, no automatic retry
         context[-1][0] += timedelta(hours=1)
+
+
+def test_adapted_ass_keeps_each_phrase_in_its_own_event(tmp_path, monkeypatch):
+    from tubeforge.clips.media import captions
+    from tubeforge.clips.caption_templates import get_template
+    monkeypatch.setattr(captions, 'emoji_rendering_supported', lambda: False)
+    receipt = {'lines': [
+        {'id': 'p001', 'display_text': 'First phrase alone', 'start_us': 0, 'end_us': 2_000_000},
+        {'id': 'p002', 'display_text': 'Next phrase later', 'start_us': 3_000_000, 'end_us': 5_000_000},
+    ]}
+    shown = display_words(receipt)
+    assert [w['caption_line_id'] for w in shown] == ['p001']*3 + ['p002']*3
+    output = tmp_path/'captions.ass'
+    assert captions.build_ass_subtitles(tmp_path/'missing.mp4', 0, 5, 1080, 1920, output,
+        caption_words=shown, wrap_lines=True,
+        template_override={**get_template('minimal'), 'animation': 'none', 'word_pop': False,
+                           'emoji': False, 'max_words_per_line': 24})
+    events = [line for line in output.read_text().splitlines() if line.startswith('Dialogue:')]
+    assert len(events) == 2
+    assert ',0:00:00.00,0:00:02.00,' in events[0]
+    assert ',0:00:03.00,0:00:05.00,' in events[1]
+    assert 'First' in events[0] and 'Next' not in events[0]
+    assert 'Next' in events[1] and 'First' not in events[1]
+
+
+def test_adapted_revision_does_not_reuse_the_legacy_renderer_identity(context):
+    import hashlib, json
+    from datetime import timedelta
+    from tubeforge.db.models import ClipRevisionRecord
+    service=context[1]
+    first=admit(context, edit(caption_language='english', caption_source_language='hi'))
+    service.cancel_pending(first['id'], actor='operator')
+    with service.sessions.begin() as session:
+        row=session.get(ClipRevisionRecord, first['id'])
+        legacy=[row.job_id,row.clip_id,row.source_identity_checksum,row.base_checksum,
+                row.base_revision_id,json.loads(row.edit_json)]
+        row.request_key=hashlib.sha256(json.dumps(legacy,sort_keys=True).encode()).hexdigest()
+    context[-1][0]+=timedelta(hours=1)
+    second=admit(context, edit(caption_language='english', caption_source_language='hi'))
+    assert second['id'] != first['id'] and not second['repeated']
+    assert admit(context, edit(caption_language='english', caption_source_language='hi'))['id']==second['id']

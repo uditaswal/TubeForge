@@ -207,3 +207,5 @@ When source inspection reports a non-English language, clipping uses an installe
 The local upload adapter follows the asynchronous workflow contract; local durable files never need remote copying. The worker image includes Noto core fonts for Devanagari fallback. Installed language support does not guarantee accurate speech recognition: review the saved words and rendered captions, especially Hindi gameplay with mixed English/game audio, before approval.
 
 The live recorder also discovers installed faster-whisper snapshots in `data/benchmark/models` on the shared data volume. It retains the existing Hugging Face cache/model preference and never downloads a model during discovery. `TUBEFORGE_LIVE_WHISPER_MODEL` still selects an installed name or explicit folder.
+
+Adapted captions retain a line identifier per phrase so adjacent phrases cannot share or overlap a subtitle event. After the phrase-layout repair, adapted edit admissions create a new revision instead of returning an older render of the same edit; selecting it regenerates the thumbnail and requires fresh review. Original edit identities are unchanged.

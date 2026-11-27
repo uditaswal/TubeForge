@@ -31,13 +31,13 @@ Everything not listed under "Open" is frozen.
 8. **Script audit P5 — IMPLEMENTED,** before/after NOT MEASURED; needs a go-ahead for one Claude call (state cost first). `docs/original-script-audit.md`.
 9. **Stack — VERIFIED:** dev 7cf8d44 rebuilt atop its dependency-compatible runtime; migration 0041, dashboard login and all six services running after full recreation. Claude restarted and clip/caption contracts match. A read-only readiness check reports 12 clip / 40 shared calls and $8 available; operator validation cap remains four calls / $6.
 
-10. **PeakCut adoption — IMPLEMENTED; controlled worker and preset workflow VERIFIED.** Preset/API/model/source checks and signed-in 390/768/1440 UI pass; upload contract repair passed 33 checks and recorder cache discovery two. Real Hindi worker reached final_ready with two selected moments (441.52 s), not the required three; Hindi ASR remains unapproved. Arabic original/romanized/English revisions rendered. Four approved Claude calls returned successfully; no more paid calls. Real-frame/QA inspection and final dev health check remain. Details: docs/peakcut-adoption-plan.md.
+10. **PeakCut adoption — IMPLEMENTED; controlled worker and preset workflow VERIFIED.** Preset/API/model/source checks and signed-in 390/768/1440 UI pass; upload contract repair passed 33 checks and recorder cache discovery two. Real Hindi worker reached final_ready with two selected moments (441.52 s), not the required three; Hindi ASR remains unapproved. Arabic original/romanized/English revisions rendered. Four approved Claude calls returned successfully; no more paid calls. Real-frame inspection found adapted phrase overlap; repaired line boundaries and versioned revision identity passed 27 checks. Reinspect saved-receipt renders and finish dev health/evidence cleanup. Details: docs/peakcut-adoption-plan.md.
 
 ## Frozen (do not work on until the operator reopens)
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Merge the tested recorder discovery repair to dev and recreate affected services after the current font deployment finishes; inspect real gameplay/Arabic artifacts and delivery QA. Keep all four validation receipts and unchanged shared limits. Preserve evidence when retiring the migration worktree. No main merge, push, publication or additional paid calls.
+Merge the tested caption phrase repair to dev and recreate affected services after the current recorder deployment finishes; inspect real gameplay/Arabic artifacts and delivery QA. Keep all four validation receipts and unchanged shared limits. Preserve evidence when retiring the migration worktree. No main merge, push, publication or additional paid calls.
 
 ## Gotchas
 - Batch queue is strictly FIFO: a script at `script_approval_required` blocks every later job. Deleting the job unblocks; rejecting does not.

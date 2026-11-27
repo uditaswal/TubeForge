@@ -605,6 +605,12 @@ def build_ass_subtitles(
 
     relevant_words: List[Dict[str, Any]] = list(caption_words or [])
     passage_breaks: List[int] = []
+    if caption_words:
+        # Adapted phrases share their own interval; never merge words from the
+        # next phrase into the same event or let separate events overlap.
+        passage_breaks = [index for index in range(1, len(relevant_words))
+                          if relevant_words[index].get("caption_line_id")
+                          != relevant_words[index - 1].get("caption_line_id")]
     if (
         include_captions
         and not relevant_words
