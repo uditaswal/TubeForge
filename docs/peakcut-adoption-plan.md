@@ -1,5 +1,17 @@
 # PeakCut adoption for TubeForge Clips
 
+## Current release status — 27 November 2026
+
+**VERIFIED:** all migration commits, including b74cab4, df0dfa6 and Claude's 1c91518/298e5bf lineage, are ancestors of dev. Final application code a1b3b1f is deployed with schema 0041, all six services recreated, Claude active and dashboard login returning 200. Deployed source hashes match dev; all 36 tracked skill files match the installed wheel. The recorder sees retained local models, and a Hindi glyph frame from the actual final Docker image was inspected.
+
+Seven current real-media fixtures passed clip QA and opening/middle/closing plus contact-sheet inspection: two Hindi gameplay selections, three Arabic caption modes and two gameplay-layout fixtures. RTL words read in logical order and adapted phrases no longer overlap. Both saved-word layout edits match the retained source at 44.150 s with zero measured waveform shift (three anchors, within one frame). The no-camera fixture deliberately masks the camera in derived real footage; it does not qualify an independent naturally camera-free recording. Full listening/fluent approval is not claimed; Hindi ASR has obvious errors.
+
+**BLOCKED — further paid selection:** the agreed four Claude calls are complete, costing $0.2675769 total inside the $6 ceiling. The correctly timestamped two-minute Hindi sample produced two candidates, so three-clip acceptance is not met. Improve the transcript/source before another selection attempt, then obtain a new provider/call/cost approval. No allowance was reset or raised. **NOT STARTED:** fresh multi-window A/B performance measurement and credentialed live-platform acceptance. Production alignment correction stays diagnostic until a real mismapped source demonstrates a benefit. Actual publishing requires operator rights and exact video/thumbnail approval.
+
+All code is on dev. Claude's coding assignments are consolidated; no separate migration coding task is active. The operator explicitly chose to retain the old managed checkout and its local configuration/scratch data pending review. Review evidence is also preserved privately at artifacts/review/peakcut-migration-archive/review/; index.json one level above resolves historical paths and verifies seven final media hashes. Deployment logs and health evidence remain at artifacts/review/peakcut-dev-release/. Thirteen stopped migration fixture containers were removed after saving their bounded logs; their volumes were retained.
+
+Current focused evidence: caption/layout/boundary run 28 passed, two current-version/legacy identity cases passed; the earlier preset run's 41 passing cases plus corrected editor confirmation passed, speech/source/Settings cases passed, upload workflow/boundary run 33 passed and recorder discovery two passed. Counts overlap. Full earlier regression qualification and fixture corrections remain in docs/peakcut-consolidated-handoff.md. Earlier chronological checkpoints below retain their original evidence; this status controls the current release.
+
 ## Consolidation and repair execution (operator request, 26 November)
 
 1. **One migration checkout:** combine both histories in this managed worktree, retain all review evidence, then retire the absorbed migration checkout/branch only after its live test process is terminal. Acceptance: both prior tips are ancestors, no source changes are lost, and one migration branch/worktree remains. Preserve unrelated checkouts; no dev/main merge or push.
