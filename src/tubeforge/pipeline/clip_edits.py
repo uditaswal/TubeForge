@@ -234,8 +234,9 @@ class ClipEditService:
             edit_json = edit.model_dump_json()
             identity = [job_id, anchor["clip_id"], digest, expected_base_checksum,
                         base_revision_id, json.loads(edit_json)]
-            if edit.caption_language != 'original':
-                identity.append('caption-lines-v2')  # a new revision, never reuse or mutate an older phrase render
+            if edit.captions:
+                from tubeforge.pipeline.clip_runs import caption_layout_version
+                identity.append(caption_layout_version())  # a new artifact; never mutate an older caption render
             request_key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
             existing = session.scalar(select(ClipRevisionRecord).where(ClipRevisionRecord.request_key == request_key))
             if existing is not None:

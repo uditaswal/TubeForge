@@ -287,3 +287,9 @@ def inspect_audio_alignment(reference, section, expected_seconds, **options):
     """Read-only experiment; materialization retains its existing source map."""
     from tubeforge.clips.media.audio_alignment import estimate_start
     return estimate_start(reference, section, expected_seconds, **options)
+
+
+def caption_layout_version():
+    """Caption layout identity, available without loading renderer dependencies."""
+    from tubeforge.clips.caption_contract import CAPTION_LAYOUT_VERSION
+    return CAPTION_LAYOUT_VERSION

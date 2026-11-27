@@ -787,6 +787,13 @@ def build_ass_subtitles(
             scale = min(1.0, available_width / line_width) if line_width > 0 else 1.0
             chunk_spans.append((chunk_start + start, chunk_start + end, scale))
 
+    # Separate per-word style runs can reverse Arabic/Hebrew word order in
+    # libass. Keep a single logical Unicode run for RTL caption chunks.
+    rtl_text = any(unicodedata.bidirectional(char) in {"R", "AL"}
+                   for word in relevant_words for char in str(word.get("text", "")))
+    if rtl_text:
+        animation = "none"
+
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {video_width}
@@ -907,7 +914,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 disp = render_text(gj, word)
                 color = emphasis_color if (enable_emphasis and gj in emphasis_idx) else primary
                 spans.append(f"{{{font_tag}\\c{color}}}{disp}")
-            chunk_text = " ".join(spans)
+            if rtl_text:
+                text = " ".join(str(word.get("text", "")) for word in chunk)
+                if uppercase:
+                    text = text.upper()
+                chunk_text = f"{{{font_tag}\\c{primary}}}" + escape_ass_text(text)
+            else:
+                chunk_text = " ".join(spans)
 
             effect = ""
             # (from %, peak %, ms to peak, ms to settle) of the scale animation

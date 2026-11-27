@@ -190,12 +190,14 @@ def test_adapted_ass_keeps_each_phrase_in_its_own_event(tmp_path, monkeypatch):
     assert 'Next' in events[1] and 'First' not in events[1]
 
 
-def test_adapted_revision_does_not_reuse_the_legacy_renderer_identity(context):
+@pytest.mark.parametrize('adapted', [False, True])
+def test_captioned_revision_does_not_reuse_the_legacy_renderer_identity(context, adapted):
     import hashlib, json
     from datetime import timedelta
     from tubeforge.db.models import ClipRevisionRecord
     service=context[1]
-    first=admit(context, edit(caption_language='english', caption_source_language='hi'))
+    values={'caption_language':'english', 'caption_source_language':'hi'} if adapted else {}
+    first=admit(context, edit(**values))
     service.cancel_pending(first['id'], actor='operator')
     with service.sessions.begin() as session:
         row=session.get(ClipRevisionRecord, first['id'])
@@ -203,6 +205,19 @@ def test_adapted_revision_does_not_reuse_the_legacy_renderer_identity(context):
                 row.base_revision_id,json.loads(row.edit_json)]
         row.request_key=hashlib.sha256(json.dumps(legacy,sort_keys=True).encode()).hexdigest()
     context[-1][0]+=timedelta(hours=1)
-    second=admit(context, edit(caption_language='english', caption_source_language='hi'))
+    second=admit(context, edit(**values))
     assert second['id'] != first['id'] and not second['repeated']
-    assert admit(context, edit(caption_language='english', caption_source_language='hi'))['id']==second['id']
+    assert admit(context, edit(**values))['id']==second['id']
+
+
+def test_original_rtl_captions_use_one_logical_text_run(tmp_path, monkeypatch):
+    from tubeforge.clips.media import captions
+    monkeypatch.setattr(captions, 'emoji_rendering_supported', lambda: False)
+    words=[{'text':text,'start':index,'end':index+1} for index,text in enumerate(['المادة','الأولى','يولد','جميع'])]
+    output=tmp_path/'rtl.ass'
+    assert captions.build_ass_subtitles(tmp_path/'missing.mp4',0,4,1080,1920,output,caption_words=words)
+    events=[line.split(',',9) for line in output.read_text().splitlines() if line.startswith('Dialogue:')]
+    assert len(events)==1 and events[0][1:3]==['0:00:00.00','0:00:04.00']
+    # Font/colour overrides inside an RTL sentence broke its visual word order.
+    assert events[0][9].endswith('المادة الأولى يولد جميع')
+    assert events[0][9].count('\\fn')==1

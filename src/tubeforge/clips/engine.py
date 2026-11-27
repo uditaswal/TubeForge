@@ -500,6 +500,9 @@ class ClipEngine:
             "caption_template": request.caption_template,
             "max_clip_seconds": request.max_clip_seconds,
         }
+        if request.captions:
+            from .caption_contract import CAPTION_LAYOUT_VERSION
+            payload["caption_layout"] = CAPTION_LAYOUT_VERSION
         identity = hashlib.sha256(
             json.dumps(payload, sort_keys=True, allow_nan=False).encode("utf-8")
         ).hexdigest()
