@@ -14,6 +14,12 @@ Deployment comparison verifies eleven migration modules against a1b3b1f. Dev als
 
 Current focused evidence: caption/layout/boundary run 28 passed, two current-version/legacy identity cases passed; the earlier preset run's 41 passing cases plus corrected editor confirmation passed, speech/source/Settings cases passed, upload workflow/boundary run 33 passed and recorder discovery two passed. Counts overlap. Full earlier regression qualification and fixture corrections remain in docs/peakcut-consolidated-handoff.md. Earlier chronological checkpoints below retain their original evidence; this status controls the current release.
 
+## Bounded current YouTube Live check — 27 November 2026
+
+**VERIFIED:** operator source `jQd02qY0i1I` was sampled while live without waiting for completion: 40.008 s captured in 41.69 s, zero paid calls, shared processing admission held. A local 40.100 s review export passes all nine clip QA checks (−13.92 LUFS, −3.57 dBTP); contact sheet and opening/middle/closing frames inspected. Footage includes a facecam, so the independent camera-free check remains open. This is diagnostic capture/export, not dashboard/worker acceptance; captioning, highlight selection and full listening were not performed.
+
+**NOT STARTED:** native YouTube Live recorder adapter. The current provider resolver routes this YouTube page to the direct-media fallback; Twitch/Kick alone have live channel adapters. A YouTube adapter must resolve and map separate video/audio streams and be qualified through rolling recording, reconnect and save-last-moment before claiming that workflow works. Evidence: `artifacts/review/live-source-jQd02qY0i1I/review.md`, `summary.json`, `qa.json`, `final.mp4` and inspected sheets. No paid allowance or publication authorization changed.
+
 ## Consolidation and repair execution (operator request, 26 November)
 
 1. **One migration checkout:** combine both histories in this managed worktree, retain all review evidence, then retire the absorbed migration checkout/branch only after its live test process is terminal. Acceptance: both prior tips are ancestors, no source changes are lost, and one migration branch/worktree remains. Preserve unrelated checkouts; no dev/main merge or push.
