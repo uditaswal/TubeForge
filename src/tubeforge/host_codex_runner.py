@@ -15,6 +15,7 @@ import socket
 import sqlite3
 import struct
 import subprocess
+import sys
 import tempfile
 import time
 from datetime import UTC, datetime
@@ -452,11 +453,9 @@ def inherited_socket() -> socket.socket:
     return socket.socket(fileno=3)
 
 
-def main() -> None:
-    """Serve one socket-activated request at a time; never execute client data."""
-    listener = inherited_socket()
-    while True:
-        connection, _ = listener.accept()
+def serve_connection(connection: socket.socket) -> None:
+    """Answer one client. A client that hangs up (a probe, a restarted worker) must never stop the runner."""
+    try:
         with connection:
             request = None
             try:
@@ -503,6 +502,16 @@ def main() -> None:
                 connection.sendall(encode_failure("allowance_exhausted", str(error)))
             except Exception as error:
                 connection.sendall(encode_failure("invalid_output", str(error), invocation_started=getattr(error,'invocation_started',request is not None and request.operation not in {"PreflightContentV1","PreflightLongFormV1","PrepareLongFormCallV1","InspectLongFormCallV1"})))
+    except OSError as error:  # BrokenPipeError, ConnectionResetError: the peer is gone, so there is nobody to answer
+        print(f"client disconnected before the reply was sent: {type(error).__name__}", file=sys.stderr, flush=True)
+
+
+def main() -> None:
+    """Serve one socket-activated request at a time; never execute client data."""
+    listener = inherited_socket()
+    while True:
+        connection, _ = listener.accept()
+        serve_connection(connection)
 
 
 if __name__ == "__main__":
