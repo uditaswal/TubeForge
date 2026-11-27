@@ -15,7 +15,8 @@ from pathlib import Path
 from typing import Protocol
 from urllib.parse import urlsplit
 
-from tubeforge.clipping.source import validate_source_url
+from tubeforge.clipping.source import validate_source_url, youtube_extractor_arguments
+from tubeforge.core import runtime_settings
 from tubeforge.core.errors import ProviderValidationError
 
 
@@ -128,16 +129,17 @@ class YtDlpLiveProvider:
 
     def can_handle(self, ref: str) -> bool:
         try:
-            parts = urlsplit(ref.strip())
-        except ValueError:
+            parts = urlsplit(validate_source_url(ref.strip()))
+        except (ValueError, ProviderValidationError):
             return False
         host = (parts.hostname or "").lower()
         return parts.scheme == "https" and any(host == h or host.endswith("." + h) for h in self.hosts) and len(parts.path.strip("/")) > 0
 
     def resolve(self, ref: str) -> StreamHandle:
+        timeout = int(runtime_settings.shared().value("live_clips.resolve_timeout_seconds", 60))
         try:
-            done = subprocess.run([self.executable, "--no-warnings", "--no-playlist", "-g", "-f", "best[protocol^=m3u8]/best", ref.strip()],
-                                  capture_output=True, text=True, timeout=60, check=False)
+            done = subprocess.run([self.executable, "--no-warnings", "--no-playlist", "--socket-timeout", str(timeout), "-g", "-f", "best[protocol^=m3u8]/best", ref.strip()],
+                                  capture_output=True, text=True, timeout=timeout, check=False)
         except FileNotFoundError:
             raise SourceError("yt-dlp is not installed on the recorder") from None
         except subprocess.TimeoutExpired:
@@ -158,6 +160,91 @@ class YtDlpLiveProvider:
         return StreamHandle(("-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5", "-rw_timeout", "15000000", "-i", url), expires_at=expires)
 
 
+class YouTubeLiveProvider(YtDlpLiveProvider):
+    """Resolve only currently live YouTube HLS, including separate video/audio inputs.
+
+    Capture starts at the live edge, never at the beginning of a long broadcast. The
+    existing recorder supervises expiry/reconnect and copies streams without encoding.
+    """
+
+    def __init__(self, executable: str | None = None) -> None:
+        super().__init__("youtube", ("youtube.com", "youtu.be"), executable)
+
+    def resolve(self, ref: str) -> StreamHandle:
+        if not self.can_handle(ref):
+            raise SourceError("Use a public HTTPS YouTube live video or channel link")
+        ref = ref.strip()
+        parts = urlsplit(ref)
+        path = parts.path.rstrip("/")
+        if parts.hostname.endswith("youtube.com") and (re.fullmatch(r"/@[^/]+", path) or re.fullmatch(r"/(?:channel|c|user)/[^/]+", path)):
+            ref = parts._replace(path=path + "/live", query="", fragment="").geturl()
+        timeout = int(runtime_settings.shared().value("live_clips.resolve_timeout_seconds", 60))
+        try:
+            done = subprocess.run([
+                self.executable, "--dump-single-json", "--skip-download", "--no-playlist", "--no-warnings",
+                "--socket-timeout", str(timeout), "--retries", "0", "--extractor-retries", "0",
+                *youtube_extractor_arguments(), ref,
+            ], capture_output=True, text=True, timeout=timeout, check=False)
+        except FileNotFoundError:
+            raise SourceError("yt-dlp is not installed on the recorder") from None
+        except subprocess.TimeoutExpired:
+            raise SourceError("YouTube did not answer before the configured resolution deadline") from None
+        if done.returncode:
+            if _OFFLINE.search(done.stderr or "") or re.search(r"(will begin in|live event will begin|premieres in)", done.stderr or "", re.I):
+                raise SourceOffline("The YouTube source is not live")
+            # Extractor diagnostics may contain signed addresses or account details.
+            raise SourceError("YouTube could not open this public live stream; it may be restricted or temporarily unavailable")
+        try:
+            info = json.loads(done.stdout)
+        except (ValueError, TypeError):
+            raise SourceError("YouTube returned invalid stream metadata") from None
+        if not isinstance(info, dict):
+            raise SourceError("YouTube returned invalid stream metadata")
+        status = info.get("live_status")
+        if status != "is_live" and not (status is None and info.get("is_live") is True):
+            raise SourceOffline("The YouTube source is not currently live")
+        formats = info.get("formats")
+        if not isinstance(formats, list):
+            raise SourceError("YouTube did not provide live HLS media")
+        hls = [f for f in formats if isinstance(f, dict) and str(f.get("protocol", "")).startswith("m3u8") and isinstance(f.get("url"), str)]
+        # Keep H.264/AAC stream copy compatible with the recorder's MPEG-TS buffer.
+        videos = [f for f in hls if str(f.get("vcodec", "")).startswith(("avc1", "h264"))
+                  and isinstance(f.get("height"), (int, float)) and 0 < f["height"] <= 1080]
+        if not videos:
+            raise SourceError("YouTube did not provide compatible H.264 live HLS video")
+        video = max(videos, key=lambda f: f["height"])
+        compatible_audio = lambda f: f.get("acodec") is None or str(f.get("acodec", "")).startswith(("mp4a", "aac"))
+        inputs = [video]
+        maps = ("-map", "0:v:0", "-map", "0:a:0")
+        if video.get("acodec") == "none" or video.get("acodec") is None:
+            audio = [f for f in hls if f.get("vcodec") == "none" and compatible_audio(f)]
+            if not audio:
+                raise SourceError("YouTube did not provide compatible live HLS audio")
+            inputs.append(audio[-1])
+            maps = ("-map", "0:v:0", "-map", "1:a:0")
+        elif not compatible_audio(video):
+            raise SourceError("YouTube did not provide compatible live HLS audio")
+        read_timeout = int(runtime_settings.shared().value("live_clips.read_timeout_seconds", 15))
+        args: list[str] = []
+        expiries: list[float] = []
+        for index, media in enumerate(inputs):
+            try:
+                url = validate_source_url(media["url"])
+                if urlsplit(url).scheme != "https":
+                    raise ProviderValidationError("HTTPS is required")
+            except (ProviderValidationError, ValueError):
+                raise SourceError("YouTube returned an invalid public media address") from None
+            if index:
+                # HLS renditions share a broadcast clock; keep their relative start.
+                args += ["-isync", "0"]
+            args += ["-rw_timeout", str(read_timeout * 1_000_000), "-live_start_index", "-2", "-i", url]
+            match = re.search(r"(?:[?&](?:expires|expire|exp)=|/expire/)(\d{9,11})", url)
+            if match:
+                expiries.append(float(match.group(1)))
+        return StreamHandle(tuple(args), map_args=maps, title=str(info.get("title") or "YouTube live")[:200],
+                            expires_at=min(expiries) if expiries else None)
+
+
 def providers() -> list[LiveSourceProvider]:
     found: list[LiveSourceProvider] = []
     fixtures = os.environ.get("TUBEFORGE_LIVE_FIXTURES")
@@ -165,6 +252,7 @@ def providers() -> list[LiveSourceProvider]:
         found.append(FixtureProvider(Path(fixtures)))
     found.append(YtDlpLiveProvider("twitch", ("twitch.tv",)))
     found.append(YtDlpLiveProvider("kick", ("kick.com",)))
+    found.append(YouTubeLiveProvider())
     found.append(DirectUrlProvider())
     return found
 

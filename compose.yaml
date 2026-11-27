@@ -129,6 +129,7 @@ services:
       - ./data:/app/data
     environment:
       TMPDIR: /app/data/tmp
+      XDG_CACHE_HOME: /app/data/cache
       TUBEFORGE_CONFIG: /app/config/production.yaml
       PYTHONPATH: /app/src
       TUBEFORGE_LIVE_ROOT: /app/data/live

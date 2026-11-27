@@ -37,6 +37,16 @@ def validate_source_url(value: str) -> str:
     return parsed.geturl()
 
 
+def youtube_extractor_arguments(cookies_file: Path | None = None) -> list[str]:
+    """Shared YouTube player-challenge support for file and live extraction."""
+    arguments: list[str] = []
+    if not shutil.which("deno") and shutil.which("node"):
+        arguments += ["--js-runtimes", "node", "--remote-components", "ejs:github"]
+    if cookies_file is not None and cookies_file.is_file():
+        arguments += ["--cookies", str(cookies_file)]
+    return arguments
+
+
 class YtDlpSourceProvider:
     """A subprocess adapter so acquisition is auditable and easy to mock."""
 
@@ -46,12 +56,7 @@ class YtDlpSourceProvider:
 
     def _extra_arguments(self) -> list[str]:
         """A JavaScript runtime for YouTube's player challenge, and the operator's cookies when they exist."""
-        arguments: list[str] = []
-        if not shutil.which("deno") and shutil.which("node"):
-            arguments += ["--js-runtimes", "node", "--remote-components", "ejs:github"]
-        if self.cookies_file is not None and self.cookies_file.is_file():
-            arguments += ["--cookies", str(self.cookies_file)]
-        return arguments
+        return youtube_extractor_arguments(self.cookies_file)
 
     def can_handle(self, url: str) -> bool:
         try:

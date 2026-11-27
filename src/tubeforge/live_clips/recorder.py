@@ -13,6 +13,7 @@ import signal
 import subprocess
 import threading
 import time
+from concurrent.futures import Future
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Callable
@@ -22,7 +23,7 @@ from tubeforge.db.repositories import HeavyWorkLeaseRepository
 from tubeforge.live_clips.assembly import AssemblyError, CaptureAssembler
 from tubeforge.live_clips.limits import LiveLimits, current_limits
 from tubeforge.live_clips.media import read_segment_list, record_command
-from tubeforge.live_clips.sources import LiveSourceProvider, SourceError, SourceOffline, providers
+from tubeforge.live_clips.sources import LiveSourceProvider, SourceError, SourceOffline, YtDlpLiveProvider, providers
 from tubeforge.live_clips.store import ACTIVE, Claim, LiveStore
 
 log = logging.getLogger("tubeforge.live_clips")
@@ -53,6 +54,7 @@ class RecordingSession:
         self.offline_since: float | None = None
         self.expires_at: float | None = None
         self.refresh_at: float | None = None
+        self.resolution: Future | None = None
 
     # -- helpers --------------------------------------------------------------------------------------------
     @property
@@ -128,7 +130,26 @@ class RecordingSession:
         try:
             if provider is None:
                 raise SourceError("no provider can open this source")
-            handle = provider.resolve(snap["source_ref"])
+            if isinstance(provider, YtDlpLiveProvider):
+                if self.resolution is None:
+                    # A network extractor can outlast the recording lease. Keep supervision,
+                    # stop requests and every other recording moving while it runs.
+                    future = self.resolution = Future()
+                    def resolve() -> None:
+                        if not future.set_running_or_notify_cancel():
+                            return
+                        try:
+                            future.set_result(provider.resolve(snap["source_ref"]))
+                        except Exception as error:
+                            future.set_exception(error)
+                    threading.Thread(target=resolve, name="live-source-resolver", daemon=True).start()
+                    return True
+                if not self.resolution.done():
+                    return True
+                future, self.resolution = self.resolution, None
+                handle = future.result()
+            else:
+                handle = provider.resolve(snap["source_ref"])
         except SourceOffline:
             self.offline_since = self.offline_since or time.time()
             gone = time.time() - self.offline_since
@@ -141,6 +162,13 @@ class RecordingSession:
             return True
         except SourceError as error:
             return self.failed_attempt(snap, str(error), limits)
+        # Recheck ownership after resolution before launching an external writer.
+        if self.rec.stop.is_set() or not self.store.renew(self.claim, self.rec.id, limits.lease_seconds):
+            self.lost = True
+            return False
+        current = self.store.snapshot(snap["id"])
+        if current is None or current["stop_requested"]:
+            return True
         directory = self.store.recording_dir(snap["id"])
         directory.mkdir(parents=True, exist_ok=True)
         self.run = len(list(directory.glob("list-*.csv"))) + 1

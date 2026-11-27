@@ -211,3 +211,7 @@ The live recorder also discovers installed faster-whisper snapshots in `data/ben
 Adapted captions retain a line identifier per phrase so adjacent phrases cannot share or overlap a subtitle event. After the phrase-layout repair, adapted edit admissions create a new revision instead of returning an older render of the same edit; selecting it regenerates the thumbnail and requires fresh review. Original edit JSON is unchanged. Captioned revisions carry a layout version so corrected renders receive new identities; caption-disabled edit identities are unchanged.
 
 Original RTL captions use one uninterrupted text run per word group to preserve Arabic reading order; per-word colour changes are suppressed for these groups. Latin captions retain their normal emphasis and animation. Captioned revision admissions and renderer workspaces share `caption-layout-v3`, preserving previous artifacts and requiring review of new results.
+
+## YouTube Live recorder
+
+Public active YouTube links now use a dedicated live provider in the existing Live clipping workflow, including separate audio/video HLS inputs. It captures the current rolling window without waiting for the broadcast to end. Finished videos stay in ordinary clipping. Setup, configurable deadlines and the fresh-live qualification limit are in [YouTube Live recording](youtube-live-recorder.md).

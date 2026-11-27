@@ -98,3 +98,15 @@ def test_panel_and_settings_are_exposed(world):
     keys = {item["key"] for item in alice.get("/api/runtime-settings").json()["settings"]}
     assert {"live_clips.buffer_minutes", "live_clips.max_buffer_gb", "live_clips.segment_seconds", "live_clips.max_capture_seconds", "live_clips.max_recordings",
             "live_clips.retention_minutes", "live_clips.min_free_gb", "live_clips.reconnect_attempts", "live_clips.captions"} <= keys
+
+
+def test_youtube_recording_and_creator_are_registered_without_resolving_network(world):
+    app, alice, bob, anonymous = world
+    ref = "https://www.youtube.com/live/jQd02qY0i1I"
+    response = alice.post("/api/live/recordings", json={"source": ref}, headers=hdr(alice))
+    assert response.status_code == 201, response.text
+    assert response.json()["provider"] == "youtube"
+    creator = alice.post("/api/live/creators", json={"name": "YouTube live", "channel": ref}, headers=hdr(alice))
+    assert creator.status_code == 201, creator.text
+    assert creator.json()["platform"] == "youtube" and creator.json()["monitoring"] is False
+    assert alice.post(f"/api/live/recordings/{response.json()['id']}/stop", headers=hdr(alice)).status_code == 200

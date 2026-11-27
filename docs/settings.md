@@ -31,6 +31,8 @@ shared by the web server and the worker. API: `GET /api/runtime-settings`, `PUT`
 | `live_clips.min_free_gb` | built-in 5 | Free disk a recording must leave. |
 | `live_clips.reconnect_attempts` | built-in 5 | Attempts before a recording is marked failed. |
 | `live_clips.lease_seconds` | built-in 15 | How long a dead recorder's recording waits before another takes over. |
+| `live_clips.resolve_timeout_seconds` | built-in 60 | Deadline for YouTube/Twitch/Kick media-link extraction; applies to the next resolution without a restart. |
+| `live_clips.read_timeout_seconds` | built-in 15 | YouTube HLS read deadline before reconnect; applies to the next connection. |
 | `live_clips.poll_seconds` | built-in 60 | How often a monitored channel is checked (seconds) |
 | `live_clips.offline_stop_minutes` | built-in 5 | Stop a recording after the stream has been gone for (minutes) |
 | `live_clips.auto_min_gap_seconds` | built-in 90 | Automatic moments: minimum gap (seconds) |

@@ -48,7 +48,7 @@ playwright-report/
 
 # --- Runtime data: database, jobs, caches, rendered artifacts, models ---
 data/
-/artifacts/
+/artifacts
 /models/
 *.db
 *.db-shm

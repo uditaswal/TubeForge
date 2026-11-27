@@ -88,7 +88,7 @@ def register_live_routes(app, runtime, settings) -> LiveStore:
         who, limits = owner(request), current_limits()
         provider = provider_for(value.source.strip())
         if provider is None:
-            raise HTTPException(status_code=422, detail="Use a public https stream link (an HLS .m3u8 or direct media URL).")
+            raise HTTPException(status_code=422, detail="Use a public YouTube Live, Twitch or Kick link, or an HTTPS HLS/direct media URL.")
         root = live_root()
         root.mkdir(parents=True, exist_ok=True)
         if shutil.disk_usage(root).free < limits.max_buffer_bytes + limits.min_free_bytes:

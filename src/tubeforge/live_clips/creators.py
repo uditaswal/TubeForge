@@ -77,7 +77,7 @@ class CreatorStore:
     def create(self, owner: str, name: str, channel_ref: str, *, account_group_id: str | None = None, prefs: dict[str, Any] | None = None) -> dict[str, Any]:
         provider = provider_for(channel_ref.strip())
         if provider is None:
-            raise LiveInvalid("Use a public channel link on a supported platform (Twitch, Kick) or a public https stream link.")
+            raise LiveInvalid("Use a public channel link on a supported platform (YouTube Live, Twitch, Kick) or a public https stream link.")
         name = name.strip()
         if not name or len(name) > 200:
             raise LiveInvalid("Give the creator a name (up to 200 characters).")

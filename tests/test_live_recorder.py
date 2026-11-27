@@ -102,7 +102,7 @@ def check_clip(world, capture) -> dict:
         assert abs(got - want) <= 0.2, f"flash at {got:.2f} s, the stream says {want:.2f} s"
     assert len(info["beeps"]) == len(info["flashes"])
     for flash, beep in zip(info["flashes"], info["beeps"]):
-        assert abs(flash - beep) <= 0.10, f"picture and sound are {abs(flash - beep):.2f} s apart"
+        assert abs(round(flash * 1000) - round(beep * 1000)) <= 100, f"picture and sound are {abs(flash - beep):.2f} s apart"
     return info
 
 

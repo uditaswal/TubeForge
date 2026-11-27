@@ -8,6 +8,7 @@ Operator drops a link or brief → AI Short / clip / long script → local rende
 to several social accounts. The AI (Codex or Claude) only returns a strict JSON script + scene plan; pixels, audio and encoding are local.
 
 ## Current focus (one at a time)
+**YouTube Live recorder repair — IMPLEMENTED.** Provider, split audio/video clocks and nonblocking resolution are deployed on dev; 63 tests pass, retained real-footage replay reached final_ready with nine QA passes, and deployment health/cache/hash checks pass. Fresh live acceptance awaits an active broadcast (the supplied stream ended). docs/youtube-live-recorder.md.
 **PeakCut dev release — VERIFIED.** All migration code is on dev; migration code a1b3b1f, schema 0041 and all six recreated services are verified. Claude is active. Remaining source-quality/performance/live-platform acceptance is in docs/peakcut-adoption-plan.md. Operator chose to retain the old checkout and its local files; it is fully merged and inactive. No further paid calls.
 Everything not listed under "Open" is frozen.
 
@@ -29,15 +30,15 @@ Everything not listed under "Open" is frozen.
 6. **Reference Shorts reconciliation — IMPLEMENTED.** Review the final, then verify the signed-in production flow without publishing. `docs/reference-shorts-plan.md`.
 7. **Long-form LF2 D — BLOCKED** on the operator installing the reviewed host wheel (sudo). `docs/long-form-lf2-d-codex-preflight.md`.
 8. **Script audit P5 — IMPLEMENTED,** before/after NOT MEASURED; needs a go-ahead for one Claude call (state cost first). `docs/original-script-audit.md`.
-9. **Stack — VERIFIED:** final app a1b3b1f, migration 0041, matching dev source mounts, all six services running, Piper healthy, dashboard login 200 and Claude active. Installed wheel skills match all 36 tracked canonical files. Recorder sees retained speech models; final Docker Hindi glyph frame inspected. Evidence: artifacts/review/peakcut-dev-release/final-deployment.json.
+9. **Stack — VERIFIED:** migration image a1b3b1f with current dev source mounts, schema 0041, all six services running, Piper healthy, dashboard login 200 and Claude active. Installed wheel skills match all 36 tracked canonical files. Recorder sees retained speech models; final Docker Hindi glyph frame inspected. Evidence: artifacts/review/peakcut-dev-release/final-deployment.json.
 
-10. **PeakCut adoption — IMPLEMENTED; dev release VERIFIED.** Seven real-media fixtures pass technical QA and inspected frames; phrase/RTL regressions pass. Remaining: Hindi recognition/three-clip acceptance, fresh multi-window A/B and live recorder acceptance. YouTube jQd02qY0i1I: bounded 40 s local capture/export VERIFIED (9 QA passes); native YouTube recorder adapter NOT STARTED (direct-media fallback). Evidence: artifacts/review/live-source-jQd02qY0i1I/review.md. Four Claude calls used ($0.2675769); no more authorized. Old checkout retained by operator; no migration commits remain to merge. docs/peakcut-adoption-plan.md.
+10. **PeakCut adoption — IMPLEMENTED; dev release VERIFIED.** Seven real-media fixtures pass technical QA and inspected frames; phrase/RTL regressions pass. Remaining: Hindi recognition/three-clip acceptance, fresh multi-window A/B and live recorder acceptance. YouTube jQd02qY0i1I: bounded 40 s local capture/export VERIFIED (9 QA passes); YouTube recorder adapter IMPLEMENTED; saved-moment replay VERIFIED, fresh native live qualification NOT STARTED (source ended). Evidence: artifacts/review/live-source-jQd02qY0i1I/review.md. Four Claude calls used ($0.2675769); no more authorized. Old checkout retained by operator; no migration commits remain to merge. docs/peakcut-adoption-plan.md.
 
 ## Frozen (do not work on until the operator reopens)
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Use /home/uditaswal/docker/tubeforge/tubeforge-dev for new work. Current live-source check is complete; native YouTube recorder integration and its end-to-end acceptance remain open. Improve Hindi transcription before another three-clip selection test; additional Claude calls require a new named call/cost approval. Keep the old migration checkout and its local files intact pending operator review. Main, remote push and publication remain unchanged.
+Use /home/uditaswal/docker/tubeforge/tubeforge-dev for new work. YouTube adapter repair and deployment checks are complete; qualify a fresh active broadcast and live reconnect without paid calls; docs/youtube-live-recorder.md. Improve Hindi transcription before another three-clip selection test; additional Claude calls require a new named call/cost approval. Keep the old migration checkout and its local files intact pending operator review. Main, remote push and publication remain unchanged.
 
 ## Gotchas
 - Batch queue is strictly FIFO: a script at `script_approval_required` blocks every later job. Deleting the job unblocks; rejecting does not.
