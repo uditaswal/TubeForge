@@ -303,6 +303,20 @@ class PipelineOrchestrator:
         found = sorted((models / "models--Systran--faster-whisper-small.en" / "snapshots").glob("*/model.bin"))
         return str(found[-1].parent) if found else None
 
+    def _clip_speech_model(self, language: object, *, accurate: bool) -> str | None:
+        """Known non-English speech must not be sent to an English-only model."""
+        hint = language.lower().split('-')[0].split('_')[0] if isinstance(language, str) else None
+        if not hint or hint == 'en':
+            return self._accurate_whisper_model() if accurate else None
+        standard = Path(str(getattr(getattr(self, 'clip_runner', None), 'whisper_model', None) or ''))
+        if len(standard.parents) >= 3:
+            models = standard.parents[2]
+            for name in ('small', 'base') if accurate else ('base', 'small'):
+                found = sorted((models / ('models--Systran--faster-whisper-' + name) / 'snapshots').glob('*/model.bin'))
+                if found:
+                    return str(found[-1].parent)
+        raise ProviderValidationError('This source contains non-English speech. Install a multilingual Whisper model next to the configured speech model before clipping it.')
+
     def _clip_params(self, job: PipelineJob) -> dict[str, object]:
         limit, download_bytes = self._clip_limits()
         metadata = self._load_json_artifact(job.id, JobState.SOURCE_INSPECTING, "source_metadata") or {}
@@ -322,7 +336,7 @@ class PipelineOrchestrator:
                 "analysis_window_max_chars": value("clips.analysis_window_max_chars", 24_000),
                 "early_previews": bool(value("clips.early_previews", False)),
                 "early_preview_seconds": int(value("clips.early_preview_seconds", 15)),
-                "whisper_model": self._accurate_whisper_model() if bool(value("clips.accurate_transcription", True)) else None,
+                "whisper_model": self._clip_speech_model(metadata.get("language"), accurate=bool(value("clips.accurate_transcription", True))),
                 "max_source_seconds": limit, "max_download_bytes": download_bytes, "cookies_file": str(artifacts_cookies(self.artifact_root)),
                 "instructions": " ".join(note.strip() for note in job.request.notes if note.strip())[:1000] or None,
                 "source_window": window, "source_trimmed": trimmed, "cache_dir": str(self.artifact_root.parent / "cache" / "clips-source"), "source_duration_seconds": duration,

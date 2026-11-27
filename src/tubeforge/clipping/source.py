@@ -88,7 +88,10 @@ class YtDlpSourceProvider:
         # Generic direct-media extractors often omit duration. The downloaded
         # local file is probed before analysis and becomes authoritative.
         duration_seconds = float(duration) if isinstance(duration, (int, float)) and duration > 0 else None
-        return {"url": safe_url, "extractor": raw.get("extractor_key"), "id": raw.get("id"), "title": raw.get("title"), "uploader": raw.get("uploader"), "duration_seconds": duration_seconds, "webpage_url": raw.get("webpage_url") or safe_url}
+        metadata = {"url": safe_url, "extractor": raw.get("extractor_key"), "id": raw.get("id"), "title": raw.get("title"), "uploader": raw.get("uploader"), "duration_seconds": duration_seconds, "webpage_url": raw.get("webpage_url") or safe_url}
+        if isinstance(raw.get("language"), str) and raw["language"]:
+            metadata["language"] = raw["language"]
+        return metadata
 
 
 def _stored_upload_metadata(url: str, upload_id: str) -> dict[str, object]:

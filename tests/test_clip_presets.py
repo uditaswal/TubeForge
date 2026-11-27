@@ -379,3 +379,35 @@ def test_migration_0040_upgrades_and_downgrades(tmp_path):
     tables = set(inspect(create_engine(f"sqlite:///{database}")).get_table_names())
     assert not ({"clip_presets", "clip_job_presets", "clip_post_copy"} & tables)
     command.upgrade(config, "head")
+
+
+def test_editor_defaults_are_frozen_separately_from_run_request(app, client):
+    choices = {'caption_template': 'minimal', 'caption_language': 'romanized',
+               'caption_source_language': 'hi', 'framing': 'gameplay'}
+    response = client.post('/api/clip-presets', json={'name': 'Hindi gaming', 'defaults': choices})
+    assert response.status_code == 201, response.text
+    preset = response.json()
+    first = _job(client, preset).json()
+    frozen = first['preset']
+    assert frozen['editor_defaults'] == choices
+    assert not (set(choices) & set(frozen['inputs']))
+    second = _job(client, preset, captions_enabled=False).json()['preset']
+    assert second['inputs']['captions_enabled'] is False
+    assert second['editor_defaults']['caption_language'] == 'original'
+    assert 'caption_source_language' not in second['editor_defaults']
+    assert client.patch('/api/clip-presets/' + preset['id'], json={
+        'expected_version': 1, 'defaults': {'caption_template': 'neon'}}).status_code == 200
+    assert client.post('/api/clip-presets/' + preset['id'] + '/archive', json={'expected_version': 2}).status_code == 200
+    reopened = PresetService(app.state.runtime.database.session_factory).snapshot(first['id'])
+    assert reopened == frozen
+
+
+@pytest.mark.parametrize('defaults', [
+    {'caption_template': 'made-up'}, {'caption_language': 'romanized'},
+    {'caption_language': 'original', 'caption_source_language': 'hi'},
+    {'caption_language': 'romanized', 'caption_source_language': 'en'},
+    {'caption_language': 'english', 'caption_source_language': 'ar', 'captions_enabled': False},
+    {'framing': 'made-up'},
+])
+def test_inconsistent_editor_defaults_are_refused(client, defaults):
+    assert client.post('/api/clip-presets', json={'name': 'Bad editor', 'defaults': defaults}).status_code == 422

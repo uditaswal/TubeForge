@@ -178,7 +178,7 @@ const presetPicker=(()=>{const select=document.querySelector('#presetSelect'),no
   function summary(){if(!current)return'Choices below are sent exactly as shown.';const parts=Object.keys(fields).map(name=>{const where=touched.has(name)?'this run':(name in current.defaults?'preset':'default');return name.replace(/_/g,' ')+': '+where});
     return 'Preset “'+current.name+'” v'+current.version+(touched.size?' — changed for this run: '+[...touched].map(n=>n.replace(/_/g,' ')).join(', ')+'.':' — no changes for this run.')}
   function paint(){note.textContent=summary();for(const name of Object.keys(fields)){const node=input(name);node.dataset.source=touched.has(name)?'run':(current&&name in current.defaults?'preset':'default');node.title=node.dataset.source==='run'?'Changed for this run':node.dataset.source==='preset'?'From the preset':''}}
-  function apply(){touched=new Set();if(current){for(const [name,value] of Object.entries(current.defaults)){const node=input(name);if(name==='captions_enabled')node.checked=value;else node.value=value===null?'':value}}paint()}
+  function apply(){touched=new Set();if(current){for(const [name,value] of Object.entries(current.defaults)){const node=input(name);if(!node)continue;if(name==='captions_enabled')node.checked=value;else node.value=value===null?'':value}}paint()}
   for(const name of Object.keys(fields))input(name).addEventListener('input',()=>{if(current){touched.add(name);paint()}});
   select.addEventListener('change',()=>{current=presets.find(item=>item.id===select.value)||null;apply()});
   async function load(){try{const data=await call('GET','/api/clip-presets');presets=data.presets;const keep=select.value;select.replaceChildren(el('option','No preset'));select.firstChild.value='';for(const item of presets){const option=el('option',item.name+' (v'+item.version+')');option.value=item.id;select.append(option)}
@@ -192,10 +192,10 @@ presetPicker.load();setInterval(()=>presetPicker.load(),15000);
 
 # ---- Preset manager page -------------------------------------------------------------------------------------------
 
-_PAGE_STYLE = '<style>.preset{min-width:0;overflow-wrap:anywhere}.preset .row{flex-wrap:wrap}.preset-form label{display:block;margin:.75rem 0}.preset-form input,.preset-form select,.preset-form textarea{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}.preview{white-space:pre-wrap}</style>\n'
+_PAGE_STYLE = '<style>.preset{min-width:0;overflow-wrap:anywhere}.preset .row{flex-wrap:wrap;gap:.5rem}.preset-form label{display:block;margin:.75rem 0}.preset-form input,.preset-form select,.preset-form textarea{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}.preview{white-space:pre-wrap}</style>\n'
 
 _MAIN = '''<main>
-<div class="studio-page-head"><div><h1>Clip presets</h1><p class="sub">Save the choices you use often. A preset only fills the Make clips form and the posting copy; a job keeps the values it started with even if you edit or archive the preset later.</p></div><a href="/clips">Back to Clips</a></div>
+<div class="studio-page-head"><div><h1>Clip presets</h1><p class="sub">Save the choices you use often. A preset fills the Make clips form, editor choices and posting copy; a job keeps the values it started with even if you edit or archive the preset later.</p></div><a href="/clips">Back to Clips</a></div>
 <section class="panel" aria-labelledby="listTitle"><div class="row"><h2 id="listTitle">Your presets</h2><label class="checkbox"><input id="showArchived" type="checkbox"> Show archived</label></div>
 <p id="listState" class="sub" role="status" aria-live="polite">Loading…</p><div id="presetList"></div></section>
 <section class="panel" aria-labelledby="formTitle"><h2 id="formTitle">New preset</h2>
@@ -207,6 +207,11 @@ _MAIN = '''<main>
 <label>Captions<select id="pCaptions"><option value="">Not set</option><option value="on">On</option><option value="off">Off</option></select></label></div>
 <p class="sub" id="pLimit"></p>
 <label>What should the AI look for?<textarea id="pGuidance" rows="2" maxlength="1000" placeholder="not set"></textarea></label></fieldset>
+<fieldset><legend>New clip edits</legend><p class="sub">These choices fill the editor. Review them before rendering. Language adaptation only runs when you request an edit. Gameplay camera crops need manual review.</p>
+<label>Caption style<select id="pTemplate"><option value="">Not set</option><option value="default">Default</option><option value="hormozi">Hormozi</option><option value="mrbeast">Mrbeast</option><option value="minimal">Minimal</option><option value="tiktok">Tiktok</option><option value="neon">Neon</option><option value="podcast">Podcast</option></select></label>
+<label>Caption language<select id="pLanguage"><option value="">Not set</option><option value="original">Original words</option><option value="romanized">Romanized (Latin letters)</option><option value="english">English translation</option></select></label>
+<label>Spoken language<select id="pSourceLanguage"><option value="">Choose spoken language</option><option value="hi">Hindi</option><option value="ar">Arabic</option><option value="en">English</option></select></label>
+<label>Framing<select id="pFraming"><option value="">Not set</option><option value="auto">Automatic</option><option value="center">Center crop</option><option value="gameplay">Gameplay</option></select></label></fieldset>
 <fieldset><legend>Posting copy (used when the finished clip is posted; never burned into the video)</legend>
 <p class="sub">Variables you can use: <code>{clip_title}</code> <code>{clip_description}</code> <code>{clip_duration}</code>. Anything else in braces is refused.</p>
 <label>Title template<input id="pTitle" maxlength="300" placeholder="not set — the generated title is used"></label>
@@ -224,12 +229,17 @@ function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefine
 async function call(method,path,body){const r=await fetch(path,{method,headers:{'content-type':'application/json','x-csrf-token':csrf()},body:body===undefined?undefined:JSON.stringify(body)});const text=await r.text();let data={};try{data=text?JSON.parse(text):{}}catch(_){data={detail:text}}if(!r.ok){const d=data.detail;const error=new Error(typeof d==='string'?d:(d&&d.message)||'Request failed ('+r.status+')');error.status=r.status;throw error}return data}
 const $=s=>document.querySelector(s);let editing=null,dirty=false,limit=900;
 const form=$('#presetForm'),state=$('#pState');
-function describe(p){const d=p.defaults,bits=[];if('clip_count' in d)bits.push(d.clip_count+' clips');if('max_duration_seconds' in d)bits.push('up to '+d.max_duration_seconds+' s');if('captions_enabled' in d)bits.push('captions '+(d.captions_enabled?'on':'off'));if(d.guidance)bits.push('guidance set');if(p.copy.title||p.copy.description||(p.copy.tags||[]).length)bits.push('posting copy set');return bits.join(' · ')||'No choices saved'}
+const editorFields={caption_template:'#pTemplate',caption_language:'#pLanguage',caption_source_language:'#pSourceLanguage',framing:'#pFraming'};
+function languageState(){const adapted=['romanized','english'].includes($('#pLanguage').value);$('#pSourceLanguage').disabled=!adapted;if(!adapted)$('#pSourceLanguage').value=''}
+$('#pLanguage').onchange=languageState;
+function describe(p){const d=p.defaults,bits=[];if('clip_count' in d)bits.push(d.clip_count+' clips');if('max_duration_seconds' in d)bits.push('up to '+d.max_duration_seconds+' s');if('captions_enabled' in d)bits.push('captions '+(d.captions_enabled?'on':'off'));if(d.guidance)bits.push('guidance set');for(const key of ['caption_template','caption_language','framing'])if(d[key])bits.push(key.replace(/_/g,' ')+': '+d[key]);if(p.copy.title||p.copy.description||(p.copy.tags||[]).length)bits.push('posting copy set');return bits.join(' · ')||'No choices saved'}
 function say(text,cls){state.className='state'+(cls?' '+cls:'');state.textContent=text}
 function fill(p){editing=p;$('#formTitle').textContent=p?'Edit “'+p.name+'” (v'+p.version+')':'New preset';$('#pName').value=p?p.name:'';const d=p?p.defaults:{},c=p?p.copy:{};
   $('#pCount').value='clip_count' in d?d.clip_count:'';$('#pLength').value='max_duration_seconds' in d?d.max_duration_seconds:'';$('#pCaptions').value='captions_enabled' in d?(d.captions_enabled?'on':'off'):'';$('#pGuidance').value=d.guidance||'';
+  for(const [key,id] of Object.entries(editorFields))$(id).value=d[key]||'';languageState();
   $('#pTitle').value=c.title||'';$('#pDesc').value=c.description||'';$('#pTags').value=(c.tags||[]).join(', ');$('#pPreviewOut').textContent='';$('#pCancel').hidden=!p;dirty=false;say('')}
 function gather(){const d={},c={};if($('#pCount').value!=='')d.clip_count=Number($('#pCount').value);if($('#pLength').value!=='')d.max_duration_seconds=Number($('#pLength').value);if($('#pCaptions').value)d.captions_enabled=$('#pCaptions').value==='on';if($('#pGuidance').value.trim())d.guidance=$('#pGuidance').value.trim();
+  for(const [key,id] of Object.entries(editorFields))if($(id).value)d[key]=$(id).value;
   if($('#pTitle').value)c.title=$('#pTitle').value;if($('#pDesc').value)c.description=$('#pDesc').value;const tags=$('#pTags').value.split(',').map(t=>t.trim()).filter(Boolean);if(tags.length)c.tags=tags;return{defaults:d,copy:c}}
 form.addEventListener('input',()=>{dirty=true});
 $('#pCancel').onclick=()=>fill(null);

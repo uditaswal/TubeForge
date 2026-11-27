@@ -414,6 +414,17 @@ class ClipEditService:
             if head.base_revision_id:
                 previous=session.get(ClipRevisionRecord,head.base_revision_id)
                 initial=json.loads(previous.edit_json) if previous else None
+            if not head.base_revision_id:
+                from tubeforge.db.clip_presets import ClipJobPresetRecord
+                frozen = session.get(ClipJobPresetRecord, job_id)
+                defaults = json.loads(frozen.snapshot_json).get('editor_defaults') if frozen else None
+                if defaults:
+                    initial = {'ranges': [{'start_us': a, 'end_us': b} for a, b in anchor['anchor_ranges_us']],
+                               'hook_title': metadata.get('hook_title', ''),
+                               'captions': json.loads(job.request_json).get('captions_enabled', True),
+                               'caption_template': 'default', 'framing': 'auto', **defaults}
+                    if initial['framing'] == 'gameplay':
+                        initial['framing_spec'] = {}
             return {'clip_id':anchor['clip_id'],'anchor_ranges_us':anchor['anchor_ranges_us'],
                     'base_checksum':head.base_checksum,'base_revision_id':head.base_revision_id,
                     'initial_edit':initial,'captions':json.loads(job.request_json).get('captions_enabled',True),

@@ -186,7 +186,7 @@ DEFINITIONS: tuple[Definition, ...] = (
                "A ZIP is not built if it would leave less than this free on the scratch disk.", "int", lambda s: 2, 1, 200),
     Definition("clips.accurate_transcription", "Clips", "Use the larger speech-to-text model",
                "On: the busy parts are transcribed with Whisper small.en, which mishears far less than base.en but takes about three times "
-               "as long per minute of speech. It is used only when the model is downloaded on this machine; otherwise base.en is used.",
+               "as long per minute of speech. Known non-English sources use an installed multilingual small/base model; missing multilingual models stop before selection. Unknown-language sources keep the configured model. No model is downloaded automatically.",
                "bool", lambda s: True),
     Definition("clips.signal_windows", "Clips", "Busy parts to transcribe",
                "How many busy parts of a long video are transcribed. More parts find more moments but take longer and use more AI calls.",

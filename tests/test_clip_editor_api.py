@@ -29,9 +29,21 @@ def test_editor_api_uses_session_actor_and_requires_selection_before_review(tmp_
             def revision_transcript(self,*args):return {'words':[{'text':'word','start':12000,'end':12500}]}
         runtime.orchestrator.clip_runner=Saved()
         base=f'/api/clip-jobs/{job_id}/clips/clip_001'
+        from tubeforge.db.clip_presets import ClipJobPresetRecord
+        with runtime.database.session_factory.begin() as session:
+            frozen = session.get(ClipJobPresetRecord, job_id)
+            snapshot = json.loads(frozen.snapshot_json)
+            snapshot['editor_defaults'] = {'caption_template': 'neon', 'caption_language': 'romanized',
+                                           'caption_source_language': 'hi', 'framing': 'gameplay'}
+            frozen.snapshot_json = json.dumps(snapshot)
         opened=client.post(base+'/editor',json={});assert opened.status_code==200,opened.text
         state=opened.json();assert state['base_checksum']==original['checksum_sha256']
         assert 'plan' not in state and 'metadata' not in state
+        assert state['initial_edit']['caption_template'] == 'neon'
+        assert state['initial_edit']['caption_source_language'] == 'hi'
+        assert state['initial_edit']['framing_spec'] == {}
+        assert state['initial_edit']['ranges']
+
         words=client.get(base+'/words?start_us=10000000&end_us=30000000').json()['words']
         assert words==[{'text':'word','start_us':12000000,'end_us':12500000}]
         packet={'expected_base_checksum':state['base_checksum'],'base_revision_id':None,
@@ -60,6 +72,10 @@ def test_editor_api_uses_session_actor_and_requires_selection_before_review(tmp_
         assert client.get(status['revisions'][0]['video_url']).content==b'edited fake video'
         selected=client.post(url,json=selection);assert selected.status_code==200,selected.text
         assert selected.json()['review_required']
+        reopened = client.post(base+'/editor', json={}).json()['initial_edit']
+        assert reopened['caption_template'] == 'minimal' and reopened['framing'] == 'center'
+        assert reopened.get('caption_language', 'original') == 'original'
+
         assert client.post(url,json=selection).json()['repeated']
         assert Path(original['path']).read_bytes()==b'clip-bytes-1'
         current=runtime.artifacts.get(job_id,JobState.FINAL_RENDERING,'final')

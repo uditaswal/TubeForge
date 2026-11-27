@@ -93,3 +93,5 @@ The bounded editor is implemented on the migration branch. These settings govern
 ### Early clip previews
 
 `clips.early_previews` (default false) opts clip analyses whose plan is created after enabling into one provisional preview during transcript analysis. `clips.early_preview_seconds` (default 15, range 3–60) bounds that excerpt without changing final clip length. Both values are read when building clip_plan and remain frozen across job restarts. Completed windows and the final ranking are reused; unresolved dispatches stop for inspection. These settings never raise or reset the existing clip/shared allowance. Provisional media uses a separate source-clip-preview-v1 QA profile and cannot satisfy final selection or rights review.
+
+Known non-English clip sources require an installed multilingual Whisper small/base snapshot beside the configured speech-model cache. **Use the larger speech-to-text model** prefers small when enabled and base when disabled, with the other installed multilingual model as fallback. Missing models stop before paid clip selection. Unknown-language recordings retain the configured model behavior.

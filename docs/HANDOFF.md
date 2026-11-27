@@ -8,7 +8,7 @@ Operator drops a link or brief → AI Short / clip / long script → local rende
 to several social accounts. The AI (Codex or Claude) only returns a strict JSON script + scene plan; pixels, audio and encoding are local.
 
 ## Current focus (one at a time)
-**PeakCut dev release and remaining roadmap:** operator authorized merging feat/peakcut-migration into dev, a full TubeForge restart, then remaining preset/timing/performance work. Qualified source and evidence are in the managed migration checkout; dev is /home/uditaswal/docker/tubeforge/tubeforge-dev. Execute docs/peakcut-adoption-plan.md's latest release plan. No main merge or push; publishing/model calls retain their exact approval requirements.
+**PeakCut remaining qualification:** consolidated migration merged to dev at 7cf8d44; application services rebuilt/recreated and schema 0041 verified. Finish preset/model follow-up deployment and bounded real-source timing/language checks. Operator selected Claude; Codex service diagnosis is set aside.
 Everything not listed under "Open" is frozen.
 
 ## Architecture in one screen
@@ -29,15 +29,15 @@ Everything not listed under "Open" is frozen.
 6. **Reference Shorts reconciliation — IMPLEMENTED.** Review the final, then verify the signed-in production flow without publishing. `docs/reference-shorts-plan.md`.
 7. **Long-form LF2 D — BLOCKED** on the operator installing the reviewed host wheel (sudo). `docs/long-form-lf2-d-codex-preflight.md`.
 8. **Script audit P5 — IMPLEMENTED,** before/after NOT MEASURED; needs a go-ahead for one Claude call (state cost first). `docs/original-script-audit.md`.
-9. **Stack:** rebuild with `scripts/restart_stack.sh` after each merge to `dev` (the 22 Nov build predates the login/thumbnail button fixes and this merge).
+9. **Stack — VERIFIED:** dev 7cf8d44 rebuilt atop its dependency-compatible runtime; migration 0041, dashboard login and all six services running after full recreation. Claude restarted and clip/caption contracts match. A read-only readiness check reports 12 clip / 40 shared calls and $8 available; operator validation cap remains four calls / $6.
 
-10. **PeakCut adoption — IMPLEMENTED; controlled captioned-worker acceptance VERIFIED.** One branch/worktree: feat/peakcut-migration in the managed PeakCut checkout. Consolidation, requested repairs and the remaining controlled saved-moment worker check are complete. Existing job resumed with saved words, reached final_ready under shared admission, passed all 9 clip QA checks and inspected captioned frames. Earlier DB timeout is no longer a blocker; no blocking production job was established. Combined regression/fixture confirmations and migration evidence: docs/peakcut-consolidated-handoff.md. Broader roadmap dependencies remain explicit. No dev/main merge or deployment.
+10. **PeakCut adoption — IMPLEMENTED; controlled worker and preset workflow VERIFIED.** One migration feature worktree remains while finishing follow-ups. Frozen editor presets passed 41 affected tests plus corrected editor API confirmation; signed-in 390/768/1440 screenshots inspected. Multilingual source/model checks passed four tests. Real Hindi gameplay and public-domain Arabic speech qualification is running with shared admission. Details: docs/peakcut-adoption-plan.md and docs/peakcut-consolidated-handoff.md.
 
 ## Frozen (do not work on until the operator reopens)
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Merge the qualified migration into clean dev, rebuild/migrate/recreate TubeForge services and matching host runners, verify deployed health/capabilities, then finish preset defaults and timing/performance work. The operator has approved this release/restart; do not ask again. Preserve allowances, data and exact-artifact publication gates.
+Merge the tested preset/multilingual follow-up to dev, rebuild application/recreate affected services, then complete admitted real-source checks and timing/performance evidence. Claude validation is approved up to four calls/$6; keep a durable counter and shared ledgers unchanged. No main merge, push or publication.
 
 ## Gotchas
 - Batch queue is strictly FIFO: a script at `script_approval_required` blocks every later job. Deleting the job unblocks; rejecting does not.

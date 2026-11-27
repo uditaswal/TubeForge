@@ -24,6 +24,7 @@ from tubeforge.db.clip_presets import ClipJobPresetRecord, ClipPostCopyRecord, C
 
 SYSTEM_DEFAULTS: dict[str, Any] = {"clip_count": 3, "max_duration_seconds": 60, "captions_enabled": True, "guidance": None}
 DEFAULT_FIELDS = tuple(SYSTEM_DEFAULTS)
+EDITOR_DEFAULT_FIELDS = ("caption_template", "caption_language", "caption_source_language", "framing")
 COPY_VARIABLES = ("clip_title", "clip_description", "clip_duration")
 MAX_PRESETS_PER_OWNER = 50
 TITLE_LIMIT, DESCRIPTION_LIMIT, TAG_LIMIT, TAG_LENGTH = 100, 5_000, 30, 40
@@ -48,9 +49,9 @@ def max_clip_seconds(default: int = 900) -> int:
 # ---- validation ----------------------------------------------------------------------------------------------------
 
 def validate_defaults(values: dict[str, Any] | None, *, limit: int | None = None) -> dict[str, Any]:
-    """Only the four supported inputs, each checked against its range and the Settings limit. Omitted stays omitted."""
+    """Validate run inputs and editor choices; omitted choices stay omitted."""
     values = dict(values or {})
-    unknown = sorted(set(values) - set(DEFAULT_FIELDS))
+    unknown = sorted(set(values) - set(DEFAULT_FIELDS + EDITOR_DEFAULT_FIELDS))
     if unknown:
         raise PresetError("Not a supported preset choice: " + ", ".join(unknown))
     clean: dict[str, Any] = {}
@@ -75,6 +76,21 @@ def validate_defaults(values: dict[str, Any] | None, *, limit: int | None = None
         if not isinstance(values["guidance"], str) or len(values["guidance"]) > 1_000:
             raise PresetError("Guidance must be text of at most 1,000 characters.")
         clean["guidance"] = values["guidance"].strip() or None if values["guidance"] is not None else None
+    editor = {key: values[key] for key in EDITOR_DEFAULT_FIELDS if values.get(key) is not None}
+    if editor.get("framing") == "reaction":
+        raise PresetError("Choose automatic, center or gameplay framing.")
+    if editor:
+        from pydantic import ValidationError
+        from tubeforge.domain.clip_edits import ClipEdit
+        packet = {"ranges": [{"start_us": 0, "end_us": 3_000_000}],
+                  "captions": clean.get("captions_enabled", True), **editor}
+        if editor.get("framing") == "gameplay":
+            packet["framing_spec"] = {}
+        try:
+            ClipEdit.model_validate(packet)
+        except ValidationError as error:
+            raise PresetError("Invalid editor choices: " + "; ".join(item["msg"] for item in error.errors())) from error
+        clean.update(editor)
     return clean
 
 
@@ -256,13 +272,18 @@ class PresetService:
                 raise PresetError(f"The preset changed to version {preset['version']} since this form loaded. Re-select it to see the new choices.", 409)
         resolved, provenance = dict(SYSTEM_DEFAULTS), {field: "default" for field in DEFAULT_FIELDS}
         for field, value in ((preset or {}).get("defaults") or {}).items():
-            resolved[field], provenance[field] = value, "preset"
+            if field in DEFAULT_FIELDS:
+                resolved[field], provenance[field] = value, "preset"
         for field, value in explicit.items():
             if field in DEFAULT_FIELDS:
                 resolved[field], provenance[field] = value, "run"
         resolved = {**SYSTEM_DEFAULTS, **validate_defaults({key: value for key, value in resolved.items() if value is not None or key == "guidance"})}
         resolved.setdefault("guidance", None)
-        return {"inputs": resolved, "provenance": provenance, "preset": preset}
+        editor = {key: value for key, value in ((preset or {}).get("defaults") or {}).items() if key in EDITOR_DEFAULT_FIELDS}
+        if not resolved["captions_enabled"] and editor.get("caption_language", "original") != "original":
+            editor["caption_language"] = "original"
+            editor.pop("caption_source_language", None)
+        return {"inputs": resolved, "provenance": provenance, "preset": preset, "editor_defaults": editor}
 
     def create_job(self, owner: str, jobs: Any, job_id: str, preset_id: str | None, preset_version: int | None, explicit: dict[str, Any],
                    build_request: Callable[[dict[str, Any]], Any]) -> tuple[Any, dict[str, Any]]:
@@ -274,6 +295,8 @@ class PresetService:
                 preset = resolution["preset"]
                 snapshot = {"inputs": resolution["inputs"], "provenance": resolution["provenance"],
                             "preset": ({"id": preset["id"], "name": preset["name"], "version": preset["version"], "defaults": preset["defaults"], "copy": preset["copy"]} if preset else None)}
+                if resolution["editor_defaults"]:
+                    snapshot["editor_defaults"] = resolution["editor_defaults"]
                 self._record_application(session, job_id, owner, preset, snapshot)
         except IntegrityError as error:
             raise PresetError("That job already exists.", 409) from error
