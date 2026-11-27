@@ -8,7 +8,7 @@ Operator drops a link or brief → AI Short / clip / long script → local rende
 to several social accounts. The AI (Codex or Claude) only returns a strict JSON script + scene plan; pixels, audio and encoding are local.
 
 ## Current focus (one at a time)
-**PeakCut migration:** primary owns consolidation and remaining fixes on feat/peakcut-migration in /home/uditaswal/.codex/worktrees/peakcut-migration/Youtube_Video_Producer. Claude integration 298e5bf and primary recovery are combined here. The absorbed integration checkout/branch is retired; evidence and local state are preserved in ignored artifacts/review archives. No dev/main merge.
+**PeakCut dev release and remaining roadmap:** operator authorized merging feat/peakcut-migration into dev, a full TubeForge restart, then remaining preset/timing/performance work. Qualified source and evidence are in the managed migration checkout; dev is /home/uditaswal/docker/tubeforge/tubeforge-dev. Execute docs/peakcut-adoption-plan.md's latest release plan. No main merge or push; publishing/model calls retain their exact approval requirements.
 Everything not listed under "Open" is frozen.
 
 ## Architecture in one screen
@@ -37,7 +37,7 @@ Everything not listed under "Open" is frozen.
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Review `git diff --stat dev...feat/peakcut-migration` and docs/peakcut-consolidated-handoff.md. Consolidation/requested repairs and controlled captioned-worker acceptance are complete; preserve call caps and approval gates. No release merge, push, paid call, publication or shared deployment without the applicable approval.
+Merge the qualified migration into clean dev, rebuild/migrate/recreate TubeForge services and matching host runners, verify deployed health/capabilities, then finish preset defaults and timing/performance work. The operator has approved this release/restart; do not ask again. Preserve allowances, data and exact-artifact publication gates.
 
 ## Gotchas
 - Batch queue is strictly FIFO: a script at `script_approval_required` blocks every later job. Deleting the job unblocks; rejecting does not.
