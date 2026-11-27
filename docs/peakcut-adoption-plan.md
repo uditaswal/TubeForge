@@ -10,6 +10,8 @@ Seven current real-media fixtures passed clip QA and opening/middle/closing plus
 
 All code is on dev. Claude's coding assignments are consolidated; no separate migration coding task is active. The operator explicitly chose to retain the old managed checkout and its local configuration/scratch data pending review. Review evidence is also preserved privately at artifacts/review/peakcut-migration-archive/review/; index.json one level above resolves historical paths and verifies seven final media hashes. Deployment logs and health evidence remain at artifacts/review/peakcut-dev-release/. Thirteen stopped migration fixture containers were removed after saving their bounded logs; their volumes were retained.
 
+Deployment comparison verifies eleven migration modules against a1b3b1f. Dev also contains an independently merged Codex client-disconnect fix (637992b/e72136b); it was preserved and is outside this migration qualification. The operator selected Claude, whose runner and read-only budget capabilities are verified.
+
 Current focused evidence: caption/layout/boundary run 28 passed, two current-version/legacy identity cases passed; the earlier preset run's 41 passing cases plus corrected editor confirmation passed, speech/source/Settings cases passed, upload workflow/boundary run 33 passed and recorder discovery two passed. Counts overlap. Full earlier regression qualification and fixture corrections remain in docs/peakcut-consolidated-handoff.md. Earlier chronological checkpoints below retain their original evidence; this status controls the current release.
 
 ## Consolidation and repair execution (operator request, 26 November)

@@ -8,7 +8,7 @@ Operator drops a link or brief → AI Short / clip / long script → local rende
 to several social accounts. The AI (Codex or Claude) only returns a strict JSON script + scene plan; pixels, audio and encoding are local.
 
 ## Current focus (one at a time)
-**PeakCut dev release — VERIFIED.** All migration code is on dev; application code a1b3b1f, schema 0041 and all six recreated services are verified. Claude is active. Remaining source-quality/performance/live-platform acceptance is in docs/peakcut-adoption-plan.md. Operator chose to retain the old checkout and its local files; it is fully merged and inactive. No further paid calls.
+**PeakCut dev release — VERIFIED.** All migration code is on dev; migration code a1b3b1f, schema 0041 and all six recreated services are verified. Claude is active. Remaining source-quality/performance/live-platform acceptance is in docs/peakcut-adoption-plan.md. Operator chose to retain the old checkout and its local files; it is fully merged and inactive. No further paid calls.
 Everything not listed under "Open" is frozen.
 
 ## Architecture in one screen
