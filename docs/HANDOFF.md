@@ -31,13 +31,13 @@ Everything not listed under "Open" is frozen.
 8. **Script audit P5 — IMPLEMENTED,** before/after NOT MEASURED; needs a go-ahead for one Claude call (state cost first). `docs/original-script-audit.md`.
 9. **Stack:** rebuild with `scripts/restart_stack.sh` after each merge to `dev` (the 22 Nov build predates the login/thumbnail button fixes and this merge).
 
-10. **PeakCut adoption — IMPLEMENTED; real captioned-worker acceptance BLOCKED.** One branch/worktree: feat/peakcut-migration in the managed PeakCut checkout. Histories, identity fixes, default-off previews, caption preparation/exact cuts and deterministic live tests are combined. Combined run: 806 passed / 3 stale-fixture failures / 9 skipped; corrected fixtures pass 8 + 2 focused checks. Nine migration lineage checks pass separately. Repaired real captioned output remains unaccepted after shared DB heartbeat locks; media retries stopped. Review: docs/peakcut-consolidated-handoff.md and docs/peakcut-adoption-plan.md. No dev/main merge or deployment.
+10. **PeakCut adoption — IMPLEMENTED; controlled captioned-worker acceptance VERIFIED.** One branch/worktree: feat/peakcut-migration in the managed PeakCut checkout. Consolidation, requested repairs and the remaining controlled saved-moment worker check are complete. Existing job resumed with saved words, reached final_ready under shared admission, passed all 9 clip QA checks and inspected captioned frames. Earlier DB timeout is no longer a blocker; no blocking production job was established. Combined regression/fixture confirmations and migration evidence: docs/peakcut-consolidated-handoff.md. Broader roadmap dependencies remain explicit. No dev/main merge or deployment.
 
 ## Frozen (do not work on until the operator reopens)
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Review `git diff --stat dev...feat/peakcut-migration` and docs/peakcut-consolidated-handoff.md. Application source is qualified at 53bb985; later changes only correct fixtures and review notes. The shared DB must be stable before retrying real captioned-worker acceptance; do not bypass ownership or keep retrying media. Preserve call caps and approval gates. No release merge, push, paid call, publication or shared deployment without the applicable approval.
+Review `git diff --stat dev...feat/peakcut-migration` and docs/peakcut-consolidated-handoff.md. Consolidation/requested repairs and controlled captioned-worker acceptance are complete; preserve call caps and approval gates. No release merge, push, paid call, publication or shared deployment without the applicable approval.
 
 ## Gotchas
 - Batch queue is strictly FIFO: a script at `script_approval_required` blocks every later job. Deleting the job unblocks; rejecting does not.
