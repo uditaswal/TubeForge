@@ -1,0 +1,21 @@
+{
+  "when": "2026-11-29",
+  "operator_approval": "answered \"Yes, run it now\" in the session",
+  "database": "tubeforge-dev/data/tubeforge.db (live stack mount), schema 20261125_0041 unchanged",
+  "backup": "~/tmp/tubeforge-pre-kahani-import.db (43 MB, taken just before)",
+  "ran_with": "the live stack's own code (tubeforge-dev/src) plus pipeline/kahani_review_import.py loaded by path",
+  "result": {
+    "short_id": "kahani-sanjeevani",
+    "job_id": "batch-60d75e18928cc77dae92f54078150836d7628e861594c49e",
+    "state": "final_ready",
+    "claim_owner": null,
+    "attempt_count": 0,
+    "qa_exit_code": 0,
+    "review_decision": null,
+    "final_sha256": "9538b5f326ce817568ee4262d52084a7c2bd0ec65b6f8ed89aec0f02952250a6"
+  },
+  "artifact_paths_recorded": "data/artifacts/<job>/{final.mp4,content_package.json,thumbnail.jpg} (relative, as the live records do)",
+  "files_visible_in_web_container": true,
+  "worker_log_lines_for_job": 0,
+  "to_undo": "delete the topic batch-kahani-sanjeevani and job rows, and data/artifacts/<job>/ (or restore the backup)"
+}

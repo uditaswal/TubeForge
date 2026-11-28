@@ -39,7 +39,9 @@ def run_qa(folder: Path) -> tuple[int, str]:
 
 
 def import_for_review(runtime, folder: Path, *, short_id: str, publish_at: datetime, artifact_root: Path, plan_id: str = "kahani",
-                      qa: Callable[[Path], tuple[int, str]] = run_qa) -> dict:
+                      qa: Callable[[Path], tuple[int, str]] = run_qa, record_prefix: str | None = None) -> dict:
+    """``record_prefix``: the path prefix to store in the database when the reader sees the files elsewhere than this process does
+    (the live containers see ``data/artifacts/<job>/...``; the host copy goes under ``artifact_root``)."""
     missing = [name for name in REQUIRED if not (folder / name).is_file()]
     if missing:
         raise ImportError_(f"the folder is missing {missing}")
@@ -66,7 +68,8 @@ def import_for_review(runtime, folder: Path, *, short_id: str, publish_at: datet
                                   ("thumbnail", JobState.FINAL_RENDERING, "thumbnail.jpg")]:
         path = target / filename
         checksum = hashlib.sha256(path.read_bytes()).hexdigest()
-        runtime.artifacts.save(Artifact(job_id, stage, name, str(path), checksum, {}))
+        recorded = f"{record_prefix.rstrip('/')}/{job_id}/{filename}" if record_prefix else str(path)
+        runtime.artifacts.save(Artifact(job_id, stage, name, recorded, checksum, {}))
         saved[name] = checksum
     code, output = qa(target)
     with runtime.database.session_factory.begin() as session:

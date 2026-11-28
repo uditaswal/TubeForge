@@ -59,3 +59,17 @@ def test_an_incomplete_folder_is_refused_before_any_database_write(app, tmp_path
     with pytest.raises(kri.ImportError_, match="missing"):
         kri.import_for_review(runtime, tmp_path / "empty", short_id="x", publish_at=datetime(2026, 12, 1, tzinfo=timezone.utc), artifact_root=tmp_path / "a")
     assert client.get("/api/batch-plans/review").json() == []
+
+
+def test_record_prefix_is_what_the_database_stores_for_readers_that_see_the_files_elsewhere(app, tmp_path):
+    from sqlalchemy import select
+
+    from tubeforge.db.models import ArtifactRecord
+
+    client, runtime = app
+    _, out = produce(tmp_path)
+    info = kri.import_for_review(runtime, out.directory, short_id="kahani-rel", publish_at=datetime(2026, 12, 1, 13, 0, tzinfo=timezone.utc),
+                                 artifact_root=tmp_path / "host", qa=lambda folder: (0, "PASS stub"), record_prefix="data/artifacts")
+    with runtime.database.session_factory() as session:
+        paths = {a.name: a.path for a in session.scalars(select(ArtifactRecord).where(ArtifactRecord.job_id == info["job_id"]))}
+    assert paths["final"] == f"data/artifacts/{info['job_id']}/final.mp4" and (tmp_path / "host" / info["job_id"] / "final.mp4").is_file()
