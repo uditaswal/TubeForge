@@ -7,7 +7,8 @@ from tubeforge.domain.contracts import ContentRequest, SourceReference
 
 
 def _request(**extra):
-    return ContentRequest(topic="T", angle="A", target_duration_seconds=60, language="en", audience="general", prompt_version="m6-content-v8",
+    extra.setdefault("target_duration_seconds", 60)
+    return ContentRequest(topic="T", angle="A", target_duration_seconds=extra.pop("target_duration_seconds"), language="en", audience="general", prompt_version="m6-content-v8",
                           aspect_ratio="9:16", script_owner="claude", sources=(SourceReference(source_id="s1", url="https://example.org/a", title="A", excerpt="Some page text."),), **extra)
 
 
@@ -160,3 +161,24 @@ def test_an_updated_host_runner_passes_the_exact_script_capability_check(tmp_pat
     provider._require_exact_support(_request(operator_script=SCRIPT, exact_script=True).model_copy(update={"script_owner": "codex"}))
     assert len(seen) == 1
     database.dispose()
+
+
+def test_prompt_asks_for_one_scene_per_block_even_above_the_profile_range():
+    # 27 Nov: a 20-block script for a 90 s Short was rejected twice because the prompt also asked for 16-19 scenes and a
+    # loop ending that forbids a follow request, so the writer returned 18 scenes and dropped the closing lines.
+    from tubeforge.providers.content.prompts import build_content_prompt, reference_word_budget
+    blocks = "\n\n".join(f"Scene number {i} keeps all of these eight words." for i in range(20))
+    request = _request(operator_script=blocks, exact_script=True, target_duration_seconds=90)
+    assert 20 > reference_word_budget(90)["scenes_high"]
+    prompt = build_content_prompt(request, template_version="m6-content-v8", max_chars=200_000)
+    assert "Create exactly 20 ordered script_sections" in prompt
+    assert "does not apply: the number of blocks is the number of scenes" in prompt
+    assert "keep the operator's closing words" in prompt
+
+
+def test_assist_mode_keeps_the_profile_scene_range():
+    from tubeforge.providers.content.prompts import build_content_prompt, reference_word_budget
+    budget = reference_word_budget(90)
+    request = _request(operator_script="One two three four five six seven eight.", target_duration_seconds=90)
+    prompt = build_content_prompt(request, template_version="m6-content-v8", max_chars=200_000)
+    assert f"Create {budget['scenes_low']}–{budget['scenes_high']} ordered script_sections" in prompt
