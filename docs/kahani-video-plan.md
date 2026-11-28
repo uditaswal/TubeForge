@@ -31,8 +31,8 @@ Everything ends at Day review, as today.
   - Same root problem after two repair attempts: stop. Write the evidence and two options under the task, mark it BLOCKED, and move on to another task.
   - Video work is VERIFIED only after frames are looked at (contact sheet) and `.agents/skills/om-video-quality/qa_check.py` passes.
 - **Fresh worktree setup** (once):
-  - `ln -s ../tubeforge-dev/models models`
-  - `ln -s ../tubeforge-dev/.venv-benchmark .venv-benchmark`
+  - `ln -s ../Youtube_Video_Producer/models models` (`tubeforge-dev` has no venv; the primary checkout does)
+  - `ln -s ../Youtube_Video_Producer/.venv-benchmark .venv-benchmark`
   - Copy the YuNet model if the clips tests are needed (see `docs/HANDOFF.md`).
   - `doc-internal/` is git-ignored. Read `../tubeforge-dev/doc-internal/CONTENT_SKILLS_CONTRACT.md` from there.
 
@@ -44,7 +44,7 @@ Everything ends at Day review, as today.
 | T2 Audio clarity report (measure the fog) | Codex | none | NOT STARTED |
 | T3 Fix the foggy audio | Codex, then operator listens | T2 | NOT STARTED |
 | T4 HyperFrames port spike (one scene) | Claude | none | NOT STARTED |
-| T5 Kahani scene schema + character sheet | Codex | none (T4 may add fields) | NOT STARTED |
+| T5 Kahani scene schema + character sheet | Codex | none (T4 may add fields) | IMPLEMENTED |
 | T6 Devanagari caption track | Codex | T5 | NOT STARTED |
 | T7 Multilingual alignment for Hindi | Codex | T2 | NOT STARTED |
 | T8 Scene template library (8 templates) + rigs | Claude | T4, T5 | NOT STARTED |
@@ -218,6 +218,8 @@ Then mark T4 BLOCKED for the operator.
 - **Fixtures:** `tests/fixtures/kahani/rani_lakshmibai.json`, a hand translation of the reel into this schema (use `reels/rani-lakshmibai/SCENES.md`). Add two broken fixtures.
 
 **Acceptance:** `pytest -q tests/test_kahani_schema.py` passes. The Rani fixture validates and the broken ones fail with clear messages.
+
+**Done (T5):** new package `src/tubeforge/rendering/kahani/` (`schema.py`; not added to `rendering/shorts/schema.py` because the language rules differ). `KahaniPlan` = title, voice (`hf_alpha|hf_beta|hm_omega|hm_psi`), optional series name and part, `CharacterSheet` list, 6-8 `KahaniScene`, `sources` (required, each must name the retelling). Extensions beyond the list above: a `place_label` beat carries its label in `Beat.text` (scene 6 needs two labels); narration may contain no digits (Kokoro misreads them) and must end with sentence punctuation; all Devanagari is NFC-normalised before matching (so decomposed nukta forms match); a `respectful` character cannot be `fierce`; cast positions unique per scene, at most 4 cast. The Rani fixture is 7 scenes, 128 words, about 44 s. Pydantic reports scene-level errors before plan-level ones, so a writer repair loop may see the second layer only after fixing the first. 12 tests pass.
 
 ## T6 [Codex] Devanagari caption track for HyperFrames
 
