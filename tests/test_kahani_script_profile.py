@@ -34,6 +34,13 @@ def test_next_part_promise_needs_a_queued_next_part():
     assert not any("promises a next part" in p for p in problems)
 
 
+def test_every_scene_must_cite_a_supplied_source():
+    data = load("kahani_good")
+    data["scenes"][2]["source_ids"] = []
+    _, problems = kahani.validate_output(data)
+    assert any("scene 3 lists no source_ids" in p for p in problems)
+
+
 def test_deity_must_be_marked_respectful():
     _, problems = kahani.validate_output(load("kahani_bad_deity_not_respectful"))
     assert any("set respectful true" in p for p in problems)

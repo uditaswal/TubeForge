@@ -55,6 +55,9 @@ def check_plan(plan: KahaniPlan, *, next_part_queued: bool = False) -> list[str]
             problems.append("the last scene promises a next part but none is queued; end on the answer or the legacy line")
         if _QUOTE_MARKS.search(text) and not any("attributed" in s.casefold() or "परंपरा" in s for s in plan.sources):
             problems.append(f"scene {number} quotes a line; a sources entry must say it is traditionally attributed (or drop the quotation marks)")
+    for number, scene in enumerate(plan.scenes, 1):
+        if not scene.source_ids:
+            problems.append(f"scene {number} lists no source_ids; cite at least one supplied source")
     for sheet in plan.characters:
         if set(sheet.display_name.split()) & _DEITIES and not sheet.respectful:
             problems.append(f"character {sheet.id!r} ({sheet.display_name}) is a deity or saint: set respectful true")

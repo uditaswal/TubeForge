@@ -17,6 +17,7 @@ you choose the story shape, the words, the scene templates and where the beats l
 - Template by purpose: `hero_entry` (first scene), `court`, `vigil`, `confrontation`, `muster`, `battle`, `journey`, `legacy` (last scene).
 - Each scene: one setting (time of day, place), 1-4 cast members drawn from `characters` (their ids), props, and `beats`.
 - `highlight_words`: 3-5 words per scene, copied exactly from that scene's narration; they are shown in gold.
+- `source_ids`: every scene lists at least one id from the supplied SOURCES that grounds it; never an id that was not supplied.
 - A beat names an `at_word` copied exactly from the narration and an action from the list; a `place_label` beat carries its label in `text`.
 - Vary templates, times of day and places across a series so parts do not look identical.
 

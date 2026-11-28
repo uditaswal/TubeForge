@@ -115,6 +115,8 @@ class KahaniScene(StrictModel):
     narration: str = Field(min_length=8, max_length=700)
     highlight_words: list[str] = Field(min_length=3, max_length=5)
     place_label: str | None = Field(default=None, min_length=1, max_length=40)
+    # ids of the supplied (request) sources that ground this scene; the application checks they exist and binds their URLs/excerpts
+    source_ids: list[str] = Field(default_factory=list, max_length=4)
 
     @field_validator("narration")
     @classmethod
