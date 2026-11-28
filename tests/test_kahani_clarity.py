@@ -77,6 +77,26 @@ def test_speech_to_background_follows_the_music_level():
     assert clarity.speech_to_background_db(voice, voice + quiet, RATE) > clarity.speech_to_background_db(voice, voice + loud, RATE) + 10
 
 
+def test_speech_to_background_does_not_depend_on_the_masters_gain():
+    voice = speech_like()
+    rng = np.random.default_rng(3)
+    background = rng.standard_normal(len(voice)) * 0.01
+    same_gain = clarity.speech_to_background_db(voice, voice + background, RATE)
+    mastered = clarity.speech_to_background_db(voice, 0.37 * (voice + background), RATE)  # the mix was normalised after the stem was saved
+    assert mastered == pytest.approx(same_gain, abs=0.3)
+    assert clarity.voice_gain_in_mix(voice, 0.37 * (voice + background), RATE) == pytest.approx(0.37, abs=0.02)
+
+
+def test_estimate_lag_finds_a_delayed_mix_and_alignment_restores_the_metric():
+    voice = speech_like()
+    background = np.random.default_rng(3).standard_normal(len(voice)) * 0.01
+    delayed = np.concatenate([np.zeros(240), voice + background])[: len(voice)]
+    assert clarity.estimate_lag(voice, delayed, RATE) == 240
+    assert clarity.estimate_lag(voice, voice + background, RATE) == 0
+    aligned = clarity.align_voice(voice, 240)[: len(delayed)]
+    assert clarity.speech_to_background_db(aligned, delayed, RATE) == pytest.approx(clarity.speech_to_background_db(voice, voice + background, RATE), abs=1.0)
+
+
 def test_character_error_rate_ignores_punctuation_and_spaces_and_counts_edits():
     reference = "रानी गरजी, मैं अपनी झाँसी नहीं दूँगी!"
     assert clarity.character_error_rate(reference, "रानी  गरजी मैं अपनी झाँसी नहीं दूँगी") == 0

@@ -84,9 +84,12 @@ def test_master_two_pass_lands_inside_the_qa_contract(tmp_path):
     mix, _ = mastering.mix_clear(voice, bed, None, RATE)
     raw, final = tmp_path / "raw.wav", tmp_path / "mix.wav"
     sf.write(raw, mix, RATE, subtype="FLOAT")
-    result = mastering.master_two_pass(raw, final, rate=48000)
+    result = mastering.master_two_pass(raw, final)
     assert final.exists() and not list(tmp_path.glob("*.pending.wav")) and not list(tmp_path.glob("*.limited.wav"))
     lufs, peak = result["mastered_measurement"]["input_i"], result["mastered_measurement"]["input_tp"]
     assert -15.0 <= lufs <= -13.0 and peak <= -1.5
+    mastered, _ = clarity.load_mono(final)
+    raw_audio, raw_rate = clarity.load_mono(raw)
+    assert abs(clarity.estimate_lag(raw_audio, mastered, RATE)) <= 3  # the limiter lookahead is trimmed: no A/V offset
     measured = loudness.analyze(final, ffmpeg="ffmpeg", deadline=__import__("time").monotonic() + 60, cancelled=None, poll_seconds=0.1)
     assert -15.0 <= measured["input_i"] <= -13.0

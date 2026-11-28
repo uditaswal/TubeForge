@@ -6,7 +6,7 @@ SFX   : hooves, sword clash, cannon, whoosh, neigh (synthesised).
 Output: public/audio/{voice,mix}.wav and src/data/timeline.json (scene frames + word timings).
 Run   : ../../.venv-benchmark/bin/python tools/make_audio.py
 """
-import json, re, subprocess, sys, unicodedata
+import json, os, re, subprocess, sys, unicodedata
 from pathlib import Path
 import numpy as np
 import soundfile as sf
@@ -19,6 +19,15 @@ rng = np.random.default_rng(1857)
 spec = json.loads((ROOT / "tools/script.json").read_text())
 TOTAL = float(spec["totalSeconds"])
 N = int(TOTAL * SR)
+
+# T3 (kahani plan): KAHANI_CLEAR=1 (default) uses the clear chain from src/tubeforge/rendering/kahani/mastering.py; KAHANI_CLEAR=0
+# reproduces the original foggy chain (voice reverb, np.tanh x2, linear resampling) for A/B. KAHANI_AUDIO_OUT redirects the wavs,
+# KOKORO_MODEL selects int8 (default) or fp32 weights.
+CLEAR = os.environ.get("KAHANI_CLEAR", "1") == "1"
+OUT = Path(os.environ.get("KAHANI_AUDIO_OUT", ROOT / "public/audio"))
+KOKORO_MODEL = os.environ.get("KOKORO_MODEL", str(REPO / "models/kokoro-v1.0.int8.onnx"))
+sys.path.insert(0, str(REPO / "src"))
+from tubeforge.rendering.kahani import mastering  # noqa: E402
 
 
 def nfc(s): return unicodedata.normalize("NFC", s)
@@ -42,16 +51,16 @@ def synth_lines(speed):
     out = []
     for sc in spec["scenes"]:
         for ln in sc["lines"]:
-            key = hashlib.sha1(f"{ln['text']}|{speed}|{spec['voice']}".encode()).hexdigest()[:16]
+            key = hashlib.sha1(f"{ln['text']}|{speed}|{spec['voice']}|{int(CLEAR)}|{Path(KOKORO_MODEL).name}".encode()).hexdigest()[:16]
             fp = cache / f"{key}.npy"
             if fp.exists():
                 a = np.load(fp)
             else:
                 if k is None:
                     from kokoro_onnx import Kokoro
-                    k = Kokoro(str(REPO / "models/kokoro-v1.0.int8.onnx"), str(REPO / "models/voices-v1.0.bin"))
+                    k = Kokoro(KOKORO_MODEL, str(REPO / "models/voices-v1.0.bin"))
                 a, sr = k.create(ln["text"], voice=spec["voice"], speed=speed, lang="hi")
-                a = trim(resample(a, sr, SR), SR)
+                a = trim(mastering.resample_soxr(a, sr, SR) if CLEAR else resample(a, sr, SR), SR)
                 np.save(fp, a)
             out.append((sc["id"], ln, a))
             print(f"  scene {sc['id']}: {len(a)/SR:.2f}s  {ln['text'][:30]}")
@@ -276,12 +285,17 @@ def main():
     (ROOT / "src/data").mkdir(exist_ok=True)
     (ROOT / "src/data/timeline.json").write_text(json.dumps({"fps": FPS, "totalFrames": sf_[-1], "scenes": scenes, "words": timeline_words}, ensure_ascii=False, indent=1))
 
-    # voice polish: gentle presence + room
-    v = fast_hp(voice, 90)
-    v = np.tanh(v * 1.6) / 1.2  # soft compression
-    v = reverb(v, wet=0.14, rt=1.3)
-    v = v / np.abs(v).max() * 0.9
-    sf.write(ROOT / "public/audio/voice.wav", v, SR)
+    # voice polish: legacy = soft saturation + room; clear = EQ + gentle compression, no reverb, no saturation
+    OUT.mkdir(parents=True, exist_ok=True)
+    if CLEAR:
+        v = mastering.polish_voice(voice, SR)
+        v = v / np.abs(v).max() * 0.9
+    else:
+        v = fast_hp(voice, 90)
+        v = np.tanh(v * 1.6) / 1.2  # soft compression
+        v = reverb(v, wet=0.14, rt=1.3)
+        v = v / np.abs(v).max() * 0.9
+    sf.write(OUT / "voice.wav", v, SR)
 
     # ---------------- score (stereo)
     mus = np.zeros((2, N), np.float32)
@@ -375,24 +389,30 @@ def main():
     add(sfx, drum(80, 38, 1.2), S[7][0] - 0.1, 0.5)
 
     # ---------------- mix with voice-driven ducking
-    vlev = np.abs(voice)
-    k = int(0.12 * SR)
-    env_v = np.convolve(vlev, np.ones(k) / k, mode="same")[::441]
-    env_v = np.interp(np.arange(N), np.arange(len(env_v)) * 441, env_v)
-    duck = 1 - 0.55 * np.clip(env_v / 0.05, 0, 1)
-    duck = fast_lp(duck.astype(np.float32), 6)
-    # music swell during pauses, fade in/out
     fade = np.minimum(np.arange(N) / (0.8 * SR), 1) * np.minimum((N - np.arange(N)) / (2.0 * SR), 1)
-    music = mus * duck * fade * 0.85
-    sf.write(ROOT / "public/audio/_music_dbg.wav", music.T, SR)
-    mix = np.stack([v, v]) * 1.0 + music * 0.75 + sfx * 0.6
-    mix = np.tanh(mix * 0.9)
-    mix = reverb(mix[0], 0.0) if False else mix
-    sf.write(ROOT / "public/audio/_pre.wav", mix.T, SR)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(ROOT / "public/audio/_pre.wav"),
-                    "-af", "loudnorm=I=-14:TP=-1.5:LRA=9", "-ar", "44100", str(ROOT / "public/audio/mix.wav")], check=True)
-    for f in ("_pre.wav", "_music_dbg.wav"): (ROOT / "public/audio" / f).unlink(missing_ok=True)
-    out = subprocess.run(["ffmpeg", "-i", str(ROOT / "public/audio/mix.wav"), "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr
+    if CLEAR:
+        # bed carved out of the speech bands, ducked 11 dB (80 ms attack, 300 ms release), 20 dB under the voice; no saturation
+        bed, info = mastering.place_bed((mus * fade).astype(np.float32), v, SR)
+        mix = np.stack([v, v]) + bed + sfx * 0.5
+        print("clear chain:", info)
+        sf.write(OUT / "_pre.wav", mix.T, SR, subtype="FLOAT")
+        mastering.master_two_pass(OUT / "_pre.wav", OUT / "mix.wav", rate=44100)
+        (OUT / "_pre.wav").unlink(missing_ok=True)
+    else:
+        vlev = np.abs(voice)
+        k = int(0.12 * SR)
+        env_v = np.convolve(vlev, np.ones(k) / k, mode="same")[::441]
+        env_v = np.interp(np.arange(N), np.arange(len(env_v)) * 441, env_v)
+        duck = 1 - 0.55 * np.clip(env_v / 0.05, 0, 1)
+        duck = fast_lp(duck.astype(np.float32), 6)
+        music = mus * duck * fade * 0.85
+        mix = np.stack([v, v]) * 1.0 + music * 0.75 + sfx * 0.6
+        mix = np.tanh(mix * 0.9)
+        sf.write(OUT / "_pre.wav", mix.T, SR)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(OUT / "_pre.wav"),
+                        "-af", "loudnorm=I=-14:TP=-1.5:LRA=9", "-ar", "44100", str(OUT / "mix.wav")], check=True)
+        (OUT / "_pre.wav").unlink(missing_ok=True)
+    out = subprocess.run(["ffmpeg", "-i", str(OUT / "mix.wav"), "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr
     print([l for l in out.splitlines() if "I:" in l or "Peak:" in l][-2:])
     print("scenes:", [(s["id"], round(s["from"] / FPS, 2), round(s["to"] / FPS, 2)) for s in scenes])
 
