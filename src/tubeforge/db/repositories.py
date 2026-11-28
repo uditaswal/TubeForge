@@ -31,6 +31,7 @@ class PipelineJob:
     cancellation_requested_at: datetime | None = None
     authentication_restored_at: datetime | None = None
     created_at: datetime | None = None
+    reference_only: bool = False
 
 
 # Stages a worker may stop at between checkpoints; approval waits, failures and anything near a publish side effect are excluded.
@@ -393,6 +394,7 @@ class JobRepository:
                 # A worker started for one kind of work leaves the other kind queued for a different worker.
                 clip_job = func.coalesce(func.json_extract(PipelineJobRecord.request_json, "$.production_mode"), "generated") == "source_clip"
                 eligible = and_(eligible, clip_job if job_kinds == "clips" else ~clip_job)
+            eligible = and_(eligible, PipelineJobRecord.reference_only.is_(False))
             eligible = and_(eligible, ~and_(
                 func.json_extract(PipelineJobRecord.request_json,"$.clip_revision_id").is_not(None),
                 PipelineJobRecord.state == JobState.FINAL_READY.value))
@@ -1161,7 +1163,7 @@ class ApprovalRepository:
 
 
 def _job_from_record(record: PipelineJobRecord) -> PipelineJob:
-    return PipelineJob(record.id, ContentRequest.model_validate_json(record.request_json), JobState(record.state), JobState(record.resume_state) if record.resume_state else None, record.failure_message, record.claim_owner, record.attempt_count, record.next_retry_at, record.cancellation_requested_at, record.authentication_restored_at, record.created_at)
+    return PipelineJob(record.id, ContentRequest.model_validate_json(record.request_json), JobState(record.state), JobState(record.resume_state) if record.resume_state else None, record.failure_message, record.claim_owner, record.attempt_count, record.next_retry_at, record.cancellation_requested_at, record.authentication_restored_at, record.created_at, record.reference_only)
 
 
 def _topic_from_record(record: TopicRecord) -> Topic:

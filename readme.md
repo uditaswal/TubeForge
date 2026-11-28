@@ -69,6 +69,8 @@ Then open the same dashboard address on your computer. Configure and start a hos
 
 ## Creator Studio workflow
 
+Reference bundles can be imported with `tubeforge import-reference --folder <directory> --title <title>` after upgrading the selected database. They appear in Generations as read-only references; only files listed in the bundle’s `SHA256SUMS` are verified against the supplied manifest. The command uses the configured database and artifact root.
+
 1. Create a generation from a topic and brief, or queue work through a batch plan or schedule.
 2. Review the generated script and approve the exact version you want to render.
 3. Review the preview, approve it, and inspect the final video and quality checks.

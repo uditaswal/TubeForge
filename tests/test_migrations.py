@@ -198,3 +198,24 @@ def test_clip_revision_migration_round_trip_preserves_prior_data(tmp_path):
         assert connection.execute(text("SELECT name FROM account_groups WHERE id='retained'")).scalar_one() == 'Retained'
     command.upgrade(config, '20261124_0039')
     engine.dispose()
+
+
+def test_reference_only_migration_round_trip(tmp_path: Path) -> None:
+    root = Path(__file__).resolve().parents[1]
+    url = f"sqlite:///{tmp_path / 'reference.db'}"
+    config = Config(str(root / 'alembic.ini'))
+    config.set_main_option('script_location', str(root / 'migrations'))
+    config.cmd_opts = Namespace(x=[f'database_url={url}'])
+    command.upgrade(config, 'head')
+    engine = create_engine(url)
+    try:
+        with engine.connect() as connection:
+            assert 'reference_only' in {row[1] for row in connection.execute(text('PRAGMA table_info(pipeline_jobs)'))}
+        command.downgrade(config, '20261125_0041')
+        with engine.connect() as connection:
+            assert 'reference_only' not in {row[1] for row in connection.execute(text('PRAGMA table_info(pipeline_jobs)'))}
+        command.upgrade(config, 'head')
+        with engine.connect() as connection:
+            assert 'reference_only' in {row[1] for row in connection.execute(text('PRAGMA table_info(pipeline_jobs)'))}
+    finally:
+        engine.dispose()

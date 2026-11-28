@@ -78,6 +78,8 @@ class PublishingAssetRegistry:
 
     def register_final(self, job_id: str) -> PublishingAssetRecord:
         job = self.jobs.get(job_id)
+        if job.reference_only:
+            raise ValueError("This reference is read-only and cannot be staged or published.")
         if job.request.clip_revision_id:
             raise ValueError("select this revision on its source clip before publishing")
         if job.state not in READY_STATES or job.claim_owner is not None:

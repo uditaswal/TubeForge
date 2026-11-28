@@ -40,7 +40,7 @@ Everything ends at Day review, as today.
 
 | Task | Owner | Depends on | Status |
 |------|-------|-----------|--------|
-| T1 Register the Rani reel as a reference generation | Codex | none | IN PROGRESS by another agent in this worktree (uncommitted `reference_only` migration 0042, `reference/checksums.py`); not touched here |
+| T1 Register the Rani reel as a reference generation | Codex | none | IMPLEMENTED |
 | T2 Audio clarity report (measure the fog) | Codex | none | VERIFIED (29 Nov; see Done notes) |
 | T3 Fix the foggy audio | Codex, then operator listens | T2 | IMPLEMENTED: every measured threshold met; waiting for the operator to listen |
 | T4 HyperFrames port spike (one scene) | Claude | none | VERIFIED: decision GO (29 Nov) |
@@ -107,6 +107,8 @@ The reel source is committed at `reels/rani-lakshmibai/`. The finished media are
 - focused API tests: import, list, view, refused actions, checksum mismatch rejected;
 - migration round-trip on a temporary DB;
 - signed-in check at 1440/768/390 px that the badge shows and no action buttons appear (temporary admin, deleted afterwards).
+
+**Current evidence:** The Rani bundle was imported into a disposable local test database with ten artifacts; the supplier manifest verifies final, cover, mix and voice only. Focused import/API/worker/migration regression passed 13 tests; rollback and signed-in HTTP/dashboard checks passed 2 tests. The signed-in 1440/768/390 px browser checks remain outstanding. No live database import has been made. After migrating the operator-selected database, the operator can run `PYTHONPATH=src .venv-benchmark/bin/python -m tubeforge.cli import-reference --folder ../tubeforge-dev/artifacts/review/rani-lakshmibai-20261128 --title "Rani Lakshmibai"` from this worktree; it uses the database and artifact root in the selected TubeForge configuration.
 
 **Out of scope:** publishing, editing.
 

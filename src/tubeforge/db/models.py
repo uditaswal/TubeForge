@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 class Base(DeclarativeBase):
@@ -285,6 +285,7 @@ class PipelineJobRecord(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     request_json: Mapped[str] = mapped_column(Text, nullable=False)
+    reference_only: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
     video_description: Mapped[str | None] = mapped_column(Text)
     state: Mapped[str] = mapped_column(String(64), nullable=False)
     resume_state: Mapped[str | None] = mapped_column(String(64))
