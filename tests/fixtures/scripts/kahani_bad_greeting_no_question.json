@@ -1,0 +1,384 @@
+{
+  "title": "रानी ने अपनी झाँसी क्यों नहीं दी?",
+  "voice": "hf_beta",
+  "series_name": "झाँसी की वीरांगनाएँ",
+  "part": 1,
+  "characters": [
+    {
+      "id": "rani",
+      "display_name": "रानी लक्ष्मीबाई",
+      "rig": "queen",
+      "palette": {
+        "garment": "#B3262E",
+        "accent": "#F2A33A",
+        "skin": "#D9A27A",
+        "hair": "#1E1410"
+      },
+      "headwear": "none",
+      "jewellery": "royal",
+      "respectful": false
+    },
+    {
+      "id": "gangadhar",
+      "display_name": "महाराज गंगाधर राव",
+      "rig": "king",
+      "palette": {
+        "garment": "#7A2E3A",
+        "accent": "#C8952F",
+        "skin": "#D1996F",
+        "hair": "#1E1410"
+      },
+      "headwear": "crown",
+      "jewellery": "royal",
+      "respectful": false
+    },
+    {
+      "id": "damodar",
+      "display_name": "दामोदर राव",
+      "rig": "child",
+      "palette": {
+        "garment": "#2F6F8F",
+        "accent": "#F2A33A",
+        "skin": "#D9A27A",
+        "hair": "#1E1410"
+      },
+      "headwear": "none",
+      "jewellery": "none",
+      "respectful": false
+    },
+    {
+      "id": "officer",
+      "display_name": "अंग्रेज़ अफ़सर",
+      "rig": "official",
+      "palette": {
+        "garment": "#9E1B1B",
+        "accent": "#E8E1CC",
+        "skin": "#E9C4A5",
+        "hair": "#8A6A48"
+      },
+      "headwear": "cap",
+      "jewellery": "none",
+      "respectful": false
+    },
+    {
+      "id": "soldier",
+      "display_name": "सैनिक",
+      "rig": "soldier",
+      "palette": {
+        "garment": "#4B5B3A",
+        "accent": "#F2A33A",
+        "skin": "#C98F66",
+        "hair": "#1E1410"
+      },
+      "headwear": "turban",
+      "jewellery": "none",
+      "respectful": false
+    }
+  ],
+  "scenes": [
+    {
+      "template": "hero_entry",
+      "setting": {
+        "time_of_day": "dusk",
+        "place": "fort"
+      },
+      "cast": [
+        {
+          "character_id": "rani",
+          "position": "centre",
+          "expression": "proud",
+          "pose": "ride"
+        }
+      ],
+      "props": [
+        "horse",
+        "sword",
+        "flag"
+      ],
+      "beats": [
+        {
+          "at_word": "लक्ष्मीबाई",
+          "action": "rear"
+        }
+      ],
+      "narration": "नमस्कार दोस्तों, आज हम झाँसी की रानी की कहानी सुनेंगे। नाम था, लक्ष्मीबाई।",
+      "highlight_words": [
+        "झाँसी",
+        "रानी",
+        "सुनेंगे",
+        "लक्ष्मीबाई"
+      ],
+      "place_label": "झाँसी का किला"
+    },
+    {
+      "template": "court",
+      "setting": {
+        "time_of_day": "dusk",
+        "place": "palace"
+      },
+      "cast": [
+        {
+          "character_id": "rani",
+          "position": "centre",
+          "expression": "gentle",
+          "pose": "stand"
+        }
+      ],
+      "props": [
+        "sword",
+        "flag"
+      ],
+      "beats": [
+        {
+          "at_word": "तलवार",
+          "action": "raise_sword"
+        },
+        {
+          "at_word": "प्यार",
+          "action": "petals"
+        }
+      ],
+      "narration": "काशी की मनु, झाँसी की महारानी बनी। तलवार, घुड़सवारी, और प्रजा का प्यार, यही उसकी पहचान थी।",
+      "highlight_words": [
+        "मनु",
+        "महारानी",
+        "तलवार",
+        "घुड़सवारी",
+        "प्यार"
+      ]
+    },
+    {
+      "template": "vigil",
+      "setting": {
+        "time_of_day": "night",
+        "place": "chamber"
+      },
+      "cast": [
+        {
+          "character_id": "gangadhar",
+          "position": "left",
+          "expression": "calm",
+          "pose": "lie"
+        },
+        {
+          "character_id": "rani",
+          "position": "centre",
+          "expression": "grief",
+          "pose": "stand"
+        },
+        {
+          "character_id": "damodar",
+          "position": "right",
+          "expression": "grief",
+          "pose": "stand"
+        }
+      ],
+      "props": [
+        "diya",
+        "bed"
+      ],
+      "beats": [
+        {
+          "at_word": "बसे",
+          "action": "dissolve"
+        },
+        {
+          "at_word": "संकट",
+          "action": "unroll_scroll"
+        }
+      ],
+      "narration": "फिर अठारह सौ तिरपन में, महाराज गंगाधर राव चल बसे। गोद लिया बेटा दामोदर, और सिर पर संकट।",
+      "highlight_words": [
+        "तिरपन",
+        "गंगाधर",
+        "राव",
+        "दामोदर",
+        "संकट"
+      ]
+    },
+    {
+      "template": "confrontation",
+      "setting": {
+        "time_of_day": "day",
+        "place": "palace"
+      },
+      "cast": [
+        {
+          "character_id": "rani",
+          "position": "left",
+          "expression": "fierce",
+          "pose": "raise_sword"
+        },
+        {
+          "character_id": "officer",
+          "position": "right",
+          "expression": "proud",
+          "pose": "point"
+        }
+      ],
+      "props": [
+        "scroll",
+        "union_jack",
+        "map_table"
+      ],
+      "beats": [
+        {
+          "at_word": "कहा",
+          "action": "unroll_scroll"
+        },
+        {
+          "at_word": "गरजी",
+          "action": "flash"
+        },
+        {
+          "at_word": "दूँगी",
+          "action": "raise_sword"
+        }
+      ],
+      "narration": "अंग्रेज़ों ने कहा, वारिस नहीं, तो झाँसी हमारी। रानी गरजी, मैं अपनी झाँसी नहीं दूँगी!",
+      "highlight_words": [
+        "अंग्रेज़ों",
+        "वारिस",
+        "हमारी",
+        "झाँसी",
+        "दूँगी"
+      ]
+    },
+    {
+      "template": "muster",
+      "setting": {
+        "time_of_day": "dusk",
+        "place": "courtyard"
+      },
+      "cast": [
+        {
+          "character_id": "rani",
+          "position": "centre",
+          "expression": "determined",
+          "pose": "raise_sword"
+        },
+        {
+          "character_id": "soldier",
+          "position": "left",
+          "expression": "proud",
+          "pose": "stand"
+        }
+      ],
+      "props": [
+        "flag",
+        "torch",
+        "cannon"
+      ],
+      "beats": [
+        {
+          "at_word": "तलवार",
+          "action": "raise_sword"
+        },
+        {
+          "at_word": "तोपें",
+          "action": "cannon_fire"
+        }
+      ],
+      "narration": "सत्तावन की क्रांति में, रानी ने सैनिक जुटाए। औरतों के हाथ में भी तलवार थमाई, और दीवारों पर तोपें सजाईं।",
+      "highlight_words": [
+        "सत्तावन",
+        "क्रांति",
+        "सैनिक",
+        "तलवार",
+        "तोपें"
+      ]
+    },
+    {
+      "template": "battle",
+      "setting": {
+        "time_of_day": "night",
+        "place": "field"
+      },
+      "cast": [
+        {
+          "character_id": "rani",
+          "position": "centre",
+          "expression": "fierce",
+          "pose": "ride"
+        },
+        {
+          "character_id": "damodar",
+          "position": "background",
+          "expression": "calm",
+          "pose": "ride"
+        }
+      ],
+      "props": [
+        "horse",
+        "cannon",
+        "torch"
+      ],
+      "beats": [
+        {
+          "at_word": "घेर",
+          "action": "cannon_fire"
+        },
+        {
+          "at_word": "कालपी",
+          "action": "place_label",
+          "text": "कालपी"
+        },
+        {
+          "at_word": "ग्वालियर",
+          "action": "place_label",
+          "text": "ग्वालियर"
+        }
+      ],
+      "narration": "अंग्रेज़ी फ़ौज ने किले को घेर लिया। रानी बेटे को पीठ पर बाँधकर निकलीं, कालपी पहुँचीं, और फिर ग्वालियर की आख़िरी जंग में उतरीं।",
+      "highlight_words": [
+        "फ़ौज",
+        "घेर",
+        "कालपी",
+        "ग्वालियर",
+        "जंग"
+      ]
+    },
+    {
+      "template": "legacy",
+      "setting": {
+        "time_of_day": "dusk",
+        "place": "hill"
+      },
+      "cast": [
+        {
+          "character_id": "rani",
+          "position": "centre",
+          "expression": "grief",
+          "pose": "kneel"
+        }
+      ],
+      "props": [
+        "diya",
+        "sword"
+      ],
+      "beats": [
+        {
+          "at_word": "वीरगति",
+          "action": "dissolve"
+        },
+        {
+          "at_word": "ज़िंदा",
+          "action": "petals"
+        }
+      ],
+      "narration": "अठारह जून, अठारह सौ अट्ठावन, वो वीरगति को प्राप्त हुईं। पर झाँसी की रानी आज भी, हर भारतीय के दिल में ज़िंदा है।",
+      "highlight_words": [
+        "जून",
+        "अट्ठावन",
+        "वीरगति",
+        "ज़िंदा",
+        "दिल"
+      ],
+      "place_label": "रानी लक्ष्मीबाई · १८२८ – १८५८"
+    }
+  ],
+  "sources": [
+    "Reel built 28 Nov 2026; events follow the standard account: Gangadhar Rao died 21 Nov 1853, Jhansi annexed under the Doctrine of Lapse, the 1857 uprising, siege of Jhansi (March-April 1858), escape to Kalpi, fighting near Gwalior, death 18 June 1858.",
+    "The line \"main apni Jhansi nahin dungi\" is traditionally attributed to Rani Lakshmibai, not a documented verbatim quote; say so in the caption."
+  ]
+}

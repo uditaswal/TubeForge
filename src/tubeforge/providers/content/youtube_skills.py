@@ -27,6 +27,11 @@ LONG_FORM_RESOURCES = {
     **LEGACY_RESOURCES,
     "yt-script": (*LEGACY_RESOURCES["yt-script"], "long-form-v1.md"),
 }
+KAHANI_PROFILE = "m6-content-kahani-v1"
+KAHANI_RESOURCES = {
+    **LEGACY_RESOURCES,
+    "yt-script": (*LEGACY_RESOURCES["yt-script"], "kahani-v1.md"),
+}
 
 
 def resource_set_for(template_version: str) -> dict[str, tuple[str, ...]]:
@@ -37,6 +42,8 @@ def resource_set_for(template_version: str) -> dict[str, tuple[str, ...]]:
     """
     if template_version == "m6-content-long-v1":
         return LONG_FORM_RESOURCES
+    if template_version == KAHANI_PROFILE:
+        return KAHANI_RESOURCES
     return PRODUCTION_RESOURCES if template_version == SKILL_TEMPLATE else LEGACY_RESOURCES
 
 
