@@ -44,7 +44,7 @@ Everything ends at Day review, as today.
 | T2 Audio clarity report (measure the fog) | Codex | none | NOT STARTED |
 | T3 Fix the foggy audio | Codex, then operator listens | T2 | NOT STARTED |
 | T4 HyperFrames port spike (one scene) | Claude | none | NOT STARTED |
-| T5 Kahani scene schema + character sheet | Codex | none (T4 may add fields) | IMPLEMENTED |
+| T5 Kahani scene schema + character sheet | Codex | none (T4 may add fields) | VERIFIED |
 | T6 Devanagari caption track | Codex | T5 | NOT STARTED |
 | T7 Multilingual alignment for Hindi | Codex | T2 | NOT STARTED |
 | T8 Scene template library (8 templates) + rigs | Claude | T4, T5 | NOT STARTED |
@@ -218,6 +218,8 @@ Then mark T4 BLOCKED for the operator.
 - **Fixtures:** `tests/fixtures/kahani/rani_lakshmibai.json`, a hand translation of the reel into this schema (use `reels/rani-lakshmibai/SCENES.md`). Add two broken fixtures.
 
 **Acceptance:** `pytest -q tests/test_kahani_schema.py` passes. The Rani fixture validates and the broken ones fail with clear messages.
+
+**Evidence (29 Nov 2026):** `PYTHONPATH=src .venv-benchmark/bin/python -m pytest -q tests/test_kahani_schema.py` — 14 passed. The fixture and both broken fixtures are exercised; Devanagari and calm expressions for respectful characters are enforced. Schema: `rendering/kahani/schema.py`. Next: integrate the contract in T10.
 
 **Done (T5):** new package `src/tubeforge/rendering/kahani/` (`schema.py`; not added to `rendering/shorts/schema.py` because the language rules differ). `KahaniPlan` = title, voice (`hf_alpha|hf_beta|hm_omega|hm_psi`), optional series name and part, `CharacterSheet` list, 6-8 `KahaniScene`, `sources` (required, each must name the retelling). Extensions beyond the list above: a `place_label` beat carries its label in `Beat.text` (scene 6 needs two labels); narration may contain no digits (Kokoro misreads them) and must end with sentence punctuation; all Devanagari is NFC-normalised before matching (so decomposed nukta forms match); a `respectful` character cannot be `fierce`; cast positions unique per scene, at most 4 cast. The Rani fixture is 7 scenes, 128 words, about 44 s. Pydantic reports scene-level errors before plan-level ones, so a writer repair loop may see the second layer only after fixing the first. 12 tests pass.
 

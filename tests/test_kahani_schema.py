@@ -66,10 +66,10 @@ def test_unknown_keys_are_refused_including_letter_spacing():
     assert "Extra inputs are not permitted" in errors(data)
 
 
-def test_respectful_character_cannot_be_fierce():
+def test_respectful_character_must_be_calm():
     data = load("rani_lakshmibai.json")
     data["characters"][0]["respectful"] = True  # rani is fierce in scene 4
-    assert "respectful character 'rani' cannot have a fierce expression" in errors(data)
+    assert "respectful character 'rani' must have a calm expression" in errors(data)
 
 
 def test_too_much_or_too_little_narration_is_refused():
@@ -120,3 +120,16 @@ def test_colours_must_be_hex_and_words_are_nfc_normalised():
 
 def test_narration_words_strip_punctuation_and_dashes():
     assert narration_words("रानी गरजी, मैं — अपनी झाँसी नहीं दूँगी!") == ["रानी", "गरजी", "मैं", "अपनी", "झाँसी", "नहीं", "दूँगी"]
+
+
+def test_non_devanagari_narration_is_refused():
+    data = load("rani_lakshmibai.json")
+    data["scenes"][0]["narration"] = "This is an English sentence."
+    assert "must contain Devanagari" in errors(data)
+
+
+def test_respectful_character_cannot_be_proud():
+    data = load("rani_lakshmibai.json")
+    data["characters"][0]["respectful"] = True
+    data["scenes"][0]["cast"][0]["expression"] = "proud"
+    assert "must have a calm expression" in errors(data)

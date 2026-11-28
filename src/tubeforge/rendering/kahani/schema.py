@@ -122,6 +122,8 @@ class KahaniScene(StrictModel):
     @classmethod
     def _narration(cls, v: str) -> str:
         v = normalize(v).strip()
+        if not any("\u0900" <= ch <= "\u097f" and unicodedata.category(ch).startswith("L") for ch in v):
+            raise ValueError("narration must contain Devanagari text")
         if any(unicodedata.category(ch) == "Nd" for ch in v):
             raise ValueError("narration must not contain digits: spell numbers out (the voice misreads digits)")
         if not v.endswith(_SENTENCE_END):
@@ -192,8 +194,8 @@ class KahaniPlan(StrictModel):
                 sheet = sheets.get(member.character_id)
                 if sheet is None:
                     raise ValueError(f"scene {n}: unknown character {member.character_id!r}")
-                if sheet.respectful and member.expression == "fierce":
-                    raise ValueError(f"scene {n}: respectful character {sheet.id!r} cannot have a fierce expression")
+                if sheet.respectful and member.expression != "calm":
+                    raise ValueError(f"scene {n}: respectful character {sheet.id!r} must have a calm expression")
         if (self.series_name is None) != (self.part is None):
             raise ValueError("series_name and part go together")
         seconds = self.estimated_seconds
