@@ -1,0 +1,15 @@
+PASS duration           50.4s, Shorts window 30–120s
+PASS speaking-rate      130 words / 50.4s = 2.58 words/s (expect 1.9–3.2)
+PASS card-headings      0 animated-card heading(s) over 30 characters
+PASS loudness           -14.3 LUFS, true peak -1.9 dBTP (window -15.0..-13.0, peak ≤ -1.5)
+PASS titles             2 options, each 1–100 characters
+WARN loop-ending        ends with a legacy scene, not a loop (legacy follow ending)
+WARN line-unread        no reference/timeline.json; scene hold times not checked
+PASS audio-clipping     0 clipped window(s) in the narration
+PASS audio-silence      0 long silent gap(s) (≥1s) in the narration
+PASS audio-level-jumps  0 abrupt scene-level change(s) (0 loud, 0 quiet)
+WARN music-under-speech 33 stretch(es) where the music bed sits within 12 dB of active speech
+PASS audio-licence-trail 2 audio asset(s) recorded with source/licence (M-AU4)
+PASS thumbnail-text     'रानी की यात्रा': 3 word(s), distinct from the hook
+WARN thumbnail-file     no thumbnail composed yet (open the job on the Publishing page)
+PASS description        700 characters, no angle brackets
