@@ -15,3 +15,9 @@ Private evidence: `artifacts/review/live-source-jQd02qY0i1I/`: `qualification-te
 Focused validation: 60 provider/API/source/store/boundary cases passed; all three real-FFmpeg recorder cases passed, including heavy-work admission, crash recovery and bounded retention. The split-input clock regression uses genuinely offset MPEG-TS inputs. One existing timing assertion was expressed in integer milliseconds to avoid binary floating-point rejecting an exact 100 ms offset; its 100 ms limit is unchanged.
 
 **VERIFIED — deployment:** web, worker and recorder restarted from dev; all six TubeForge services are running, Piper is healthy and dashboard login returns 200. Four deployed source hashes match dev; the recorder cache write check passes. The deployed provider reports the supplied stream offline in 14.42 s. Receipts: `adapter-deployment.json` and `deployed-source-check.json` in the evidence folder above.
+
+## Rerun — 28 November 2026
+
+**VERIFIED:** a fresh retained-footage replay again reached `final_ready` through recorder/save-last-eight-seconds and normal WorkerService, with separate-input clock sync, no paid calls and no shared-lease loss. Its 8.105 s final passes all nine clip QA checks (−13.78 LUFS, −3.18 dBTP); contact and opening/middle/closing frames inspected. Existing facecam/gameplay composition and lower black band remain; the default opening LIVE MOMENT label occupies the lower facecam strip. No creative/listening approval claimed. Measured recorder/worker portion: 213.51 s, excluding runtime initialization.
+
+**BLOCKED:** fresh live qualification. The deployed provider timed out after 60.21 s checking the original URL; current live status was not confirmed. Evidence and the new video are in `artifacts/review/live-source-jQd02qY0i1I/rerun-20261128/` (`review.md`, `source-check.json`, `result.json`, `qa.json`, contact/frames and the private worker artifacts). No source or deployment code changed for this rerun.
