@@ -1,0 +1,37 @@
+import React, {createContext, useContext} from 'react';
+import {useCurrentFrame} from 'remotion';
+import data from './data/timeline.json';
+
+export type Word = {word: string; start: number; end: number; hl: boolean; scene: number};
+export const TL = data as unknown as {fps: number; totalFrames: number; scenes: {id: number; name: string; from: number; to: number; voiceStart: number; voiceEnd: number}[]; words: Word[]};
+export const OVERLAP = 10; // frames a scene starts before its nominal start (cross-dissolve)
+
+const Ctx = createContext({from: 0, to: 0, lead: 0});
+export const SceneProvider: React.FC<{from: number; to: number; lead: number; children: React.ReactNode}> = ({from, to, lead, children}) => (
+  <Ctx.Provider value={{from, to, lead}}>{children}</Ctx.Provider>
+);
+/** f: frames since this scene's sequence began; sec: seconds since the scene's nominal start; dur: nominal seconds. */
+export function useScene() {
+  const frame = useCurrentFrame();
+  const {from, to, lead} = useContext(Ctx);
+  return {f: frame, t: (frame - lead) / 30, sec: (frame - lead) / 30, dur: (to - from) / 30, abs: frame - lead + from, lead};
+}
+/** local time (seconds from scene start) when the n-th word containing `text` of this scene is spoken */
+export function wordTime(scene: number, text: string): number {
+  const sc = TL.scenes[scene - 1];
+  const w = TL.words.find((x) => x.scene === scene && x.word.includes(text));
+  return w ? w.start - sc.from / 30 : 0;
+}
+
+/** seconds on a scene's own clock (frame/30 inside its Sequence, overlap included) when a word is spoken */
+export function wordS(scene: number, text: string, nth = 0): number {
+  const sc = TL.scenes[scene - 1];
+  const lead = scene === 1 ? 0 : OVERLAP;
+  const hits = TL.words.filter((x) => x.scene === scene && x.word.includes(text));
+  const w = hits[Math.min(nth, hits.length - 1)];
+  return w ? w.start - (sc.from - lead) / 30 : 0;
+}
+export const sceneSeconds = (scene: number) => {
+  const sc = TL.scenes[scene - 1];
+  return (sc.to - sc.from) / 30 + (scene === 1 ? 0 : OVERLAP / 30);
+};
