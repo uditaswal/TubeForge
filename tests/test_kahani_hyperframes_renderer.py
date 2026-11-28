@@ -42,6 +42,8 @@ def test_timeline_has_the_shape_timeline_tsx_reads(render):
 def test_beats_follow_the_plan_by_one_based_scene(render):
     beats = hf.reel_beats(render.plan)
     assert set(beats) == {str(i) for i in range(1, 8)}
+    assert {"at_word": "", "action": "scene_label", "text": "झाँसी का किला"} in beats["1"]
+    assert any(b["action"] == "scene_label" and "१८२८" in b["text"] for b in beats["7"])
     assert {"at_word": "गरजी", "action": "flash"} in beats["4"] and any(b.get("text") == "कालपी" for b in beats["6"])
 
 
@@ -57,6 +59,7 @@ def test_reel_scenes_read_plan_beats_with_the_old_words_as_fallback():
     timeline = (REEL / "timeline.tsx").read_text(encoding="utf-8")
     assert "export function beatS(" in timeline and "from './beats'" in timeline
     assert json.loads(json.dumps({})) == {} and "const beats: Record<string, PlanBeat[]> = {};" in (REEL / "beats.ts").read_text(encoding="utf-8")
+    assert "planLabel(1," in (REEL / "scenes" / "Scene1.tsx").read_text(encoding="utf-8") and "planLabel(7," in (REEL / "scenes" / "Scene7.tsx").read_text(encoding="utf-8")
     for number in range(3, 8):
         assert "beatS(" in (REEL / "scenes" / f"Scene{number}.tsx").read_text(encoding="utf-8")
 

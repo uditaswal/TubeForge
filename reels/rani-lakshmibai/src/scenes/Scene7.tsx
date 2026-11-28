@@ -1,7 +1,7 @@
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {W, H, C, clamp, lerp, ease, easeOut} from '../theme';
-import {useScene, wordS, beatS} from '../timeline';
+import {useScene, wordS, beatS, planLabel} from '../timeline';
 import {Camera} from '../fx/Camera';
 import {Particles} from '../fx/Particles';
 import {Vignette, Rays, Grade, Fog} from '../fx/Atmosphere';
@@ -90,8 +90,8 @@ export const Scene7: React.FC = () => {
             <Particles kind="petal" count={20} seed={14} color="#ff9933" size={[4, 8]} speed={0.9} dir={[0.3, -0.5]} opacity={0.8} />
           </Camera>
           <div style={{position: 'absolute', top: 190, left: 0, right: 0, textAlign: 'center', opacity: ease((s - flip - 0.7) / 0.9), fontFamily: 'NotoDev'}}>
-            <div style={{fontSize: 96, fontWeight: 700, color: C.goldPale, textShadow: '0 0 34px #ff9a3a, 0 4px 8px #000'}}>रानी लक्ष्मीबाई</div>
-            <div style={{fontSize: 44, color: '#fff', opacity: 0.92, textShadow: '0 3px 8px #000', marginTop: 8}}>१८२८ – १८५८</div>
+            <div style={{fontSize: 96, fontWeight: 700, color: C.goldPale, textShadow: '0 0 34px #ff9a3a, 0 4px 8px #000'}}>{planLabel(7, 'रानी लक्ष्मीबाई · १८२८ – १८५८').split(' · ')[0]}</div>
+            <div style={{fontSize: 44, color: '#fff', opacity: 0.92, textShadow: '0 3px 8px #000', marginTop: 8}}>{planLabel(7, 'रानी लक्ष्मीबाई · १८२८ – १८५८').split(' · ')[1] || ''}</div>
           </div>
         </AbsoluteFill>
       )}

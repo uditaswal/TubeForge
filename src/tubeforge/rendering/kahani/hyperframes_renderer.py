@@ -66,7 +66,11 @@ def reel_timeline(render, *, overlap_frames: int = 10) -> dict:
 
 def reel_beats(plan) -> dict[str, list[dict]]:
     """scene number -> the plan's beats (``at_word``, ``action``, optional ``text``)."""
-    return {str(i + 1): [b.model_dump(exclude_none=True) for b in scene.beats] for i, scene in enumerate(plan.scenes)}
+    out = {str(i + 1): [b.model_dump(exclude_none=True) for b in scene.beats] for i, scene in enumerate(plan.scenes)}
+    for i, scene in enumerate(plan.scenes):
+        if scene.place_label:  # the scene's on-screen title/label, read by planLabel() in timeline.tsx
+            out[str(i + 1)].append({"at_word": "", "action": "scene_label", "text": scene.place_label})
+    return out
 
 
 def unsupported_templates(plan) -> list[str]:

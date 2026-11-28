@@ -43,3 +43,9 @@ export function beatS(scene: number, action: string, fallbackWord: string, nth =
   const hit = hits[Math.min(nth, hits.length - 1)];
   return wordS(scene, hit ? hit.at_word : fallbackWord);
 }
+
+/** the plan's on-screen label for a scene (place_label, carried as a `scene_label` entry); with none, the text the reel always showed. */
+export function planLabel(scene: number, fallback: string): string {
+  const hit = (beatData[String(scene)] || []).find((b) => b.action === 'scene_label');
+  return hit && hit.text ? hit.text : fallback;
+}

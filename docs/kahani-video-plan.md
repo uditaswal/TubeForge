@@ -40,18 +40,18 @@ Everything ends at Day review, as today.
 
 | Task | Owner | Depends on | Status |
 |------|-------|-----------|--------|
-| T1 Register the Rani reel as a reference generation | Codex | none | IMPLEMENTED |
+| T1 Register the Rani reel as a reference generation | Codex | none | IMPLEMENTED by another agent (`66af02e`, committed); its signed-in 1440/768/390 px check was not run here, so not VERIFIED |
 | T2 Audio clarity report (measure the fog) | Codex | none | VERIFIED (29 Nov; see Done notes) |
 | T3 Fix the foggy audio | Codex, then operator listens | T2 | IMPLEMENTED: measured thresholds met; operator confirmed clarity |
 | T4 HyperFrames port spike (one scene) | Claude | none | VERIFIED: decision GO (29 Nov) |
 | T5 Kahani scene schema + character sheet | Codex | none (T4 may add fields) | VERIFIED |
 | T6 Devanagari caption track | Codex | T5 | IMPLEMENTED |
 | T7 Multilingual alignment for Hindi | Codex | T2 | IMPLEMENTED: ran on a real voice with no fallbacks; the 80 ms accuracy criterion is NOT MEASURED |
-| T8 Scene template library (8 templates) + rigs | Claude | T4, T5 | IMPLEMENTED (slice): the 7 reel templates run data-driven in HyperFrames; generic rigs, 4 times of day and `journey` NOT STARTED |
+| T8 Scene template library (8 templates) + rigs | Claude | T4, T5 | IMPLEMENTED (slice): 7 templates data-driven incl. scene labels from `place_label`; **not started:** `journey` template, generic rigs from `CharacterSheet`, 4 times of day, better horse head |
 | T9 `kahani` script profile in `yt-script` | Codex | T5 | IMPLEMENTED (no live call; host wheel redeploy needed) |
-| T10 Pipeline wiring + fake end-to-end run | Codex | T3, T5, T6, T7, T9 (T8 can be stubbed) | IMPLEMENTED (producer + Day review test); orchestrator hook and Batch plans select NOT STARTED |
-| T11 First real kahani Short (one live call) | Claude | T8, T10 + operator go-ahead | NOT STARTED |
-| T12 Google Cloud TTS (API key) as an optional voice | Codex | T10 + operator approval (paid API) | NOT STARTED |
+| T10 Pipeline wiring + fake end-to-end run | Codex | T3, T5, T6, T7, T9 (T8 can be stubbed) | IMPLEMENTED (producer, Day review test, render budget setting); **not started:** worker job kind and Batch plans profile select (touches `pipeline/orchestrator.py`, which another agent is also editing; do it as its own reviewed change) |
+| T11 First real kahani Short (one live call) | Claude | T8, T10 + operator go-ahead | **BLOCKED** until the operator gives a topic and the go-ahead for one live Claude call (`AGENTS.md`: state provider, calls and cost first: runner `claude`, 1 script call, about $0.30 measured for exact-script mode) and the host wheel carrying `kahani-v1.md` plus a kahani runner request type exist (T9 notes). Also needs T8 remainder for a non-Rani cast |
+| T12 Google Cloud TTS (API key) as an optional voice | Codex | T10 + operator approval (paid API) | **BLOCKED** until the operator approves the paid Google TTS API and supplies `GOOGLE_TTS_API_KEY` in `.env`; step 1 (one test request for the API-key-only auth check) needs its own go-ahead; nothing was started |
 
 ## Progress notes (29 Nov 2026, Claude; evidence in `docs/evidence/kahani/`)
 
@@ -66,7 +66,7 @@ Another agent was working in this worktree at the same time (T1, `reference_only
 - **T8 IMPLEMENTED (slice).** The reel's seven templates (`hero_entry court vigil confrontation muster battle legacy`) now read their beat times from the plan with the old words as fallback, and the whole reel composition (scenes, transitions, grain, captions, fades) runs in HyperFrames through the `remotion` shim (`rendering/kahani/hyperframes_renderer.py`). `t8-contact-sheet.jpg`, `t8-qa-check.txt` (all PASS; WARN: legacy ending, no `reference/timeline.json`, 33 stretches where the bed is within 12 dB of quiet speech), `t8-timeline.json`. **Not done:** the `journey` template, generic rigs parameterised by `CharacterSheet` (the cast is still Rani and the British officers), four times of day per environment, the better horse head, and the on-screen labels in scenes 1 and 7 (still constants in the TSX, not the plan's `place_label`). Render time 14 min for 50 s end to end on this host; `hyperframes check` on a whole composition needs over 300 s (now uses the configurable budget).
 - **T9 IMPLEMENTED, no live call.** Profile `m6-content-kahani-v1` (`yt-script/kahani-v1.md`, opt-in resource set), writer checks, exact-script split/enforce, prompt builder (`providers/content/kahani.py`), fixtures in `tests/fixtures/scripts/kahani_*.json`. The host wheel must be redeployed (operator sudo) before the Codex runner can use the profile; the runner request type for kahani is not written.
 - **T10 IMPLEMENTED (producer).** `pipeline/kahani_short.py`: plan to voice, alignment, captions, clear mix, render, mux, thumbnail, `content_package.json` with metadata, `quality_report.json`, audio provenance with `audio_licenses`, narration health; it refuses audio outside the QA loudness window. A fake-backed test lands the result in Day review with Approve still the operator's click. `scripts/kahani_render_plan.py` runs it for real (Kokoro, Whisper, HyperFrames). **Not done:** the orchestrator/worker job kind that starts it and the Batch plans profile select. Hindi voices are not added to the Studio voice list (it is for English jobs); the voice is per plan. Render budget is a Settings entry (`kahani.render_timeout_seconds`).
-- **T1** belongs to the other agent. **T11** needs the operator's go-ahead for one live call and a topic. **T12** needs approval for a paid API.
+- **T1** was committed by the other agent. **T11** and **T12** are BLOCKED on operator approvals (see the status table).
 
 ## What the Rani reel taught us
 
