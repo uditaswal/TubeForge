@@ -23,10 +23,10 @@
       "display_name": "महाराज गंगाधर राव",
       "rig": "king",
       "palette": {
-        "garment": "#7A2E3A",
-        "accent": "#C8952F",
-        "skin": "#D1996F",
-        "hair": "#1E1410"
+        "garment": "#E9DFC4",
+        "accent": "#C8921A",
+        "skin": "#B37A52",
+        "hair": "#D8D8D8"
       },
       "headwear": "crown",
       "jewellery": "royal",
@@ -37,10 +37,10 @@
       "display_name": "दामोदर राव",
       "rig": "child",
       "palette": {
-        "garment": "#2F6F8F",
-        "accent": "#F2A33A",
-        "skin": "#D9A27A",
-        "hair": "#1E1410"
+        "garment": "#F0A020",
+        "accent": "#FFC93C",
+        "skin": "#C58D62",
+        "hair": "#0E0A0A"
       },
       "headwear": "none",
       "jewellery": "none",
@@ -51,10 +51,10 @@
       "display_name": "अंग्रेज़ अफ़सर",
       "rig": "official",
       "palette": {
-        "garment": "#9E1B1B",
-        "accent": "#E8E1CC",
-        "skin": "#E9C4A5",
-        "hair": "#8A6A48"
+        "garment": "#2B6A3F",
+        "accent": "#F2E6B0",
+        "skin": "#E6B79A",
+        "hair": "#C9A46A"
       },
       "headwear": "cap",
       "jewellery": "none",
@@ -65,10 +65,10 @@
       "display_name": "सैनिक",
       "rig": "soldier",
       "palette": {
-        "garment": "#4B5B3A",
-        "accent": "#F2A33A",
-        "skin": "#C98F66",
-        "hair": "#1E1410"
+        "garment": "#2E3B4A",
+        "accent": "#D9A43A",
+        "skin": "#A9714B",
+        "hair": "#101010"
       },
       "headwear": "turban",
       "jewellery": "none",

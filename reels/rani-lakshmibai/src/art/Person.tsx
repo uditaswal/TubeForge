@@ -1,5 +1,9 @@
 import React, {useId} from 'react';
 import {C} from '../theme';
+import {useRigPalette} from '../cast';
+
+/** which character-sheet rig dresses each built-in look */
+const RIG_OF: Record<string, string> = {british: 'official', sepoy: 'soldier', woman: 'woman', king: 'king', child: 'child', attendant: 'man'};
 
 export type PersonProps = {
   t?: number; x?: number; y?: number; scale?: number; flip?: boolean;
@@ -33,6 +37,9 @@ export const Person: React.FC<PersonProps> = ({
     child: {coat: '#f0a020', coatD: '#8a4f08', pants: '#f3e7d0', skin: '#c58d62', hat: 'cap', hair: '#0e0a0a', stache: false, trim: '#ffc93c'},
     attendant: {coat: '#2b6a6f', coatD: '#0d2f33', pants: '#efe3c7', skin: '#b07850', hat: 'scarf', hair: '#0e0a0a', stache: false, trim: '#ffc93c'},
   }[kind];
+  // the series' sheet for this rig recolours coat, trim, skin and hair; with no sheet the reel's own colours apply
+  const pal = useRigPalette(RIG_OF[kind]);
+  if (pal) Object.assign(cfg, {coat: pal.garment, coatD: mix(pal.garment, 0.55), trim: pal.accent, skin: pal.skin, hair: pal.hair});
   const sk = skin ?? cfg.skin;
   const f = (c: string) => mix(c, dim * 0.7, '#0a0814');
   const hz = (c: string) => mix(f(c), dim * 0.35, haze.startsWith('#') && haze.length === 7 ? haze : '#1a1020');
