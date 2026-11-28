@@ -242,6 +242,16 @@ DEFINITIONS: tuple[Definition, ...] = (
     Definition("clips.qa_sync_tolerance_ms", "Clips", "Audio/video sync tolerance (milliseconds)",
                "Largest allowed difference in stream start or end times. Applies at the next quality check.",
                "int", lambda s: 250, 0, 2000),
+    Definition("kahani.alignment_medium_model", "Kahani Shorts", "Use the larger Hindi timing model",
+               "On: Hindi word timing uses Whisper medium, which places words more exactly but needs about 1.5 GB of memory and takes about three "
+               "times as long as the default (small). Off: small. Applies to the next Short; English jobs are not affected.",
+               "bool", lambda s: False),
+    Definition("kahani.alignment_threads", "Kahani Shorts", "CPU threads for Hindi word timing",
+               "More threads finish sooner but leave less for the website and other jobs. This machine has 4. Applies to the next Short.",
+               "int", lambda s: 2, 1, 4),
+    Definition("kahani.alignment_timeout_seconds", "Kahani Shorts", "Time allowed for Hindi word timing (seconds)",
+               "Whole-Short budget. Lines not timed when it runs out use the letter-weight estimate and the render notes say so. "
+               "Applies to the next Short.", "int", lambda s: 600, 60, 3600),
     Definition("worker.retry_base_seconds", "Retries", "First wait before a retry (seconds)",
                "After a temporary failure the worker waits this long, then twice as long each time, up to the cap below.",
                "int", lambda s: s.worker.retry_base_seconds, 1, 3600),

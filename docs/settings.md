@@ -73,6 +73,9 @@ shared by the web server and the worker. API: `GET /api/runtime-settings`, `PUT`
 | `clips.qa_timeout_seconds` | 180 | Total probing, full decoding and loudness measurement budget; also bounds each clip’s measured delivery-audio correction. Applies at the next check. |
 | `clips.qa_sync_tolerance_ms` | 250 | Allowed difference between audio/video stream start or end times, in milliseconds. |
 | `worker.retry_base_seconds` / `worker.retry_max_seconds` | `worker.*` (30 / 900) | First and longest wait between retries. |
+| `kahani.alignment_medium_model` | off | Hindi word timing with Whisper medium instead of small (about 1.5 GB RAM, about 3x slower). Applies to the next Short. |
+| `kahani.alignment_threads` | 2 | CPU threads for Hindi word timing (1-4). |
+| `kahani.alignment_timeout_seconds` | 600 | Whole-Short budget for Hindi word timing; lines left over use the estimate and the notes say so. |
 | `worker.max_attempts` | `worker.max_attempts` in config (3) | Worker retries for temporary failures (runner down, timeout) before a job fails. |
 
 **Not a setting:** the two-attempt limit per exact source packet is part of the safety contract (`AGENTS.md`). The
