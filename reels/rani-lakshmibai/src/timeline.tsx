@@ -56,3 +56,14 @@ export type {Tod};
 export function sceneTod(no: number): Tod | undefined {
   return (TL.scenes[no - 1] as unknown as {tod?: Tod} | undefined)?.tod;
 }
+
+/** local seconds of every plan beat with this action in scene `no` (empty when the plan has none) */
+export function beatTimes(no: number, action: string): number[] {
+  return (beatData[String(no)] || []).filter((b) => b.action === action && b.at_word).map((b) => wordS(no, b.at_word));
+}
+export function sceneData(no: number): {cast?: {id: string; rig: string; position: string; expression: string; pose: string}[]; props?: string[]; place?: string; tpl?: string} {
+  return (TL.scenes[no - 1] as never) || {};
+}
+export function planBeatLabels(no: number): {t: number; text: string}[] {
+  return (beatData[String(no)] || []).filter((x) => x.action === 'place_label' && x.at_word && x.text).map((x) => ({t: wordS(no, x.at_word), text: x.text as string}));
+}

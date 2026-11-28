@@ -9,13 +9,15 @@ export type PersonProps = {
   t?: number; x?: number; y?: number; scale?: number; flip?: boolean;
   kind: 'british' | 'sepoy' | 'woman' | 'king' | 'child' | 'attendant';
   armR?: number; elbowR?: number; armL?: number; elbowL?: number;
-  hold?: 'none' | 'spear' | 'sword' | 'musket' | 'scroll' | 'flag' | 'torch' | 'fan';
+  hold?: 'none' | 'spear' | 'sword' | 'musket' | 'scroll' | 'flag' | 'torch' | 'fan' | 'mace';
   mood?: 'neutral' | 'stern' | 'smug' | 'sad' | 'shout';
   closedEyes?: boolean;
   light?: string; // rim colour
   dim?: number; // 0..1 darken for depth
   haze?: string; // colour blended on for distance
   talk?: number; march?: number; seed?: number; lean?: number; skin?: string;
+  sheet?: {garment: string; accent: string; skin: string; hair: string}; // this character's own palette (wins over the rig's first sheet)
+  traits?: string[]; // 'tail' | 'mace' | 'crown' | 'vanara' (muzzle)
 };
 
 const mix = (hex: string, amt: number, to = '#000') => {
@@ -26,7 +28,7 @@ const mix = (hex: string, amt: number, to = '#000') => {
 
 export const Person: React.FC<PersonProps> = ({
   t = 0, x = 0, y = 0, scale = 1, flip = false, kind, armR = 6, elbowR = 6, armL = 6, elbowL = 6, hold = 'none', mood = 'neutral', closedEyes = false,
-  light = '#ffd9a0', dim = 0, haze = '#1a1020', talk = 0, march = 0, seed = 0, lean = 0, skin,
+  light = '#ffd9a0', dim = 0, haze = '#1a1020', talk = 0, march = 0, seed = 0, lean = 0, skin, sheet, traits = [],
 }) => {
   const id = useId().replace(/:/g, '');
   const cfg = {
@@ -38,7 +40,8 @@ export const Person: React.FC<PersonProps> = ({
     attendant: {coat: '#2b6a6f', coatD: '#0d2f33', pants: '#efe3c7', skin: '#b07850', hat: 'scarf', hair: '#0e0a0a', stache: false, trim: '#ffc93c'},
   }[kind];
   // the series' sheet for this rig recolours coat, trim, skin and hair; with no sheet the reel's own colours apply
-  const pal = useRigPalette(RIG_OF[kind]);
+  const rigPal = useRigPalette(RIG_OF[kind]);
+  const pal = sheet ?? rigPal;
   if (pal) Object.assign(cfg, {coat: pal.garment, coatD: mix(pal.garment, 0.55), trim: pal.accent, skin: pal.skin, hair: pal.hair});
   const sk = skin ?? cfg.skin;
   const f = (c: string) => mix(c, dim * 0.7, '#0a0814');
@@ -69,6 +72,7 @@ export const Person: React.FC<PersonProps> = ({
             {holdsHere && hold === 'scroll' && <g><rect x="-26" y="-6" width="52" height="16" rx="8" fill="#efe3c7" /><circle cx="-26" cy="2" r="8" fill="#d8c8a2" /><circle cx="26" cy="2" r="8" fill="#d8c8a2" /><circle cx="0" cy="4" r="7" fill="#9b1b1b" /></g>}
             {holdsHere && hold === 'flag' && <g><rect x="-3" y="-420" width="6" height="540" fill="#3a2414" /><path d={`M3,-420 C${60 + Math.sin(t * 4) * 10},${-440 + Math.sin(t * 5) * 6} ${100 + Math.sin(t * 4 + 1) * 14},${-390} ${150 + Math.sin(t * 4.5) * 14},${-410} L${150 + Math.sin(t * 4.5) * 14},${-330} C${100 + Math.sin(t * 4 + 1) * 14},${-310} ${60},${-350 + Math.sin(t * 5) * 6} 3,-330Z`} fill={C.saffron} stroke={C.gold} strokeWidth="3" /></g>}
             {holdsHere && hold === 'torch' && <g><rect x="-3" y="-90" width="6" height="110" fill="#3a2414" /><ellipse cx="0" cy={-110 + Math.sin(t * 12) * 3} rx="18" ry="34" fill="#ff9a1f" opacity="0.9" /><ellipse cx="0" cy="-104" rx="9" ry="20" fill="#fff0b0" /></g>}
+            {holdsHere && hold === 'mace' && <g transform="rotate(-14)"><rect x="-5" y="-130" width="10" height="150" rx="4" fill="#8a5a2a" /><circle cx="0" cy="-152" r="32" fill="#c8921a" stroke="#7a5a12" strokeWidth="4" /><circle cx="0" cy="-152" r="12" fill="#ffd96a" opacity="0.8" /></g>}
             {holdsHere && hold === 'fan' && <g transform="rotate(-20)"><rect x="-2" y="-130" width="4" height="150" fill="#6b4a22" /><path d="M-60,-130 C-60,-200 60,-200 60,-130Z" fill="#f6efe0" stroke={C.gold} strokeWidth="3" /></g>}
           </g>
         </g>
@@ -99,6 +103,7 @@ export const Person: React.FC<PersonProps> = ({
       </defs>
       <ellipse cx="0" cy="4" rx="90" ry="12" fill="#000" opacity={0.35 * (1 - dim * 0.5)} filter={`url(#ps${id})`} />
       <g transform={`scale(1,${H}) rotate(${lean} 0 -430)`} style={{transformOrigin: '0 0'}}>
+        {traits.includes('tail') && <path d="M-8,-360 C-140,-320 -210,-440 -160,-620 C-150,-660 -120,-690 -98,-668" stroke={skin_} strokeWidth="26" fill="none" strokeLinecap="round" />}
         {/* legs */}
         {[-1, 1].map((s) => {
           const sw = step * 10 * s;
@@ -155,6 +160,8 @@ export const Person: React.FC<PersonProps> = ({
           {kind === 'woman' && <ellipse cx="0" cy="-818" rx="3.2" ry="4" fill="#c4141c" />}
           {kind === 'king' && <path d="M-30,-745 L30,-745 L22,-690 L-22,-690Z" fill="#d8d8d8" opacity="0.9" />}
           {hat()}
+          {traits.includes('vanara') && <ellipse cx="0" cy="-752" rx="26" ry="17" fill={mix(skin_, 0.2)} opacity="0.7" />}
+          {traits.includes('crown') && <path d="M-48,-826 L-42,-872 L-22,-844 L0,-886 L22,-844 L42,-872 L48,-826Z" fill={trim} stroke="#7a5a12" strokeWidth="3" />}
         </g>
         {arm('L')}
         {arm('R')}

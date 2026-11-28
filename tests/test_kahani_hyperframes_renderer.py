@@ -89,3 +89,19 @@ def test_render_budget_setting_reaches_the_render_call(render, tmp_path, monkeyp
     assert hf.HyperFramesRenderer(timeout=99.0).effective_timeout() == 99.0           # an explicit value still wins
     with __import__("pytest").raises(runtime_settings.SettingError):
         store.update("kahani.render_timeout_seconds", 5, "test", settings)
+
+
+def test_a_plan_without_a_queen_is_drawn_on_the_cast_driven_stage(render):
+    assert hf.uses_stage(render.plan) is False                                       # the Rani fixture keeps its bespoke templates
+    data = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    data["characters"] = [c for c in data["characters"] if c["rig"] != "queen"] + [
+        {"id": "hanuman", "display_name": "हनुमान जी", "rig": "man", "palette": {"garment": "#E8801E", "accent": "#FFD060", "skin": "#D98A4A", "hair": "#3A2414"}, "respectful": True}]
+    for scene in data["scenes"]:
+        scene["cast"] = [{"character_id": "hanuman", "position": "centre", "expression": "calm", "pose": "stand"}]
+    plan = KahaniPlan.model_validate(data)
+    assert hf.uses_stage(plan) is True
+    import dataclasses
+    timeline = hf.reel_timeline(dataclasses.replace(render, plan=plan))
+    assert {s["name"] for s in timeline["scenes"]} == {"stage"} and timeline["scenes"][0]["tpl"] == "hero_entry"
+    assert timeline["scenes"][0]["cast"][0] == {"id": "hanuman", "rig": "man", "position": "centre", "expression": "calm", "pose": "stand"}
+    assert "vanara" in next(c for c in timeline["characters"] if c["id"] == "hanuman")["traits"]

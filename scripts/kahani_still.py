@@ -44,6 +44,7 @@ def main() -> int:
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("times", nargs="+", type=float)
+    parser.add_argument("--sources", type=Path, help="sources.json with source_id/url/title/excerpt (default: one placeholder)")
     parser.add_argument("--node-path", default=os.environ.get("NODE_PATH", ""))
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -55,7 +56,7 @@ def main() -> int:
         kahani_short.stub_renderer(render, silent)
 
     with tempfile.TemporaryDirectory() as scratch:
-        kahani_short.produce(plan, Path(scratch) / "p", sources=SOURCES, tts=fake_tts, renderer=capture, width=270, height=480)
+        kahani_short.produce(plan, Path(scratch) / "p", sources=json.loads(args.sources.read_text(encoding="utf-8")) if args.sources else SOURCES, tts=fake_tts, renderer=capture, width=270, height=480)
     render = captured["render"]
     project = args.out / "still-project"
     shutil.rmtree(project, ignore_errors=True)
@@ -74,6 +75,7 @@ def main() -> int:
         page.write_text(f"""<!doctype html><meta charset=utf-8><style>{fonts}*{{margin:0}}html,body{{width:1080px;height:1920px;overflow:hidden;background:#000}}#stage{{position:absolute;inset:0}}</style>
 <div id="stage"></div><script src="assets/scene.js"></script><script>document.fonts.load("700 96px NotoDev").then(function(){{window.kahaniDraw({t});document.title="ready";}});</script>""", encoding="utf-8")
         png = (args.out / f"still-{t}.png").resolve()
+        png.unlink(missing_ok=True)  # a stale file from an earlier run must not count as done
         profile = Path(tempfile.mkdtemp(prefix="kahani-still-chrome-"))
         proc = subprocess.Popen(["chromium", "--headless=new", "--no-sandbox", "--disable-gpu", f"--user-data-dir={profile}", "--window-size=1080,1920",
                                  "--virtual-time-budget=4000", f"--screenshot={png}", f"file://{page.resolve()}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)

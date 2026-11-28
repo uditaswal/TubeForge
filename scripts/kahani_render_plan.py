@@ -39,6 +39,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--sources", type=Path, help="sources.json (source_id/url/title/excerpt); default: one placeholder")
     parser.add_argument("--fake-voice", action="store_true")
     parser.add_argument("--no-align", action="store_true", help="skip Whisper forced alignment (letter-weight estimate)")
     parser.add_argument("--stub-render", action="store_true", help="labelled boxes instead of HyperFrames")
@@ -59,7 +60,7 @@ def main() -> int:
     else:
         renderer = hyperframes_renderer.HyperFramesRenderer(hyperframes_bin=args.hyperframes, node_path=args.node_path, keep_project=args.out / "hf-project")
         width, height = 1080, 1920
-    out = kahani_short.produce(plan, args.out, sources=SOURCES, tts=tts, renderer=renderer, aligner=aligner, width=width, height=height)
+    out = kahani_short.produce(plan, args.out, sources=json.loads(args.sources.read_text(encoding="utf-8")) if args.sources else SOURCES, tts=tts, renderer=renderer, aligner=aligner, width=width, height=height)
     print(json.dumps(out.report, ensure_ascii=False, indent=2))
     return 0
 

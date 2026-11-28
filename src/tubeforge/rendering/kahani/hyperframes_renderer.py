@@ -50,6 +50,15 @@ INDEX_HTML = """<!doctype html>
 """
 
 
+# Visual traits per known character id: the schema has no field for them yet (T5 is Codex's), so they are keyed by the sheet's id.
+TRAITS = {"hanuman": ["vanara", "tail", "mace", "crown"], "rama": ["crown"], "lakshmana": ["crown"], "ram": ["crown"], "laxman": ["crown"]}
+
+
+def uses_stage(plan) -> bool:
+    """The bespoke Rani templates only know a queen; a plan without one is drawn on the generic cast-driven stage."""
+    return not any(c.rig == "queen" for c in plan.characters)
+
+
 def reel_timeline(render, *, overlap_frames: int = 10) -> dict:
     """The JSON ``timeline.tsx`` imports: frames per scene (``from``/``to``) and every word with its seconds, highlight and scene (1-based)."""
     fps = render.fps
@@ -57,11 +66,16 @@ def reel_timeline(render, *, overlap_frames: int = 10) -> dict:
     for timing in render.scenes:
         start = round(timing.start * fps)
         end = round(timing.end * fps) if timing.index < len(render.scenes) - 1 else round(render.duration * fps)
-        scenes.append({"id": timing.index + 1, "name": render.plan.scenes[timing.index].template, "tod": render.plan.scenes[timing.index].setting.time_of_day, "from": start, "to": end,
+        plan_scene = render.plan.scenes[timing.index]
+        scenes.append({"id": timing.index + 1, "name": "stage" if uses_stage(render.plan) else plan_scene.template, "tpl": plan_scene.template,
+                       "tod": plan_scene.setting.time_of_day, "place": plan_scene.setting.place, "props": list(plan_scene.props),
+                       "cast": [{"id": m.character_id, "rig": next(c.rig for c in render.plan.characters if c.id == m.character_id), "position": m.position,
+                                 "expression": m.expression, "pose": m.pose} for m in plan_scene.cast],
+                       "from": start, "to": end,
                        "voiceStart": round(timing.voice_start, 3), "voiceEnd": round(timing.voice_end, 3)})
     words = [{"word": w.word, "start": round(w.start, 3), "end": round(w.end, 3), "hl": w.hl, "scene": w.scene + 1}
              for chunk in render.chunks for w in chunk.words]
-    characters = [{"id": c.id, "rig": c.rig, "palette": c.palette.model_dump()} for c in render.plan.characters]
+    characters = [{"id": c.id, "rig": c.rig, "display_name": c.display_name, "traits": TRAITS.get(c.id, []), "palette": c.palette.model_dump()} for c in render.plan.characters]
     return {"fps": fps, "totalFrames": round(render.duration * fps), "overlap": overlap_frames, "scenes": scenes, "words": words, "characters": characters}
 
 

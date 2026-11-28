@@ -12,6 +12,7 @@ import {Scene5} from './scenes/Scene5';
 import {Scene6} from './scenes/Scene6';
 import {Scene7} from './scenes/Scene7';
 import {SceneJourney} from './scenes/SceneJourney';
+import {SceneStage} from './scenes/SceneStage';
 import {CastCtx} from './cast';
 import {Tod, TodCtx} from './tod';
 
@@ -19,7 +20,7 @@ const SCENES = [Scene1, Scene2, Scene3, Scene4, Scene5, Scene6, Scene7];
 type Kind = 'none' | 'dissolve' | 'dip' | 'slash' | 'flash' | 'fire' | 'gold';
 const KIND: Kind[] = ['none', 'dissolve', 'dip', 'slash', 'flash', 'fire', 'gold'];
 // A kahani plan names each scene's template (timeline scene.name); the original reel's descriptive names fall back to its fixed order.
-const BY_TEMPLATE: Record<string, React.FC> = {hero_entry: Scene1, court: Scene2, vigil: Scene3, confrontation: Scene4, muster: Scene5, battle: Scene6, legacy: Scene7, journey: SceneJourney};
+const BY_TEMPLATE: Record<string, React.FC> = {hero_entry: Scene1, court: Scene2, vigil: Scene3, confrontation: Scene4, muster: Scene5, battle: Scene6, legacy: Scene7, journey: SceneJourney, stage: SceneStage};
 const KIND_BY_TEMPLATE: Record<string, Kind> = {hero_entry: 'none', court: 'dissolve', vigil: 'dip', confrontation: 'slash', muster: 'flash', battle: 'fire', legacy: 'gold', journey: 'dissolve'};
 // light each template was drawn in; a plan asking for another time of day gets a grade on top (a regrade, not a re-lit scene)
 // interiors have no sky to recolour, so a different time of day is a grade on top of them; sky-lit templates recolour natively (art/Env.tsx)
@@ -72,7 +73,7 @@ export const Reel: React.FC = () => {
         <Audio src={staticFile('audio/mix.wav')} />
         {TL.scenes.map((sc, i) => {
           const Comp = BY_TEMPLATE[sc.name] || SCENES[i];
-          const kind = i === 0 ? 'none' : KIND_BY_TEMPLATE[sc.name] || KIND[i];
+          const kind = i === 0 ? 'none' : KIND_BY_TEMPLATE[(sc as unknown as {tpl?: string}).tpl || sc.name] || KIND[i];
           const tod = (sc as unknown as {tod?: Tod}).tod;
           const regrade = tod && INTERIOR.has(sc.name) && NATIVE_TOD[sc.name] !== tod;
           const lead = i === 0 ? 0 : OVERLAP;
