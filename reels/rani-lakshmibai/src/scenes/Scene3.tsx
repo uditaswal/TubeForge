@@ -1,7 +1,7 @@
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {W, H, C, clamp, lerp, ease, easeOut} from '../theme';
-import {useScene, wordS} from '../timeline';
+import {useScene, wordS, beatS} from '../timeline';
 import {Camera} from '../fx/Camera';
 import {Particles} from '../fx/Particles';
 import {Vignette, Rays, Grade, Fog} from '../fx/Atmosphere';
@@ -13,8 +13,8 @@ import {Person} from '../art/Person';
 export const Scene3: React.FC = () => {
   const {f} = useScene();
   const s = f / 30;
-  const death = wordS(3, 'बसे');
-  const crisis = wordS(3, 'संकट');
+  const death = beatS(3, 'dissolve', 'बसे');
+  const crisis = beatS(3, 'unroll_scroll', 'संकट');
   const D = ease((s - death) / 0.9);
   const K = ease((s - crisis + 0.2) / 1.1);
   const lampLevel = 1 - D * 0.85;

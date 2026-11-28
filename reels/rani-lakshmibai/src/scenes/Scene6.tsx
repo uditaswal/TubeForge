@@ -1,7 +1,7 @@
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {W, H, C, clamp, lerp, ease, rng} from '../theme';
-import {useScene, wordS} from '../timeline';
+import {useScene, wordS, beatS} from '../timeline';
 import {Camera} from '../fx/Camera';
 import {Particles} from '../fx/Particles';
 import {Vignette, Rays, Grade, Fog} from '../fx/Atmosphere';
@@ -25,8 +25,8 @@ const Place: React.FC<{text: string; at: number; s: number}> = ({text, at, s}) =
 export const Scene6: React.FC = () => {
   const {f} = useScene();
   const s = f / 30;
-  const kalpi = wordS(6, 'कालपी');
-  const gwl = wordS(6, 'ग्वालियर');
+  const kalpi = beatS(6, 'place_label', 'कालपी', 0);
+  const gwl = beatS(6, 'place_label', 'ग्वालियर', 1);
   const b2 = Math.max(wordS(6, 'बेटे') - 0.15, 2.0);
   const b3 = gwl - 0.5;
   const t2 = s - b2, t3 = s - b3;

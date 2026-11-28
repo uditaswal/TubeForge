@@ -1,7 +1,7 @@
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {W, H, C, clamp, lerp, ease, easeOut} from '../theme';
-import {useScene, wordS} from '../timeline';
+import {useScene, wordS, beatS} from '../timeline';
 import {Camera} from '../fx/Camera';
 import {Particles} from '../fx/Particles';
 import {Vignette, Rays, Grade} from '../fx/Atmosphere';
@@ -32,8 +32,8 @@ const UnionJack: React.FC<{x: number; y: number; w: number; t: number}> = ({x, y
 export const Scene4: React.FC = () => {
   const {f} = useScene();
   const s = f / 30;
-  const roar = wordS(4, 'गरजी');
-  const vow = wordS(4, 'दूँगी');
+  const roar = beatS(4, 'flash', 'गरजी');
+  const vow = beatS(4, 'raise_sword', 'दूँगी');
   const R = ease((s - roar + 0.15) / 0.5);
   const sw = ease((s - vow + 0.9) / 0.7);
   const hit = clamp((s - roar) / 0.55);

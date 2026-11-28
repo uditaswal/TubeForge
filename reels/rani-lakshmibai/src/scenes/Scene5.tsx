@@ -1,7 +1,7 @@
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {W, H, C, clamp, lerp, ease} from '../theme';
-import {useScene, wordS} from '../timeline';
+import {useScene, wordS, beatS} from '../timeline';
 import {Camera} from '../fx/Camera';
 import {Particles} from '../fx/Particles';
 import {Vignette, Rays, Grade, Fog} from '../fx/Atmosphere';
@@ -22,8 +22,8 @@ const Torch: React.FC<{x: number; y: number; t: number; seed: number}> = ({x, y,
 export const Scene5: React.FC = () => {
   const {f} = useScene();
   const s = f / 30;
-  const women = wordS(5, 'औरतों');
-  const guns = wordS(5, 'तोपें');
+  const women = beatS(5, 'raise_sword', 'औरतों');
+  const guns = beatS(5, 'cannon_fire', 'तोपें');
   const W_ = ease((s - women) / 0.8);
   const fire = clamp((s - guns - 0.25) / 0.6);
   const sold = (kind: 'sepoy' | 'woman', x: number, y: number, sc: number, i: number, dim: number) => {

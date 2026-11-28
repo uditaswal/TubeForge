@@ -1,7 +1,7 @@
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {W, H, C, clamp, lerp, ease, easeOut} from '../theme';
-import {useScene, wordS} from '../timeline';
+import {useScene, wordS, beatS} from '../timeline';
 import {Camera} from '../fx/Camera';
 import {Particles} from '../fx/Particles';
 import {Vignette, Rays, Grade, Fog} from '../fx/Atmosphere';
@@ -22,8 +22,8 @@ const Diya: React.FC<{x: number; y: number; t: number; seed: number; s?: number}
 export const Scene7: React.FC = () => {
   const {f} = useScene();
   const s = f / 30;
-  const bravo = wordS(7, 'वीरगति');
-  const alive = wordS(7, 'ज़िंदा');
+  const bravo = beatS(7, 'dissolve', 'वीरगति');
+  const alive = beatS(7, 'petals', 'ज़िंदा');
   const flip = Math.max(bravo + 1.4, 4.6);
   const A = 1 - ease((s - flip) / 0.7);
   const B = ease((s - flip + 0.35) / 0.9);

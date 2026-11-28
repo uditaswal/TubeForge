@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Render a kahani plan end to end on this machine: Kokoro Hindi voice, Whisper forced alignment, clear mix, HyperFrames, mux.
+
+    PYTHONPATH=src NODE_PATH=<dir with esbuild, react, react-dom> HYPERFRAMES_BIN=<hyperframes> \
+        python scripts/kahani_render_plan.py --plan tests/fixtures/scripts/kahani_good.json --out artifacts/review/kahani-t8 \
+        [--fake-voice] [--no-align] [--stub-render]
+
+No model API and no tokens: everything is local. Run through scripts/with_disk_tmp.sh; heavy (about 1.6 GB RAM at peak).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "src"))
+
+from tubeforge.pipeline import kahani_short  # noqa: E402
+from tubeforge.rendering.kahani import alignment, hyperframes_renderer  # noqa: E402
+from tubeforge.rendering.kahani.schema import KahaniPlan  # noqa: E402
+
+SOURCES = [{"source_id": "s1", "url": "https://example.org/rani-lakshmibai", "title": "Rani Lakshmibai (reference retelling; replace with the real source)",
+            "excerpt": "Rani Lakshmibai of Jhansi led the defence of her fort in 1858 during the uprising against the East India Company."}]
+
+
+def fake_tts(text: str, voice: str):
+    rate = 24000
+    seconds = 0.33 * max(1, len(text.split()))
+    t = np.arange(int(seconds * rate)) / rate
+    return (0.25 * np.sin(2 * np.pi * 180 * t)).astype(np.float32), rate
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--plan", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--fake-voice", action="store_true")
+    parser.add_argument("--no-align", action="store_true", help="skip Whisper forced alignment (letter-weight estimate)")
+    parser.add_argument("--stub-render", action="store_true", help="labelled boxes instead of HyperFrames")
+    parser.add_argument("--kokoro-model", default=str(REPO / "models/kokoro-v1.0.int8.onnx"))
+    parser.add_argument("--voices", default=str(REPO / "models/voices-v1.0.bin"))
+    parser.add_argument("--hyperframes", default=os.environ.get("HYPERFRAMES_BIN", "hyperframes"))
+    parser.add_argument("--node-path", default=os.environ.get("NODE_PATH", ""))
+    args = parser.parse_args()
+    plan = KahaniPlan.model_validate(json.loads(args.plan.read_text(encoding="utf-8")))
+    tts = fake_tts if args.fake_voice else kahani_short.kokoro_hindi_tts(Path(args.kokoro_model), Path(args.voices))
+    aligner = None
+    if not args.no_align and not args.fake_voice:
+        model, threads, _ = alignment.configured_options()
+        aligner = alignment.WhisperLineAligner(model, threads=threads)
+    if args.stub_render:
+        renderer = kahani_short.stub_renderer
+        width, height = 270, 480
+    else:
+        renderer = hyperframes_renderer.HyperFramesRenderer(hyperframes_bin=args.hyperframes, node_path=args.node_path, keep_project=args.out / "hf-project")
+        width, height = 1080, 1920
+    out = kahani_short.produce(plan, args.out, sources=SOURCES, tts=tts, renderer=renderer, aligner=aligner, width=width, height=height)
+    print(json.dumps(out.report, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

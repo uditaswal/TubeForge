@@ -1,6 +1,7 @@
 import React, {createContext, useContext} from 'react';
 import {useCurrentFrame} from 'remotion';
 import data from './data/timeline.json';
+import beatData from './beats';
 
 export type Word = {word: string; start: number; end: number; hl: boolean; scene: number};
 export const TL = data as unknown as {fps: number; totalFrames: number; scenes: {id: number; name: string; from: number; to: number; voiceStart: number; voiceEnd: number}[]; words: Word[]};
@@ -35,3 +36,10 @@ export const sceneSeconds = (scene: number) => {
   const sc = TL.scenes[scene - 1];
   return (sc.to - sc.from) / 30 + (scene === 1 ? 0 : OVERLAP / 30);
 };
+
+/** local seconds of the plan beat `action` in scene `scene` (nth occurrence); with no such beat, the word the reel always used. */
+export function beatS(scene: number, action: string, fallbackWord: string, nth = 0): number {
+  const hits = (beatData[String(scene)] || []).filter((b) => b.action === action);
+  const hit = hits[Math.min(nth, hits.length - 1)];
+  return wordS(scene, hit ? hit.at_word : fallbackWord);
+}
