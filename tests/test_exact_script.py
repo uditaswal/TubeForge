@@ -182,3 +182,31 @@ def test_assist_mode_keeps_the_profile_scene_range():
     request = _request(operator_script="One two three four five six seven eight.", target_duration_seconds=90)
     prompt = build_content_prompt(request, template_version="m6-content-v8", max_chars=200_000)
     assert f"Create {budget['scenes_low']}–{budget['scenes_high']} ordered script_sections" in prompt
+
+
+def test_closing_ask_is_the_spoken_follow_or_comment_phrase():
+    from tubeforge.providers.content.exact_script import closing_ask
+    assert closing_ask("Install one this week, then follow for more tools that make notes smarter.") == "follow for more tools that make notes smarter"
+    assert closing_ask("Which plugin will you install first? Comment your pick below.") == "Comment your pick below"
+    assert closing_ask("Nothing to ask of anyone here.") is None
+    assert len(closing_ask("Follow for more tools that make your notes smarter and simpler every day.")) <= 48
+
+
+def test_a_cta_headline_the_writer_got_wrong_is_taken_from_the_operators_closing_words():
+    # 28 Nov: the writer kept the operator's closing line but headlined its cta scene 'Install one this week', which the
+    # CTA rule rejects (the headline must be the follow/comment ask spoken in the narration), twice.
+    from tubeforge.providers.content.exact_script import apply_exact_script
+    request = _request(operator_script="First scene has exactly these words here.\n\nThen follow for more tools that make notes smarter.", exact_script=True)
+    package = _package(["x", "y"])
+    package["reference_short"]["scenes"][1].update(template="cta", headline="Install one this week")
+    fitted = apply_exact_script(package, request)
+    assert fitted["reference_short"]["scenes"][1]["headline"] == "follow for more tools that make notes smarter"
+    assert fitted["reference_short"]["scenes"][0].get("headline") is None          # only the closing cta scene is touched
+
+
+def test_a_loop_closing_scene_is_left_alone():
+    from tubeforge.providers.content.exact_script import apply_exact_script
+    request = _request(operator_script="First scene has exactly these words here.\n\nSecond scene keeps every word too, said plainly.", exact_script=True)
+    package = _package(["x", "y"])
+    package["reference_short"]["scenes"][1].update(template="loop", headline="Keep this")
+    assert apply_exact_script(package, request)["reference_short"]["scenes"][1]["headline"] == "Keep this"
