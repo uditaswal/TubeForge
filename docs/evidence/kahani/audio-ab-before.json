@@ -1,0 +1,35 @@
+{
+  "version": "kahani-clarity-v1",
+  "mix": "mix.wav",
+  "sample_rate": 44100,
+  "duration_s": 55.0,
+  "loudness": {
+    "lufs": -14.25,
+    "true_peak_db": -1.76,
+    "lra": 2.0
+  },
+  "mix_presence_to_mud_db": -18.37,
+  "clipping": {
+    "peak_dbfs": -2.08,
+    "crest_factor_db": 14.4,
+    "samples_above_minus_0_5_dbfs": 0,
+    "flat_top_samples": 0
+  },
+  "stem_lag_ms": 0.0,
+  "voice_gain_in_mix": 1.073,
+  "voice_presence_to_mud_db": -21.26,
+  "background_presence_to_mud_db": -9.78,
+  "speech_to_background_db": 6.6,
+  "reverb_tail_db": {
+    "voice_stem": -6.35,
+    "mix": 0.44,
+    "phrases": 7
+  },
+  "intelligibility": {
+    "cer": 0.6913,
+    "model": "small",
+    "language": "hi",
+    "reference_chars": 515,
+    "transcript": "चाभ्षिटेटे बर भुरे थिटावो के साथ आई एगनाय, नाज वाशिवा़ी, काषी भिमन, शाभ्षी की महालाग, तल्गाई वोग साथएख वरज़ा का याद, यहि मुसी धहेचाँँप, फिर अख्षाणा सुत्टेदब ले, महाज लोगाददे क्राथ चन, बोडी रानी ये सैंगे ज़ाए और सु वी रानी भीटी दबाड़ खाने और दिगारो परपोगे सचाए अन दिजी ख़ोज लिए बो खेलिए आप रानी बेलो भीज बर पाद़ पेगे खाली रोचे और देख बाडियाख ती आपी जंगे पुछे अखारना जीन्ट अखार शवावाखाट में वो लिए में की पुभ्राथं और चार्फी बिरानी आज़़ें कर भार भी लिए में सेदा हैं"
+  }
+}

@@ -19,11 +19,11 @@ import soundfile as sf
 
 from tubeforge.rendering import loudness
 
-# 80 Hz high-pass, -3 dB bell at 250 Hz (mud), +2.5 dB presence at 3 kHz, gentle 2.5:1 compression instead of saturation.
+# 80 Hz high-pass, -4 dB bell at 250 Hz (mud), +3.5 dB presence at 3 kHz, gentle 2.5:1 compression instead of saturation.
 VOICE_POLISH = (
     "highpass=f=80,"
-    "equalizer=f=250:t=q:w=1.0:g=-3,"
-    "equalizer=f=3000:t=q:w=0.7:g=2.5,"
+    "equalizer=f=250:t=q:w=1.0:g=-4,"
+    "equalizer=f=3000:t=q:w=0.7:g=3.5,"
     "acompressor=threshold=0.125:ratio=2.5:attack=10:release=120:makeup=1.5"
 )
 # Music is carved where the voice lives: -6 dB around 150-500 Hz, -4 dB around 1-4 kHz.

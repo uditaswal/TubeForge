@@ -19,8 +19,11 @@ from typing import Protocol
 import numpy as np
 import soundfile as sf
 
+from tubeforge.pipeline.channel_safety import DISCLOSURE_TEXT
 from tubeforge.providers.content import kahani as writer
+from tubeforge.rendering import loudness
 from tubeforge.rendering.kahani import alignment, captions, mastering
+from tubeforge.rendering.shorts import audio_health
 from tubeforge.rendering.kahani.schema import KahaniPlan, narration_words, normalize
 from tubeforge.rendering.shorts.audio import synth_music
 
@@ -28,8 +31,9 @@ SR = 48_000
 LEAD_S = 0.5
 LINE_GAP_S = 0.30
 SCENE_GAP_S = 0.55
-TAIL_S = 1.2
+TAIL_S = 0.8   # the narration stem must have no silent gap of 1 s or more (om-video-quality audio-silence)
 SCENE_LEAD_S = 0.45
+VOICE_PEAK = 0.75
 MIN_SECONDS, MAX_SECONDS = 30.0, 61.0
 PROFILE = writer.PROFILE
 
@@ -164,6 +168,21 @@ def stub_renderer(render: RenderPlan, silent_video: Path, *, ffmpeg: str = "ffmp
         raise KahaniError(f"stub render failed: {result.stderr.strip()[-300:]}")
 
 
+def package_metadata(plan: KahaniPlan, sources: list[dict]) -> tuple[dict, dict]:
+    """Title options, a description with the disclosure and sources, tags and a thumbnail brief: what QA and publishing read."""
+    question = writer.sentences(plan.scenes[0].narration)[0]
+    title_options = [plan.title] + ([question] if question != plan.title and len(question) <= 100 else [])
+    description = "\n\n".join(part for part in [
+        question,
+        f"{plan.series_name}, part {plan.part}" if plan.series_name else "",
+        "Retelling notes: " + "; ".join(plan.sources),
+        DISCLOSURE_TEXT,
+        "Sources:\n" + "\n".join(f"- {src.get('title') or src['source_id']} ({src['url']})" for src in sources),
+    ] if part).replace("<", "").replace(">", "")
+    return ({"title_options": title_options, "description": description[:4900], "tags": [t for t in [plan.series_name] if t][:15]},
+            {"text_options": [" ".join(plan.title.split()[:3])]})
+
+
 # ───────────────────────────── the run ─────────────────────────────
 def produce(
     plan: KahaniPlan,
@@ -202,10 +221,13 @@ def produce(
     timings = scene_timings(spans, duration, len(plan.scenes))
 
     bed, music = synth_music(len(voice), plan.title)
-    mix, bed_info = mastering.mix_clear(voice, bed, None, SR, ffmpeg=ffmpeg)
+    polished = mastering.polish_voice(voice, SR, ffmpeg=ffmpeg)
+    polished = (polished * (VOICE_PEAK / max(float(np.max(np.abs(polished))), 1e-6))).astype(np.float32)  # compression makeup must not clip the stem
+    placed, bed_info = mastering.place_bed(bed, polished, SR)
+    mix = (polished + placed).astype(np.float32)
     raw, mix_wav = mix_dir / "mix-raw.wav", mix_dir / "mix.wav"
     sf.write(raw, mix, SR, subtype="FLOAT")
-    sf.write(mix_dir / "voice.wav", voice, SR, subtype="FLOAT")
+    sf.write(mix_dir / "voice.wav", polished, SR, subtype="FLOAT")
     mastered = mastering.master_two_pass(raw, mix_wav, ffmpeg=ffmpeg, rate=SR)
 
     silent = out / "silent.mp4"
@@ -216,6 +238,9 @@ def produce(
     if mux.returncode or not final.is_file():
         raise KahaniError(f"muxing failed: {mux.stderr.strip()[-300:]}")
     silent.unlink(missing_ok=True)
+    encoded = loudness.analyze(final, ffmpeg=ffmpeg, deadline=time.monotonic() + 120, cancelled=None, poll_seconds=0.1)
+    if not -15.0 <= encoded["input_i"] <= -13.0 or encoded["input_tp"] > -1.5:
+        raise KahaniError(f"the encoded audio is outside the Shorts loudness gate: {encoded['input_i']:.2f} LUFS, {encoded['input_tp']:.2f} dBTP")
     thumbnail = out / "thumbnail.jpg"
     subprocess.run([ffmpeg, "-y", "-v", "error", "-ss", "1.0", "-i", str(final), "-frames:v", "1", "-q:v", "3", str(thumbnail)], capture_output=True, check=False)
     if not thumbnail.is_file():
@@ -229,8 +254,10 @@ def produce(
     }, ensure_ascii=False, indent=1), encoding="utf-8")
     (out / "captions.html").write_text(f"<style>{captions.font_face_css()}\n{captions.CAPTION_CSS}</style>\n{captions.caption_track_html(chunks)}\n", encoding="utf-8")
 
+    metadata, thumbnail_brief = package_metadata(plan, sources)
     package = {
         "schema_version": 1, "profile": PROFILE, "title": plan.title,
+        "metadata": metadata, "thumbnail_brief": thumbnail_brief,
         "script_sections": [{"scene_id": f"scene-{i + 1}", "narration": scene.narration, "template": scene.template, "source_ids": scene.source_ids}
                             for i, scene in enumerate(plan.scenes)],
         "reference_short": {"scenes": [{"scene_id": f"scene-{i + 1}", "vo": scene.narration, "source_ids": scene.source_ids, "template": scene.template}
@@ -241,7 +268,10 @@ def produce(
     content_package = out / "content_package.json"
     content_package.write_text(json.dumps(package, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    health = audio_health.scan_wav(mix_dir / "voice.wav", scene_starts=tuple(t.voice_start for t in timings))
     provenance = {
+        "narration_health": health, "music_under_speech": audio_health.music_under_speech(polished, placed, SR),
+        "sfx_enabled": False, "sound_effects": [],
         "audio_licenses": [
             {"asset": "music", "mode": "synthesized", "note": "original synthesized signals, no sampled recording — no external licence applies"},
             {"asset": "voice", "provider": "kokoro", "model": voice_model_name, "voice_id": plan.voice,
@@ -255,7 +285,8 @@ def produce(
     audio_provenance.write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
     raw.unlink(missing_ok=True)
 
+    (out / "quality_report.json").write_text(json.dumps({"reference_qa": {"loudness": {k: round(float(v), 3) for k, v in encoded.items()}}}, indent=2) + "\n", encoding="utf-8")
     report = {"duration_s": round(duration, 2), "words": len(words), "chunks": len(chunks), "alignment": aligned.method,
-              "fallback_reasons": list(aligned.fallback_reasons), "lufs": mastered["mastered_measurement"]["input_i"],
-              "true_peak_db": mastered["mastered_measurement"]["input_tp"], "seconds": round(time.monotonic() - started, 1)}
+              "fallback_reasons": list(aligned.fallback_reasons), "lufs": round(float(encoded["input_i"]), 2),
+              "true_peak_db": round(float(encoded["input_tp"]), 2), "seconds": round(time.monotonic() - started, 1)}
     return KahaniOutputs(out, final, content_package, thumbnail, audio_provenance, timeline, report)

@@ -61,6 +61,11 @@ def test_produce_writes_every_file_day_review_reads_and_the_audio_is_inside_qa(t
     starts = [w["start"] for w in timeline["words"]]
     assert starts == sorted(starts) and len(timeline["scenes"]) == 7
     assert out.thumbnail.stat().st_size > 500 and (out.directory / "captions.html").read_text(encoding="utf-8").count('class="kcap"') == out.report["chunks"]
+    stem, _ = __import__("soundfile").read(out.directory / "reference" / "mix" / "voice.wav", dtype="float32")
+    assert float(np.max(np.abs(stem))) <= 0.76                                       # no clipped narration after the polish stage
+    health = provenance["narration_health"]
+    assert not [w for w in health["warnings"] if w["kind"] in {"clipping", "silence"}]
+    assert (out.directory / "quality_report.json").is_file() and package["metadata"]["title_options"] and package["metadata"]["description"]
     assert not (out.directory / "silent.mp4").exists() and not (out.directory / "reference/mix/mix-raw.wav").exists()
 
 

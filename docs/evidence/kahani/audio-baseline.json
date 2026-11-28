@@ -1,0 +1,35 @@
+{
+  "version": "kahani-clarity-v1",
+  "mix": "mix.wav",
+  "sample_rate": 44100,
+  "duration_s": 55.0,
+  "loudness": {
+    "lufs": -14.34,
+    "true_peak_db": -1.5,
+    "lra": 2.7
+  },
+  "mix_presence_to_mud_db": -17.9,
+  "clipping": {
+    "peak_dbfs": -1.53,
+    "crest_factor_db": 15.0,
+    "samples_above_minus_0_5_dbfs": 0,
+    "flat_top_samples": 0
+  },
+  "stem_lag_ms": 0.0,
+  "voice_gain_in_mix": 1.191,
+  "voice_presence_to_mud_db": -21.41,
+  "background_presence_to_mud_db": -10.02,
+  "speech_to_background_db": 5.6,
+  "reverb_tail_db": {
+    "voice_stem": -7.58,
+    "mix": 1.18,
+    "phrases": 7
+  },
+  "intelligibility": {
+    "cer": 0.6757,
+    "model": "small",
+    "language": "hi",
+    "reference_chars": 515,
+    "transcript": "ज्याएगी देगीवाड, फोड़ी तावों के साव माई येग राग, नाज माई वप्ष्षिवाड़्वाग. खाशी पिवग, ज्याएगी माई राग द़्ाग, तबगाड वोज्भाइ बभप्रज़ा का जागे, यही वोसी बएचागे. तिर अखाल सोगे दब ले, महाज बिल्ठाद हैं राब चल, वो दीए डेखा तामगल और से प्रशन आगे। अंगरेजो दिए ताब बादिस हैं तुछाष रिए राद, राना बरजी बै आप अपनी चान्च्विन तोडे, तर्दाबग ती रानी में रानी निसे नेच्चाए और सुच्विनान में भी तर्वाद खानाई और दिवाब़ब़ब़ब़ब़जेजेई. अगरेजी प्वाज़्ने येशो के याजा रानी बेवो पीश्वर्फाद करनी रोगची और दे बार्देद आपी चंगेवेगोडी अखादी जिन्द अखादिष्वर्फाद बादा वो भी भी वी विप्वरद बाजादी भी रानी आजादी"
+  }
+}

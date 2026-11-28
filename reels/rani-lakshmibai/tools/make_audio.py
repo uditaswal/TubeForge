@@ -393,7 +393,10 @@ def main():
     if CLEAR:
         # bed carved out of the speech bands, ducked 11 dB (80 ms attack, 300 ms release), 20 dB under the voice; no saturation
         bed, info = mastering.place_bed((mus * fade).astype(np.float32), v, SR)
-        mix = np.stack([v, v]) + bed + sfx * 0.5
+        # effects are background too: lower, and ducked under speech (partly, so a cannon on a word is still felt)
+        fx_gain = mastering.duck_gain(v, SR)
+        fx = sfx * float(os.environ.get("KAHANI_SFX", "0.3")) * (1 - 0.6 * (1 - fx_gain))[None, :]
+        mix = np.stack([v, v]) + bed + fx
         print("clear chain:", info)
         sf.write(OUT / "_pre.wav", mix.T, SR, subtype="FLOAT")
         mastering.master_two_pass(OUT / "_pre.wav", OUT / "mix.wav", rate=44100)
