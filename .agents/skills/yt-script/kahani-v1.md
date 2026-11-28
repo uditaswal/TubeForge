@@ -22,7 +22,7 @@ you choose the story shape, the words, the scene templates and where the beats l
 - Vary templates, times of day and places across a series so parts do not look identical.
 
 ## Respect and accuracy
-- Deities and saints: `respectful: true`, calm or gentle faces only, traditional dress, no humour at their expense, no fierce expression.
+- Deities and saints: `respectful: true`, a calm expression only (the schema refuses any other), traditional dress, no humour at their expense.
 - Follow a well-known retelling and name it in `sources` (title, edition or author; for history a citable work). Do not invent facts, dates or sources.
 - A line that is traditionally attributed, not documented verbatim, is quoted only if the same `sources` entry says so ("traditionally attributed").
 - A folk or family version says so in a source entry ("जैसे दादी सुनाती थीं").

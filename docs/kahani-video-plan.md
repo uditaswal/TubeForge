@@ -40,16 +40,16 @@ Everything ends at Day review, as today.
 
 | Task | Owner | Depends on | Status |
 |------|-------|-----------|--------|
-| T1 Register the Rani reel as a reference generation | Codex | none | NOT STARTED |
-| T2 Audio clarity report (measure the fog) | Codex | none | NOT STARTED |
-| T3 Fix the foggy audio | Codex, then operator listens | T2 | NOT STARTED |
-| T4 HyperFrames port spike (one scene) | Claude | none | NOT STARTED |
+| T1 Register the Rani reel as a reference generation | Codex | none | IN PROGRESS by another agent in this worktree (uncommitted `reference_only` migration 0042, `reference/checksums.py`); not touched here |
+| T2 Audio clarity report (measure the fog) | Codex | none | VERIFIED (29 Nov; see Done notes) |
+| T3 Fix the foggy audio | Codex, then operator listens | T2 | IMPLEMENTED: every measured threshold met; waiting for the operator to listen |
+| T4 HyperFrames port spike (one scene) | Claude | none | VERIFIED: decision GO (29 Nov) |
 | T5 Kahani scene schema + character sheet | Codex | none (T4 may add fields) | VERIFIED |
-| T6 Devanagari caption track | Codex | T5 | NOT STARTED |
-| T7 Multilingual alignment for Hindi | Codex | T2 | NOT STARTED |
-| T8 Scene template library (8 templates) + rigs | Claude | T4, T5 | NOT STARTED |
-| T9 `kahani` script profile in `yt-script` | Codex | T5 | NOT STARTED |
-| T10 Pipeline wiring + fake end-to-end run | Codex | T3, T5, T6, T7, T9 (T8 can be stubbed) | NOT STARTED |
+| T6 Devanagari caption track | Codex | T5 | IMPLEMENTED |
+| T7 Multilingual alignment for Hindi | Codex | T2 | IMPLEMENTED: ran on a real voice with no fallbacks; the 80 ms accuracy criterion is NOT MEASURED |
+| T8 Scene template library (8 templates) + rigs | Claude | T4, T5 | IMPLEMENTED (slice): the 7 reel templates run data-driven in HyperFrames; generic rigs, 4 times of day and `journey` NOT STARTED |
+| T9 `kahani` script profile in `yt-script` | Codex | T5 | IMPLEMENTED (no live call; host wheel redeploy needed) |
+| T10 Pipeline wiring + fake end-to-end run | Codex | T3, T5, T6, T7, T9 (T8 can be stubbed) | IMPLEMENTED (producer + Day review test); orchestrator hook and Batch plans select NOT STARTED |
 | T11 First real kahani Short (one live call) | Claude | T8, T10 + operator go-ahead | NOT STARTED |
 | T12 Google Cloud TTS (API key) as an optional voice | Codex | T10 + operator approval (paid API) | NOT STARTED |
 
