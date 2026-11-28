@@ -52,6 +52,13 @@ Inspect and edit repo files, add tests, install Python packages in the project e
 
 The host `/tmp` is a small RAM-backed tmpfs. Containers run with `TMPDIR=/app/data/tmp` (compose.yaml; `core/tempdir.py` creates it and sweeps day-old leftovers). On the host, run builds, tests and installs through `scripts/with_disk_tmp.sh <command>` (or `export TMPDIR=$HOME/tmp`); `restart_stack.sh` and `stackctl.sh` already do. Never put large downloads or renders in `/tmp`.
 
+## Process hygiene (the host has 3.7 GiB RAM)
+A leak of 79 orphaned Chromium processes (about 1.4 GB) once pushed the host into swap and made renders fail with "Chrome did not start".
+- Start browser/capture/render commands with a unique `--user-data-dir` (e.g. `$TMPDIR/<tool>-chrome-*`) so they can be found again. Run one browser capture at a time; a failed or timed-out capture still leaves Chrome running, so clean up before retrying.
+- Before reporting done, stopping or handing over, and after any failed render, list leftovers (`pgrep -af 'chromium|chrome|capture.mjs|ffmpeg'`) and stop only your own (`pkill -f 'user-data-dir=.*<your-prefix>'`, then delete those profiles). Never kill the Compose stack, the Codex/Claude runners or other sessions. Do not leave background jobs or dev servers running.
+- Check `free -h` before a heavy render or test run; with swap above ~1.5 GiB used, free memory first instead of retrying. No 3D/software-GL renders here.
+- Idle Claude/Codex sessions hold ~150–280 MB each: list them, the operator decides which to close.
+
 ## Definition of done
 1. Relevant tests pass and existing tests still pass.
 2. For video or UI: the real artifact or screenshot was inspected, with concrete pass/fail notes.
