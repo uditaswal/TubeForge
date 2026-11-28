@@ -80,6 +80,16 @@ Settings page (`/settings`, `core/runtime_settings.py`). When you add or change 
 
 The host `/tmp` is a small RAM-backed tmpfs. Containers run with `TMPDIR=/app/data/tmp` (compose.yaml; `core/tempdir.py` creates it and sweeps day-old leftovers). On the host, run builds, tests and installs through `scripts/with_disk_tmp.sh <command>` (or `export TMPDIR=$HOME/tmp`); `restart_stack.sh` and `stackctl.sh` already do. Never put large downloads or renders in `/tmp`.
 
+## Process hygiene (the host has 3.7 GiB RAM)
+
+Headless Chrome/Chromium, ffmpeg, Node capture tools and dev servers that an agent starts must not outlive the task. A leak of 79 orphaned Chromium processes (about 1.4 GB) once pushed the host into swap and made later renders fail with "Chrome did not start" / "boot timeout".
+- Start browser, capture and render commands with a fixed, unique `--user-data-dir` (for example `$TMPDIR/<tool>-chrome-*`), so they can be found again.
+- Run at most one browser capture at a time. A failed or timed-out capture still leaves Chrome running: clean up before retrying, not after.
+- Before reporting a task done, stopping, or handing over, and after any failed render or capture, list what is left (`pgrep -af 'chromium|chrome|capture.mjs|ffmpeg'`) and stop only your own: `pkill -f 'user-data-dir=.*<your-profile-prefix>'`, then delete those profile folders. Never kill processes you did not start (the Compose stack, the Codex and Claude runners, other agents' sessions).
+- Do not leave `run_in_background` jobs, dev servers or watchers running; stop them when their result is no longer needed.
+- Check `free -h` before a heavy render or test run. With swap above about 1.5 GiB used, free memory first (close your own stray processes) instead of retrying. Never run 3D or software-GL renders on this host; use the 2D paths.
+- Idle Claude/Codex sessions each hold roughly 150–280 MB. The operator decides which to close; list them, do not close them unasked.
+
 ## Allowed autonomous actions
 
 Without asking: inspect repo files, edit source, add tests, install Python packages in the project environment, run pytest, run Docker Compose and read logs for this project, run FFmpeg/ffprobe, create temporary test artifacts, modify local TubeForge config needed for tests.
