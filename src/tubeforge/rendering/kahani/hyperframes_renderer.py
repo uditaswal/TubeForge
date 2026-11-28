@@ -79,10 +79,17 @@ class HyperFramesRenderer:
     node_path: str = ""                      # directory holding esbuild, react, react-dom
     reel_src: Path = DEFAULT_REEL_SRC
     quality: str = "draft"
-    timeout: float = 1800.0
+    timeout: float | None = None            # None: the operator's Settings value (kahani.render_timeout_seconds)
     keep_project: Path | None = None
     cancelled: Callable[[], bool] = lambda: False
     env: dict[str, str] = field(default_factory=dict)
+
+    def effective_timeout(self) -> float:
+        if self.timeout is not None:
+            return self.timeout
+        from tubeforge.core import runtime_settings
+
+        return float(runtime_settings.shared().value("kahani.render_timeout_seconds", 1800))
 
     def __call__(self, render, silent_video: Path) -> None:
         missing = unsupported_templates(render.plan)
@@ -115,7 +122,7 @@ class HyperFramesRenderer:
             cli.check(project, hyperframes_bin=self.hyperframes_bin, timeout=300, extra_env=self.env, cancelled=self.cancelled)
         finally:
             subprocess.run(["pkill", "-f", "hyperframes/dist/warmCheck"], check=False)  # `check` leaves a warm-check helper and Chrome for 5 min
-        cli.render(project, silent_video, quality=self.quality, hyperframes_bin=self.hyperframes_bin, timeout=self.timeout, workers=1,
+        cli.render(project, silent_video, quality=self.quality, hyperframes_bin=self.hyperframes_bin, timeout=self.effective_timeout(), workers=1,
                    extra_env=self.env, cancelled=self.cancelled)
         if self.keep_project is None:
             shutil.rmtree(project, ignore_errors=True)

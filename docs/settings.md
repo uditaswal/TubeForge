@@ -76,6 +76,7 @@ shared by the web server and the worker. API: `GET /api/runtime-settings`, `PUT`
 | `kahani.alignment_medium_model` | off | Hindi word timing with Whisper medium instead of small (about 1.5 GB RAM, about 3x slower). Applies to the next Short. |
 | `kahani.alignment_threads` | 2 | CPU threads for Hindi word timing (1-4). |
 | `kahani.alignment_timeout_seconds` | 600 | Whole-Short budget for Hindi word timing; lines left over use the estimate and the notes say so. |
+| `kahani.render_timeout_seconds` | 1800 | Time one kahani Short's HyperFrames render may run before it is stopped and retried (120-7200). |
 | `worker.max_attempts` | `worker.max_attempts` in config (3) | Worker retries for temporary failures (runner down, timeout) before a job fails. |
 
 **Not a setting:** the two-attempt limit per exact source packet is part of the safety contract (`AGENTS.md`). The

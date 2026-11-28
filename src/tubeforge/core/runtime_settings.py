@@ -252,6 +252,9 @@ DEFINITIONS: tuple[Definition, ...] = (
     Definition("kahani.alignment_timeout_seconds", "Kahani Shorts", "Time allowed for Hindi word timing (seconds)",
                "Whole-Short budget. Lines not timed when it runs out use the letter-weight estimate and the render notes say so. "
                "Applies to the next Short.", "int", lambda s: 600, 60, 3600),
+    Definition("kahani.render_timeout_seconds", "Kahani Shorts", "Time allowed to draw one Short (seconds)",
+               "How long the HyperFrames render of one kahani Short may run before it is stopped and retried. A 50-second Short takes about "
+               "5-12 minutes on this machine depending on its load. Applies to the next Short.", "int", lambda s: 1800, 120, 7200),
     Definition("worker.retry_base_seconds", "Retries", "First wait before a retry (seconds)",
                "After a temporary failure the worker waits this long, then twice as long each time, up to the cap below.",
                "int", lambda s: s.worker.retry_base_seconds, 1, 3600),

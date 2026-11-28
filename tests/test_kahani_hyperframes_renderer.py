@@ -59,3 +59,27 @@ def test_reel_scenes_read_plan_beats_with_the_old_words_as_fallback():
     assert json.loads(json.dumps({})) == {} and "const beats: Record<string, PlanBeat[]> = {};" in (REEL / "beats.ts").read_text(encoding="utf-8")
     for number in range(3, 8):
         assert "beatS(" in (REEL / "scenes" / f"Scene{number}.tsx").read_text(encoding="utf-8")
+
+
+def test_render_budget_setting_reaches_the_render_call(render, tmp_path, monkeypatch):
+    from subprocess import CompletedProcess
+
+    from tubeforge.core import runtime_settings
+    from tubeforge.core.config import AppConfig, DatabaseConfig, Settings
+
+    settings = Settings(app=AppConfig(name="t", environment="test"), database=DatabaseConfig(url=f"sqlite:///{tmp_path / 's.db'}"))
+    store = runtime_settings.RuntimeSettings(tmp_path / "runtime-settings.json")
+    monkeypatch.setattr(runtime_settings, "shared", lambda: store)
+    seen = {}
+    monkeypatch.setattr(hf.subprocess, "run", lambda *a, **k: CompletedProcess(a, 0, "", ""))
+    monkeypatch.setattr(hf.cli, "check", lambda *a, **k: {"ok": True})
+    monkeypatch.setattr(hf.cli, "render", lambda project, output, **k: seen.update(k))
+    renderer = hf.HyperFramesRenderer(node_path=str(tmp_path), keep_project=tmp_path / "project")
+    renderer(render, tmp_path / "silent.mp4")
+    assert seen["timeout"] == 1800.0
+    store.update("kahani.render_timeout_seconds", 321, "test", settings)
+    renderer(render, tmp_path / "silent.mp4")
+    assert seen["timeout"] == 321.0
+    assert hf.HyperFramesRenderer(timeout=99.0).effective_timeout() == 99.0           # an explicit value still wins
+    with __import__("pytest").raises(runtime_settings.SettingError):
+        store.update("kahani.render_timeout_seconds", 5, "test", settings)
