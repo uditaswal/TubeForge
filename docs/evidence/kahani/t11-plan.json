@@ -330,7 +330,8 @@
       ],
       "place_label": null,
       "source_ids": [
-        "s1"
+        "s1",
+        "s3"
       ]
     },
     {
@@ -365,12 +366,14 @@
       "place_label": null,
       "source_ids": [
         "s1",
-        "s2"
+        "s2",
+        "s3"
       ]
     }
   ],
   "sources": [
     "Ramayana of Valmiki (Hari Prasad Shastri translation, 1952), Yuddha-kanda, Chapter 74: Hanuman goes to the Mountain of Medicinal Herbs (wisdomlib.org)",
-    "Dunagiri (mountain), Wikipedia: In Hindu legends (Sanjeevani, Dronagiri/Gandhamardan)"
+    "Dunagiri (mountain), Wikipedia: In Hindu legends (Sanjeevani, Dronagiri/Gandhamardan)",
+    "hindutone.com, \"Hanuman and the Sanjeevani Mountain: What Valmiki Says\" (secondary explainer citing Yuddha Kanda 6.74.73-74: fragrance heals Rama, Lakshmana and the army; 6.74.77: Hanuman carries the mountain back to the Himalayas)"
   ]
 }
