@@ -1,18 +1,25 @@
 import React, {useId} from 'react';
+import {useSkyOverride, SKY_STOPS, SUN_LOOK} from '../tod';
 import {W, H, rng, C} from '../theme';
 
-export const Sky: React.FC<{stops: [number, string][]; y2?: number}> = ({stops, y2 = H}) => {
+export const Sky: React.FC<{stops: [number, string][]; y2?: number}> = ({stops: given, y2 = H}) => {
   const id = useId().replace(/:/g, '');
+  const over = useSkyOverride();
+  const stops = over ? SKY_STOPS[over] : given;
   return (
     <svg width={W} height={H} style={{position: 'absolute', inset: 0}}>
       <defs><linearGradient id={`sky${id}`} x1="0" y1="0" x2="0" y2={y2} gradientUnits="userSpaceOnUse">{stops.map(([o, c], i) => <stop key={i} offset={o} stopColor={c} />)}</linearGradient></defs>
       <rect width={W} height={H} fill={`url(#sky${id})`} />
+      {over === 'night' && Array.from({length: 90}).map((_, i) => <circle key={i} cx={((i * 7919) % 1000) + 40} cy={((i * 104729) % 760) + 30} r={1 + (i % 3) * 0.7} fill="#dbe6ff" opacity={0.45 + (i % 5) * 0.1} />)}
     </svg>
   );
 };
 
-export const Sun: React.FC<{x: number; y: number; r: number; core?: string; glow?: string; t?: number}> = ({x, y, r, core = '#fff4d0', glow = '255,190,90', t = 0}) => {
+export const Sun: React.FC<{x: number; y: number; r: number; core?: string; glow?: string; t?: number}> = ({x, y, r, core: coreGiven = '#fff4d0', glow: glowGiven = '255,190,90', t = 0}) => {
   const id = useId().replace(/:/g, '');
+  const over = useSkyOverride();
+  const core = over ? SUN_LOOK[over].core : coreGiven;
+  const glow = over ? SUN_LOOK[over].glow : glowGiven;
   const pulse = 1 + Math.sin(t * 1.3) * 0.02;
   return (
     <svg width={W} height={H} style={{position: 'absolute', inset: 0}}>

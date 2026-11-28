@@ -1,7 +1,8 @@
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {W, H, C, clamp, lerp, ease} from '../theme';
-import {useScene, planLabel, sceneTod, Tod} from '../timeline';
+import {useScene, planLabel, sceneTod} from '../timeline';
+import {Tod, SKY_STOPS} from '../tod';
 import {Camera} from '../fx/Camera';
 import {Particles} from '../fx/Particles';
 import {Vignette, Rays, Fog, Grade} from '../fx/Atmosphere';
@@ -9,12 +10,7 @@ import {Sky, Sun, Clouds, Ridge, Stars, Smoke} from '../art/Env';
 import {Horse} from '../art/Horse';
 import {Rani} from '../art/Rani';
 
-const SKY: Record<Tod, [number, string][]> = {
-  dawn: [[0, '#2b3a6b'], [0.3, '#c97d8f'], [0.48, '#ffd7a0'], [1, '#3a2a22']],
-  day: [[0, '#4a86c8'], [0.42, '#a8d4f0'], [0.55, '#e3f0fa'], [1, '#4f6a3a']],
-  dusk: [[0, '#0a1f3d'], [0.22, '#2c4570'], [0.4, '#c9774a'], [0.5, '#ffd08a'], [1, '#2a1a12']],
-  night: [[0, '#04081a'], [0.35, '#122550'], [0.5, '#1d3466'], [1, '#07090f']],
-};
+const SKY = SKY_STOPS;
 const GROUND: Record<Tod, [string, string, string]> = {
   dawn: ['#9a7a58', '#6a5238', '#2a1c12'], day: ['#a58c58', '#7b6a3e', '#3a3220'], dusk: ['#8b6a45', '#5f4630', '#241810'], night: ['#2a3040', '#1a2030', '#080a10'],
 };

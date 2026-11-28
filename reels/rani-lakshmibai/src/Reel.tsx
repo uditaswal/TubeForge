@@ -13,7 +13,7 @@ import {Scene6} from './scenes/Scene6';
 import {Scene7} from './scenes/Scene7';
 import {SceneJourney} from './scenes/SceneJourney';
 import {CastCtx} from './cast';
-import {Tod} from './timeline';
+import {Tod, TodCtx} from './tod';
 
 const SCENES = [Scene1, Scene2, Scene3, Scene4, Scene5, Scene6, Scene7];
 type Kind = 'none' | 'dissolve' | 'dip' | 'slash' | 'flash' | 'fire' | 'gold';
@@ -22,6 +22,8 @@ const KIND: Kind[] = ['none', 'dissolve', 'dip', 'slash', 'flash', 'fire', 'gold
 const BY_TEMPLATE: Record<string, React.FC> = {hero_entry: Scene1, court: Scene2, vigil: Scene3, confrontation: Scene4, muster: Scene5, battle: Scene6, legacy: Scene7, journey: SceneJourney};
 const KIND_BY_TEMPLATE: Record<string, Kind> = {hero_entry: 'none', court: 'dissolve', vigil: 'dip', confrontation: 'slash', muster: 'flash', battle: 'fire', legacy: 'gold', journey: 'dissolve'};
 // light each template was drawn in; a plan asking for another time of day gets a grade on top (a regrade, not a re-lit scene)
+// interiors have no sky to recolour, so a different time of day is a grade on top of them; sky-lit templates recolour natively (art/Env.tsx)
+const INTERIOR = new Set(['court', 'vigil', 'confrontation']);
 const NATIVE_TOD: Record<string, Tod> = {hero_entry: 'dusk', court: 'dusk', vigil: 'night', confrontation: 'day', muster: 'dusk', battle: 'night', legacy: 'dusk', journey: 'day'};
 const TodGrade: React.FC<{tod: Tod}> = ({tod}) => {
   const layers: Record<Tod, {bg: string; mode: React.CSSProperties['mixBlendMode']}> = {
@@ -72,13 +74,15 @@ export const Reel: React.FC = () => {
           const Comp = BY_TEMPLATE[sc.name] || SCENES[i];
           const kind = i === 0 ? 'none' : KIND_BY_TEMPLATE[sc.name] || KIND[i];
           const tod = (sc as unknown as {tod?: Tod}).tod;
-          const regrade = tod && BY_TEMPLATE[sc.name] && NATIVE_TOD[sc.name] !== tod && sc.name !== 'journey';
+          const regrade = tod && INTERIOR.has(sc.name) && NATIVE_TOD[sc.name] !== tod;
           const lead = i === 0 ? 0 : OVERLAP;
           const next = i < TL.scenes.length - 1 ? OVERLAP : 0;
           return (
             <Sequence key={sc.id} from={sc.from - lead} durationInFrames={sc.to - sc.from + lead + next} name={`${sc.id} ${sc.name}`}>
               <SceneProvider from={sc.from} to={sc.to} lead={lead} no={sc.id}>
-                <Transition kind={kind}><Comp />{regrade && <TodGrade tod={tod as Tod} />}</Transition>
+                <TodCtx.Provider value={{tod, native: NATIVE_TOD[sc.name]}}>
+                  <Transition kind={kind}><Comp />{regrade && <TodGrade tod={tod as Tod} />}</Transition>
+                </TodCtx.Provider>
               </SceneProvider>
             </Sequence>
           );

@@ -62,6 +62,7 @@ def test_reel_scenes_read_plan_beats_with_the_old_words_as_fallback():
     assert json.loads(json.dumps({})) == {} and "const beats: Record<string, PlanBeat[]> = {};" in (REEL / "beats.ts").read_text(encoding="utf-8")
     assert "planLabel(no," in (REEL / "scenes" / "Scene1.tsx").read_text(encoding="utf-8") and "planLabel(no," in (REEL / "scenes" / "Scene7.tsx").read_text(encoding="utf-8")
     assert "SceneJourney" in (REEL / "Reel.tsx").read_text(encoding="utf-8") and (REEL / "scenes" / "SceneJourney.tsx").is_file()   # template-driven reel
+    assert "useSkyOverride" in (REEL / "art" / "Env.tsx").read_text(encoding="utf-8") and "TodCtx.Provider" in (REEL / "Reel.tsx").read_text(encoding="utf-8")   # native sky per time of day
     for number in range(3, 8):
         assert "beatS(" in (REEL / "scenes" / f"Scene{number}.tsx").read_text(encoding="utf-8")
 

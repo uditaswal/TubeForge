@@ -50,7 +50,8 @@ export function planLabel(scene: number, fallback: string): string {
   return hit && hit.text ? hit.text : fallback;
 }
 
-export type Tod = 'dawn' | 'day' | 'dusk' | 'night';
+import type {Tod} from './tod';
+export type {Tod};
 /** time of day the plan gives scene `no` (1-based); the original reel has none (each scene keeps its own light). */
 export function sceneTod(no: number): Tod | undefined {
   return (TL.scenes[no - 1] as unknown as {tod?: Tod} | undefined)?.tod;
