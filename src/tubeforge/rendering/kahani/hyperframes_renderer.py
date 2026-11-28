@@ -119,7 +119,7 @@ class HyperFramesRenderer:
             "paths": {"blocks": "compositions", "components": "compositions/components", "assets": "assets"},
             "media": {"autoProxy": False}}, indent=2), encoding="utf-8")
         try:
-            cli.check(project, hyperframes_bin=self.hyperframes_bin, timeout=300, extra_env=self.env, cancelled=self.cancelled)
+            cli.check(project, hyperframes_bin=self.hyperframes_bin, timeout=self.effective_timeout(), extra_env=self.env, cancelled=self.cancelled)  # a 50 s composition takes longer than the 300 s a one-scene spike needs
         finally:
             subprocess.run(["pkill", "-f", "hyperframes/dist/warmCheck"], check=False)  # `check` leaves a warm-check helper and Chrome for 5 min
         cli.render(project, silent_video, quality=self.quality, hyperframes_bin=self.hyperframes_bin, timeout=self.effective_timeout(), workers=1,

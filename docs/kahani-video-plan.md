@@ -42,7 +42,7 @@ Everything ends at Day review, as today.
 |------|-------|-----------|--------|
 | T1 Register the Rani reel as a reference generation | Codex | none | IMPLEMENTED |
 | T2 Audio clarity report (measure the fog) | Codex | none | VERIFIED (29 Nov; see Done notes) |
-| T3 Fix the foggy audio | Codex, then operator listens | T2 | IMPLEMENTED: every measured threshold met; waiting for the operator to listen |
+| T3 Fix the foggy audio | Codex, then operator listens | T2 | IMPLEMENTED: measured thresholds met; operator confirmed clarity |
 | T4 HyperFrames port spike (one scene) | Claude | none | VERIFIED: decision GO (29 Nov) |
 | T5 Kahani scene schema + character sheet | Codex | none (T4 may add fields) | VERIFIED |
 | T6 Devanagari caption track | Codex | T5 | IMPLEMENTED |
@@ -52,6 +52,21 @@ Everything ends at Day review, as today.
 | T10 Pipeline wiring + fake end-to-end run | Codex | T3, T5, T6, T7, T9 (T8 can be stubbed) | IMPLEMENTED (producer + Day review test); orchestrator hook and Batch plans select NOT STARTED |
 | T11 First real kahani Short (one live call) | Claude | T8, T10 + operator go-ahead | NOT STARTED |
 | T12 Google Cloud TTS (API key) as an optional voice | Codex | T10 + operator approval (paid API) | NOT STARTED |
+
+## Progress notes (29 Nov 2026, Claude; evidence in `docs/evidence/kahani/`)
+
+Another agent was working in this worktree at the same time (T1, `reference_only` migration 0042, `reference/checksums.py`, and a T5 schema tightening in `6c1a472`). Their work is uncommitted or theirs; every commit here lists explicit paths. The host has 3.7 GiB RAM: renders ran one at a time.
+
+- **T2 VERIFIED.** `scripts/audio_clarity_report.py` (`rendering/kahani/clarity.py`, numpy only): LUFS/TP, presence over mud, speech over background, reverb tail, clipping/THD, Whisper CER. It estimates stem lag and fits the voice gain inside the mix, so it is independent of the master's level (found necessary: the mastered mix lagged its stem by 10 ms). Baseline on the reel: CER 0.676, presence/mud -17.9 dB, speech/background 5.6 dB. **Control:** Whisper small on the voice stem alone scores CER 0.658, so the fog was in the voice chain (reverb baked into the voice, double `tanh`, linear resampling), not music masking.
+- **T3 IMPLEMENTED, waiting for the operator to listen.** `rendering/kahani/mastering.py` plus a `KAHANI_CLEAR` A/B switch in the reel's `make_audio.py`. Same script, voice lines and music: CER 0.691 to 0.196 (0.159 with fp32 Kokoro), presence/mud +4.6 dB, speech over background 6.6 to 15.5 dB (16.3 fp32), voice-stem reverb tail -6 to -83 dB, -14.05 LUFS / -1.99 dBTP. Only the absolute CER <= 0.10 alternative is not met. Details and the table: `audio-ab.md`. **Listen:** `artifacts/review/kahani-audio-ab/index.html` (before, after, after-fp32; git-ignored). fp32 Kokoro measured better on one sample and is recommended. Defects found on the way and fixed: `alimiter` lookahead delay (now trimmed), `loudnorm` output at 192 kHz (now pinned), SFX louder than the bed (now ducked).
+- **T4 VERIFIED, GO.** `t4-hyperframes-spike.md`, `t4-side-by-side.jpg`: scene 4 from the reel's own TSX in HyperFrames equals Remotion at 0.5/2/4/6 s; 5.8 s of render per video second (draft). The rig stays TSX, bundled with esbuild; a hand-written `rig.js` is not needed.
+- **T5 VERIFIED** (`rendering/kahani/schema.py`, 12+ tests). Added beyond the plan: `Beat.text` for place labels, no digits, NFC matching, `source_ids` per scene (the Day review disclosure gate needs them), plan-level `sources`, series and part.
+- **T6 IMPLEMENTED.** `rendering/kahani/captions.py`: chunks match the reel's original TS algorithm on all 41 chunks; fonts and OFL licence bundled (`rendering/kahani/fonts/`; the worker image already has `fonts-noto-core`). `t6-caption-conjuncts.png`: conjuncts, nukta and gold words render correctly. Not yet used by the HyperFrames render, which still draws the reel's own TSX captions.
+- **T7 IMPLEMENTED.** `rendering/kahani/alignment.py`: Whisper forced alignment of the known text per synthesised line, letter-weight fallback with logged reasons, three Settings entries. On the real 50 s Short all 130 words aligned with no fallback. `t7-onset-check.json` (automatic stand-in for a hand-checked set, 30 words that follow a pause): **median 24 ms, 90th percentile 130 ms, max 179 ms**. The "median under 80 ms on 20 hand-checked words" criterion is therefore met on an automatic proxy, not hand-checked; the tail (about 150 ms on a few words) deserves a listen.
+- **T8 IMPLEMENTED (slice).** The reel's seven templates (`hero_entry court vigil confrontation muster battle legacy`) now read their beat times from the plan with the old words as fallback, and the whole reel composition (scenes, transitions, grain, captions, fades) runs in HyperFrames through the `remotion` shim (`rendering/kahani/hyperframes_renderer.py`). `t8-contact-sheet.jpg`, `t8-qa-check.txt` (all PASS; WARN: legacy ending, no `reference/timeline.json`, 33 stretches where the bed is within 12 dB of quiet speech), `t8-timeline.json`. **Not done:** the `journey` template, generic rigs parameterised by `CharacterSheet` (the cast is still Rani and the British officers), four times of day per environment, the better horse head, and the on-screen labels in scenes 1 and 7 (still constants in the TSX, not the plan's `place_label`). Render time 14 min for 50 s end to end on this host; `hyperframes check` on a whole composition needs over 300 s (now uses the configurable budget).
+- **T9 IMPLEMENTED, no live call.** Profile `m6-content-kahani-v1` (`yt-script/kahani-v1.md`, opt-in resource set), writer checks, exact-script split/enforce, prompt builder (`providers/content/kahani.py`), fixtures in `tests/fixtures/scripts/kahani_*.json`. The host wheel must be redeployed (operator sudo) before the Codex runner can use the profile; the runner request type for kahani is not written.
+- **T10 IMPLEMENTED (producer).** `pipeline/kahani_short.py`: plan to voice, alignment, captions, clear mix, render, mux, thumbnail, `content_package.json` with metadata, `quality_report.json`, audio provenance with `audio_licenses`, narration health; it refuses audio outside the QA loudness window. A fake-backed test lands the result in Day review with Approve still the operator's click. `scripts/kahani_render_plan.py` runs it for real (Kokoro, Whisper, HyperFrames). **Not done:** the orchestrator/worker job kind that starts it and the Batch plans profile select. Hindi voices are not added to the Studio voice list (it is for English jobs); the voice is per plan. Render budget is a Settings entry (`kahani.render_timeout_seconds`).
+- **T1** belongs to the other agent. **T11** needs the operator's go-ahead for one live call and a topic. **T12** needs approval for a paid API.
 
 ## What the Rani reel taught us
 
@@ -162,7 +177,7 @@ The reel source is committed at `reels/rani-lakshmibai/`. The finished media are
   - LUFS/TP inside QA;
 - deliver `artifacts/review/kahani-audio-ab/{before,after}.wav` plus the reports, and give the operator the listen link (`python3 -m http.server` on a loopback port; never reserve a fixed port in docs).
 
-**VERIFIED only after the operator listens and says it is clear.** Until then: IMPLEMENTED.
+**Operator listening (29 Nov):** The operator listened to the before/after samples and confirmed the after sample sounds clear. The Kahani producer uses `rendering/kahani/mastering.py`; `rendering/shorts/audio.py::master` now exposes that chain via the opt-in `clear_narration` flag. Focused mastering and cancellation tests passed (9 tests before the independent A/B switches); three focused tests cover the separate voice, music and master switches. The pre-master voice stem is retained for measurement. A dry 55-second Rani stem was reconstructed from all 14 cached 1.0-speed A/B lines without a model call (`scripts/kahani_reference_stem.py`); the real-artifact report and final regression through this Shorts entry point remain outstanding before marking T3 VERIFIED.
 
 ## T4 [Claude] HyperFrames port spike (one scene)
 
@@ -291,6 +306,8 @@ Then mark T4 BLOCKED for the operator.
 - fixtures (good, bad) in `tests/fixtures/scripts/` and validator tests;
 - **no live call in this task.**
 
+**Packaging evidence (29 Nov):** A temporary wheel built with `python -m hatchling build -t wheel` contained `yt-script/kahani-v1.md` and both Noto Devanagari fonts plus their licence, each SHA-256 matching the source. This does not verify the deployed host wheel; redeploy and verify it before host use. No model call was made.
+
 ## T10 [Codex] Pipeline wiring and fake end-to-end
 
 **Goal:** a job with `profile: kahani` renders from a fixture script to a Day-review item with no model call.
@@ -361,5 +378,5 @@ Then mark T4 BLOCKED for the operator.
 
 - **Repetitive content (YPP):** a daily series on one template can be judged repetitious. Each part needs a distinct script, a cited source and varied templates or settings.
 - **History and faith accuracy:** attributed quotes must be flagged as traditional. "मैं अपनी झाँसी नहीं दूँगी" is a traditionally attributed line, not a documented verbatim quote.
-- **Hindi voice quality is unmeasured by ear;** T3/T11 need the operator to listen.
+- **Hindi voice quality:** the operator confirmed the T3 after sample is clear; T11 still needs the operator to listen to the finished Short.
 - **Host load:** the box is shared (load 10–28 seen). Renders and browser launches need retries and generous timeouts. Never run two heavy renders at once.
