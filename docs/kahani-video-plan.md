@@ -42,7 +42,7 @@ Everything ends at Day review, as today.
 |------|-------|-----------|--------|
 | T1 Register the Rani reel as a reference generation | Codex | none | IMPLEMENTED by another agent (`66af02e`, committed); its signed-in 1440/768/390 px check was not run here, so not VERIFIED |
 | T2 Audio clarity report (measure the fog) | Codex | none | VERIFIED (29 Nov; see Done notes) |
-| T3 Fix the foggy audio | Codex, then operator listens | T2 | IMPLEMENTED: measured thresholds met; operator confirmed clarity |
+| T3 Fix the foggy audio | Codex, then operator listens | T2 | **BLOCKED** on the operator's listening verdict only (plan rule: VERIFIED after the operator listens). Evidence: every measured threshold is met (`docs/evidence/kahani/audio-ab.md`: CER 0.676 to 0.196, 0.159 with fp32; speech over background 15.5 dB; presence/mud +4.6 dB; -14.05 LUFS / -1.99 dBTP) and the A/B is ready to play at `artifacts/review/kahani-audio-ab/index.html`. Unblock: listen and reply clear / not clear |
 | T4 HyperFrames port spike (one scene) | Claude | none | VERIFIED: decision GO (29 Nov) |
 | T5 Kahani scene schema + character sheet | Codex | none (T4 may add fields) | VERIFIED |
 | T6 Devanagari caption track | Codex | T5 | IMPLEMENTED |
