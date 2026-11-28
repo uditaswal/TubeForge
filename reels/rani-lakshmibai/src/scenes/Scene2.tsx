@@ -12,7 +12,7 @@ import {Horse} from '../art/Horse';
 
 /** 2 - Rani in her royal palace: calm sovereign, then sword practice and the people's love. */
 export const Scene2: React.FC = () => {
-  const {f} = useScene();
+  const {f, no} = useScene();
   const s = f / 30;
   const B = ease((s - 3.9) / 0.8); // second beat
   const armR = lerp(10, 148 + Math.sin(s * 6) * 5, B);

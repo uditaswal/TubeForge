@@ -28,6 +28,7 @@ def render(tmp_path_factory):
 
 def test_timeline_has_the_shape_timeline_tsx_reads(render):
     timeline = hf.reel_timeline(render)
+    assert [s["tod"] for s in timeline["scenes"]][:3] == ["dusk", "dusk", "night"] and timeline["characters"][0]["rig"] == "queen"
     assert timeline["fps"] == 30 and timeline["totalFrames"] == round(render.duration * 30)
     scenes = timeline["scenes"]
     assert [s["id"] for s in scenes] == list(range(1, 8)) and scenes[0]["from"] == 0 and scenes[-1]["to"] == timeline["totalFrames"]
@@ -51,15 +52,16 @@ def test_unknown_templates_are_reported_before_any_render(render):
     assert hf.unsupported_templates(render.plan) == []
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
     data["scenes"][2]["template"] = "journey"
-    plan = KahaniPlan.model_validate(data)
-    assert hf.unsupported_templates(plan) == ["journey"]
+    assert hf.unsupported_templates(KahaniPlan.model_validate(data)) == []        # journey is implemented (SceneJourney.tsx)
+    assert set(hf.TEMPLATE_NAMES) == {"hero_entry", "court", "vigil", "confrontation", "muster", "battle", "journey", "legacy"}
 
 
 def test_reel_scenes_read_plan_beats_with_the_old_words_as_fallback():
     timeline = (REEL / "timeline.tsx").read_text(encoding="utf-8")
     assert "export function beatS(" in timeline and "from './beats'" in timeline
     assert json.loads(json.dumps({})) == {} and "const beats: Record<string, PlanBeat[]> = {};" in (REEL / "beats.ts").read_text(encoding="utf-8")
-    assert "planLabel(1," in (REEL / "scenes" / "Scene1.tsx").read_text(encoding="utf-8") and "planLabel(7," in (REEL / "scenes" / "Scene7.tsx").read_text(encoding="utf-8")
+    assert "planLabel(no," in (REEL / "scenes" / "Scene1.tsx").read_text(encoding="utf-8") and "planLabel(no," in (REEL / "scenes" / "Scene7.tsx").read_text(encoding="utf-8")
+    assert "SceneJourney" in (REEL / "Reel.tsx").read_text(encoding="utf-8") and (REEL / "scenes" / "SceneJourney.tsx").is_file()   # template-driven reel
     for number in range(3, 8):
         assert "beatS(" in (REEL / "scenes" / f"Scene{number}.tsx").read_text(encoding="utf-8")
 

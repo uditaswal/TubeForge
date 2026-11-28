@@ -11,7 +11,7 @@ import {Rani} from '../art/Rani';
 
 /** 1 - Heroic entry: Rani charges out of the Jhansi fort gate at sunset and rears up, sword raised. */
 export const Scene1: React.FC = () => {
-  const {f} = useScene();
+  const {f, no} = useScene();
   const s = f / 30;
   const p = clamp((s - 0.15) / 4.1);
   const pe = p * p * (1.6 - 0.6 * p);
@@ -62,7 +62,7 @@ export const Scene1: React.FC = () => {
       </Camera>
       <Grade warm="255,150,60" shadow="10,30,80" amount={0.3} />
       <Vignette strength={0.62} color="12,6,20" />
-      <div style={{position: 'absolute', top: 250, left: 0, right: 0, textAlign: 'center', opacity: title, color: C.goldPale, fontFamily: 'NotoDev', fontSize: 46, textShadow: '0 0 24px #ff9a3a, 0 3px 6px #000'}}>{planLabel(1, 'झाँसी का किला · १८५७')}</div>
+      <div style={{position: 'absolute', top: 250, left: 0, right: 0, textAlign: 'center', opacity: title, color: C.goldPale, fontFamily: 'NotoDev', fontSize: 46, textShadow: '0 0 24px #ff9a3a, 0 3px 6px #000'}}>{planLabel(no, 'झाँसी का किला · १८५७')}</div>
     </AbsoluteFill>
   );
 };

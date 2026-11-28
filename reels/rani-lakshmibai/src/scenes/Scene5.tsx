@@ -20,10 +20,10 @@ const Torch: React.FC<{x: number; y: number; t: number; seed: number}> = ({x, y,
 
 /** 5 - 1857: Rani musters her soldiers, women included; cannons are set on the walls. */
 export const Scene5: React.FC = () => {
-  const {f} = useScene();
+  const {f, no} = useScene();
   const s = f / 30;
-  const women = beatS(5, 'raise_sword', 'औरतों');
-  const guns = beatS(5, 'cannon_fire', 'तोपें');
+  const women = beatS(no, 'raise_sword', 'औरतों');
+  const guns = beatS(no, 'cannon_fire', 'तोपें');
   const W_ = ease((s - women) / 0.8);
   const fire = clamp((s - guns - 0.25) / 0.6);
   const sold = (kind: 'sepoy' | 'woman', x: number, y: number, sc: number, i: number, dim: number) => {

@@ -30,10 +30,10 @@ const UnionJack: React.FC<{x: number; y: number; w: number; t: number}> = ({x, y
 
 /** 4 - British officials announce the annexation; Rani answers: "Main apni Jhansi nahi dungi". */
 export const Scene4: React.FC = () => {
-  const {f} = useScene();
+  const {f, no} = useScene();
   const s = f / 30;
-  const roar = beatS(4, 'flash', 'गरजी');
-  const vow = beatS(4, 'raise_sword', 'दूँगी');
+  const roar = beatS(no, 'flash', 'गरजी');
+  const vow = beatS(no, 'raise_sword', 'दूँगी');
   const R = ease((s - roar + 0.15) / 0.5);
   const sw = ease((s - vow + 0.9) / 0.7);
   const hit = clamp((s - roar) / 0.55);

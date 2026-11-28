@@ -20,10 +20,10 @@ const Diya: React.FC<{x: number; y: number; t: number; seed: number; s?: number}
 
 /** 7 - Legacy: a quiet farewell at dusk, then the immortal figure against the sunrise and the people who remember her. */
 export const Scene7: React.FC = () => {
-  const {f} = useScene();
+  const {f, no} = useScene();
   const s = f / 30;
-  const bravo = beatS(7, 'dissolve', 'वीरगति');
-  const alive = beatS(7, 'petals', 'ज़िंदा');
+  const bravo = beatS(no, 'dissolve', 'वीरगति');
+  const alive = beatS(no, 'petals', 'ज़िंदा');
   const flip = Math.max(bravo + 1.4, 4.6);
   const A = 1 - ease((s - flip) / 0.7);
   const B = ease((s - flip + 0.35) / 0.9);
@@ -90,8 +90,8 @@ export const Scene7: React.FC = () => {
             <Particles kind="petal" count={20} seed={14} color="#ff9933" size={[4, 8]} speed={0.9} dir={[0.3, -0.5]} opacity={0.8} />
           </Camera>
           <div style={{position: 'absolute', top: 190, left: 0, right: 0, textAlign: 'center', opacity: ease((s - flip - 0.7) / 0.9), fontFamily: 'NotoDev'}}>
-            <div style={{fontSize: 96, fontWeight: 700, color: C.goldPale, textShadow: '0 0 34px #ff9a3a, 0 4px 8px #000'}}>{planLabel(7, 'रानी लक्ष्मीबाई · १८२८ – १८५८').split(' · ')[0]}</div>
-            <div style={{fontSize: 44, color: '#fff', opacity: 0.92, textShadow: '0 3px 8px #000', marginTop: 8}}>{planLabel(7, 'रानी लक्ष्मीबाई · १८२८ – १८५८').split(' · ')[1] || ''}</div>
+            <div style={{fontSize: 96, fontWeight: 700, color: C.goldPale, textShadow: '0 0 34px #ff9a3a, 0 4px 8px #000'}}>{planLabel(no, 'रानी लक्ष्मीबाई · १८२८ – १८५८').split(' · ')[0]}</div>
+            <div style={{fontSize: 44, color: '#fff', opacity: 0.92, textShadow: '0 3px 8px #000', marginTop: 8}}>{planLabel(no, 'रानी लक्ष्मीबाई · १८२८ – १८५८').split(' · ')[1] || ''}</div>
           </div>
         </AbsoluteFill>
       )}

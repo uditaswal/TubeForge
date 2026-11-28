@@ -90,16 +90,32 @@ export const Horse: React.FC<{phase: number; rear?: number; layer: 'back' | 'fro
             })}
             {/* head */}
             <g transform={`translate(0,${-rear * 18})`}>
-              <path d="M-14,-668 L-52,-714 L-34,-640Z" fill={`url(#horseg${id})`} />
-              <path d="M14,-668 L52,-714 L34,-640Z" fill={`url(#horseg${id})`} />
-              <path d="M-52,-700 C-52,-640 -62,-560 -40,-500 C-34,-470 -24,-452 0,-452 C24,-452 34,-470 40,-500 C62,-560 52,-640 52,-700 C26,-720 -26,-720 -52,-700Z" fill={`url(#horsen${id})`} />
+              {/* ears (outer, inner tint) */}
+              {[-1, 1].map((k) => (
+                <g key={'ear' + k}>
+                  <path d={`M${k * 30},-690 C${k * 46},-728 ${k * 58},-772 ${k * 46},-800 C${k * 30},-784 ${k * 16},-744 ${k * 9},-698Z`} fill={`url(#horseg${id})`} />
+                  <path d={`M${k * 30},-702 C${k * 39},-730 ${k * 45},-758 ${k * 43},-778 C${k * 33},-764 ${k * 23},-738 ${k * 18},-708Z`} fill="#c68a6a" opacity="0.5" />
+                </g>
+              ))}
+              {/* skull: wide forehead, narrowing nose bridge, wider muzzle */}
+              <path d="M-60,-696 C-68,-650 -62,-596 -47,-548 C-41,-522 -39,-502 -38,-480 C-37,-452 -22,-438 0,-438 C22,-438 37,-452 38,-480 C39,-502 41,-522 47,-548 C62,-596 68,-650 60,-696 C34,-724 -34,-724 -60,-696Z" fill={`url(#horsen${id})`} />
+              {/* cheek shade, muzzle tint */}
+              <ellipse cx="-52" cy="-600" rx="13" ry="52" fill="#000" opacity="0.22" filter={`url(#hs${id})`} /><ellipse cx="52" cy="-600" rx="13" ry="52" fill="#000" opacity="0.22" filter={`url(#hs${id})`} />
+              <ellipse cx="0" cy="-466" rx="34" ry="26" fill="#9a6a48" opacity="0.32" />
+              {/* forelock */}
+              <path d="M-28,-722 C-10,-700 10,-700 28,-722 C22,-690 11,-672 0,-666 C-11,-672 -22,-690 -28,-722Z" fill="#0d0706" />
               {/* blaze */}
-              <path d="M-9,-700 C-12,-620 -14,-560 -16,-500 L16,-500 C14,-560 12,-620 9,-700Z" fill="#f1e6d2" opacity="0.9" />
-              {/* eyes */}
-              <ellipse cx="-47" cy="-650" rx="9" ry="12" fill="#0a0504" /><ellipse cx="47" cy="-650" rx="9" ry="12" fill="#0a0504" />
-              <circle cx="-49" cy="-654" r="3" fill="#fff" opacity="0.8" /><circle cx="45" cy="-654" r="3" fill="#fff" opacity="0.8" />
+              <path d="M-8,-690 C-11,-620 -13,-560 -15,-492 L15,-492 C13,-560 11,-620 8,-690Z" fill="#f1e6d2" opacity="0.9" />
+              {/* brow ridge and almond eyes */}
+              {[-1, 1].map((k) => (
+                <g key={'eye' + k}>
+                  <path d={`M${k * 34},-672 C${k * 46},-682 ${k * 60},-676 ${k * 64},-664`} stroke="#0d0706" strokeWidth="6" fill="none" strokeLinecap="round" opacity="0.7" />
+                  <ellipse cx={k * 50} cy="-654" rx="11" ry="7.5" fill="#0a0504" transform={`rotate(${k * 14} ${k * 50} -654)`} />
+                  <circle cx={k * 47} cy="-656" r="2.6" fill="#fff" opacity="0.85" />
+                </g>
+              ))}
               {/* nostrils */}
-              <ellipse cx="-17" cy="-468" rx="9" ry="12" fill="#0a0504" /><ellipse cx="17" cy="-468" rx="9" ry="12" fill="#0a0504" />
+              <path d="M-26,-472 C-22,-486 -10,-484 -9,-470 C-14,-462 -22,-462 -26,-472Z" fill="#0a0504" /><path d="M26,-472 C22,-486 10,-484 9,-470 C14,-462 22,-462 26,-472Z" fill="#0a0504" />
               {/* bridle */}
               <path d="M-50,-650 C-48,-600 -46,-560 -42,-530 M50,-650 C48,-600 46,-560 42,-530" stroke="#ffc93c" strokeWidth="4" fill="none" />
               <path d="M-42,-520 L42,-520" stroke="#b3202b" strokeWidth="10" />

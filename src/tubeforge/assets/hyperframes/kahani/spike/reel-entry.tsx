@@ -9,9 +9,11 @@ import {Reel} from '@reel/Reel';
 declare global { interface Window { kahaniDraw: (seconds: number) => void; kahaniReady: boolean } }
 
 const root = createRoot(document.getElementById('stage') as HTMLElement);
+let last = 0;
 window.kahaniDraw = (seconds: number) => {
+  last = seconds;
   flushSync(() => root.render(<FrameProvider value={Math.round(seconds * 30)}><Reel /></FrameProvider>));
 };
 window.kahaniReady = true;
 window.kahaniDraw(0);
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => window.kahaniDraw(0));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => window.kahaniDraw(last)); // fonts arriving late must not rewind the page to t=0

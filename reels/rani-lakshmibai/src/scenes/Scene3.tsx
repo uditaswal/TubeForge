@@ -11,10 +11,10 @@ import {Person} from '../art/Person';
 
 /** 3 - Death of Maharaja Gangadhar Rao; the succession crisis closes in. */
 export const Scene3: React.FC = () => {
-  const {f} = useScene();
+  const {f, no} = useScene();
   const s = f / 30;
-  const death = beatS(3, 'dissolve', 'बसे');
-  const crisis = beatS(3, 'unroll_scroll', 'संकट');
+  const death = beatS(no, 'dissolve', 'बसे');
+  const crisis = beatS(no, 'unroll_scroll', 'संकट');
   const D = ease((s - death) / 0.9);
   const K = ease((s - crisis + 0.2) / 1.1);
   const lampLevel = 1 - D * 0.85;

@@ -24,7 +24,7 @@ REPO = Path(__file__).resolve().parents[4]
 ASSETS = Path(__file__).resolve().parents[2] / "assets" / "hyperframes"
 SPIKE = ASSETS / "kahani" / "spike"
 DEFAULT_REEL_SRC = REPO / "reels" / "rani-lakshmibai" / "src"
-TEMPLATE_NAMES = ("hero_entry", "court", "vigil", "confrontation", "muster", "battle", "legacy")  # the seven the reel code implements
+TEMPLATE_NAMES = ("hero_entry", "court", "vigil", "confrontation", "muster", "battle", "journey", "legacy")  # all eight (journey: SceneJourney.tsx)
 
 INDEX_HTML = """<!doctype html>
 <html lang="hi"><head><meta charset="UTF-8"/><meta name="viewport" content="width=1080, height=1920"/>
@@ -57,11 +57,12 @@ def reel_timeline(render, *, overlap_frames: int = 10) -> dict:
     for timing in render.scenes:
         start = round(timing.start * fps)
         end = round(timing.end * fps) if timing.index < len(render.scenes) - 1 else round(render.duration * fps)
-        scenes.append({"id": timing.index + 1, "name": render.plan.scenes[timing.index].template, "from": start, "to": end,
+        scenes.append({"id": timing.index + 1, "name": render.plan.scenes[timing.index].template, "tod": render.plan.scenes[timing.index].setting.time_of_day, "from": start, "to": end,
                        "voiceStart": round(timing.voice_start, 3), "voiceEnd": round(timing.voice_end, 3)})
     words = [{"word": w.word, "start": round(w.start, 3), "end": round(w.end, 3), "hl": w.hl, "scene": w.scene + 1}
              for chunk in render.chunks for w in chunk.words]
-    return {"fps": fps, "totalFrames": round(render.duration * fps), "overlap": overlap_frames, "scenes": scenes, "words": words}
+    characters = [{"id": c.id, "rig": c.rig, "palette": c.palette.model_dump()} for c in render.plan.characters]
+    return {"fps": fps, "totalFrames": round(render.duration * fps), "overlap": overlap_frames, "scenes": scenes, "words": words, "characters": characters}
 
 
 def reel_beats(plan) -> dict[str, list[dict]]:

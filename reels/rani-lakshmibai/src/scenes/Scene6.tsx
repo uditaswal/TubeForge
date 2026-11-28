@@ -23,11 +23,11 @@ const Place: React.FC<{text: string; at: number; s: number}> = ({text, at, s}) =
 
 /** 6 - Siege of Jhansi, escape to Kalpi, last stand near Gwalior. Three beats, one scene. */
 export const Scene6: React.FC = () => {
-  const {f} = useScene();
+  const {f, no} = useScene();
   const s = f / 30;
-  const kalpi = beatS(6, 'place_label', 'कालपी', 0);
-  const gwl = beatS(6, 'place_label', 'ग्वालियर', 1);
-  const b2 = Math.max(wordS(6, 'बेटे') - 0.15, 2.0);
+  const kalpi = beatS(no, 'place_label', 'कालपी', 0);
+  const gwl = beatS(no, 'place_label', 'ग्वालियर', 1);
+  const b2 = Math.max(wordS(no, 'बेटे') - 0.15, 2.0);
   const b3 = gwl - 0.5;
   const t2 = s - b2, t3 = s - b3;
   const r = rng(77);

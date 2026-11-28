@@ -7,15 +7,15 @@ export type Word = {word: string; start: number; end: number; hl: boolean; scene
 export const TL = data as unknown as {fps: number; totalFrames: number; scenes: {id: number; name: string; from: number; to: number; voiceStart: number; voiceEnd: number}[]; words: Word[]};
 export const OVERLAP = 10; // frames a scene starts before its nominal start (cross-dissolve)
 
-const Ctx = createContext({from: 0, to: 0, lead: 0});
-export const SceneProvider: React.FC<{from: number; to: number; lead: number; children: React.ReactNode}> = ({from, to, lead, children}) => (
-  <Ctx.Provider value={{from, to, lead}}>{children}</Ctx.Provider>
+const Ctx = createContext({from: 0, to: 0, lead: 0, no: 0});
+export const SceneProvider: React.FC<{from: number; to: number; lead: number; no: number; children: React.ReactNode}> = ({from, to, lead, no, children}) => (
+  <Ctx.Provider value={{from, to, lead, no}}>{children}</Ctx.Provider>
 );
 /** f: frames since this scene's sequence began; sec: seconds since the scene's nominal start; dur: nominal seconds. */
 export function useScene() {
   const frame = useCurrentFrame();
-  const {from, to, lead} = useContext(Ctx);
-  return {f: frame, t: (frame - lead) / 30, sec: (frame - lead) / 30, dur: (to - from) / 30, abs: frame - lead + from, lead};
+  const {from, to, lead, no} = useContext(Ctx);
+  return {f: frame, t: (frame - lead) / 30, sec: (frame - lead) / 30, dur: (to - from) / 30, abs: frame - lead + from, lead, no};
 }
 /** local time (seconds from scene start) when the n-th word containing `text` of this scene is spoken */
 export function wordTime(scene: number, text: string): number {
@@ -48,4 +48,10 @@ export function beatS(scene: number, action: string, fallbackWord: string, nth =
 export function planLabel(scene: number, fallback: string): string {
   const hit = (beatData[String(scene)] || []).find((b) => b.action === 'scene_label');
   return hit && hit.text ? hit.text : fallback;
+}
+
+export type Tod = 'dawn' | 'day' | 'dusk' | 'night';
+/** time of day the plan gives scene `no` (1-based); the original reel has none (each scene keeps its own light). */
+export function sceneTod(no: number): Tod | undefined {
+  return (TL.scenes[no - 1] as unknown as {tod?: Tod} | undefined)?.tod;
 }

@@ -1,5 +1,10 @@
 import React, {useId} from 'react';
-import {C} from '../theme';
+import {C as BASE} from '../theme';
+import {useRigPalette} from '../cast';
+
+const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+/** blend two #rrggbb colours (k = share of b) */
+export const mix = (a: string, b: string, k: number) => '#' + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * k).toString(16).padStart(2, '0')).join('');
 
 /**
  * One Rani Lakshmibai rig, reused in every scene so face, costume and jewellery never change.
@@ -48,6 +53,12 @@ export const Rani: React.FC<RaniProps> = ({
   armR = 8, elbowR = 8, armL = 8, elbowL = 8, sword = 'none', swordAngle = 0, lower = 'stand',
   light = {dir: -1, color: '#ffd9a0', amount: 0.5}, talk = 0, wind = 1, parts: partsIn = {}, blink = true, glow = 0, seed = 0,
 }) => {
+  // the series' queen sheet recolours garment, trim and skin; with no sheet the reel's own colours apply
+  const pal = useRigPalette('queen');
+  const C = pal ? {...BASE, crimson: pal.garment, crimsonDark: mix(pal.garment, '#000000', 0.55), gold: pal.accent, goldDeep: mix(pal.accent, '#000000', 0.35),
+    saffron: pal.accent, skin: pal.skin, skinLight: mix(pal.skin, '#ffffff', 0.2), skinDark: mix(pal.skin, '#000000', 0.22)} : BASE;
+  const garmentLight = pal ? mix(pal.garment, '#ffffff', 0.12) : '#c0273a';
+
   const id = useId().replace(/:/g, '');
   const parts = {back: true, torso: true, head: true, armL: true, armR: true, ...partsIn};
   const ex = EXPR[expression];
@@ -115,7 +126,7 @@ export const Rani: React.FC<RaniProps> = ({
           <stop offset="0" stopColor={C.skinLight} /><stop offset="0.55" stopColor={C.skin} /><stop offset="1" stopColor={C.skinDark} />
         </linearGradient>
         <linearGradient id={`sleeve${id}`} x1="0" y1="0" x2="1" y2="0.2">
-          <stop offset="0" stopColor="#c0273a" /><stop offset="0.5" stopColor={C.crimson} /><stop offset="1" stopColor={C.crimsonDark} />
+          <stop offset="0" stopColor={garmentLight} /><stop offset="0.5" stopColor={C.crimson} /><stop offset="1" stopColor={C.crimsonDark} />
         </linearGradient>
         <linearGradient id={`tunic${id}`} x1={L === -1 ? '0' : '1'} y1="0" x2={L === -1 ? '1' : '0'} y2="0.5">
           <stop offset="0" stopColor="#b82a3d" /><stop offset="0.5" stopColor={C.crimson} /><stop offset="1" stopColor="#470c17" />
@@ -124,13 +135,13 @@ export const Rani: React.FC<RaniProps> = ({
           <stop offset="0" stopColor="#f6ecd8" /><stop offset="1" stopColor="#b7a785" />
         </linearGradient>
         <linearGradient id={`dup${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ffb347" /><stop offset="0.6" stopColor={C.saffron} /><stop offset="1" stopColor="#b8570d" />
+          <stop offset="0" stopColor={pal ? mix(pal.accent, '#ffffff', 0.25) : '#ffb347'} /><stop offset="0.6" stopColor={C.saffron} /><stop offset="1" stopColor={pal ? mix(pal.accent, '#000000', 0.4) : '#b8570d'} />
         </linearGradient>
         <linearGradient id={`blade${id}`} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#8d99a8" /><stop offset="0.5" stopColor="#f2f6fb" /><stop offset="1" stopColor="#6c7684" />
         </linearGradient>
         <linearGradient id={`wrap${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#c12840" /><stop offset="0.6" stopColor="#8d1426" /><stop offset="1" stopColor="#4a0a14" />
+          <stop offset="0" stopColor={pal ? mix(pal.garment, '#ffffff', 0.1) : '#c12840'} /><stop offset="0.6" stopColor={pal ? mix(pal.garment, '#000000', 0.25) : '#8d1426'} /><stop offset="1" stopColor={pal ? mix(pal.garment, '#000000', 0.6) : '#4a0a14'} />
         </linearGradient>
         <radialGradient id={`glow${id}`}><stop offset="0" stopColor="#ffd88a" stopOpacity="0.95" /><stop offset="1" stopColor="#ffd88a" stopOpacity="0" /></radialGradient>
         <filter id={`soft${id}`}><feGaussianBlur stdDeviation="3" /></filter>
