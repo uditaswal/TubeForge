@@ -15,10 +15,10 @@ def _checked(command: list[str], *, seconds: float, cancelled: Callable[[], bool
 
 
 def mux(silent: Path, audio: Path, final: Path, *, ffmpeg: str = "ffmpeg", cancelled: Callable[[], bool] = lambda: False,
-        bitrate: str = "192k") -> Path:
+        bitrate: str = "192k", seconds: float = 120) -> Path:
     """Copy the picture, encode the master to AAC, web-optimised. Raises ``FileNotFoundError`` if nothing was written."""
     _checked([ffmpeg, "-y", "-v", "error", "-i", str(silent), "-i", str(audio), "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
-              "-c:a", "aac", "-b:a", bitrate, "-shortest", "-movflags", "+faststart", str(final)], seconds=120, cancelled=cancelled)
+              "-c:a", "aac", "-b:a", bitrate, "-shortest", "-movflags", "+faststart", str(final)], seconds=seconds, cancelled=cancelled)
     if not final.is_file():
         raise FileNotFoundError("muxing produced no final video")
     return final

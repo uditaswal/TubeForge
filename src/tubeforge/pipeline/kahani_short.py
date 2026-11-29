@@ -21,7 +21,6 @@ import soundfile as sf
 
 from tubeforge.pipeline.channel_safety import DISCLOSURE_TEXT
 from tubeforge.providers.content import kahani as writer
-from tubeforge.rendering import loudness
 from tubeforge.media import finish, mastering, mix as narration
 from tubeforge.media import word_timing as alignment
 from tubeforge.rendering.kahani import captions
@@ -212,7 +211,7 @@ def produce(
     alignment_budget_seconds: float = 600.0,
     voice_model_name: str = "kokoro-v1.0",
 ) -> KahaniOutputs:
-    from tubeforge.rendering.shorts.encode import RenderCancelled, checked
+    from tubeforge.rendering.shorts.encode import RenderCancelled
 
     def check_cancelled():
         if cancelled():

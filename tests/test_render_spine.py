@@ -166,3 +166,40 @@ def test_pipelines_api_requires_login_and_the_settings_page_shows_the_panel(tmp_
         page = client.get("/settings").text
         assert 'id="pipelinesPanel"' in page and "/api/pipelines" in page
     db.dispose()
+
+
+def test_docu_make_render_wires_every_shared_audio_hook(tmp_path, monkeypatch):
+    """Drive ``docu_make.py render`` with fakes and call each hook it hands to docu.run (a missing import broke it once)."""
+    import argparse
+    import importlib.util
+    from pathlib import Path
+
+    from tubeforge.docu import run as docu_run
+    from tubeforge.media import mastering
+
+    spec_ = importlib.util.spec_from_file_location("docu_make", Path(__file__).resolve().parents[1] / "scripts" / "docu_make.py")
+    module = importlib.util.module_from_spec(spec_)
+    spec_.loader.exec_module(module)
+    monkeypatch.setattr(module, "load_plan", lambda path: SimpleNamespace(title="A test film"))
+    monkeypatch.setattr(mastering, "polish_voice", lambda v, r, **k: v)
+    monkeypatch.setattr(mastering, "ffmpeg_filter", lambda v, r, af, **k: v)
+    monkeypatch.setattr(mastering, "resample_soxr", lambda x, a, b, **k: x)
+    monkeypatch.setattr(mastering, "place_bed", lambda bed, v, r, **k: (bed[: len(v)] * 0.1, {}))
+    monkeypatch.setattr(mastering, "master_two_pass", lambda raw, final, **k: {"mastering": "fake"})
+    seen = {}
+
+    def fake_run(plan, out, *, tts, resample, master, polish, **kwargs):
+        samples, rate = tts("one two three", "hm_omega")
+        seen["resampled"] = len(resample(samples, rate, 48_000))
+        mix, stem = polish(np.full(4800, 0.1, np.float32), 48_000)
+        seen["mix"], seen["stem"] = mix.shape, stem.shape
+        seen["master"] = master(tmp_path / "raw.wav", tmp_path / "mix.wav")
+        return SimpleNamespace(report={}, final=out / "final.mp4")
+
+    monkeypatch.setattr(docu_run, "run", fake_run)
+    args = argparse.Namespace(plan=tmp_path / "plan.json", out=tmp_path, fake_voice=True, no_whisper=True, no_captions=True, no_music=False,
+                              music=None, provider="placeholder", allow_short=True, draft=False, portrait=True, min_seconds=10,
+                              max_seconds=300, music_credit="", speed=1.0, lang=None, kokoro_model=None, voices=None,
+                              max_images=1, workers=1, codex="codex")
+    assert module.cmd_render(args) == 0
+    assert seen["resampled"] > 0 and seen["mix"] == (4800,) and seen["stem"] == (4800,) and seen["master"] == {"mastering": "fake"}

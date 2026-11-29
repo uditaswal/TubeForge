@@ -4,7 +4,6 @@
   "private": true,
   "scripts": {
     "studio": "remotion studio",
-    "audio": "../../.venv-benchmark/bin/python tools/make_audio.py",
     "storyboard": "node tools/storyboard.mjs",
     "render": "remotion render Reel out/final.mp4 --codec=h264 --crf=17 --concurrency=3",
     "cover": "remotion still Cover out/cover.jpg --image-format=jpeg --jpeg-quality=95"

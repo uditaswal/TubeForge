@@ -117,7 +117,7 @@ def cmd_render(args) -> int:
     import numpy as np
 
     from tubeforge.docu import run
-    from tubeforge.media import mix as narration
+    from tubeforge.media import mastering, mix as narration
 
     plan = load_plan(args.plan)
     if args.fake_voice:
