@@ -112,7 +112,7 @@ def cmd_render(args) -> int:
         aligner = alignment.WhisperLineAligner(language="en")
     outputs = run.run(plan, args.out, provider=provider_for(args.provider, args), tts=tts,
                       resample=lambda x, a, b: mastering.resample_soxr(x, a, b), master=lambda raw, final: mastering.master_two_pass(raw, final),
-                      polish=lambda v, r: mastering.polish_voice(v, r), aligner=aligner, allow_short=args.allow_short,
+                      polish=lambda v, r: mastering.polish_voice(v, r), aligner=aligner, allow_short=args.allow_short, draft_substitute=args.draft,
                       allow_placeholders=args.provider == "placeholder", log=lambda m: print(m, flush=True))
     print(json.dumps(outputs.report, indent=2, default=str))
     print(f"final: {outputs.final}")
@@ -133,7 +133,7 @@ def main() -> int:
         p.add_argument("--provider", choices=("folder", "codex", "placeholder"), default="folder"); p.add_argument("--max-images", type=int, default=12); p.add_argument("--workers", type=int, default=2)
         p.set_defaults(fn=fn)
         if name == "render":
-            p.add_argument("--fake-voice", action="store_true"); p.add_argument("--no-whisper", action="store_true"); p.add_argument("--allow-short", action="store_true")
+            p.add_argument("--fake-voice", action="store_true"); p.add_argument("--no-whisper", action="store_true"); p.add_argument("--allow-short", action="store_true"); p.add_argument("--draft", action="store_true", help="substitute the nearest existing picture for any missing image; the report marks the film a draft")
             p.add_argument("--kokoro-model", type=Path, default=REPO / "models/kokoro-v1.0.int8.onnx"); p.add_argument("--voices", type=Path, default=REPO / "models/voices-v1.0.bin")
             p.add_argument("--speed", type=float, default=1.0)
     args = parser.parse_args()

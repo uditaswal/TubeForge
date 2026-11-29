@@ -236,3 +236,12 @@ def test_qa_probe_contract_and_sheet_command(tmp_path):
     assert qa.probe_problems({"streams": []}) == ["no video stream"]
     command = qa.contact_sheet_command(tmp_path / "f.mp4", tmp_path / "s.png", seconds=600)
     assert "tile=6x4" in command[command.index("-vf") + 1] and "fps=24/600.000" in command[command.index("-vf") + 1]
+
+
+def test_draft_substitution_uses_the_nearest_existing_picture_and_says_so(tmp_path):
+    plan = make_plan()
+    new, chosen = run.substitute_missing(plan, {"img_a"})
+    assert chosen == {"img_b": "img_a"}
+    assert {ref for sc in new.scenes for ref in sc.images} == {"img_a"} and [i.id for i in new.images] == ["img_a"]
+    with pytest.raises(run.DocuError):
+        run.substitute_missing(plan, set())

@@ -4,6 +4,7 @@ Chromium is not used, so a 10-minute film fits in the host's memory: each ffmpeg
 """
 from __future__ import annotations
 
+import hashlib
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
@@ -35,7 +36,8 @@ def render_shots(shots: tuple[Shot, ...], images: dict[str, Path], folder: Path,
     for shot in shots:
         if cancelled():
             raise RuntimeError("render cancelled")
-        target = folder / f"shot_{shot.index:04d}_{int(shot.duration * 1000)}ms.mp4"
+        stamp = hashlib.sha1(f"{shot.image}|{shot.motion}|{images[shot.image].stat().st_mtime_ns if images[shot.image].exists() else 0}".encode()).hexdigest()[:8]
+        target = folder / f"shot_{shot.index:04d}_{int(shot.duration * 1000)}ms_{stamp}.mp4"
         if not (target.exists() and target.stat().st_size > 2048):
             pending = target.with_suffix(".part.mp4")
             runner(shot_command(images[shot.image], shot, pending, ffmpeg=ffmpeg))

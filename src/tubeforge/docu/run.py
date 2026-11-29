@@ -39,6 +39,35 @@ class DocuOutputs:
     report: dict
 
 
+def substitute_missing(plan: DocuPlan, available: set[str]) -> tuple[DocuPlan, dict[str, str]]:
+    """Draft only: point scenes at the nearest picture that exists. For each missing id use, in order, an available image in
+    the same scene, else the last available image shown before it, else the next one shown. Returns (plan, missing -> used)."""
+    order: list[str] = []
+    for scene in plan.scenes:
+        order += [ref for ref in scene.images if ref in available and (not order or order[-1] != ref)]
+    if not order:
+        raise DocuError("no images at all: nothing to substitute")
+    chosen: dict[str, str] = {}
+    data = plan.model_dump()
+    last = order[0]
+    for chapter in data["chapters"]:
+        for scene in chapter["scenes"]:
+            here = [ref for ref in scene["images"] if ref in available]
+            new = []
+            for ref in scene["images"]:
+                if ref in available:
+                    last = ref
+                    new.append(ref)
+                else:
+                    pick = here[0] if here else last
+                    chosen[ref] = pick
+                    new.append(pick)
+            scene["images"] = new
+    used = {ref for chapter in data["chapters"] for scene in chapter["scenes"] for ref in scene["images"]}
+    data["images"] = [image for image in data["images"] if image["id"] in used]
+    return DocuPlan.model_validate(data), chosen
+
+
 def sentences(text: str) -> list[str]:
     return [part.strip() for part in _SENTENCE.split(text.strip()) if part.strip()]
 
@@ -92,7 +121,7 @@ def description_text(plan: DocuPlan, tl: timeline.Timeline) -> str:
 
 def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts: Tts, resample: Resample,
         master: Callable[[Path, Path], dict], polish: Callable[[np.ndarray, int], np.ndarray] = lambda v, r: v,
-        aligner=None, allow_short: bool = False, allow_placeholders: bool = False, runner: render.Runner = render.run_ffmpeg,
+        aligner=None, allow_short: bool = False, allow_placeholders: bool = False, draft_substitute: bool = False, runner: render.Runner = render.run_ffmpeg,
         ffmpeg: str = "ffmpeg", fonts_dir: Path | None = None, log: Callable[[str], None] = lambda message: None,
         cancelled: Callable[[], bool] = lambda: False) -> DocuOutputs:
     from tubeforge.rendering.kahani import alignment   # imported here so importing this package stays light
@@ -107,8 +136,13 @@ def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts
     image_dir = folder / "images"
     storyboard.write_manifest(plan, image_dir)
     got, missing = images_mod.collect(storyboard.requests(plan), provider, image_dir)
-    if missing:
+    substituted: dict[str, str] = {}
+    if missing and not draft_substitute:
         raise DocuError("missing images: " + "; ".join(f"{key} ({why})" for key, why in missing.items()))
+    if missing:
+        plan, substituted = substitute_missing(plan, set(got))
+        got = {key: path for key, path in got.items() if key in {image.id for image in plan.images}}
+        log(f"DRAFT: {len(substituted)} missing images substituted: {substituted}")
     placeholders = sorted(key for key, path in got.items() if images_mod.is_placeholder(path))
     if placeholders and not allow_placeholders:
         raise DocuError(f"placeholder images would be published: {placeholders}")
@@ -145,6 +179,6 @@ def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts
                                    "shots": [s.__dict__ for s in tl.shots]}, indent=2), encoding="utf-8")
     report = {"seconds": tl.duration, "shots": len(tl.shots), "images": len(got), "placeholders": placeholders,
               "alignment": result.method, "alignment_fallbacks": list(result.fallback_reasons), "audio": audio_report,
-              "elapsed": round(time.monotonic() - started, 1), "image_provider": provider.name}
+              "draft": bool(substituted), "substituted_images": substituted, "elapsed": round(time.monotonic() - started, 1), "image_provider": provider.name}
     (folder / "report.json").write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
     return DocuOutputs(folder, final, description, tl_path, report)
