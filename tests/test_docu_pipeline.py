@@ -140,24 +140,33 @@ def test_folder_provider_reports_missing_and_finds_files(tmp_path):
     assert set(got) == {"img_a"} and set(missing) == {"img_b"}
 
 
-def test_codex_provider_stops_at_its_budget_and_needs_a_real_file(tmp_path):
+def test_codex_provider_takes_the_tools_own_copy_and_stops_at_its_budget(tmp_path):
+    store = tmp_path / "store"
     calls = []
 
     def fake_run(command, **kwargs):
         calls.append(command)
-        class Done:
-            returncode, stdout, stderr = 0, "", ""
-        target = Path(command[-1].split("exact path: ")[1].split("\n")[0])
-        target.write_bytes(b"p" * 5000)
-        return Done()
+        session = f"0000aaaa-0000-0000-0000-{len(calls):012d}"
+        (store / session).mkdir(parents=True)
+        (store / session / "exec-1.png").write_bytes(b"p" * 5000)
+        return type("Done", (), {"returncode": 0, "stdout": "", "stderr": f"header\nsession id: {session}\n"})()
 
     reqs = storyboard.requests(make_plan())
-    provider = images.CodexImageProvider(max_images=1, run=fake_run)
-    got, missing = images.collect(reqs, provider, tmp_path)
+    provider = images.CodexImageProvider(max_images=1, run=fake_run, store=store)
+    got, missing = images.collect(reqs, provider, tmp_path / "out")
     assert set(got) == {"img_a"} and "budget" in missing["img_b"] and len(calls) == 1
-    silent = images.CodexImageProvider(run=lambda *a, **k: type("D", (), {"returncode": 0, "stdout": "", "stderr": ""})())
-    _, missing = images.collect(reqs[1:], silent, tmp_path)
+    assert got["img_a"].read_bytes() == b"p" * 5000 and not list((tmp_path / "out").glob(".codex-*"))
+    again, _ = images.collect(reqs[:1], provider, tmp_path / "out")
+    assert len(calls) == 1 and again["img_a"] == got["img_a"]                 # an existing file is never regenerated
+    silent = images.CodexImageProvider(run=lambda *a, **k: type("D", (), {"returncode": 0, "stdout": "", "stderr": ""})(), store=store)
+    _, missing = images.collect(reqs[1:], silent, tmp_path / "out")
     assert "no image" in missing["img_b"]
+
+
+def test_collect_can_run_in_parallel(tmp_path):
+    reqs = storyboard.requests(make_plan())
+    got, missing = images.collect(reqs, images.PlaceholderProvider(), tmp_path, workers=2)
+    assert set(got) == {"img_a", "img_b"} and not missing
 
 
 def test_parse_plan_reports_json_schema_and_length_problems():

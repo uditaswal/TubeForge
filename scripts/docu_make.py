@@ -79,7 +79,8 @@ def cmd_images(args) -> int:
         _, missing = images.collect(storyboard.requests(plan), images.FolderProvider(), folder)
         print(f"missing: {len(missing)}")
         return 0
-    got, missing = images.collect(storyboard.requests(plan), provider_for(args.provider, args), folder)
+    got, missing = images.collect(storyboard.requests(plan), provider_for(args.provider, args), folder, workers=args.workers,
+                                  log=lambda m: print(m, flush=True))
     print(f"made {len(got)}, missing {len(missing)}", *missing.values(), sep="\n  ")
     return 0 if not missing else 1
 
@@ -129,7 +130,7 @@ def main() -> int:
     p = sub.add_parser("check"); p.add_argument("--plan", type=Path, required=True); p.set_defaults(fn=cmd_check)
     for name, fn in (("images", cmd_images), ("render", cmd_render)):
         p = sub.add_parser(name, parents=[common]); p.add_argument("--plan", type=Path, required=True)
-        p.add_argument("--provider", choices=("folder", "codex", "placeholder"), default="folder"); p.add_argument("--max-images", type=int, default=12)
+        p.add_argument("--provider", choices=("folder", "codex", "placeholder"), default="folder"); p.add_argument("--max-images", type=int, default=12); p.add_argument("--workers", type=int, default=2)
         p.set_defaults(fn=fn)
         if name == "render":
             p.add_argument("--fake-voice", action="store_true"); p.add_argument("--no-whisper", action="store_true"); p.add_argument("--allow-short", action="store_true")

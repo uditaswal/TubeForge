@@ -7,9 +7,12 @@
 """
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
+import threading
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Protocol
 
@@ -48,33 +51,48 @@ class FolderProvider:
 
 
 class CodexImageProvider:
+    """Codex's image tool returns the picture to the model but this sandbox cannot pass it as a shell argument, so the tool's
+    own copy is taken instead: Codex stores every generated image in ``~/.codex/generated_images/<session id>/`` (measured on
+    codex-cli 0.172.0). The session id is printed in the run header."""
     name = "codex"
+    _SESSION = re.compile(r"session id:\s*([0-9a-f-]{20,})")
 
     def __init__(self, *, codex: str = "codex", max_images: int = 12, timeout: float = 600.0,
-                 run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> None:
+                 run: Callable[..., subprocess.CompletedProcess] = subprocess.run, store: Path | None = None) -> None:
         self.codex, self.max_images, self.timeout, self._run = codex, max_images, timeout, run
+        self.store = store or Path.home() / ".codex" / "generated_images"
         self.calls = 0
+        self._lock = threading.Lock()
 
-    def prompt_for(self, request: ImageRequest, target: Path) -> str:
-        return ("Generate exactly one image with your image generation tool and save it as a PNG at this exact path: "
-                f"{target}\nDo not write any other file. Do not add text to the image.\nImage description: {request.prompt}")
+    @staticmethod
+    def prompt_for(request: ImageRequest) -> str:
+        return ("Generate exactly one image with your image generation tool. Do not try to save, copy or write any file, and do "
+                f"not add text to the image.\nImage description: {request.prompt}")
 
     def get(self, request: ImageRequest, folder: Path) -> Path:
         existing = find_existing(folder, request)
         if existing is not None:
             return existing
-        if self.calls >= self.max_images:
-            raise ImageError(f"Codex image budget of {self.max_images} reached; raise it deliberately")
+        with self._lock:
+            if self.calls >= self.max_images:
+                raise ImageError(f"Codex image budget of {self.max_images} reached; raise it deliberately")
+            self.calls += 1
         folder.mkdir(parents=True, exist_ok=True)
-        target = (folder / request.filename).resolve()
-        self.calls += 1
-        result = self._run([self.codex, "exec", "--skip-git-repo-check", "-s", "workspace-write", "-C", str(folder.resolve()),
-                            "--ephemeral", self.prompt_for(request, target)],
-                           capture_output=True, text=True, timeout=self.timeout, check=False)
-        found = find_existing(folder, request)
-        if result.returncode != 0 or found is None:
-            raise ImageError(f"codex produced no image for {request.id}: exit {result.returncode}: {(result.stderr or result.stdout)[-300:]}")
-        return found
+        work = folder / f".codex-{request.id}"
+        work.mkdir(exist_ok=True)
+        result = self._run([self.codex, "exec", "--skip-git-repo-check", "-s", "read-only", "--ephemeral", "-C", str(work.resolve()),
+                            self.prompt_for(request)], capture_output=True, text=True, timeout=self.timeout, check=False)
+        shutil.rmtree(work, ignore_errors=True)
+        header = f"{result.stdout or ''}\n{result.stderr or ''}"[:4000]
+        match = self._SESSION.search(header)
+        pictures = sorted((self.store / match.group(1)).glob("*.png"), key=lambda p: p.stat().st_mtime) if match else []
+        if not pictures:
+            raise ImageError(f"codex made no image for {request.id}: exit {result.returncode}: {header[-200:]}")
+        target = folder / request.filename
+        pending = target.with_suffix(".part")
+        shutil.copyfile(pictures[-1], pending)
+        pending.replace(target)
+        return target
 
 
 class PlaceholderProvider:
@@ -100,16 +118,27 @@ class PlaceholderProvider:
         return target
 
 
-def collect(requests: list[ImageRequest], provider: ImageProvider, folder: Path) -> tuple[dict[str, Path], dict[str, str]]:
+def collect(requests: list[ImageRequest], provider: ImageProvider, folder: Path, *, workers: int = 1,
+            log: Callable[[str], None] = lambda message: None) -> tuple[dict[str, Path], dict[str, str]]:
     """Ask for every image. Returns (id -> path, id -> reason it is missing); a missing image never aborts the others."""
     got: dict[str, Path] = {}
     missing: dict[str, str] = {}
-    for request in requests:
+
+    def one(request: ImageRequest) -> None:
         try:
             got[request.id] = provider.get(request, folder)
+            log(f"image {request.id} ok ({len(got)}/{len(requests)})")
         except ImageError as error:
             missing[request.id] = str(error)
-    return got, missing
+            log(f"image {request.id} failed: {error}")
+
+    if workers <= 1:
+        for request in requests:
+            one(request)
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            list(pool.map(one, requests))
+    return got, {key: missing[key] for key in sorted(missing)}
 
 
 def is_placeholder(path: Path) -> bool:
