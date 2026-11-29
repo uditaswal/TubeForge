@@ -54,14 +54,21 @@ def build_batch_request(short, settings):
     if preset is None:
         raise ValueError("no configured vertical preset supports this short's length")
     brief = dict(title=short.title,
-        notes=('Unverified operator batch brief: ' + json.dumps(short.model_dump(mode='json'), ensure_ascii=False),),
+        notes=('Unverified operator batch brief: ' + json.dumps(short.model_dump(mode='json', include={'title','concept','beats','hook','cta','claims_to_verify','sources','thumbnail','tags'}, exclude_defaults=True, exclude_none=True), ensure_ascii=False),),
         angle=short.concept, duration_seconds=short.length_s, preset=preset,
+        voice_id=short.voice_id, script_model=short.script_model,
+        captions_enabled=short.captions_enabled, language=short.language,
         review_mode='manual', ending=short.ending, channel_identity=short.channel,
         operator_script=(short.narration or '').strip() or None,
         exact_script={'exact': True, 'assist': False}.get(short.script_mode),
         video_style='story',  # the approved look; Classic is the legacy renderer
-        music_track=rotated_music_track(short, settings),
-        thumbnail_guidance=thumbnail_guidance(short))
+        music_track=short.music_track if short.music_track is not None else rotated_music_track(short, settings),
+        thumbnail_guidance=short.thumbnail_guidance or thumbnail_guidance(short),
+        audience=short.audience, visual_style=short.visual_style, visual_source=short.visual_source,
+        show_source_credit=short.show_source_credit, show_mascot=short.show_mascot,
+        channel_watermark=short.channel_watermark)
+    if short.ai_guidance.strip():
+        brief['notes'] += ('Operator script/visual editing guidance: ' + short.ai_guidance.strip(),)
     from pathlib import Path
     from tubeforge.pipeline.music import MusicCatalog
     available_music = (MusicCatalog(Path(settings.pipeline.voice.artifact_root).parent / "music", settings.pipeline.video_generation.music_catalog).names()

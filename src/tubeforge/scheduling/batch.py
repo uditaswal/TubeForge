@@ -45,7 +45,8 @@ def run_batch_schedule(sessions, schedule_id, build_request, *, now, run_key=Non
                 planned = datetime.fromisoformat(stamp)
                 planned = planned.replace(tzinfo=zone) if planned.tzinfo is None else planned.astimezone(zone)
                 if planned.date() == day:
-                    ids.append(item['short']['id'])
+                    ids.append((planned.isoformat(), item['short'].get('episode_number') or 0, item['short']['id']))
+            ids = [short_id for _, _, short_id in sorted(ids)]
             details = {'ids': ids, 'target_day': day.isoformat()}
             run = ScheduleRunRecord(id=uuid4().hex, schedule_id=schedule_id, run_key=key, state='running', details_json='{}', started_at=now)
             session.add(run)

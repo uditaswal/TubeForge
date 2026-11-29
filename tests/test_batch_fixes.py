@@ -89,3 +89,33 @@ def test_music_rotation_is_actually_wired_into_the_batch_request(settings, monke
     # stays unset, same as before M-AU4, and resolves to the synthesized bed at render time.
     request = build_batch_request(short(sources=[], publish_at="2026-11-04T09:00:00+05:30"), settings)
     assert request.music_track is None
+
+
+def test_batch_operator_choices_reach_existing_studio_request(settings):
+    request = build_batch_request(short(sources=[], music_track=NO_MUSIC_NAME,
+        script_model='gpt-sol', captions_enabled=False, language='hi',
+        ai_guidance='Keep the explanation calm and preserve the source-backed ending.'), settings)
+    assert request.music_track == NO_MUSIC_NAME
+    assert request.script_owner == 'codex'
+    assert request.language == 'hi'
+    assert request.captions_enabled is False
+    assert any('Keep the explanation calm' in note for note in request.notes)
+    assert request.video_style == 'story'
+
+
+def test_batch_rejects_unavailable_selected_music(settings):
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException) as error:
+        build_batch_request(short(sources=[], music_track='missing-track'), settings)
+    assert error.value.status_code == 422
+
+
+def test_batch_studio_creative_options_reach_same_request_without_publishing_prompt_noise(settings):
+    request = build_batch_request(short(sources=[], audience='Hindi epic newcomers', visual_source='stock',
+        visual_style='paper-illustration', show_source_credit=True, show_mascot=True, channel_watermark='Series',
+        thumbnail_guidance='Show the family tree', description='Private publishing description'), settings)
+    assert request.audience == 'Hindi epic newcomers' and request.visual_source == 'stock'
+    assert request.visual_style == 'paper-illustration'
+    assert request.show_source_credit and request.show_mascot and request.channel_watermark == 'Series'
+    assert any('Show the family tree' in note for note in request.notes)
+    assert all('Private publishing description' not in note for note in request.notes)

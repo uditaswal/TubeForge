@@ -75,9 +75,17 @@ def main() -> None:
     presence.heartbeat(worker_id, active_platforms)
     heartbeat_thread = Thread(target=keep_presence, name="publisher-heartbeat", daemon=True)
     heartbeat_thread.start()
+    from tubeforge.pipeline.publication_deadline import PublicationDeadlineService
+    from tubeforge.pipeline.manual_publish import ManualPublishService
+    from tubeforge.db.batch_review import BatchReviewRepository
+    reviews = BatchReviewRepository(database.session_factory, settings.pipeline.voice.artifact_root, None)
+    deadlines = PublicationDeadlineService(database.session_factory, ManualPublishService(database.session_factory, review_repository=reviews))
     try:
         while not stopping:
             try:
+                if executor is not None:
+                    deadlines.tick(supported_platforms=active_platforms, safety_config=settings.channel_safety,
+                        youtube_api_audited=settings.pipeline.youtube.youtube_api_audited)
                 delivery_id = executor.run_requested_action(worker_id) if executor is not None else None
                 if delivery_id is None and executor is not None:
                     delivery_id = executor.run_once(worker_id)

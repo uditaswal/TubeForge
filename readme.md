@@ -157,3 +157,7 @@ Music catalogue uploads accept tracks without licence details; unknown rights ar
 Batch music selection uses catalogue theme tags only when the title or concept explicitly requests a compatible mood. Explanations and ambiguous briefs use the synthesized bed. Mahabharata tracks require an explicit Mahabharata reference. Selected tracks are saved in the request for retries. The supplied tracks have filename-inferred tags that have not been listening-reviewed; the operator reports permission from Star Plus. The local music files and catalogue are specific to the checkout mounted by the running stack.
 
 The repository includes `bang-motion` for 2D browser animation. The Dharma Darpan drawn sample uses React/SVG rendered through HyperFrames; these skills do not change the renderer. TubeForge’s content, review and host-resource rules continue to apply.
+
+### Series profile extension (review branch)
+
+Batch profiles connect episode defaults, audio/voice choices and calendar slots to the existing Studio/Story and publishing paths. Publishing drafts support text editing and reviewed automatic dispatch deadlines. The extension is not yet deployed or accepted end to end; follow [series profile workflow](docs/storyline-profiles.md) for the implemented controls and remaining limits.

@@ -10,7 +10,7 @@ import tempfile
 
 from sqlalchemy import select
 
-from tubeforge.db.models import ArtifactRecord, SocialAccountRecord, TopicRecord
+from tubeforge.db.models import ArtifactRecord, SocialAccountRecord, TopicRecord, VideoDestinationIntentRecord
 from tubeforge.domain.contracts import ContentPackage
 from tubeforge.pipeline.publication_suggest import suggest
 
@@ -27,6 +27,11 @@ class DayReviewCrosspost:
             snapshot = self.reviews._snapshot(session, topic)
             self._require_approved(snapshot, reviewed_identity)
             defaults = suggest(ContentPackage.model_validate(snapshot['script']))
+            brief = json.loads(topic.options_json).get('batch_plan', {})
+            if brief.get('description'):
+                defaults['description'] = brief['description']
+            if brief.get('tags'):
+                defaults['tags'] = brief['tags']
             caption, hashtags = instagram_caption(str(defaults['description']))
             return {'source_review_identity': reviewed_identity, 'asset_sha256': snapshot['checksum'],
                     'youtube': {'title': defaults['title'], 'caption': defaults['description'], 'tags': defaults['tags'], 'visibility': 'private'},
@@ -48,12 +53,19 @@ class DayReviewCrosspost:
             snapshot = self.reviews._snapshot(session, topic)
             self._require_approved(snapshot, reviewed_identity)
             accounts = list(session.scalars(select(SocialAccountRecord).where(SocialAccountRecord.id.in_(account_ids))))
-            if len(accounts) != len(account_ids) or {a.platform for a in accounts} != {'youtube', 'instagram'}:
+            if len(accounts) != len(account_ids) or not {a.platform for a in accounts}.issubset({'youtube', 'instagram'}):
                 raise ValueError('select connected YouTube and Instagram accounts')
             if any(a.disabled or a.status != 'connected' or not a.external_account_id or not a.credential_ciphertext or not a.last_validated_at for a in accounts):
                 raise ValueError('selected account needs reconnection')
             package = ContentPackage.model_validate(snapshot['script'])
             defaults = suggest(package)
+            brief = json.loads(topic.options_json).get('batch_plan', {})
+            if brief.get('description'):
+                defaults['description'] = brief['description']
+            if brief.get('tags'):
+                defaults['tags'] = brief['tags']
+            intents = {intent.account_id: intent.description for intent in session.scalars(
+                select(VideoDestinationIntentRecord).where(VideoDestinationIntentRecord.job_id == snapshot['job_id']))}
             checksums = dict(snapshot['reviewed_checksums'])
             job_id = snapshot['job_id']
             thumbnail_record = session.scalar(select(ArtifactRecord).where(ArtifactRecord.job_id == job_id, ArtifactRecord.name == 'thumbnail'))
@@ -70,13 +82,17 @@ class DayReviewCrosspost:
         caption, hashtags = instagram_caption(str(defaults['description']))
         destination_metadata = {}
         for account_id in account_ids:
+            description = intents.get(account_id) or defaults['description']
+            caption, hashtags = instagram_caption(str(description))
             if platforms[account_id] == 'youtube':
-                destination_metadata[account_id] = {'title': defaults['title'], 'caption': defaults['description'], 'tags': defaults['tags'], 'visibility': 'private'}
+                destination_metadata[account_id] = {'title': defaults['title'], 'caption': description, 'tags': defaults['tags'], 'visibility': 'private'}
                 if thumbnail_sha:
                     destination_metadata[account_id]['thumbnail_sha256'] = thumbnail_sha
             else:
                 destination_metadata[account_id] = {'caption': caption, 'hashtags': hashtags}
-        post = self.drafts.create_draft(asset.id, destination_metadata, source_review_identity=reviewed_identity)
+        from tubeforge.pipeline.publication_deadline import episode_dispatch_preferences
+        post = self.drafts.create_draft(asset.id, destination_metadata, source_review_identity=reviewed_identity,
+            dispatch_preferences=episode_dispatch_preferences(brief))
         return post
 
 

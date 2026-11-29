@@ -83,3 +83,46 @@ def test_imported_but_unqueued_shorts_do_not_inflate_progress(tmp_path):
         assert client.get('/api/batch-plans?day=2026-11-01').json()[0]['progress']['total'] == 0
         assert client.get('/api/batch-plans?day=2026-11-02').json() == []
     db.dispose()
+
+
+def test_series_profile_import_and_pending_edit_are_authenticated_and_revision_bound(tmp_path):
+    settings = Settings(app=AppConfig(name='test', environment='test'),
+        database=DatabaseConfig(url=f"sqlite:///{tmp_path / 'series.db'}"), auth=AuthConfig(enabled=True))
+    db = create_database(settings.database)
+    Base.metadata.create_all(db.engine)
+    with TestClient(create_app(settings)) as client:
+        runtime = client.app.state.runtime
+        runtime.auth.create_admin('operator', 'correct-horse-battery-staple')
+        assert client.get('/api/story-profiles').status_code == 401
+        client.post('/login', json={'username':'operator', 'password':'correct-horse-battery-staple'})
+        body = {'expected_revision':0, 'settings':{'name':'Mahabharat', 'language':'hi',
+            'description':'Series description', 'dispatch_mode':'deadline', 'dispatch_lead_minutes':45}}
+        assert client.put('/api/story-profiles/mahabharat', json=body).status_code == 403
+        client.headers['x-csrf-token'] = client.cookies['tubeforge_csrf']
+        saved = client.put('/api/story-profiles/mahabharat', json=body)
+        assert saved.status_code == 200, saved.text
+        assert client.put('/api/story-profiles/mahabharat', json=body).status_code == 409
+        imported = client.post('/api/batch-plans/import', json={'markdown':PLAN, 'commit':True,
+            'plan_id':'season-one', 'profile_id':'mahabharat', 'start_date':'2026-12-01'})
+        assert imported.status_code == 200, imported.text
+        short = imported.json()['items'][0]['short']
+        assert short['language'] == 'hi' and short['description'] == 'Series description'
+        assert short['episode_number'] == 1 and short['publish_at'] == '2026-12-01T09:00:00+05:30'
+        assert short['dispatch_mode'] == 'deadline' and short['profile_revision'] == 1
+        edit = {'expected':short, 'replacement':{**short, 'ai_guidance':'Explain the family relationships clearly'}}
+        assert client.put('/api/batch-plans/episodes/one', json=edit).status_code == 200
+        assert client.put('/api/batch-plans/episodes/one', json=edit).status_code == 409
+        from datetime import UTC, datetime
+        import json
+        from tubeforge.db.models import PublishJobRecord
+        now=datetime.now(UTC)
+        with runtime.database.session_factory.begin() as session:
+            session.add(PublishJobRecord(id='calendar',asset_id='unused',source='test',edition=0,state='draft',
+                metadata_json=json.dumps({'dispatch_preferences':{'profile_id':'mahabharat','profile_revision':1}}),
+                created_at=now,updated_at=now))
+        updated = {**body,'expected_revision':1,'settings':{**body['settings'],'slots':['08:00']}}
+        assert client.put('/api/story-profiles/mahabharat',json=updated).status_code==200
+        slots=client.get('/api/publishing/slots',params={'day':'2026-12-01','post_id':'calendar'})
+        assert slots.status_code==200, slots.text
+        assert slots.json()['slots']==['2026-12-01T09:00:00+05:30','2026-12-01T13:00:00+05:30','2026-12-01T19:00:00+05:30']
+    db.dispose()

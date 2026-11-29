@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from datetime import date
 import json
 from typing import Literal
-from tubeforge.batch_plans import parse_batch
+from tubeforge.batch_plans import BatchShort, parse_batch
 from tubeforge.db.batch_plans import BatchPlanRepository
 
 
@@ -15,7 +15,15 @@ class BatchImportRequest(BaseModel):
     commit: bool = False
     plan_id: str = Field(default="default", pattern=r"^[a-z0-9-]{1,80}$")
     # Applies to shorts that have a script and do not set script_mode themselves.
+    profile_id: str | None = Field(default=None, pattern=r"^[a-z0-9-]{1,80}$")
+    start_date: date | None = None
     script_mode: Literal["assist", "exact"] | None = None
+
+
+class BatchEditRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    expected: dict
+    replacement: BatchShort
 
 
 class BatchProduceRequest(BaseModel):
@@ -33,7 +41,7 @@ class BatchReviewRequest(BaseModel):
 class CrosspostDraftRequest(BaseModel):
     model_config = ConfigDict(extra='forbid')
     reviewed_identity: str = Field(pattern=r'^[a-f0-9]{64}$')
-    destination_account_ids: list[str] = Field(min_length=2, max_length=20)
+    destination_account_ids: list[str] = Field(min_length=1, max_length=20)
 
 
 class BatchAutomationRequest(BaseModel):
@@ -59,6 +67,15 @@ class ScriptFitRequest(BaseModel):
 
 def register_batch_routes(app, runtime, build_request):
     repository = BatchPlanRepository(runtime.database.session_factory)
+
+    @app.put('/api/batch-plans/episodes/{short_id}', tags=['batch'])
+    def edit_episode(short_id: str, value: BatchEditRequest):
+        try:
+            return repository.edit_pending(short_id, expected=value.expected, replacement=value.replacement)
+        except KeyError:
+            raise HTTPException(404, detail='episode not found')
+        except ValueError as error:
+            raise HTTPException(409, detail=str(error)) from error
 
     @app.post('/api/script-fit', tags=['batch'])
     def script_fit(value: ScriptFitRequest):
@@ -92,7 +109,26 @@ def register_batch_routes(app, runtime, build_request):
             for short in plan.shorts:
                 if short.narration and short.narration.strip() and short.script_mode is None:
                     short.script_mode = value.script_mode
-        results = repository.import_shorts(plan.shorts, commit=value.commit, plan_id=value.plan_id)
+        if value.profile_id:
+            from tubeforge.db.story_profiles import StoryProfileRepository
+            profiles = StoryProfileRepository(runtime.database.session_factory)
+            try:
+                profile = profiles.get(value.profile_id)
+            except KeyError:
+                raise HTTPException(404, detail='series profile not found')
+            plan.shorts = [profiles.apply(short, profile) for short in plan.shorts]
+            if value.start_date:
+                from tubeforge.db.story_profiles import schedule_episodes
+                try:
+                    plan.shorts = schedule_episodes(plan.shorts, profile, start_date=value.start_date, series_id=value.plan_id)
+                except ValueError as error:
+                    raise HTTPException(422, detail=str(error)) from error
+        elif value.start_date:
+            raise HTTPException(422, detail='select a series profile to assign release slots')
+        try:
+            results = repository.import_shorts(plan.shorts, commit=value.commit, plan_id=value.plan_id)
+        except ValueError as error:
+            raise HTTPException(409, detail=str(error)) from error
         incoming = {r['id']: r['short'] for r in results if r['action'] in {'created', 'updated'}}
         combined = {item['short']['id']: item['short'] for item in repository.list()}
         combined.update(incoming)

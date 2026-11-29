@@ -70,6 +70,7 @@ class ContentRequest(DomainModel):
     # A source-clip job is intentionally still a ContentRequest: it uses the
     # same job, lease, approval, and artifact records as generated videos.
     # The source URL is also retained in a normal SourceReference for audit.
+    script_revision_depth: int = Field(default=0, ge=0)
     production_mode: str = Field(default="generated", pattern=r"^(generated|source_clip)$")
     source_url: HttpUrl | None = None
     clip_count: int = Field(default=1, ge=1, le=12)

@@ -45,3 +45,9 @@ The page ends with a read-only reference built from the loaded config: every oth
 current value and how to change it (edit the file and restart; some are locked on purpose and say why), plus the environment
 variables that change how runs behave. Secrets show only "set" or "not set". Add new settings by the rules in `AGENTS.md`
 ("Settings page upkeep").
+
+## Series profile scheduling preferences (review branch)
+
+Batch plans exposes per-profile timezone, daily release slots, dispatch mode and upload lead time (1–10080 minutes). These are versioned content-profile settings stored with the episode at import, not process-global limits. They prefill publishing draft scheduling; editing a profile does not rewrite imported episodes or grant approval to new videos. Draft automatic deadlines are separately armed/cancelled in Publishing and consumed by the existing publisher without a restart. See [series profile workflow](storyline-profiles.md). Signed-in acceptance is pending.
+
+`script.ai_revision_limit` controls operator-requested AI revision rounds along one script's chain (default 2, editable 1–10). It is checked transactionally when queuing the next revision, so changes need no restart. It does not reset a writer's exhausted generation allowance. Revision requests are accepted only from an unclaimed script-review job; failures/exhausted jobs cannot use this action as a retry bypass.

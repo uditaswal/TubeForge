@@ -42,7 +42,7 @@ def runtime(client, html):
     context.add_callable('_error', lambda message: errors.append(message))
     cookie = 'tubeforge_csrf=' + client.cookies.get('tubeforge_csrf', '')
     context.eval(DOM.replace('COOKIE', json.dumps(cookie)))
-    script = re.search(r'<script>(.*?)</script>', html, re.S).group(1)
+    script = next(script for script in re.findall(r'<script>(.*?)</script>', html, re.S) if "const form=document.querySelector('#batchForm')" in script)
     context.eval(script)
     def run(expression=None):
         if expression:

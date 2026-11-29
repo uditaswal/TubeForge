@@ -35,7 +35,10 @@ class Thumbnail(BaseModel):
     visual: str = ""
 
 
-class BatchShort(BaseModel):
+from tubeforge.domain.studio_options import StudioCreativeOptions
+
+
+class BatchShort(StudioCreativeOptions):
     # An unknown field is noted and ignored, not rejected: the writer can work without it.
     model_config = ConfigDict(extra="ignore")
     id: str = Field(pattern=r"^[a-z0-9-]+$", max_length=120)
@@ -52,6 +55,21 @@ class BatchShort(BaseModel):
     sources: list[HttpUrl] = Field(default_factory=list)
     thumbnail: Thumbnail = Field(default_factory=Thumbnail)
     tags: list[str] = Field(default_factory=list)
+    series_id: str | None = Field(default=None, pattern=r'^[a-z0-9-]{1,80}$')
+    episode_number: int | None = Field(default=None, ge=1)
+    dispatch_mode: Literal['manual', 'deadline'] = 'manual'
+    dispatch_lead_minutes: int = Field(default=30, ge=1, le=10080)
+    profile_id: str | None = Field(default=None, pattern=r'^[a-z0-9-]{1,80}$')
+    profile_revision: int | None = Field(default=None, ge=1)
+    destination_identities: dict[str, str | None] = Field(default_factory=dict)
+    music_track: str | None = Field(default=None, max_length=200)
+    voice_id: str | None = Field(default=None, min_length=1, max_length=200)
+    script_model: Literal["sonnet-medium", "opus", "gpt-sol"] | None = None
+    ai_guidance: str = Field(default="", max_length=4000)
+    description: str | None = Field(default=None, min_length=1, max_length=5000)
+    destination_account_ids: list[str] = Field(default_factory=list, max_length=20)
+    language: str = Field(default="en", pattern=r"^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$")
+    captions_enabled: bool = True
     narration: str | None = Field(default=None, max_length=12_000)
     # exact = use the script word for word (either writer): no rewriting, no writing checks.
     script_mode: Literal["assist", "exact"] | None = None   # None: the import's choice, then the Settings default

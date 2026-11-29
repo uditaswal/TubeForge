@@ -189,10 +189,11 @@ class JobRepository:
             if row is None: raise KeyError("job not found")
             return row.video_description
 
-    def create_scene_revision(self, job_id: str, parent_id: str, request: ContentRequest, artifacts: tuple[Artifact, ...], *, scene_id: str, actor: str, content_checksum: str) -> PipelineJob:
+    def create_scene_revision(self, job_id: str, parent_id: str, request: ContentRequest, artifacts: tuple[Artifact, ...], *, scene_id: str, actor: str, content_checksum: str, ai_revision: bool = False, expected_parent_checksum: str | None = None) -> PipelineJob:
         """Expose a complete, unclaimed review draft in one database commit."""
         now = datetime.now(UTC)
         with self._session_factory.begin() as session:
+            session.execute(text("BEGIN IMMEDIATE"))
             parent = session.get(PipelineJobRecord, parent_id)
             if parent is None:
                 raise KeyError(f"job not found: {parent_id}")
@@ -201,9 +202,25 @@ class JobRepository:
                 JobState.FINAL_READY, JobState.PUBLICATION_APPROVAL_REQUIRED,
             }:
                 raise ValueError("scene revisions require an unclaimed local review job")
+            if ai_revision:
+                if parent.state != JobState.SCRIPT_APPROVAL_REQUIRED.value:
+                    raise ValueError('AI revision requires a pending script review')
+                content = session.scalar(select(ArtifactRecord).where(ArtifactRecord.job_id == parent_id,
+                    ArtifactRecord.stage == JobState.CONTENT_GENERATING.value, ArtifactRecord.name == 'content_package'))
+                if content is None or content.checksum_sha256 != expected_parent_checksum:
+                    raise ValueError('script changed; reload before requesting revision')
+                previous_request = ContentRequest.model_validate_json(parent.request_json)
+                from tubeforge.core import runtime_settings
+                revision_limit = runtime_settings.shared().value('script.ai_revision_limit', 2)
+                if previous_request.script_revision_depth >= revision_limit or request.script_revision_depth != previous_request.script_revision_depth + 1:
+                    raise ValueError('AI revision limit reached; review manually or change the limit in Settings')
+                parent.state, parent.updated_at = JobState.CANCELLED.value, now
+                topic = session.scalar(select(TopicRecord).where(TopicRecord.generation_job_id == parent_id))
+                if topic:
+                    topic.generation_job_id, topic.updated_at = job_id, now
             record = PipelineJobRecord(
                 id=job_id, request_json=request.model_dump_json(), video_description=parent.video_description,
-                state=JobState.SCRIPT_APPROVAL_REQUIRED.value, resume_state=None,
+                state=(JobState.CONTENT_GENERATING.value if ai_revision else JobState.SCRIPT_APPROVAL_REQUIRED.value), resume_state=None,
                 failure_message=None, created_at=now, updated_at=now,
                 claim_owner=None, claimed_at=None, lease_expires_at=None,
                 heartbeat_at=None, attempt_count=0, next_retry_at=None,
@@ -222,12 +239,12 @@ class JobRepository:
                     created_at=now,
                 ))
             session.add(JobEventRecord(
-                job_id=parent_id, event_type="scene_revision_created",
+                job_id=parent_id, event_type="ai_script_revision_queued" if ai_revision else "scene_revision_created",
                 details_json=json.dumps({"child_job_id": job_id, "scene_id": scene_id, "actor": actor, "content_package_checksum": content_checksum}, sort_keys=True),
                 created_at=now,
             ))
             session.add(JobEventRecord(
-                job_id=job_id, event_type="scene_revision_created",
+                job_id=job_id, event_type="ai_script_revision_queued" if ai_revision else "scene_revision_created",
                 details_json=json.dumps({"parent_job_id": parent_id, "scene_id": scene_id, "actor": actor, "content_package_checksum": content_checksum}, sort_keys=True),
                 created_at=now,
             ))
@@ -618,12 +635,21 @@ class TopicRepository:
             if record is None: raise KeyError("topic not found")
             return _topic_from_record(record)
 
-    def reserve_and_create_job(self, *, topic_id: str, scheduler_id: str, job_id: str, request: ContentRequest, lease_seconds: int, destination_account_ids: tuple[str, ...] = (), video_description: str | None = None, account_id: str | None = None, batch_run=None) -> PipelineJob | None:
+    def reserve_and_create_job(self, *, topic_id: str, scheduler_id: str, job_id: str, request: ContentRequest, lease_seconds: int, destination_account_ids: tuple[str, ...] = (), video_description: str | None = None, account_id: str | None = None, batch_run=None, expected_batch_plan=None) -> PipelineJob | None:
         """Atomically convert one READY topic into exactly one ordinary job."""
         now = datetime.now(UTC)
         with self._session_factory.begin() as session:
             _require_active_account(session, account_id)
             existing = session.get(TopicRecord, topic_id)
+            if expected_batch_plan is not None and (existing is None or json.loads(existing.options_json).get('batch_plan') != expected_batch_plan):
+                raise ValueError('episode changed during preparation; reload before producing')
+            if expected_batch_plan is not None:
+                for destination_id in destination_account_ids:
+                    identities = expected_batch_plan.get('destination_identities', {})
+                    if destination_id in identities:
+                        account = session.get(SocialAccountRecord, destination_id)
+                        if account is None or account.external_account_id != identities[destination_id]:
+                            raise ValueError('profile destination identity changed; review account bindings')
             if existing and 'batch_plan' in json.loads(existing.options_json):
                 from tubeforge.db.batch_automation import is_held
                 if is_held(session):
