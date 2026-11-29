@@ -28,13 +28,13 @@ World War") is the first topic; nothing in the code knows about history, only th
 | D2 | Timeline, Ken Burns filters, ASS captions, ffmpeg render, orchestrator, QA probe, `scripts/docu_make.py` | VERIFIED for a draft: 668 s 1920x1080 25 fps h264/aac, -14.3 LUFS, TP -1.95; probe contract passes; contact sheet viewed |
 | D3 | One Codex call for the WWI plan | VERIFIED: 1,451 words, 60 scenes, 31 images, 5 sources; read, accurate, one story thread; the operator has not reviewed the wording |
 | D4 | Can Codex CLI generate images? | VERIFIED: yes, but its sandbox cannot save the file; the provider takes Codex's own copy from `~/.codex/generated_images/<session id>/`. Style held across 17 images, no text in any |
-| D5 | Draft render | DONE with 17 of 31 images (Codex usage limit, resets 11:21 AM IST); 14 images substituted, so the second half repeats two pictures. **Draft, not publishable.** |
+| D5 | Full render | VERIFIED as a first cut: all 31 Codex images, 668 s, 1920x1080, QA probe clean, contact sheet viewed (varied pictures, no text). The operator has not watched it; captions are off on 15 lines; shot transitions are dips to black |
 | D6 | Cross-dissolves (now short dips), music bed, map overlays | NOT STARTED |
 | D7 | Worker job kind / Batch plans select, landscape QA profile | NOT STARTED (Codex owns the long-form lane: coordinate) |
 
-**Next:** after the Codex limit resets re-run `images` (only the 14 missing are made), then `render` without `--draft`.
-Whisper alignment fell back to the letter estimate on 15 lines (a word-count mismatch, likely years and numbers), so captions
-are slightly off there. The render took 44 min on this host (Whisper small plus 85 shots): one render at a time.
+**Next:** the operator watches `artifacts/review/docu-ww1/final.mp4` and sends timestamped notes. Fixes worth doing first:
+cross-dissolves instead of dips, caption timing on number-heavy lines (word-count mismatch with Whisper), a quiet music bed.
+Codex's image tool is rate-limited (17 images used the allowance, the other 14 waited for the reset); budget about 30 images per film.
 
 ## Commands
 ```
