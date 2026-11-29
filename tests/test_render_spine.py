@@ -216,3 +216,34 @@ def test_batch_and_series_profiles_come_from_the_registry():
     assert registry.for_batch_profile(None).key == "story" and registry.for_batch_profile("kahani").key == "kahani"
     with pytest.raises(KeyError):
         registry.for_batch_profile("docu")
+
+
+def test_master_corrects_a_quiet_first_pass_and_leaves_a_passing_one_alone(tmp_path, monkeypatch):
+    from tubeforge.media import mastering
+
+    def fake_run(command, **kwargs):
+        Path(command[-1]).write_bytes(b"x")
+
+    def scripted(measurements):
+        items = iter(measurements)
+        return lambda *a, **k: next(items)
+
+    from pathlib import Path
+    monkeypatch.setattr(mastering, "_run", fake_run)
+    raw = tmp_path / "raw.wav"
+    raw.write_bytes(b"x")
+    base = {"input_lra": 3.0, "input_thresh": -25.0, "target_offset": 0.3}
+    first = {"input_i": -16.0, "input_tp": -2.0, **base}
+    monkeypatch.setattr(mastering.loudness, "analyze", scripted([first, {**base, "input_i": -14.0, "input_tp": -2.0}]))
+    plain = mastering.master_two_pass(raw, tmp_path / "plain.wav", rate=48_000)
+    assert "corrections" not in plain and (tmp_path / "plain.wav").exists()
+    monkeypatch.setattr(mastering.loudness, "analyze", scripted([first, {**base, "input_i": -15.6, "input_tp": -1.9},
+                                                                 {**base, "input_i": -14.6, "input_tp": -1.6},
+                                                                 {**base, "input_i": -14.4, "input_tp": -2.2}]))
+    fixed = mastering.master_two_pass(raw, tmp_path / "fixed.wav", rate=48_000)
+    assert [c["ceiling"] for c in fixed["corrections"]] == [0.74, 0.68] and fixed["mastered_measurement"]["input_i"] == -14.4
+    monkeypatch.setattr(mastering.loudness, "analyze", scripted([first, {**base, "input_i": -15.6, "input_tp": -1.9}] +
+                                                                [{**base, "input_i": -15.4, "input_tp": -1.9}] * 3))
+    with pytest.raises(RuntimeError, match="outside the QA contract"):
+        mastering.master_two_pass(raw, tmp_path / "never.wav", rate=48_000)
+    assert not (tmp_path / "never.wav").exists()

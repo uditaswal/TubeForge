@@ -82,5 +82,7 @@ orchestrator: profile → episodes → `build_batch_request` → job → orchest
   as T11. The deployed image (built 28 Nov) lacks React/esbuild and the reel sources that `dev`'s Dockerfile now installs:
   **Kahani production needs an image rebuild** (`scripts/restart_stack.sh`).
 - Story audio: the default master chain passes (−14.37 LUFS / −2.05 dBTP on a 34 s Kokoro narration). The optional clear mode
-  (`clear_narration`) misses the gate on the same input (−15.57 LUFS) on unchanged `dev` too: a pre-existing limit, not this change.
+  (`clear_narration`) missed the gate on the same input (−15.57 LUFS, also on unchanged `dev`). Fixed in `media.mastering.master_two_pass`:
+  a first master outside the contract now gets up to three measured gain passes into a true-peak limiter aiming at −2.0 dBTP
+  (`corrections` in the report). Result −14.90 LUFS / −2.25 dBTP, after AAC −14.92 / −2.26. Masters that already pass are unchanged.
 - Focused tests after the T6 edits: 137 passed.

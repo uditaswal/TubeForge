@@ -38,6 +38,7 @@ LIMITER_DELAY_S = 0.010
 QA_LUFS = (-15.0, -13.0)
 QA_TRUE_PEAK = -1.5
 TARGET_LUFS = -14.0
+CORRECTION_PEAK = -2.0   # a corrected master keeps the same AAC headroom the first pass aims for (encoding overshoots peaks)
 
 
 def _run(command: list[str], *, deadline: float, cancelled=None) -> None:
@@ -158,7 +159,32 @@ def master_two_pass(raw: Path, final: Path, *, ffmpeg: str = "ffmpeg", rate: int
         result = loudness.analyze(pending, ffmpeg=ffmpeg, deadline=deadline, cancelled=cancelled, poll_seconds=0.1,
                                   target_i=TARGET_LUFS, target_tp=-2.0, target_lra=11.0)
         lufs, peak = float(result["input_i"]), float(result["input_tp"])
-        if not (QA_LUFS[0] <= lufs <= QA_LUFS[1]) or peak > QA_TRUE_PEAK:
+        corrections: list[dict] = []
+        if not _inside_contract(lufs, peak):
+            # Linear loudnorm cannot raise a peaky mix to the target without breaking the peak ceiling (Story's optional clear mode
+            # landed at -15.6 LUFS). Correct from the first master with measured gain into a lower true-peak limiter, at most three
+            # passes; a mix that already passes never reaches this, so its output is unchanged.
+            corrected = final.with_suffix(".corrected.wav")
+            gain, ceiling = TARGET_LUFS - lufs, 0.74
+            try:
+                for _ in range(3):
+                    _run([ffmpeg, "-y", "-v", "error", "-i", str(pending), "-af",
+                          f"volume={gain:.2f}dB,alimiter=limit={ceiling}:attack=5:release=60:level=disabled,"
+                          f"atrim=start={LIMITER_DELAY_S / 2},asetpts=PTS-STARTPTS", "-ar", str(rate), "-c:a", "pcm_s24le", str(corrected)],
+                         deadline=deadline, cancelled=cancelled)
+                    result = loudness.analyze(corrected, ffmpeg=ffmpeg, deadline=deadline, cancelled=cancelled, poll_seconds=0.1,
+                                              target_i=TARGET_LUFS, target_tp=-2.0, target_lra=11.0)
+                    lufs, peak = float(result["input_i"]), float(result["input_tp"])
+                    corrections.append({"gain_db": round(gain, 2), "ceiling": ceiling, "lufs": lufs, "true_peak": peak})
+                    if _inside_contract(lufs, peak) and peak <= CORRECTION_PEAK:
+                        corrected.replace(pending)
+                        break
+                    gain += TARGET_LUFS - lufs
+                    if peak > CORRECTION_PEAK:
+                        ceiling = round(ceiling - 0.06, 2)
+            finally:
+                corrected.unlink(missing_ok=True)
+        if not _inside_contract(lufs, peak):
             raise RuntimeError(f"master is outside the QA contract: {lufs:.2f} LUFS, {peak:.2f} dBTP")
         if cancelled is not None and cancelled():
             raise RuntimeError("mastering cancelled before promotion")
@@ -166,7 +192,14 @@ def master_two_pass(raw: Path, final: Path, *, ffmpeg: str = "ffmpeg", rate: int
     finally:
         limited.unlink(missing_ok=True)
         pending.unlink(missing_ok=True)
-    return {"input_measurement": measured, "mastered_measurement": result, "mastering": "alimiter then two-pass linear loudnorm"}
+    report = {"input_measurement": measured, "mastered_measurement": result, "mastering": "alimiter then two-pass linear loudnorm"}
+    if corrections:
+        report.update(mastering="alimiter, two-pass linear loudnorm, then measured gain into a true-peak limiter", corrections=corrections)
+    return report
+
+
+def _inside_contract(lufs: float, peak: float) -> bool:
+    return QA_LUFS[0] <= lufs <= QA_LUFS[1] and peak <= QA_TRUE_PEAK
 
 
 def mix_clear(voice: np.ndarray, bed: np.ndarray, effects: np.ndarray | None, rate: int, *, ffmpeg: str = "ffmpeg") -> tuple[np.ndarray, dict]:
