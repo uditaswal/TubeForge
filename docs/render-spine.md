@@ -37,3 +37,14 @@ Clips and Live clips cut existing footage and keep their own media code inside `
 - Real artifact (needed before VERIFIED): one Kahani Short and one Docu render made after this change, inspected by frames and
   `qa_check.py`, with loudness inside −15..−13 LUFS and true peak ≤ −1.5 dBTP.
 - Signed-in `/settings` screenshots at 390, 768 and 1440 px showing the pipelines panel.
+
+## Evidence (29 Nov)
+
+- Focused tests: 132 passed (`test_render_spine`, Kokoro, voice blend, runtime settings, Kahani mastering/alignment/captions/pipeline/local,
+  Docu, Shorts audio). Second batch: 74 passed, 12 failed; the same 12 fail on unchanged `dev` 4c10b1a (11 in
+  `test_long_form_service.py`, 1 `NameError` inside `test_pipeline_orchestrator.py::test_notes_only_reference_short_researches_sources_before_writing`).
+- Real audio after the change: the accepted T11 Kahani plan with local Kokoro, real Whisper word timing and the stub picture
+  (`scripts/kahani_render_plan.py --voice-provider kokoro --stub-render`): 54.5 s, 148 words, −14.3 LUFS, −2.0 dBTP; `qa_check.py`
+  results match the accepted T11 run (−14.3 LUFS, −1.9 dBTP, same 33-stretch music-under-speech warning). The HyperFrames picture
+  and a Docu render after the change are still to do.
+- `/settings` pipelines panel, signed in, 390/768/1440 px: no sideways scroll, no console errors.
