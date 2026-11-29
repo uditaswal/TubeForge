@@ -1,6 +1,6 @@
 # One production spine for every narrated video
 
-Branch `feat/render-spine` (from `dev` 4c10b1a), worktree `../tubeforge-spine`. Started 29 Nov 2026.
+Built on `feat/render-spine` (from `dev` 4c10b1a), merged into `dev` on 30 Nov (412523b); stack rebuilt and restarted the same day.
 
 ## Why
 
@@ -25,11 +25,11 @@ Clips and Live clips cut existing footage and keep their own media code inside `
 | T3 | `media/word_timing.py` (moved from `rendering/kahani/alignment.py`, alias kept). Kahani and Docu use it. Story's English aligner (`pipeline/alignment.py`) is unchanged: merging it needs a real-audio A/B first. | VERIFIED for Kahani (Story merge NOT STARTED) |
 | T4 | `media/voice.py`: one cached Kokoro engine per model file (by path plus model identity). The Story provider, Kahani and Docu share it, so one model is loaded once (about 300 MB on a 4 GB host). | VERIFIED (real Kokoro: Story provider, Kahani, Docu) |
 | T5 | Retired 16:9 boxes (prompt v1–v7, `rendering/preview.py`, `rendering/animated_*.py`): new jobs were already refused at `TOPIC_CREATED`; the registry marks them retired and not selectable. Deletion needs two steps: **T5a** move `providers/fake.py` and `tests/test_pipeline_orchestrator.py` (67 tests, about 29 min) onto Story (`m6-content-v8`) packages, because the fake writer still returns 16:9 packages and most orchestrator tests run through this path; **T5b** delete the narration/caption/PreviewRenderer branches. Old jobs could then no longer be re-rendered. | BLOCKED (T5a is its own project; T5b needs operator approval) |
-| T6 | Reels: the Rani reel's `src/` already is the default Kahani template. Removed the copies around it: `reels/rani-lakshmibai/tools/make_audio.py` (standalone Kokoro + synth + mix, superseded by `pipeline/kahani_short.py`; in git history) and the hand-built HyperFrames project and mux in `scripts/dharma_reel_render.py` (now `hyperframes_renderer.build_project` and `media.finish.mux`). Still open: **T6b** make the Dharma Darpan drawn reel a template selectable from a `KahaniPlan` (TSX and schema work, judged by watching a render). | IMPLEMENTED (T6b NOT STARTED) |
+| T6 | Reels: the Rani reel's `src/` already is the default Kahani template. Removed the copies around it: `reels/rani-lakshmibai/tools/make_audio.py` (standalone Kokoro + synth + mix, superseded by `pipeline/kahani_short.py`; in git history) and the hand-built HyperFrames project and mux in `scripts/dharma_reel_render.py` (now `hyperframes_renderer.build_project` and `media.finish.mux`). T6b closed as not applicable: the Dharma Darpan drawn reel is one film (its scenes are written for that script), so it is rendered with the shared builder rather than turned into an episode template; the reusable Kahani template is the Rani reel. | VERIFIED (Dharma bundle through the shared builder; Kahani render 30 Nov) |
 | T7 | `AGENTS.md` rule "One production spine". | IMPLEMENTED |
 | T8 | Long form: wire an approved long-form script (`long_form/`) into the Docu renderer as a dashboard job. Landscape rendering (LF3) is frozen until the operator reopens it; the registry shows Docu as "cli only" and long form as "script only". | BLOCKED (frozen) |
 | T9 | Series layer (Codex): a series/story profile picks its pipeline through the registry. Done on this branch: `PipelineSpec.batch_profile`, `registry.batch_profiles()` / `for_batch_profile()`, `build_batch_request` routes through it, a test keeps `BatchShort.profile` and the registry equal, and the `/settings` panel shows each pipeline's profile value. Codex's side: see "Series layer integration" below. | IMPLEMENTED here; Codex side NOT STARTED |
-| T10 | Image rebuild: the deployed worker image (28 Nov) lacks React/esbuild and the reel sources that `dev`'s Dockerfile now installs, so Kahani production cannot run on the live stack until `scripts/restart_stack.sh` rebuilds it. | BLOCKED (operator restart) |
+| T10 | Image rebuild: the deployed worker image (28 Nov) lacks React/esbuild and the reel sources that `dev`'s Dockerfile now installs, so Kahani production could not run on the live stack. Rebuilt with `scripts/restart_stack.sh` on 30 Nov: all six services up, dashboard 200, and the live worker passes `KahaniLocalProducer.preflight()` (multilingual Whisper, HyperFrames, React/esbuild). | VERIFIED |
 
 ## State of `dev` and the series layer (30 Nov, 02:50)
 
