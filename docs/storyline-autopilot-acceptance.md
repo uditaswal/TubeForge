@@ -23,7 +23,7 @@
 ## Left
 
 - Revalidate the expanded profile/group/Kahani browser workflow and remaining series regression on the merged base. Previous stale-base browser results do not prove this integration.
-- Update old theme-selection tests to exercise the shared library semantics; validate any remaining series request options against registry capabilities. The generic standard-script AI revision action does not support Kahani's distinct script contract and remains disabled for that flow.
+- Update old theme-selection tests to exercise the shared library semantics; validate any remaining series request options against registry capabilities. Kahani revisions now queue through its existing generation contract and preserve its frozen source policy; manual package editing remains disabled. Expanded browser verification is pending.
 - Finish the series-wide automatic preparation/reviewed dispatch orchestration; a preference is not authorization for unseen posts. Retain exact approvals.
 - Real Hindi Kahani/profile end-to-end artifact acceptance is outstanding. No live uploads, paid calls, deployment, merge to main or remote push occurred.
 
@@ -61,3 +61,17 @@ Current objective remains active. This is an evidence checklist, not a replaceme
 5. Prepare a concrete real-provider/artifact acceptance run under existing operator authorization rules; keep live publication separate.
 
 Already accepted tests should not be repeated unless source changes or unresolved coverage justify it. Never treat fixture media, private upload receipts or a copied AI prompt as proof of real public delivery or creative acceptance.
+
+## Kahani script revision integration (30 Nov)
+
+**IMPLEMENTED:** the existing revision action validates Kahani's distinct saved plan/package, preserves the captured source policy and effective request, and queues the same registry-selected Kahani worker. Original artifacts are retained; new script and final approvals are required. No voice/timing/mix/master/render code changed. Standard episode voices are no longer accidentally restricted by a duplicate merged field; Hindi voices are validated against the existing Kahani schema. Instagram stays parked.
+
+Commands/results:
+- `scripts/with_disk_tmp.sh .venv-benchmark/bin/python -m pytest -q tests/test_ai_script_revision.py -k kahani_revision` — 1 passed, 4 deselected (3.73 s), prior to adding source-policy preservation; expanded worker test below validates that correction.
+- `scripts/with_disk_tmp.sh timeout 120s .venv-benchmark/bin/python -m pytest -q tests/test_kahani_worker_review.py -k True` — 1 passed, 1 deselected (21.54 s), outside sandbox; fixture writer/producer, signed-in API, fresh exact-script approval and Day review, no real media or external calls.
+- `scripts/with_disk_tmp.sh .venv-benchmark/bin/python -m pytest -q tests/test_story_profiles.py -k voice_choices` — 1 passed, 9 deselected (1.19 s).
+- Python/JavaScript syntax and whitespace checks passed.
+
+Left: verify the Kahani revision button in the merged-base browser workflow; finish series-wide preparation/reviewed-dispatch orchestration and real artifact acceptance.
+
+Final revision selection after error-mapping changes: `scripts/with_disk_tmp.sh .venv-benchmark/bin/python -m pytest -q tests/test_ai_script_revision.py` — **5 passed**, 3.04 s.

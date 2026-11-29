@@ -36,6 +36,10 @@ class StoryProfile(StudioCreativeOptions):
         for_batch_profile(self.profile)
         if self.profile == 'kahani':
             self.language = 'hi'
+            from typing import get_args
+            from tubeforge.rendering.kahani.schema import Voice
+            if self.voice_id is not None and self.voice_id not in get_args(Voice):
+                raise ValueError('choose a supported Kahani Hindi voice')
         try:
             ZoneInfo(self.timezone)
         except (KeyError, ValueError) as error:

@@ -64,7 +64,6 @@ class BatchShort(StudioCreativeOptions):
     profile_revision: int | None = Field(default=None, ge=1)
     destination_identities: dict[str, str | None] = Field(default_factory=dict)
     music_track: str | None = Field(default=None, max_length=200)
-    voice_id: str | None = Field(default=None, min_length=1, max_length=200)
     script_model: Literal["sonnet-medium", "opus", "gpt-sol"] | None = None
     ai_guidance: str = Field(default="", max_length=4000)
     description: str | None = Field(default=None, min_length=1, max_length=5000)
@@ -74,11 +73,16 @@ class BatchShort(StudioCreativeOptions):
     narration: str | None = Field(default=None, max_length=12_000)
     # exact = use the script word for word (either writer): no rewriting, no writing checks.
     profile: Literal["standard", "kahani"] | None = None
-    voice_id: Literal["hf_alpha", "hf_beta"] | None = None  # Kahani voice; standard jobs keep their existing voice selection.
+    voice_id: str | None = Field(default=None, min_length=1, max_length=200)
     script_mode: Literal["assist", "exact"] | None = None   # None: the import's choice, then the Settings default
 
     @model_validator(mode="after")
     def exact_needs_a_script(self):
+        if self.profile == 'kahani' and self.voice_id is not None:
+            from typing import get_args
+            from tubeforge.rendering.kahani.schema import Voice
+            if self.voice_id not in get_args(Voice):
+                raise ValueError('choose a supported Kahani Hindi voice')
         if self.script_mode == "exact" and not (self.narration or "").strip():
             raise ValueError("script_mode: exact needs a script (or narration) in the same block")
         return self

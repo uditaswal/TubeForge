@@ -117,3 +117,12 @@ def test_story_profile_links_existing_account_group(profiles):
     assert saved['settings']['destination_account_ids']==['brand-yt']
     episode=profiles.apply(BatchShort(id='one',title='One',concept='Story'),saved)
     assert episode.account_group_id=='brand' and episode.destination_account_ids==['brand-yt']
+
+
+def test_voice_choices_respect_selected_pipeline():
+    assert BatchShort(id='en',title='English',concept='Story',profile='standard',voice_id='af_heart').voice_id=='af_heart'
+    assert StoryProfile(name='Hindi',profile='kahani',voice_id='hf_beta').language=='hi'
+    with pytest.raises(ValueError,match='Kahani Hindi voice'):
+        BatchShort(id='hi',title='Hindi',concept='Story',profile='kahani',voice_id='af_heart')
+    with pytest.raises(ValueError,match='Kahani Hindi voice'):
+        StoryProfile(name='Hindi',profile='kahani',voice_id='piper')

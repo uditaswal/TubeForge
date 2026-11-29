@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tubeforge.api.app import create_app
@@ -19,7 +20,8 @@ from tubeforge.rendering.kahani.schema import KahaniPlan
 from tubeforge.workers.service import WorkerService
 
 
-def test_fake_worker_reaches_signed_in_day_review_with_exact_approval(tmp_path, monkeypatch):
+@pytest.mark.parametrize('revise', [False, True])
+def test_fake_worker_reaches_signed_in_day_review_with_exact_approval(tmp_path, monkeypatch, revise):
     settings = Settings(app=AppConfig(name='test', environment='test'),
                         database=DatabaseConfig(url=f"sqlite:///{tmp_path / 'review.db'}"),
                         auth=AuthConfig(enabled=True), pipeline={'voice': {'artifact_root': tmp_path / 'artifacts'},
@@ -59,6 +61,18 @@ def test_fake_worker_reaches_signed_in_day_review_with_exact_approval(tmp_path, 
         assert worker.run_once().state is JobState.SCRIPT_APPROVAL_REQUIRED
         script = client.get(f'/api/jobs/{job_id}/script')
         assert script.status_code == 200
+        assert script.json()['editable'] is False
+        assert script.json()['ai_revision_allowed'] is True
+        if revise:
+            original_id = job_id
+            queued = client.post(f'/api/jobs/{job_id}/ai-script-revision', json={
+                'instruction':'सरल भाषा में समझाएँ', 'expected_checksum':script.json()['reviewed_identity']})
+            assert queued.status_code == 201, queued.text
+            job_id = queued.json()['job_id']
+            assert runtime.jobs.get(original_id).state is JobState.CANCELLED
+            assert worker.run_once().state is JobState.SCRIPT_APPROVAL_REQUIRED
+            script = client.get(f'/api/jobs/{job_id}/script')
+            assert script.status_code == 200
         assert client.post(f'/api/jobs/{job_id}/approvals/script', json={'status': 'approved', 'actor': 'operator',
                             'reviewed_identity': script.json()['reviewed_identity']}).status_code == 200
         import subprocess
@@ -95,5 +109,5 @@ def test_fake_worker_reaches_signed_in_day_review_with_exact_approval(tmp_path, 
         Path(final.path).write_bytes(b'changed')
         changed = client.get('/api/batch-plans/review').json()[0]
         assert not changed['available'] and not changed['qa_ok']
-        assert calls == ['writer', 'render']
+        assert calls == (['writer', 'writer', 'render'] if revise else ['writer', 'render'])
     db.dispose()

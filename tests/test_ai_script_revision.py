@@ -79,3 +79,34 @@ def test_existing_generation_stage_calls_writer_and_returns_to_script_review(rev
     assert runtime.jobs.get(child_id).state == JobState.SCRIPT_APPROVAL_REQUIRED
     assert len(seen) == 1 and seen[0].notes[-1].endswith('Clarify the explanation')
     assert runtime.orchestrator._required_json(child_id, JobState.CONTENT_GENERATING, 'content_package')['request']['script_revision_depth'] == 1
+
+
+def test_kahani_revision_queues_same_pipeline_without_editing_approved_plan(revision):
+    from pathlib import Path
+    from tubeforge.db.models import PipelineJobRecord
+    from tubeforge.domain.contracts import SourceReference
+    from tubeforge.pipeline import registry
+    from tubeforge.pipeline.kahani_short import build_content_package
+    from tubeforge.rendering.kahani.schema import KahaniPlan
+    runtime, _, _ = revision
+    source=SourceReference(source_id='s1',url='https://example.org/rani',title='Retelling source',excerpt='Operator source for the story.')
+    request=runtime.jobs.get('parent').request.model_copy(update={'prompt_version':registry.KAHANI_PROMPT,
+        'language':'hi','voice_id':'hf_beta','sources':(source,)})
+    with runtime.database.session_factory.begin() as session:
+        session.get(PipelineJobRecord,'parent').request_json=request.model_dump_json()
+    plan=KahaniPlan.model_validate_json(Path('tests/fixtures/scripts/kahani_good.json').read_text())
+    package=build_content_package(plan,[source.model_dump(mode='json')])
+    saved=runtime.orchestrator._replace_json('parent',JobState.CONTENT_GENERATING,'content_package',package)
+    runtime.orchestrator._replace_json('parent',JobState.CONTENT_GENERATING,'kahani_source_policy',{'schema_version':1,'verified_sources_required':True})
+    runtime.orchestrator._replace_json('parent',JobState.CONTENT_GENERATING,'effective_content_request',request.model_dump(mode='json'))
+    child_id=queue_ai_script_revision(runtime,'parent',instruction='परिवार के संबंध सरल भाषा में समझाएँ',
+        expected_checksum=saved.checksum_sha256,actor='operator')
+    child=runtime.jobs.get(child_id)
+    assert registry.for_request(child.request).key=='kahani' and child.request.language=='hi'
+    assert child.request.voice_id=='hf_beta' and child.request.sources==(source,)
+    assert child.request.operator_script=='\n\n'.join(scene.narration for scene in plan.scenes)
+    assert child.request.exact_script is False and child.request.review_mode=='manual'
+    assert runtime.orchestrator._required_json(child_id,JobState.CONTENT_GENERATING,'kahani_source_policy')['verified_sources_required'] is True
+    assert runtime.orchestrator._required_json('parent',JobState.CONTENT_GENERATING,'content_package')==package
+    assert runtime.artifacts.get(child_id,JobState.CONTENT_GENERATING,'kahani_plan') is None
+    assert runtime.artifacts.get(child_id,JobState.CONTENT_GENERATING,'content_package') is None
