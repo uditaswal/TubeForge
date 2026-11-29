@@ -7,7 +7,8 @@ import shutil
 from pathlib import Path
 
 from tubeforge.core.errors import ProviderValidationError
-from tubeforge.rendering.kahani import alignment, hyperframes_renderer
+from tubeforge.media import word_timing as alignment
+from tubeforge.rendering.kahani import hyperframes_renderer
 
 
 class KahaniLocalProducer:

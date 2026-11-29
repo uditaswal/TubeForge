@@ -117,8 +117,7 @@ def cmd_render(args) -> int:
     import numpy as np
 
     from tubeforge.docu import run
-    from tubeforge.pipeline import kahani_short  # noqa: F401  (kept for parity with the Shorts driver)
-    from tubeforge.rendering.kahani import mastering
+    from tubeforge.media import mix as narration
 
     plan = load_plan(args.plan)
     if args.fake_voice:
@@ -127,43 +126,29 @@ def cmd_render(args) -> int:
             t = np.arange(int(0.4 * rate * max(1, len(text.split())))) / rate
             return (0.2 * np.sin(2 * np.pi * 170 * t)).astype(np.float32), rate
     else:
-        from kokoro_onnx import Kokoro
-        engine = Kokoro(str(args.kokoro_model), str(args.voices))
-
-        def tts(text: str, voice: str):
-            lang = args.lang or ("hi" if voice[:2] in ("hm", "hf") else "en-gb" if voice.startswith("b") else "en-us")
-            samples, rate = engine.create(text, voice=voice, speed=args.speed, lang=lang)
-            return np.asarray(samples, dtype=np.float32), int(rate)
+        from tubeforge.media import voice as shared_voice
+        tts = shared_voice.kokoro_tts(args.kokoro_model, args.voices, speed=args.speed, lang=args.lang)
 
     aligner = None
     if not args.no_whisper and not args.no_captions:
-        from tubeforge.rendering.kahani import alignment
-        aligner = alignment.WhisperLineAligner(language="en")
+        from tubeforge.media import word_timing
+        aligner = word_timing.WhisperLineAligner(language="en")
+
     def master(raw, final):
         """Master as the Shorts do; only if the mix cannot reach the loudness gate, glue-compress it and try once more."""
-        try:
-            return mastering.master_two_pass(raw, final)
-        except RuntimeError:
-            leveled = raw.with_name("mix-leveled.wav")
-            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(raw), "-af", "acompressor=threshold=-24dB:ratio=3.2:attack=12:release=160:makeup=5",
-                            "-c:a", "pcm_f32le", str(leveled)], capture_output=True, text=True, timeout=600, check=True)
-            return mastering.master_two_pass(leveled, final)
+        return narration.master_or_glue(raw, final)
 
     def polish(voice, rate):
-        """The narration: polished, peak-limited, and (unless --no-music) over an original ducked music bed."""
+        """The narration: polished, narrator-compressed and (unless --no-music) over an original ducked music bed."""
         from tubeforge.rendering.shorts.audio import synth_music
 
-        clean = mastering.polish_voice(voice, rate)
-        clean = (clean * (0.75 / max(float(np.max(np.abs(clean))), 1e-6))).astype(np.float32)
-        # a wide-dynamics narrator: compress the voice alone (not the mix), so the music bed can stay well below it
-        clean = mastering.ffmpeg_filter(clean, rate, "acompressor=threshold=-26dB:ratio=3.5:attack=10:release=140:makeup=6,alimiter=limit=0.9")
-        clean = (clean * (0.75 / max(float(np.max(np.abs(clean))), 1e-6))).astype(np.float32)
-        if args.no_music:
-            return clean, clean
-        bed = load_music(args.music, len(clean), rate) if args.music else synth_music(len(clean), plan.title)[0]
-        placed, _ = mastering.place_bed(bed, clean, rate)
-        mix = (clean + placed).astype(np.float32)
-        return (mix.T if mix.ndim == 2 else mix), clean
+        bed = None
+        if not args.no_music:
+            length = len(voice) + rate  # one spare second: filtering may lengthen the stem slightly; place_bed trims the bed
+            bed = load_music(args.music, length, rate) if args.music else synth_music(length, plan.title)[0]
+        mixed = narration.narration_mix(voice, rate, bed, narrator_compression=True)
+        mix = mixed.mix
+        return (mix.T if mix.ndim == 2 else mix), mixed.voice
 
     outputs = run.run(plan, args.out, provider=provider_for(args.provider, args), tts=tts,
                       resample=lambda x, a, b: mastering.resample_soxr(x, a, b), master=master,

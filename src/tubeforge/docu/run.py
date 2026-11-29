@@ -126,7 +126,7 @@ def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts
         minimum: float = 570.0, maximum: float = 840.0, credits: str = "", runner: render.Runner = render.run_ffmpeg,
         ffmpeg: str = "ffmpeg", fonts_dir: Path | None = None, log: Callable[[str], None] = lambda message: None,
         cancelled: Callable[[], bool] = lambda: False) -> DocuOutputs:
-    from tubeforge.rendering.kahani import alignment   # imported here so importing this package stays light
+    from tubeforge.media import word_timing as alignment   # imported here so importing this package stays light
 
     started = time.monotonic()
     folder.mkdir(parents=True, exist_ok=True)

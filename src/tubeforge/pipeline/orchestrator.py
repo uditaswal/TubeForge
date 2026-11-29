@@ -41,6 +41,7 @@ from tubeforge.pipeline.variants import plan_variants
 from tubeforge.pipeline.sources import SourceIngestor, resolve_source_packet, source_packet
 from tubeforge.providers.content.prompts import CONTENT_TEMPLATE_VERSION
 from tubeforge.pipeline import reference_short
+from tubeforge.pipeline import registry as pipeline_registry
 from tubeforge.pipeline.clip_identity import IDENTITY_FIELDS, identity as clip_identity, inherited_identity
 from tubeforge.core.config import ReferenceShortConfig
 from tubeforge.pipeline.diagnostics import stage_clock, stage_measurement
@@ -389,7 +390,7 @@ class PipelineOrchestrator:
             except Exception as error:
                 raise self._clip_failure(error) from error
             return
-        if job.request.prompt_version == "m6-content-long-v1":
+        if pipeline_registry.key_for(prompt_version=job.request.prompt_version) == "long-form":
             raise ProviderValidationError("Use the long-form script preparation workflow. Landscape rendering is a separate phase.")
         if job.state is JobState.TOPIC_CREATED:
             if job.request.production_mode != "source_clip" and job.request.prompt_version in self.retired_prompt_versions:
@@ -464,7 +465,7 @@ class PipelineOrchestrator:
             self._quality_gate(job, cancellation_requested)
             self._transition(job, JobState.FINAL_READY); return
         if job.state is JobState.KAHANI_RENDERING:
-            if job.request.prompt_version != "m6-content-kahani-v1" or self.kahani_producer is None:
+            if not pipeline_registry.is_kahani(job.request) or self.kahani_producer is None:
                 raise ProviderValidationError("Kahani rendering is not yet connected to this worker")
             check = _ownership_check.get()
             if check is None:
@@ -492,7 +493,7 @@ class PipelineOrchestrator:
                 raise PipelineOwnershipLost("Kahani job changed before final readiness")
             self.events.append(job.id, "state_transition", state=JobState.FINAL_READY.value, resume_state=None, failure_message=None)
             return
-        if job.state is JobState.CONTENT_GENERATING and job.request.prompt_version == "m6-content-kahani-v1":
+        if job.state is JobState.CONTENT_GENERATING and pipeline_registry.is_kahani(job.request):
             from tubeforge.pipeline.kahani_short import build_content_package
             if self.kahani_producer is None:
                 raise ProviderValidationError("Kahani rendering is not yet connected to this worker")
@@ -539,12 +540,12 @@ class PipelineOrchestrator:
             # preserves pre-revision jobs created before identities were added.
             approval = self.approvals.approved(job.id, ApprovalGate.SCRIPT, reviewed_identity=package.checksum_sha256)
             revision = self._load_json_artifact(job.id, JobState.CONTENT_GENERATING, "script_revision")
-            if approval is None and revision is None and job.request.prompt_version != "m6-content-kahani-v1":
+            if approval is None and revision is None and not pipeline_registry.is_kahani(job.request):
                 approval = self.approvals.approved(job.id, ApprovalGate.SCRIPT)
             if approval is None: return
             self._transition(job, JobState.ASSET_ACQUISITION, approvals=frozenset({ApprovalGate.SCRIPT})); return
         if job.state is JobState.ASSET_ACQUISITION:
-            if job.request.prompt_version == "m6-content-kahani-v1":
+            if pipeline_registry.is_kahani(job.request):
                 if self.kahani_producer is None:
                     raise ProviderValidationError("Kahani rendering is not yet connected to this worker")
                 self._transition(job, JobState.KAHANI_RENDERING, kahani=True); return

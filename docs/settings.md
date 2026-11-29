@@ -89,6 +89,12 @@ pages could push the assembled prompt over the ceiling, and the job used to fail
 now runs when the request is built (Studio, Batch plans, and "retry as new job"), trims excerpts before they are
 hashed into the source packet, and logs what it cut (`tubeforge.prompt_budget`).
 
+## Video pipelines (read-only)
+
+A panel lists every video pipeline (Story, Kahani, Docu, Long-form script, Clips, Live clips and the retired 16:9 boxes):
+what it makes, how a job picks it, whether new jobs can choose it, its renderer and the shared stages it uses. It reads
+`GET /api/pipelines`, built from `src/tubeforge/pipeline/registry.py`. Nothing on it is editable. See `docs/render-spine.md`.
+
 ## Everything else (read-only)
 
 The page ends with a read-only reference built from the loaded config: every other `config/production.yaml` value with its

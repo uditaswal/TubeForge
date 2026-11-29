@@ -130,7 +130,7 @@ def master(narration: Path, scene_starts: tuple[float, ...], output: Path, *,
     music_enabled = clear_narration if clear_music is None else clear_music
     master_enabled = clear_narration if clear_mastering is None else clear_mastering
     if voice_enabled or music_enabled or master_enabled:
-        from tubeforge.rendering.kahani import mastering as clear_master
+        from tubeforge.media import mastering as clear_master
     if len(templates) != len(scene_starts):
         raise ValueError("templates must name every scene (one per scene_starts entry)")
     voice, sample_rate = sf.read(narration, dtype="float32")
