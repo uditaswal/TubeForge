@@ -22,8 +22,13 @@ def predecessor_blocker(session, delivery):
     )).all()
     episodes = {}
     for row in prior:
-        short = json.loads(row.options_json).get('batch_plan', {})
+        options = json.loads(row.options_json)
+        if options.get('batch_history'):
+            continue
+        short = options.get('batch_plan', {})
         if short.get('series_id') == series and short.get('episode_number', number) < number:
+            if short['episode_number'] in episodes:
+                return f"episode {short['episode_number']} has duplicate active series entries"
             episodes[short['episode_number']] = (row, short)
     for expected in range(1, number):
         if expected not in episodes:

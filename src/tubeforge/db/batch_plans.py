@@ -19,8 +19,9 @@ class BatchPlanRepository:
             incoming_ids = {'batch-' + short.id for short in shorts}
             occupied = set()
             for row in session.scalars(select(TopicRecord).where(TopicRecord.id.like('batch-%'))):
-                if row.id not in incoming_ids:
-                    payload = json.loads(row.options_json).get('batch_plan', {})
+                options = json.loads(row.options_json)
+                if row.id not in incoming_ids and not options.get('batch_history'):
+                    payload = options.get('batch_plan', {})
                     if payload.get('series_id') and payload.get('episode_number'):
                         occupied.add((payload['series_id'], payload['episode_number']))
             for short in shorts:
@@ -79,6 +80,14 @@ class BatchPlanRepository:
                 raise ValueError('episode already queued; edit its generation in Studio')
             if options.get('batch_plan') != expected:
                 raise ValueError('episode changed; reload before saving')
+            if replacement.series_id and replacement.episode_number:
+                for other in session.scalars(select(TopicRecord).where(
+                        TopicRecord.id.like('batch-%'), TopicRecord.id != row.id)):
+                    saved = json.loads(other.options_json)
+                    episode = saved.get('batch_plan', {})
+                    if (not saved.get('batch_history') and episode.get('series_id') == replacement.series_id
+                            and episode.get('episode_number') == replacement.episode_number):
+                        raise ValueError('series episode number is already assigned')
             options['batch_plan'] = replacement.model_dump(mode='json')
             row.title, row.notes = replacement.title, replacement.concept
             row.options_json = json.dumps(options, sort_keys=True)

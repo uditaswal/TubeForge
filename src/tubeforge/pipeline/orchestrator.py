@@ -482,8 +482,17 @@ class PipelineOrchestrator:
             from tubeforge.pipeline.kahani_staging import stage_and_register
             cancelled = cancellation_requested or (lambda: False)
             with self.clip_runner._keepalive(cancelled):
-                stage_and_register(self, job, worker_id=worker_id, clock=clock, cancelled=cancelled,
-                                   producer=lambda folder: self.kahani_producer(plan, sources, folder, cancelled))
+                folder = stage_and_register(self, job, worker_id=worker_id, clock=clock, cancelled=cancelled,
+                                            producer=lambda folder: self.kahani_producer(plan, sources, folder, cancelled))
+            # Publishing requires the same durable evidence checkpoint as Day
+            # review. Keep the captured source policy; this is not an approval.
+            from tubeforge.pipeline.channel_safety import disclosure_record, read_audio
+            final = self._required_artifact(job.id, JobState.FINAL_RENDERING, "final")
+            self._replace_json(job.id, JobState.FINAL_RENDERING, "disclosure_record", disclosure_record(
+                self._required_json(job.id, JobState.CONTENT_GENERATING, "content_package"),
+                read_audio(folder / "final.mp4", self.music_catalog), job_id=job.id,
+                final_checksum=final.checksum_sha256,
+                verified_sources_required=self._kahani_verified_sources_required(job)))
             self._ensure_ownership(force=True)
             self.machine.transition(PipelineSnapshot(job.state, job.resume_state), JobState.FINAL_READY, kahani=True)
             if not self.jobs.finish_kahani_if_claimed(job.id, worker_id, now=clock()):

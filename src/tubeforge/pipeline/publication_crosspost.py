@@ -8,8 +8,23 @@ import re
 from sqlalchemy import select
 
 from tubeforge.db.models import ArtifactRecord, SocialAccountRecord, TopicRecord, VideoDestinationIntentRecord
-from tubeforge.domain.contracts import ContentPackage
-from tubeforge.pipeline.publication_suggest import suggest
+from tubeforge.domain.contracts import ContentPackage, VideoMetadata
+from tubeforge.pipeline.publication_suggest import choose_title, suggest
+
+
+def reviewed_defaults(package: dict) -> dict[str, object]:
+    """Read each pipeline's approved package without converting or rewriting its script."""
+    from tubeforge.pipeline.registry import KAHANI_PROMPT
+    if package.get('profile') != KAHANI_PROMPT:
+        return suggest(ContentPackage.model_validate(package))
+    from tubeforge.rendering.kahani.schema import KahaniPlan
+    plan = KahaniPlan.model_validate(package.get('kahani_plan'))
+    metadata = VideoMetadata.model_validate(package.get('metadata'))
+    # Keep the reviewed retelling notes, disclosure and sources together. The
+    # standard two-line suggestion is specific to the standard script package.
+    return {'title': choose_title(list(metadata.title_options), plan.title)[:100],
+            'title_options': list(metadata.title_options), 'description': metadata.description,
+            'tags': list(metadata.tags)}
 
 
 class DayReviewCrosspost:
@@ -23,7 +38,7 @@ class DayReviewCrosspost:
                 raise KeyError('short not found')
             snapshot = self.reviews._snapshot(session, topic)
             self._require_approved(snapshot, reviewed_identity)
-            defaults = suggest(ContentPackage.model_validate(snapshot['script']))
+            defaults = reviewed_defaults(snapshot['script'])
             brief = json.loads(topic.options_json).get('batch_plan', {})
             if brief.get('description'):
                 defaults['description'] = brief['description']
@@ -54,8 +69,7 @@ class DayReviewCrosspost:
                 raise ValueError('select connected YouTube and Instagram accounts')
             if any(a.disabled or a.status != 'connected' or not a.external_account_id or not a.credential_ciphertext or not a.last_validated_at for a in accounts):
                 raise ValueError('selected account needs reconnection')
-            package = ContentPackage.model_validate(snapshot['script'])
-            defaults = suggest(package)
+            defaults = reviewed_defaults(snapshot['script'])
             brief = json.loads(topic.options_json).get('batch_plan', {})
             if brief.get('description'):
                 defaults['description'] = brief['description']

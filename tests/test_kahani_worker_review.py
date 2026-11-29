@@ -105,6 +105,26 @@ def test_fake_worker_reaches_signed_in_day_review_with_exact_approval(tmp_path, 
         # The exact final and operator-provided evidence can now be approved explicitly.
         assert client.post('/api/batch-plans/kahani-test/review', json={'action': 'approve', 'reviewed_identity': identity,
                             'disclosure_required': True}).status_code == 200
+        # The approved Kahani package must reach the ordinary publishing draft
+        # APIs without pretending to be a standard ContentPackage.
+        from datetime import UTC, datetime
+        from tubeforge.db.models import SocialAccountRecord
+        from tubeforge.pipeline.publishing_assets import PublishingAssetRegistry
+        now = datetime.now(UTC)
+        with runtime.database.session_factory.begin() as session:
+            session.add(SocialAccountRecord(id='kahani-yt', platform='youtube', display_name='Series channel',
+                external_account_id='UC-kahani', auth_type='oauth', credential_ciphertext='fixture',
+                status='connected', last_validated_at=now, created_at=now, updated_at=now))
+        monkeypatch.setattr(PublishingAssetRegistry, '_probe', lambda self, path: (45.0, 1080, 1920))
+        defaults = client.get('/api/batch-plans/kahani-test/post-defaults', params={'reviewed_identity': identity})
+        assert defaults.status_code == 200, defaults.text
+        assert defaults.json()['youtube']['caption'] == item['script']['metadata']['description']
+        draft = client.post('/api/batch-plans/kahani-test/prepare-post', json={
+            'reviewed_identity': identity, 'destination_account_ids': ['kahani-yt']})
+        assert draft.status_code == 201, draft.text
+        assert draft.json()['state'] == 'draft'
+        assert draft.json()['source_review_identity'] == identity
+        assert draft.json()['destinations'][0]['metadata']['caption'] == defaults.json()['youtube']['caption']
         final = runtime.artifacts.get(job_id, JobState.FINAL_RENDERING, 'final')
         Path(final.path).write_bytes(b'changed')
         changed = client.get('/api/batch-plans/review').json()[0]

@@ -96,6 +96,31 @@ def test_series_controls_audio_and_pending_editor_responsive(tmp_path, monkeypat
                     page.set_viewport_size({'width':width,'height':height})
                     page.screenshot(path=str(evidence/f'{name}.png'), full_page=True)
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), page.evaluate("Array.from(document.querySelectorAll('main *')).filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>({tag:e.tagName,id:e.id,width:e.getBoundingClientRect().width,right:e.getBoundingClientRect().right})).slice(0,12)")
+                page.get_by_role('link',name='Open existing music library and voice previews').click()
+                page.locator('#studio-media #musicSelect').wait_for(state='visible')
+                page.locator('#studio-media #voiceSelect').wait_for(state='visible')
+                page.locator('#musicName').fill('Browser calm bed')
+                page.locator('#musicFile').set_input_files({'name':'calm.wav','mimeType':'audio/wav','buffer':payload.getvalue()})
+                with page.expect_response(lambda response: response.request.method=='POST' and '/api/music?' in response.url) as uploaded:
+                    page.get_by_role('button',name='Upload track',exact=True).click()
+                assert uploaded.value.status==201,uploaded.value.text()
+                page.wait_for_function("document.querySelector('#musicSelect').value==='Browser calm bed'")
+                with page.expect_response(lambda response: '/api/music/Browser%20calm%20bed/preview' in response.url) as played:
+                    page.locator('#musicPreviewButton').click()
+                assert played.value.ok
+                page.wait_for_function("document.querySelector('#musicPreviewAudio').readyState>=2")
+                page.locator('#voiceSelect').select_option('piper')
+                with page.expect_response(lambda response: '/api/voices/piper/preview' in response.url) as voice_sample:
+                    page.get_by_role('button',name='Preview voice',exact=True).click()
+                assert voice_sample.value.ok
+                for name,width,height in [('desktop',1440,1000),('tablet',768,1024),('phone',390,844)]:
+                    page.set_viewport_size({'width':width,'height':height})
+                    page.screenshot(path=str(evidence/f'media-{name}.png'),full_page=True)
+                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+                page.evaluate("location.hash='studio'")
+                page.locator('#createForm #voiceSelect').wait_for(state='visible')
+                assert page.evaluate("new FormData(document.querySelector('#createForm')).get('voice_id')")=='piper'
+                assert page.evaluate("new FormData(document.querySelector('#createForm')).get('music_track')")=='Browser calm bed'
                 # Seed exact draft/review fixtures; browser actions still call real authenticated APIs.
                 from tubeforge.db.models import PublishingAssetRecord, SocialAccountRecord
                 from tubeforge.pipeline.manual_publish import ManualPublishService
@@ -112,6 +137,9 @@ def test_series_controls_audio_and_pending_editor_responsive(tmp_path, monkeypat
                 post=drafts.create_draft('browser-asset',{'browser-yt':{'title':'Episode title','caption':'Original description','visibility':'private'}})
                 page.set_viewport_size({'width':1440,'height':1000})
                 page.goto(base+'/#publishing',wait_until='networkidle')
+                # Drafts were inserted by the fixture after this document loaded.
+                # Reload so this check starts with the same saved data as a new visit.
+                page.reload(wait_until='networkidle')
                 page.get_by_text('Review exact video, destinations and activity',exact=True).click()
                 edit=page.locator('fieldset').filter(has=page.get_by_text('Edit youtube post details',exact=True))
                 edit.locator('textarea').fill('Chosen publishing description')

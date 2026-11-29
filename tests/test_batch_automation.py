@@ -186,3 +186,26 @@ def test_series_episode_number_cannot_be_imported_under_two_ids(automation):
     with pytest.raises(ValueError, match='already assigned'):
         plans.import_shorts([one.model_copy(update={'id': 'second'})], commit=True)
     assert not any(item['short']['id'] == 'second' for item in plans.list())
+
+
+def test_history_does_not_occupy_series_number_and_pending_edit_checks_active_identity(automation):
+    import json
+    from tubeforge.db.models import TopicRecord
+    db, plans, _, _, now = automation
+    archived = BatchShort(id='old', title='Old', concept='Story', series_id='series', episode_number=1)
+    with db.session_factory.begin() as session:
+        session.add(TopicRecord(id='batch-history-old', title='Old', options_json=json.dumps({
+            'batch_plan': archived.model_dump(mode='json'), 'batch_history': True}), created_at=now, updated_at=now))
+    one = archived.model_copy(update={'id': 'current'})
+    two = archived.model_copy(update={'id': 'next', 'episode_number': 2})
+    plans.import_shorts([one, two], commit=True)
+    original = next(item['short'] for item in plans.list() if item['short']['id'] == 'next')
+    with pytest.raises(ValueError, match='already assigned'):
+        plans.edit_pending('next', expected=original, replacement=two.model_copy(update={'episode_number': 1}))
+    assert next(item['short'] for item in plans.list() if item['short']['id'] == 'next') == original
+    # A different series can use the same number; returning to this series can
+    # reuse the vacated slot despite its archived copy.
+    current = next(item['short'] for item in plans.list() if item['short']['id'] == 'current')
+    saved = plans.edit_pending('current', expected=current, replacement=one.model_copy(update={'series_id': 'other'}))
+    changed = plans.edit_pending('next', expected=original, replacement=two.model_copy(update={'episode_number': 1}))
+    assert changed['episode_number'] == 1 and saved['series_id'] == 'other'

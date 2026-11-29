@@ -39,7 +39,7 @@ Current objective remains active. This is an evidence checklist, not a replaceme
 
 | Requirement | Current evidence | Remaining acceptance |
 |---|---|---|
-| Named profile and paired accounts | Versioned profiles, account binding and identity-change fence; repository/API tests | Real account connections and full Instagram adapter integration |
+| Named profile and paired accounts | Versioned profiles, account binding and identity-change fence; repository/API tests | Real configured account acceptance; Instagram adapter work stays parked |
 | Select/upload/listen to background audio; preview voices | Signed-in browser exercised upload, streaming and fixture voice preview at three widths | Real configured narrator and catalogue playback acceptance |
 | Supply/select scripts and AI guidelines | Pending episode script/editor, exact/assist modes, existing revision tools | Real writer output and creative review |
 | Ask AI to edit a script | Authenticated durable revision queue; same provider/stage/source packet; fixture worker returns to script review; browser queues it | Real writer-backed revision and review |
@@ -54,7 +54,7 @@ Current objective remains active. This is an evidence checklist, not a replaceme
 
 ## Next actions
 
-1. Finish the orchestration/Studio parity audit against current code, including series-wide auto/manual behavior and Instagram protocol support.
+1. Finish the orchestration/Studio parity audit against current code, including series-wide auto/manual behavior; keep Instagram protocol activation parked.
 2. Implement missing local behavior through existing services; keep new execution limits visible in dashboard settings.
 3. Run remaining relevant batch/settings/scene regression once that coherent coding stage settles.
 4. Retain the inspected three-width browser evidence; repeat only when a changed workflow needs new coverage.
@@ -112,3 +112,36 @@ scripts/with_disk_tmp.sh timeout 180s .venv-benchmark/bin/python -m pytest -q te
 **IMPLEMENTED**, acceptance incomplete: exited **124** at 180 s with **44 passing indicators**, no reported failure, and no final pytest summary. Log: `data/tmp/series-merged-regression.log`. Host observation near timeout: I/O pressure `some avg10=37.85`, memory pressure `some avg10=0.01`, MemAvailable about 1.7 GiB. The full selection is not accepted and was not restarted. Remaining batch automation/Kahani/UI regression needs a later bounded run; earlier individual passes and browser evidence remain scoped as recorded above. No full suite was run.
 
 Changed request/library tests were verified separately without restarting that group: `scripts/with_disk_tmp.sh timeout 45s .venv-benchmark/bin/python -m pytest -q tests/test_batch_fixes.py` — **11 passed**, 3.92 s (two existing Starlette 422 deprecation warnings). Log: `data/tmp/series-library-regression.log`.
+
+## Kahani reviewed publishing handoff (30 Nov)
+
+**VERIFIED** for the fixture-backed handoff. Fixed two gaps exposed by expanding acceptance: standard `ContentPackage` coercion rejected canonical Kahani packages, and Kahani did not save the durable disclosure checkpoint required by the publisher. Draft preparation now reads canonical Kahani metadata, retaining retelling notes/disclosure/sources; the worker writes the existing checksum-bound disclosure before final readiness using the frozen source policy and existing ownership fences. Exact Day review and exact-post permission remain required. No media implementation changed.
+
+- `scripts/with_disk_tmp.sh timeout 45s .venv-benchmark/bin/python -m pytest -q tests/test_kahani_publishing_handoff.py` — **2 passed**, 1.58 s; canonical metadata, existing draft service, saved dispatch preferences, stale review and checksum refusal.
+- `scripts/with_disk_tmp.sh timeout 120s .venv-benchmark/bin/python -m pytest -q tests/test_kahani_worker_review.py -k True` — **1 passed, 1 deselected**, 20.59 s outside sandbox; existing fake writer/producer, real signed-in APIs and content-addressed staging, fresh script approval → exact Day review → defaults → prepared draft. Media probing/QA use fixtures; no upload or live writer call. Log: `data/tmp/series-kahani-handoff.log`.
+
+Next phase: repair Media tools' missing preview controls and upload handler through existing UI/endpoints, then finish the remaining regression/audit. Production artifact acceptance remains outstanding.
+
+
+## Shared Media tools acceptance (30 Nov)
+
+**VERIFIED** for the signed-in local-fixture workflow. Fixed the Batch link landing on a page with upload controls but no selectors/previews, and removed a dangling upload-handler reference to a nonexistent checkbox. Media tools now reuses the existing Studio voice/music selectors and handlers; explicit form association retains selections when returning to Studio. There is no duplicate library, voice synthesis or media pipeline implementation.
+
+Command: `TUBEFORGE_SERIES_BROWSER=1 TUBEFORGE_SERIES_BROWSER_EVIDENCE=data/tmp/series-media-browser-review scripts/with_disk_tmp.sh timeout 240s .venv-benchmark/bin/python -m pytest -q tests/test_story_profiles_browser.py` — **1 passed**, 35.33 s, outside sandbox. Covers actual fixture WAV upload through ffprobe/catalogue, music streaming/player readiness, fixture voice endpoint/playback, retained `FormData` selections, and the existing exact-draft/revision controls. Initial run passed media actions then failed because a draft was seeded after its dashboard document loaded; fixture reload fixed that setup issue. No production gate was relaxed.
+
+Inspected `media-desktop.png`, `media-tablet.png`, `media-phone.png` through `media-contact.jpg` in `data/tmp/series-media-browser-review/`: controls/text readable, audio player fits at 390px, upload success visible, no sideways overflow at 1440/768/390px. Voice synthesis is stubbed and the WAV is a test fixture; real Hindi narrator/music integration remains unproven.
+
+## Remaining orchestration audit (30 Nov)
+
+- Automatic generation is already wired through the existing scheduler and Batch automation controls. Exact approval currently still requires a separate explicit prepare-post action; add an opt-in, restart-safe approved-final-to-draft handoff through the existing service. Do not arm unseen drafts or infer exact-post permission.
+- Multi-day scheduler downtime currently submits its oldest persisted target then advances beyond now, potentially skipping intervening production days. Expose missed days/recovery or implement bounded refill without a publication burst.
+- Explicit YouTube-only destination selection is needed for a group also containing parked Instagram; never silently omit a required destination.
+- Keep the existing Kahani music capability limit visible; user forbids adding media/render implementations in this change.
+
+## Active episode identity and end-of-stage regression (30 Nov)
+
+**VERIFIED** for local repository/fence behavior: regeneration archives no longer occupy series numbers or replace current predecessors; pending edits reject another active episode's `(series_id, episode_number)` inside the compare/update transaction. Duplicate active predecessors fail closed. Three focused regressions passed (1.77 s); a test fixture was corrected to use the stored legacy-compatible snapshot rather than a model dump containing omitted null fields.
+
+End-of-stage command: `scripts/with_disk_tmp.sh timeout 120s .venv-benchmark/bin/python -m pytest -q tests/test_story_profiles.py tests/test_story_profile_migrations.py tests/test_batch_fixes.py tests/test_batch_plans.py tests/test_batch_automation.py tests/test_kahani_batch_request.py tests/test_series_release.py tests/test_kahani_publishing_handoff.py` — **60 passed**, 7.66 s, two existing Starlette 422 deprecation warnings. Initial run: 59 passed and one stale assertion expected routing fields in writer notes; updated it to verify creative-only notes while existing assertions prove Kahani request/registry routing. No production behavior was relaxed to pass a test. Log: `data/tmp/series-local-handoff-regression.log`.
+
+Next: explicit/restart-safe approved-final draft preparation, missed-day production recovery, explicit parked-platform destinations, then real-provider acceptance under the existing authorization contract. The full objective remains active.

@@ -82,7 +82,7 @@ Clipping, upload preparation and scheduling have different provider and account 
 Clip delivery requires a clip-specific rights/disclosure review and a verified clip QA report. On the migration branch, open the Clips job’s “Review clip rights and disclosure” section after creating its Publishing thumbnail. Check the evidence, then explicitly approve the video, thumbnail and declaration. The worker now measures clip QA, replacing legacy placeholder reports when it reaches quality review. Real three-clip Docker acceptance remains pending; see the migration plan. Identical video bytes registered to another job are rejected so that a job cannot inherit another job’s rights review. See the [migration plan](docs/peakcut-adoption-plan.md).
 
 Music catalogue uploads accept tracks without licence details; unknown rights are displayed as not recorded. Supplying details remains optional. The operator is responsible for use of supplied recordings.
-Batch music selection uses catalogue theme tags only when the title or concept explicitly requests a compatible mood. Explanations and ambiguous briefs use the synthesized bed. Mahabharata tracks require an explicit Mahabharata reference. Selected tracks are saved in the request for retries. The supplied tracks have filename-inferred tags that have not been listening-reviewed; the operator reports permission from Star Plus. The local music files and catalogue are specific to the checkout mounted by the running stack.
+Batch music selection delegates mood/ranking metadata to the existing shared music library and uses only tracks registered in the publishing catalogue. Missing library metadata leaves the pipeline default. Standard requests retain selected tracks for retries; the existing Kahani builder currently clears music selection, so a selected library bed is not yet integrated into Kahani. The supplied tracks have filename-inferred tags that have not been listening-reviewed; the operator reports permission from Star Plus. The local music files and catalogue are specific to the checkout mounted by the running stack.
 
 ## Accounts and publishing
 
@@ -136,5 +136,7 @@ Install the optional extras needed for your workload. On hosts with a small RAM-
 The application is organised under `src/tubeforge/`, with the dashboard in `api/`, job orchestration in `pipeline/`, workers in `workers/`, and media rendering in `rendering/`. Database migrations are in `migrations/` and automated tests are in `tests/`.
 
 ### Series profile extension (review branch)
+
+In **Media tools**, browse the existing music catalogue, upload an audio file and preview tracks or configured narrator voices. The same selectors return to Studio with their selections retained. Series defaults are saved separately in Batch plans.
 
 See [series profile workflow](docs/storyline-profiles.md) for Studio-connected profiles, episode editing and reviewed publishing deadlines. Integration validation is recorded in [acceptance](docs/storyline-autopilot-acceptance.md).

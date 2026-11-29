@@ -83,3 +83,9 @@ The unfinished publisher group is running outside sandbox, with 19/31 passing at
 ### Studio parity/calendar audit fixes
 
 **IMPLEMENTED:** shared creative defaults propagate into existing Studio requests and profile/episode editors; source/tag/duration/ending controls added. Writer context excludes publishing/routing fields and duplicate supplied narration. Publishing date changes resolve the exact saved profile revision's calendar. Three focused propagation/inheritance/API checks passed, plus syntax checks. Expanded controls need browser revalidation. Full requirement evidence and remaining gaps now live in `docs/storyline-autopilot-acceptance.md`; the original scope is retained.
+
+### Remaining workflow audit — 30 Nov
+
+1. Current phase: approved Hindi Kahani episodes reach ordinary publishing drafts. Acceptance: canonical package metadata test and existing signed-in fake worker → exact Day review → post-defaults → prepare-post, including checksum/disclosure fences. Evidence in `docs/storyline-autopilot-acceptance.md`. Out of scope: live writers/uploads, audio/render changes.
+2. Next phase: the existing Media tools destination exposes the promised music list/playback, upload and voice previews, using existing endpoints and shared controls. Acceptance: signed-in browser follows the Batch link, uploads/streams a fixture and previews a fixture voice; Studio selections still submit correctly. No parallel library or synthesis implementation.
+3. Then audit series production/manual/deadline handoff and finish remaining relevant regression after changes settle. Real-provider artifact acceptance remains separate and requires the existing named-call approval where applicable.
