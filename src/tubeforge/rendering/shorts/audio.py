@@ -191,14 +191,14 @@ def master(narration: Path, scene_starts: tuple[float, ...], output: Path, *,
         temporary.unlink(missing_ok=True)
     music_origin = {"synthesized": "Music: original synthesized signals, no sampled recording.",
                     "silence": "Music: none selected; no bed was mixed in.",
-                    "track": "Music: an operator-approved catalog track; see its own licence record."}[music_provenance["mode"]]
+                    "track": "Music: a catalog track; see its available provenance record."}[music_provenance["mode"]]
     sfx_origin = ("Sound effects: Pixabay Content License, see assets/sfx/LICENSE-pixabay.md" if sfx_enabled
                  else "Sound effects: off (operator preference, 26 Oct).")
     # M-AU4: every audio asset actually used in this render, with its licence — the music bed
     # (or a note that none applies) plus one entry per distinct sound-effect cue actually placed.
     audio_licenses = [{"asset": "music", "mode": music_provenance["mode"], **(
         {"source_path": music_provenance.get("source_path"), "source_sha256": music_provenance.get("source_sha256"),
-         "note": "operator-approved catalog track; see the music catalog record for the full licence"}
+         "note": "catalog track; see the music catalog record for available provenance"}
         if music_provenance["mode"] == "track" else
         {"note": "original synthesized signals, no sampled recording — no external licence applies"}
         if music_provenance["mode"] == "synthesized" else

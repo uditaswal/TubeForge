@@ -8,7 +8,7 @@ You brief a topic in the Creator Studio dashboard (or let a schedule pick one). 
 
 ## Features
 
-- 30–120 s vertical Shorts with word-timed captions, motion, icons, brand logos, real imagery and licensed background music
+- 30–120 s vertical Shorts with word-timed captions, motion, icons, brand logos, real imagery and catalogued background music
 - Script owner chosen per job: Codex CLI or Claude, behind a host-side runner (no API keys in the app)
 - Source-grounded writing with research, hook/craft quality gates and an optional writers' room revision pass
 - Local narration (Kokoro, Piper) with Whisper word alignment
@@ -151,3 +151,7 @@ docs/                       Public documentation
 In **Generations → Revise one scene**, direction warnings show the selected scene’s teaching purpose/reveal gaps and similar recent channel angles. These are advisory; saving an edit creates a separate draft that needs fresh exact-script and preview approval. Older videos without saved channel context say so.
 
 In Day review, an approved final can be used to prepare a destination draft; review that draft in Publishing before submitting or choosing an India-time slot. Scheduled pending deliveries can be paused, resumed or cancelled when eligible. YouTube and Instagram connection controls are present; Instagram publication remains unavailable until its adapter and confirmation gate are integrated. Local rendering, review and approval workflows are working. Private YouTube delivery has local fake-service coverage but is not yet verified with a real account; each real upload requires a separate operator go-ahead. Approve the exact final and disclosure in Day review before preparing a YouTube draft. See [platform integrations](docs/operations/platform-integrations.md) for credentials, quota and reconnect details. The Publishing screen reports the audit-pending state; a full scheduling calendar and Instagram publication still need work. Operator-facing setup details beyond this page are in the `docs/` guides above.
+
+Music catalogue uploads accept tracks without licence details; unknown rights are displayed as not recorded. Supplying details remains optional. The operator is responsible for use of supplied recordings.
+
+Batch music selection uses catalogue theme tags only when the title or concept explicitly requests a compatible mood. Explanations and ambiguous briefs use the synthesized bed. Mahabharata tracks require an explicit Mahabharata reference. Selected tracks are saved in the request for retries. The supplied tracks have filename-inferred tags that have not been listening-reviewed; the operator reports permission from Star Plus. The local music files and catalogue are specific to the checkout mounted by the running stack.

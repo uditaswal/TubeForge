@@ -36,7 +36,7 @@ First read:
 
 - AGENTS.md
 - OVERNIGHT_MISSION.md
-- AUTONOMOUS_PROGRESS.md if it exists
+- the last entry of AUTONOMOUS_PROGRESS.md if it exists (never read the whole file)
 - current git diff/status
 - relevant source and tests
 
@@ -96,7 +96,7 @@ EOF
         docker compose ps
 
         if [ -d "tests" ]; then
-            python3 -m pytest -q 2>&1 | tee "$LOG_DIR/final_pytest_${TS}.log"
+            python3 -m pytest -q --durations=25 2>&1 | tee "$LOG_DIR/final_pytest_${TS}.log"
             TEST_EXIT=${PIPESTATUS[0]}
         else
             TEST_EXIT=1

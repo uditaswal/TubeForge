@@ -424,7 +424,7 @@ def test_voice_preview_is_synthesized_once_then_served_from_persistent_cache(tmp
         assert second.headers["cache-control"] == "private, max-age=31536000, immutable"
 
 
-def test_dashboard_uploads_only_verified_licensed_music_and_selects_it_for_a_job(tmp_path: Path) -> None:
+def test_dashboard_uploads_music_with_optional_rights_and_selects_it_for_a_job(tmp_path: Path) -> None:
     database_path = tmp_path / "music-api.db"
     _migrate(database_path)
     settings = Settings(app=AppConfig(name="TubeForge test", environment="test"), database=DatabaseConfig(url=f"sqlite:///{database_path}"))
@@ -439,8 +439,9 @@ def test_dashboard_uploads_only_verified_licensed_music_and_selects_it_for_a_job
         "attribution": "Quiet Circuit by Example Creator — CC BY 4.0",
     }
     with TestClient(create_app(settings)) as client:
-        rejected = client.post("/api/music", params={**params, "publishing_allowed": "false"}, content=_music_wave(), headers={"content-type": "application/octet-stream"})
-        assert rejected.status_code == 422
+        unknown = client.post("/api/music", params={"name": "Unknown Rights", "filename": "unknown.wav"}, content=_music_wave(), headers={"content-type": "application/octet-stream"})
+        assert unknown.status_code == 201
+        assert unknown.json()["license_name"] == "" and unknown.json()["publishing_allowed"] is None
         accepted = client.post("/api/music", params={**params, "publishing_allowed": "true"}, content=_music_wave(), headers={"content-type": "application/octet-stream"})
         assert accepted.status_code == 201
         assert accepted.json()["license_name"] == "CC BY 4.0"

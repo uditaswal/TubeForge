@@ -42,25 +42,24 @@ class MusicTrackRecord(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     path: str = Field(min_length=1, max_length=4096)
     checksum_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
-    source_url: str = Field(min_length=1, max_length=2000)
-    license_name: str = Field(min_length=1, max_length=300)
-    license_url: str = Field(min_length=1, max_length=2000)
+    source_url: str = Field(default="", max_length=2000)
+    license_name: str = Field(default="", max_length=300)
+    license_url: str = Field(default="", max_length=2000)
     attribution_required: bool = False
     attribution: str = Field(default="", max_length=1000)
-    publishing_allowed: bool = True
+    publishing_allowed: bool | None = None
     duration_seconds: float = Field(gt=0, le=86_400)
+    themes: tuple[str, ...] = ()
+    theme_basis: str = ""
+    collection: str = ""
 
     @model_validator(mode="after")
     def require_real_publishable_terms(self) -> "MusicTrackRecord":
-        if self.license_name.strip().casefold() in GENERIC_LICENSE_LABELS:
-            raise ValueError("music requires the actual licence name, not a generic royalty-free label")
-        if not self.publishing_allowed:
-            raise ValueError("music licence must permit the intended publishing use")
         if self.attribution_required and not self.attribution.strip():
             raise ValueError("attribution-required music needs attribution text")
         for field in (self.source_url, self.license_url):
             parsed = urlparse(field)
-            if parsed.scheme != "https" or not parsed.hostname:
+            if field and (parsed.scheme != "https" or not parsed.hostname):
                 raise ValueError("music source and licence URLs must be absolute HTTPS URLs")
         return self
 
@@ -99,7 +98,7 @@ class MusicCatalog:
             raise ProviderValidationError(f"approved music track is unavailable: {name}")
         return record
 
-    def upload(self, *, name: str, filename: str, payload: bytes, source_url: str, license_name: str, license_url: str, attribution_required: bool, attribution: str, publishing_allowed: bool) -> MusicTrackRecord:
+    def upload(self, *, name: str, filename: str, payload: bytes, source_url: str, license_name: str, license_url: str, attribution_required: bool, attribution: str, publishing_allowed: bool | None) -> MusicTrackRecord:
         name = name.strip()
         if name in RESERVED_MUSIC_NAMES:
             raise ProviderValidationError(f"music track name {name!r} is reserved")

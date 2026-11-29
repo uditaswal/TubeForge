@@ -188,9 +188,15 @@ def _source(tmp_path, seconds):
     return source
 
 
+@pytest.fixture(scope="module")
+def sparse_source(tmp_path_factory):
+    """Reuse one immutable synthetic input; each test keeps its own output directory."""
+    return _source(tmp_path_factory.mktemp("sparse-source"), 240)
+
+
 @needs_ffmpeg
-def test_sparse_out_of_order_render_has_the_planned_length(tmp_path):
-    source = _source(tmp_path, 240)
+def test_sparse_out_of_order_render_has_the_planned_length(tmp_path, sparse_source):
+    source = sparse_source
     ranges = [(200.0, 203.0), (20.0, 23.5), (120.0, 122.0)]
     offsets = [0.0, 2.96, 6.42]
     output = tmp_path / "trailer.mp4"
@@ -202,8 +208,8 @@ def test_sparse_out_of_order_render_has_the_planned_length(tmp_path):
 
 
 @needs_ffmpeg
-def test_shared_window_out_of_order_render_has_the_planned_length(tmp_path):
-    source = _source(tmp_path, 240)
+def test_shared_window_out_of_order_render_has_the_planned_length(tmp_path, sparse_source):
+    source = sparse_source
     # The first and last beats come from one window, played around a far one.
     ranges = [(200.0, 203.0), (20.0, 23.5), (210.0, 212.0)]
     offsets = [0.0, 2.96, 6.42]
@@ -216,8 +222,8 @@ def test_shared_window_out_of_order_render_has_the_planned_length(tmp_path):
 
 
 @needs_ffmpeg
-def test_pre_cut_pieces_render_the_planned_length(tmp_path, monkeypatch):
-    source = _source(tmp_path, 160)
+def test_pre_cut_pieces_render_the_planned_length(tmp_path, monkeypatch, sparse_source):
+    source = sparse_source
     monkeypatch.setattr(ffmpeg, "SPARSE_MAX_INPUTS", 2)
     ranges = [(150.0, 152.0), (10.0, 11.5), (80.0, 82.0)]
     offsets = [0.0, 2.0, 3.5]
@@ -230,12 +236,12 @@ def test_pre_cut_pieces_render_the_planned_length(tmp_path, monkeypatch):
 
 
 @needs_ffmpeg
-def test_a_hard_cut_before_a_crossfade_keeps_the_planned_timeline(tmp_path):
+def test_a_hard_cut_before_a_crossfade_keeps_the_planned_timeline(tmp_path, sparse_source):
     # Cleanup leaves a sliver inside a planned range (intra-range junctions
     # hard-cut), then the planner's dissolve joins the next range. concat's
     # microsecond timebase used to make the later xfade fail, and the hard
     # concat fallback played every later range late against its offsets.
-    source = _source(tmp_path, 60)
+    source = sparse_source
     ranges = [(10.0, 12.0), (12.5, 12.8), (13.2, 20.0), (30.0, 40.0), (41.0, 50.0)]
     offsets = [0.0, 2.0, 2.3, 8.98, 18.83]
     output = tmp_path / "part.mp4"

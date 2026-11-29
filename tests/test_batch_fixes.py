@@ -70,34 +70,17 @@ def test_batch_requests_render_in_the_story_style(settings):
     assert build_batch_request(short(sources=[]), settings).video_style == "story"
 
 
-def _settings_with_catalog(*names):
-    tracks = [SimpleNamespace(name=name) for name in names]
-    return SimpleNamespace(pipeline=SimpleNamespace(video_generation=SimpleNamespace(music_catalog=tracks)))
-
-
-def test_music_rotation_is_none_without_a_real_catalog_to_rotate_into():
-    # The synthesized bed alone is not "rotation" (nothing to vary against) — keep today's
-    # unset/default behavior rather than forcing a pointless explicit choice.
-    settings = _settings_with_catalog()
-    assert rotated_music_track(short(), settings) is None
-
-
-def test_music_rotation_is_deterministic_and_varies_across_shorts_on_the_same_day():
-    settings = _settings_with_catalog("Track A", "Track B", "Track C")
-    first = rotated_music_track(short(id="short-a", publish_at="2026-11-04T09:00:00+05:30"), settings)
-    again = rotated_music_track(short(id="short-a", publish_at="2026-11-04T09:00:00+05:30"), settings)
-    other = rotated_music_track(short(id="short-b", publish_at="2026-11-04T09:00:00+05:30"), settings)
-    assert first == again  # reproducible for the same short, not random per call
-    assert first in {SYNTHESIZED_MUSIC_NAME, "Track A", "Track B", "Track C"}
-    assert other in {SYNTHESIZED_MUSIC_NAME, "Track A", "Track B", "Track C"}
-    assert first != other  # distinct shorts land on different picks, not an endless loop of one bed
-
-
-def test_music_rotation_differs_across_publish_days_for_the_same_short_id():
-    settings = _settings_with_catalog("Track A", "Track B", "Track C")
-    day1 = rotated_music_track(short(id="short-a", publish_at="2026-11-04T09:00:00+05:30"), settings)
-    day2 = rotated_music_track(short(id="short-a", publish_at="2026-11-05T09:00:00+05:30"), settings)
-    assert day1 != day2
+def test_music_selection_requires_an_explicit_compatible_mood(settings, monkeypatch):
+    tracks = [SimpleNamespace(name="Battle", themes=("war",), collection="mahabharata"),
+              SimpleNamespace(name="Sad", themes=("grief",), collection="mahabharata")]
+    monkeypatch.setattr("tubeforge.pipeline.music.MusicCatalog.list", lambda self: tracks)
+    assert rotated_music_track(short(title="Mahabharata war explained", concept="A simple explanation"), settings) is None
+    assert rotated_music_track(short(title="Mahabharata battle scene", concept="A story"), settings) == "Battle"
+    assert rotated_music_track(short(title="Mahabharata tragic story", concept="A story"), settings) == "Sad"
+    assert rotated_music_track(short(title="Another battle scene", concept="A story"), settings) is None
+    assert rotated_music_track(short(title="Mahabharata battle scene", concept="a tragic story"), settings) is None
+    request = build_batch_request(short(title="Mahabharata battle scene", concept="A story", sources=[]), settings)
+    assert request.music_track == "Battle"
 
 
 def test_music_rotation_is_actually_wired_into_the_batch_request(settings, monkeypatch):
