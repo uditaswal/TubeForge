@@ -91,6 +91,40 @@ def unsupported_templates(plan) -> list[str]:
     return sorted({scene.template for scene in plan.scenes} - set(TEMPLATE_NAMES))
 
 
+def build_project(project: Path, reel_src: Path, *, timeline: dict, beats: dict | None, duration: float, fps: int, node_path: str,
+                  env: dict[str, str] | None = None, cancelled: Callable[[], bool] = lambda: False) -> Path:
+    """Write a HyperFrames project for one reel template: timeline (and beats), GSAP, caption fonts, the bundled scene and the page.
+
+    Every drawn reel (the Kahani templates, the Dharma Darpan reel) builds its project here; only ``reel_src`` and the data differ.
+    """
+    if project.exists():
+        shutil.rmtree(project)
+    (project / "assets" / "fonts").mkdir(parents=True)
+    data = project / "data"
+    data.mkdir()
+    (data / "timeline.json").write_text(json.dumps(timeline, ensure_ascii=False), encoding="utf-8")
+    command = ["node", str(SPIKE / "build.mjs"), str(reel_src), str(data / "timeline.json"), str(project / "assets" / "scene.js")]
+    if beats is not None:
+        (data / "beats.json").write_text(json.dumps(beats, ensure_ascii=False), encoding="utf-8")
+        command.append(str(data / "beats.json"))
+    shutil.copy(ASSETS / "gsap.min.js", project / "assets" / "gsap.min.js")
+    for name in captions.FONT_FILES.values():
+        shutil.copy(captions.FONT_DIR / name, project / "assets" / "fonts" / name)
+    extra = env or {}
+    build_env = {**os.environ, "ENTRY": "reel-entry.tsx", "NODE_PATH": node_path, "ESBUILD_PATH": str(Path(node_path) / "esbuild"), **extra}
+    build = cli._run(command, cwd=project, timeout=300, extra_env=build_env, cancelled=cancelled)
+    if build.returncode:
+        raise cli.HyperFramesError(f"esbuild bundle failed: {build.stderr.strip()[-400:]}")
+    fonts = "\n".join(f"@font-face{{font-family:'{captions.FONT_FAMILY}';font-weight:{w};src:url('assets/fonts/{n}') format('truetype');}}"
+                      for w, n in captions.FONT_FILES.items())
+    (project / "index.html").write_text(INDEX_HTML % {"fonts": fonts, "duration": duration, "fps": fps}, encoding="utf-8")
+    (project / "hyperframes.json").write_text(json.dumps({
+        "$schema": "https://hyperframes.heygen.com/schema/hyperframes.json",
+        "paths": {"blocks": "compositions", "components": "compositions/components", "assets": "assets"},
+        "media": {"autoProxy": False}}, indent=2), encoding="utf-8")
+    return project
+
+
 @dataclass
 class HyperFramesRenderer:
     hyperframes_bin: str = "hyperframes"
@@ -114,28 +148,8 @@ class HyperFramesRenderer:
         if missing:
             raise cli.HyperFramesError(f"templates not available yet: {missing}")
         project = self.keep_project or silent_video.parent / "hf-project"
-        if project.exists():
-            shutil.rmtree(project)
-        (project / "assets" / "fonts").mkdir(parents=True)
-        data = project / "data"
-        data.mkdir()
-        (data / "timeline.json").write_text(json.dumps(reel_timeline(render), ensure_ascii=False), encoding="utf-8")
-        (data / "beats.json").write_text(json.dumps(reel_beats(render.plan), ensure_ascii=False), encoding="utf-8")
-        shutil.copy(ASSETS / "gsap.min.js", project / "assets" / "gsap.min.js")
-        for name in captions.FONT_FILES.values():
-            shutil.copy(captions.FONT_DIR / name, project / "assets" / "fonts" / name)
-        env = {**os.environ, "ENTRY": "reel-entry.tsx", "NODE_PATH": self.node_path, "ESBUILD_PATH": str(Path(self.node_path) / "esbuild"), **self.env}
-        build = cli._run(["node", str(SPIKE / "build.mjs"), str(self.reel_src), str(data / "timeline.json"), str(project / "assets" / "scene.js"),
-                          str(data / "beats.json")], cwd=project, timeout=300, extra_env=env, cancelled=self.cancelled)
-        if build.returncode:
-            raise cli.HyperFramesError(f"esbuild bundle failed: {build.stderr.strip()[-400:]}")
-        fonts = "\n".join(f"@font-face{{font-family:'{captions.FONT_FAMILY}';font-weight:{w};src:url('assets/fonts/{n}') format('truetype');}}"
-                          for w, n in captions.FONT_FILES.items())
-        (project / "index.html").write_text(INDEX_HTML % {"fonts": fonts, "duration": render.duration, "fps": render.fps}, encoding="utf-8")
-        (project / "hyperframes.json").write_text(json.dumps({
-            "$schema": "https://hyperframes.heygen.com/schema/hyperframes.json",
-            "paths": {"blocks": "compositions", "components": "compositions/components", "assets": "assets"},
-            "media": {"autoProxy": False}}, indent=2), encoding="utf-8")
+        build_project(project, self.reel_src, timeline=reel_timeline(render), beats=reel_beats(render.plan), duration=render.duration,
+                      fps=render.fps, node_path=self.node_path, env=self.env, cancelled=self.cancelled)
         cli.check(project, hyperframes_bin=self.hyperframes_bin, timeout=self.effective_timeout(), extra_env=self.env, cancelled=self.cancelled)
         cli.render(project, silent_video, quality=self.quality, hyperframes_bin=self.hyperframes_bin, timeout=self.effective_timeout(), workers=1,
                    extra_env=self.env, cancelled=self.cancelled)

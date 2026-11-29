@@ -21,8 +21,9 @@ import soundfile as sf
 
 from tubeforge.pipeline.channel_safety import DISCLOSURE_TEXT
 from tubeforge.providers.content import kahani as writer
-from tubeforge.rendering import loudness
-from tubeforge.rendering.kahani import alignment, captions, mastering
+from tubeforge.media import finish, mastering, mix as narration
+from tubeforge.media import word_timing as alignment
+from tubeforge.rendering.kahani import captions
 from tubeforge.rendering.shorts import audio_health
 from tubeforge.rendering.kahani.schema import KahaniPlan, narration_words, normalize
 from tubeforge.rendering.shorts.audio import synth_music
@@ -82,16 +83,10 @@ class KahaniError(ValueError):
 
 
 def kokoro_hindi_tts(model_path: Path, voices_path: Path) -> Tts:
-    """Local Kokoro (Hindi voices hf_alpha, hf_beta, hm_omega, hm_psi). Loaded lazily, one engine per call chain."""
-    from kokoro_onnx import Kokoro
+    """Local Kokoro (Hindi voices hf_alpha, hf_beta, hm_omega, hm_psi). Loaded lazily; the engine is shared (media/voice.py)."""
+    from tubeforge.media import voice as shared_voice
 
-    engine = Kokoro(str(model_path), str(voices_path))
-
-    def speak(text: str, voice: str) -> tuple[np.ndarray, int]:
-        samples, rate = engine.create(text, voice=voice, speed=1.08, lang="hi")
-        return np.asarray(samples, dtype=np.float32), int(rate)
-
-    return speak
+    return shared_voice.kokoro_tts(model_path, voices_path, speed=1.08, lang="hi")
 
 
 def _trim(samples: np.ndarray, rate: int, threshold: float = 0.012) -> np.ndarray:
@@ -216,7 +211,7 @@ def produce(
     alignment_budget_seconds: float = 600.0,
     voice_model_name: str = "kokoro-v1.0",
 ) -> KahaniOutputs:
-    from tubeforge.rendering.shorts.encode import RenderCancelled, checked
+    from tubeforge.rendering.shorts.encode import RenderCancelled
 
     def check_cancelled():
         if cancelled():
@@ -245,10 +240,8 @@ def produce(
 
     check_cancelled()
     bed, music = synth_music(len(voice), plan.title)
-    polished = mastering.polish_voice(voice, SR, ffmpeg=ffmpeg, cancelled=cancelled)
-    polished = (polished * (VOICE_PEAK / max(float(np.max(np.abs(polished))), 1e-6))).astype(np.float32)  # compression makeup must not clip the stem
-    placed, bed_info = mastering.place_bed(bed, polished, SR, ffmpeg=ffmpeg, cancelled=cancelled)
-    mix = (polished + placed).astype(np.float32)
+    mixed = narration.narration_mix(voice, SR, bed, ffmpeg=ffmpeg, cancelled=cancelled)
+    polished, placed, bed_info, mix = mixed.voice, mixed.bed, mixed.info, mixed.mix
     raw, mix_wav = mix_dir / "mix-raw.wav", mix_dir / "mix.wav"
     sf.write(raw, mix, SR, subtype="FLOAT")
     sf.write(mix_dir / "voice.wav", polished, SR, subtype="FLOAT")
@@ -259,19 +252,20 @@ def produce(
     renderer(RenderPlan(plan, timings, tuple(aligned.words), tuple(chunks), duration, width, height, fps), silent)
     check_cancelled()
     final = out / "final.mp4"
-    checked([ffmpeg, "-y", "-v", "error", "-i", str(silent), "-i", str(mix_wav), "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
-                          "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(final)], deadline=time.monotonic() + 120, cancelled=cancelled)
-    if not final.is_file():
-        raise KahaniError("muxing produced no final video")
+    try:
+        finish.mux(silent, mix_wav, final, ffmpeg=ffmpeg, cancelled=cancelled)
+    except FileNotFoundError as error:
+        raise KahaniError(str(error)) from error
     silent.unlink(missing_ok=True)
-    encoded = loudness.analyze(final, ffmpeg=ffmpeg, deadline=time.monotonic() + 120, cancelled=cancelled, poll_seconds=0.1)
-    if not -15.0 <= encoded["input_i"] <= -13.0 or encoded["input_tp"] > -1.5:
+    encoded = finish.encoded_loudness(final, ffmpeg=ffmpeg, cancelled=cancelled)
+    if not finish.within_shorts_gate(encoded):
         raise KahaniError(f"the encoded audio is outside the Shorts loudness gate: {encoded['input_i']:.2f} LUFS, {encoded['input_tp']:.2f} dBTP")
     thumbnail = out / "thumbnail.jpg"
     check_cancelled()
-    checked([ffmpeg, "-y", "-v", "error", "-ss", "1.0", "-i", str(final), "-frames:v", "1", "-q:v", "3", str(thumbnail)], deadline=time.monotonic() + 120, cancelled=cancelled)
-    if not thumbnail.is_file():
-        raise KahaniError("could not make the thumbnail")
+    try:
+        finish.thumbnail(final, thumbnail, ffmpeg=ffmpeg, cancelled=cancelled)
+    except FileNotFoundError as error:
+        raise KahaniError(str(error)) from error
 
     check_cancelled()
     timeline = out / "timeline.json"

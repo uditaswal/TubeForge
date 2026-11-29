@@ -47,13 +47,14 @@ class KokoroVoiceProvider:
             return self._result(destination)
         destination.parent.mkdir(parents=True, exist_ok=True)
         try:
-            from kokoro_onnx import Kokoro
+            import kokoro_onnx  # noqa: F401  (availability check; the engine itself is shared, see media/voice.py)
         except ImportError as error:
             raise RetryableProviderError("Kokoro ONNX runtime is not installed") from error
         try:
             self.calls += 1
             if self._pipeline_identity != model_identity:
-                self._pipeline = Kokoro(str(model), str(voices))
+                from tubeforge.media import voice as shared_voice
+                self._pipeline = shared_voice.engine(model, voices, identity=model_identity)
                 self._pipeline_identity = model_identity
             voice = request.voice_id
             if blend_spec is not None:

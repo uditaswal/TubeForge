@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reassemble the Rani A/B's cached dry Kokoro lines without a model call.
 
-The cache keys and spacing mirror reels/rani-lakshmibai/tools/make_audio.py.
+The cache keys and spacing mirror the retired reels/rani-lakshmibai/tools/make_audio.py (removed 30 Nov: the reel's audio now comes from pipeline/kahani_short.py; see git history).
 This preparation step fails if a line is absent; it never synthesizes one.
 """
 from __future__ import annotations

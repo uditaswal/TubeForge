@@ -21,7 +21,8 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
 from tubeforge.pipeline import kahani_short  # noqa: E402
-from tubeforge.rendering.kahani import alignment, hyperframes_renderer  # noqa: E402
+from tubeforge.media import word_timing as alignment
+from tubeforge.rendering.kahani import hyperframes_renderer  # noqa: E402
 from tubeforge.providers.voice import google_tts  # noqa: E402
 from tubeforge.rendering.kahani.schema import KahaniPlan  # noqa: E402
 

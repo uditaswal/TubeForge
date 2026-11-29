@@ -12,8 +12,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -21,7 +19,8 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
 from tubeforge.rendering.hyperframes_proto import cli  # noqa: E402
-from tubeforge.rendering.kahani import captions, hyperframes_renderer as hf  # noqa: E402
+from tubeforge.media import finish  # noqa: E402
+from tubeforge.rendering.kahani import hyperframes_renderer as hf  # noqa: E402
 
 FPS = 30
 OVERLAP = 12
@@ -54,25 +53,11 @@ def main() -> int:
 
     timeline, duration = project_timeline(args.run)
     project = args.out / "hf-project"
-    if project.exists():
-        shutil.rmtree(project)
-    (project / "assets" / "fonts").mkdir(parents=True)
-    (project / "data").mkdir()
-    (project / "data" / "timeline.json").write_text(json.dumps(timeline), encoding="utf-8")
-    shutil.copy(hf.ASSETS / "gsap.min.js", project / "assets" / "gsap.min.js")
-    for name in captions.FONT_FILES.values():
-        shutil.copy(captions.FONT_DIR / name, project / "assets" / "fonts" / name)
-    env = {**os.environ, "ENTRY": "reel-entry.tsx", "NODE_PATH": args.node_path, "ESBUILD_PATH": str(Path(args.node_path) / "esbuild")}
-    build = cli._run(["node", str(hf.SPIKE / "build.mjs"), str(args.reel_src), str(project / "data" / "timeline.json"), str(project / "assets" / "scene.js")],
-                     cwd=project, timeout=300, extra_env=env)
-    if build.returncode:
-        print(build.stdout[-3000:], build.stderr[:3000])
+    try:
+        hf.build_project(project, args.reel_src, timeline=timeline, beats=None, duration=duration, fps=FPS, node_path=args.node_path)
+    except cli.HyperFramesError as error:
+        print(error)
         return 2
-    fonts = "\n".join(f"@font-face{{font-family:'{captions.FONT_FAMILY}';font-weight:{w};src:url('assets/fonts/{n}') format('truetype');}}" for w, n in captions.FONT_FILES.items())
-    (project / "index.html").write_text(hf.INDEX_HTML % {"fonts": fonts, "duration": duration, "fps": FPS}, encoding="utf-8")
-    (project / "hyperframes.json").write_text(json.dumps({"$schema": "https://hyperframes.heygen.com/schema/hyperframes.json",
-                                                         "paths": {"blocks": "compositions", "components": "compositions/components", "assets": "assets"},
-                                                         "media": {"autoProxy": False}}, indent=2), encoding="utf-8")
     if args.build_only:
         print(f"project: {project}")
         return 0
@@ -81,9 +66,7 @@ def main() -> int:
     cli.check(project, hyperframes_bin=args.hyperframes, timeout=args.timeout)
     print(f"rendering {duration:.1f} s ({args.quality}) ...", flush=True)
     cli.render(project, silent, quality=args.quality, hyperframes_bin=args.hyperframes, timeout=args.timeout, workers=1)
-    final = args.out / "final.mp4"
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(silent), "-i", str(args.run / "mix.wav"), "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
-                    "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest", "-movflags", "+faststart", str(final)], check=True, timeout=600)
+    final = finish.mux(silent, args.run / "mix.wav", args.out / "final.mp4", bitrate="256k", seconds=600)
     silent.unlink(missing_ok=True)
     print(f"final: {final}")
     return 0

@@ -16,6 +16,7 @@ _MAIN_HTML = '''<main>
 <div class="studio-page-head"><div><h1>Settings</h1><p class="sub">Values you can change without a restart. A change applies to the next job. Everything else stays in <code>config/*.yaml</code>.</p></div></div>
 <p id="settingsStatus" class="sub" role="status" aria-live="polite">Loading settings…</p>
 <div id="settingsGroups"></div>
+<section class="panel" id="pipelinesPanel"><h2>Video pipelines (read-only)</h2><p class="sub">Every kind of video TubeForge makes, how a job picks it, and which stages it shares. A new look is added as a renderer that reuses the shared stages; it never copies them.</p><p id="pipelineStatus" class="sub" role="status" aria-live="polite">Loading…</p><div id="pipelineList"></div></section>
 <section class="panel"><h2>Recent changes</h2><ul id="settingsAudit" class="audit"></ul></section>
 <section class="panel"><h2>Everything else (read-only)</h2><p class="sub">Every other value from <code>config/production.yaml</code>, and the environment variables that change how runs behave. They are listed so nothing is hidden. Changing one means editing the file (or the process environment) and restarting; some are locked on purpose.</p><div id="referenceGroups"><p class="sub">Loading…</p></div></section>
 <section class="panel"><h2>Not editable here</h2><p class="sub">The two-attempt limit per source packet is part of the safety contract and is not a setting: a rejected script is retried automatically using the remaining attempt, and a revised brief or new sources starts a fresh packet.</p></section>
@@ -82,8 +83,20 @@ async function loadGoogleVoice(){
       state.className='state ok';state.textContent=r.headers.get('x-google-cached')==='1'?'Played from the saved sample (nothing was sent to Google).':`Sample ready. ${r.headers.get('x-google-characters')} characters were sent to Google.`;
       show(await call('GET','/api/google-tts'))}catch(e){state.className='state bad';state.textContent=e.message}finally{play.disabled=info&&info.key!=='set'}};
 }
+async function loadPipelines(){const holder=document.querySelector('#pipelineList'),status=document.querySelector('#pipelineStatus');
+  try{const data=await call('GET','/api/pipelines');holder.replaceChildren();
+    const tone={production:'ready',implemented:'pending','script only':'pending','cli only':'pending',retired:'failed'};
+    for(const p of data.pipelines){const box=el('details',undefined,'ref');box.dataset.pipeline=p.key;const sum=el('summary');sum.append(document.createTextNode(p.label+' · '+p.aspect+' '),el('span',p.status,'badge '+(tone[p.status]||'pending')));box.append(sum);
+      const table=el('table',undefined,'ref-table');const add=(k,v)=>{const tr=el('tr');tr.append(el('td',k),el('td',v));table.append(tr)};
+      add('Kind',p.kind+' · languages '+p.languages.join(', '));add('How a job picks it',p.selected_by);add('New jobs',p.selectable?'can choose it':'cannot choose it');add('Batch or series profile',p.batch_profile?'profile: '+p.batch_profile:'not available in Batch plans');
+      add('Entry',p.entry);add('Renderer',p.renderer);add('Shared stages',p.shared_stages.join(', ')||'none');add('Own stages',p.own_stages.join(', ')||'none');
+      box.append(table);if(p.notes)box.append(el('p',p.notes,'help'));holder.append(box)}
+    const shared=Object.entries(data.shared_stages).map(([stage,keys])=>stage+': '+keys.length).join(' · ');
+    status.textContent=data.pipelines.length+' pipelines. Shared stages used by: '+shared+'.'}
+  catch(e){status.textContent='Could not load the pipeline list: '+e.message}}
 loadGoogleVoice();
 loadReference();
+loadPipelines();
 load();
 ''' + STUDIO_STATIC_MENU_SCRIPT + '''
 </script>'''
@@ -204,6 +217,11 @@ def register_settings_routes(app, runtime):
     def list_settings():
         store = store_module.shared()
         return {"settings": store.snapshot(app.state.settings), "audit": store.audit(20), "path": str(store.path)}
+
+    @app.get("/api/pipelines", tags=["settings"])
+    def video_pipelines():
+        from tubeforge.pipeline import registry
+        return registry.summary()
 
     @app.get("/api/runtime-settings/reference", tags=["settings"])
     def settings_reference():
