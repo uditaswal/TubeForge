@@ -169,7 +169,10 @@ def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts
         result = alignment.AlignmentResult((), "none (no captions)", None, (), 0.0)
 
     raw = folder / "mix-raw.wav"
-    sf.write(str(raw), np.asarray(polish(track, SR), dtype=np.float32), SR, subtype="PCM_24")
+    polished = polish(track, SR)          # the mix, or (mix, voice stem): the stem is what clarity metrics compare the mix against
+    mix, stem = polished if isinstance(polished, tuple) else (polished, track)
+    sf.write(str(voice_wav), np.asarray(stem, dtype=np.float32), SR, subtype="PCM_24")
+    sf.write(str(raw), np.asarray(mix, dtype=np.float32), SR, subtype="PCM_24")
     mastered = folder / "mix.wav"
     audio_report = master(raw, mastered)
 

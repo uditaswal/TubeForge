@@ -117,20 +117,33 @@ def cmd_render(args) -> int:
     if not args.no_whisper and not args.no_captions:
         from tubeforge.rendering.kahani import alignment
         aligner = alignment.WhisperLineAligner(language="en")
+    def master(raw, final):
+        """Master as the Shorts do; only if the mix cannot reach the loudness gate, glue-compress it and try once more."""
+        try:
+            return mastering.master_two_pass(raw, final)
+        except RuntimeError:
+            leveled = raw.with_name("mix-leveled.wav")
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(raw), "-af", "acompressor=threshold=-24dB:ratio=3.2:attack=12:release=160:makeup=5",
+                            "-c:a", "pcm_f32le", str(leveled)], capture_output=True, text=True, timeout=600, check=True)
+            return mastering.master_two_pass(leveled, final)
+
     def polish(voice, rate):
         """The narration: polished, peak-limited, and (unless --no-music) over an original ducked music bed."""
         from tubeforge.rendering.shorts.audio import synth_music
 
         clean = mastering.polish_voice(voice, rate)
         clean = (clean * (0.75 / max(float(np.max(np.abs(clean))), 1e-6))).astype(np.float32)
+        # a wide-dynamics narrator: compress the voice alone (not the mix), so the music bed can stay well below it
+        clean = mastering.ffmpeg_filter(clean, rate, "acompressor=threshold=-26dB:ratio=3.5:attack=10:release=140:makeup=6,alimiter=limit=0.9")
+        clean = (clean * (0.75 / max(float(np.max(np.abs(clean))), 1e-6))).astype(np.float32)
         if args.no_music:
-            return clean
+            return clean, clean
         bed, _ = synth_music(len(clean), plan.title)
         placed, _ = mastering.place_bed(bed, clean, rate)
-        return (clean + placed).astype(np.float32)
+        return (clean + placed).astype(np.float32), clean
 
     outputs = run.run(plan, args.out, provider=provider_for(args.provider, args), tts=tts,
-                      resample=lambda x, a, b: mastering.resample_soxr(x, a, b), master=lambda raw, final: mastering.master_two_pass(raw, final),
+                      resample=lambda x, a, b: mastering.resample_soxr(x, a, b), master=master,
                       polish=polish, aligner=aligner, allow_short=args.allow_short, draft_substitute=args.draft,
                       size=(1080, 1920) if args.portrait else (1920, 1080), captions=not args.no_captions,
                       minimum=args.min_seconds, maximum=args.max_seconds,
