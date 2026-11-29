@@ -101,7 +101,9 @@ def master(narration: Path, scene_starts: tuple[float, ...], output: Path, *,
            sfx_enabled: bool = True, sfx_max_per_minute: int = 4, sfx_min_gap_s: float = 6.0,
            sfx_peak: float = .18, reveal_times: tuple[float, ...] | None = None,
            packet_times: tuple[tuple[float, ...], ...] | None = None,
-           cancelled=lambda: False, ffmpeg="ffmpeg"):
+           cancelled=lambda: False, ffmpeg="ffmpeg", clear_narration: bool = False,
+           clear_voice: bool | None = None, clear_music: bool | None = None,
+           clear_mastering: bool | None = None):
     """Mix locally, retain separate stems, then leave AAC true-peak headroom.
 
     ``templates`` names each scene's template (same order/length as ``scene_starts``);
@@ -115,11 +117,20 @@ def master(narration: Path, scene_starts: tuple[float, ...], output: Path, *,
     behavior for any caller that does not pass ``bed``, so nothing already in flight changes;
     only an explicit choice does.
 
+    ``clear_narration`` opts into the Kahani voice EQ, music carve and two-pass master.
+    The default retains the existing reference-Shorts chain. Individual ``clear_voice``,
+    ``clear_music`` and ``clear_mastering`` overrides permit controlled A/B comparisons.
+
     ``sfx_enabled`` retains the explicit off switch. When enabled, the budget scheduler
     chooses a few caused cues; ``reveal_times`` aligns number/typed cues to actual words;
     ``packet_times`` (one tuple per scene, empty where there is no diagram) adds a quiet
     whoosh synced to each attack-diagram connector's travelling packet.
     """
+    voice_enabled = clear_narration if clear_voice is None else clear_voice
+    music_enabled = clear_narration if clear_music is None else clear_music
+    master_enabled = clear_narration if clear_mastering is None else clear_mastering
+    if voice_enabled or music_enabled or master_enabled:
+        from tubeforge.rendering.kahani import mastering as clear_master
     if len(templates) != len(scene_starts):
         raise ValueError("templates must name every scene (one per scene_starts entry)")
     voice, sample_rate = sf.read(narration, dtype="float32")
@@ -129,7 +140,18 @@ def master(narration: Path, scene_starts: tuple[float, ...], output: Path, *,
     if peak < .001:
         raise ValueError("cannot master silent narration")
     output.mkdir(parents=True, exist_ok=True)
+    if voice_enabled:
+        if cancelled():
+            raise RuntimeError("mastering cancelled before voice processing")
+        voice = clear_master.polish_voice(voice, SR, ffmpeg=ffmpeg, cancelled=cancelled)
+        if not np.isfinite(voice).all():
+            raise ValueError("voice processing produced non-finite audio")
+        peak = float(np.max(np.abs(voice)))
+        if peak < .001:
+            raise ValueError("voice processing produced silence")
     voice = voice * (.75 / peak)
+    if voice_enabled or music_enabled or master_enabled:
+        sf.write(output / "voice.wav", voice, SR, subtype="FLOAT")
     n = len(voice)
     deadline = time.monotonic() + 240
     if bed == "synthesized":
@@ -141,10 +163,15 @@ def master(narration: Path, scene_starts: tuple[float, ...], output: Path, *,
         music_provenance = {"mode": "track", "source_path": str(bed), "source_sha256": file_hash(bed)}
     bed = bed_audio  # from here on, `bed` is the audio array, matching the pre-existing name
     effects = np.zeros(n, np.float32)
-    levels = np.array([np.sqrt(np.mean(voice[i:i + 480] ** 2)) for i in range(0, n, 480)])
-    smooth = np.convolve(levels, np.ones(15) / 15, mode="same")
-    duck = np.interp(np.arange(n) / 480, np.arange(len(smooth)), 1 - .75 * np.clip(smooth / .08, 0, 1))
-    bed *= duck
+    if music_enabled:
+        if cancelled():
+            raise RuntimeError("mastering cancelled before music processing")
+        bed, clear_bed_info = clear_master.place_bed(bed, voice, SR, ffmpeg=ffmpeg, cancelled=cancelled)
+    else:
+        levels = np.array([np.sqrt(np.mean(voice[i:i + 480] ** 2)) for i in range(0, n, 480)])
+        smooth = np.convolve(levels, np.ones(15) / 15, mode="same")
+        duck = np.interp(np.arange(n) / 480, np.arange(len(smooth)), 1 - .75 * np.clip(smooth / .08, 0, 1))
+        bed *= duck
     mix_health = audio_health.music_under_speech(voice, bed, SR)
     cues_placed, cues_dropped = [], []
     if sfx_enabled:
@@ -158,37 +185,55 @@ def master(narration: Path, scene_starts: tuple[float, ...], output: Path, *,
             cue = sfx.load(cue_name, SR, ffmpeg=ffmpeg, deadline=deadline, cancelled=cancelled)
             start = round((at - (len(cue) / SR if cue_name == sfx.RISER_CUE else .035)) * SR)
             sfx.place(effects, cue, start, peak=sfx_peak)
+    if music_enabled and cues_placed:
+        effects *= clear_master.duck_gain(voice, SR)
     sfx_peak_measured = float(np.max(np.abs(effects))) if cues_placed else 0.0
     mix = voice + bed + effects
+    if not np.isfinite(mix).all():
+        raise ValueError("mastering produced non-finite audio")
     for name, samples in (("music-ducked", bed), ("effects", effects), ("mix-raw", mix)):
         sf.write(output / f"{name}.wav", samples, SR, subtype="FLOAT")
     raw = output / "mix-raw.wav"
     # Speech peaks cap plain linear loudnorm near -16 LUFS. Match loudness with a
     # true-peak limiter in the chain: measure, apply gain+limiter, re-measure and
     # correct (at most three passes), so -14 LUFS holds under the -2.5 dBTP ceiling.
-    measured = analyze(raw, ffmpeg=ffmpeg, deadline=deadline, cancelled=cancelled, poll_seconds=.1,
-                       target_i=-14, target_tp=-2.5, target_lra=9)
-    gain = -14 - float(measured["input_i"])
     final = output / "mix.wav"
-    temporary = output / "mix.pending.wav"
-    result = measured
-    try:
-        for attempt in range(3):
-            checked([ffmpeg, "-y", "-v", "error", "-i", str(raw), "-af",
-                     f"volume={gain:.2f}dB,alimiter=limit=0.74:attack=5:release=60:level=disabled",
-                     "-ar", str(SR), "-c:a", "pcm_s24le", str(temporary)],
-                    deadline=deadline, cancelled=cancelled)
-            result = analyze(temporary, ffmpeg=ffmpeg, deadline=deadline, cancelled=cancelled, poll_seconds=.1,
-                             target_i=-14, target_tp=-2.5, target_lra=9)
-            error = -14 - float(result["input_i"])
-            if abs(error) <= .3 and float(result["input_tp"]) <= -2.4:
-                break
-            gain += error
+    if master_enabled:
         if cancelled():
-            raise RuntimeError("mastering cancelled before promotion")
-        temporary.replace(final)
-    finally:
-        temporary.unlink(missing_ok=True)
+            raise RuntimeError("mastering cancelled before loudness processing")
+        temporary = output / "mix.clear-pending.wav"
+        try:
+            report = clear_master.master_two_pass(raw, temporary, ffmpeg=ffmpeg, rate=SR, cancelled=cancelled)
+            if cancelled():
+                raise RuntimeError("mastering cancelled before promotion")
+            temporary.replace(final)
+        finally:
+            temporary.unlink(missing_ok=True)
+        measured, result = report["input_measurement"], report["mastered_measurement"]
+    else:
+        measured = analyze(raw, ffmpeg=ffmpeg, deadline=deadline, cancelled=cancelled, poll_seconds=.1,
+                           target_i=-14, target_tp=-2.5, target_lra=9)
+        gain = -14 - float(measured["input_i"])
+        final = output / "mix.wav"
+        temporary = output / "mix.pending.wav"
+        result = measured
+        try:
+            for attempt in range(3):
+                checked([ffmpeg, "-y", "-v", "error", "-i", str(raw), "-af",
+                         f"volume={gain:.2f}dB,alimiter=limit=0.74:attack=5:release=60:level=disabled",
+                         "-ar", str(SR), "-c:a", "pcm_s24le", str(temporary)],
+                        deadline=deadline, cancelled=cancelled)
+                result = analyze(temporary, ffmpeg=ffmpeg, deadline=deadline, cancelled=cancelled, poll_seconds=.1,
+                                 target_i=-14, target_tp=-2.5, target_lra=9)
+                error = -14 - float(result["input_i"])
+                if abs(error) <= .3 and float(result["input_tp"]) <= -2.4:
+                    break
+                gain += error
+            if cancelled():
+                raise RuntimeError("mastering cancelled before promotion")
+            temporary.replace(final)
+        finally:
+            temporary.unlink(missing_ok=True)
     music_origin = {"synthesized": "Music: original synthesized signals, no sampled recording.",
                     "silence": "Music: none selected; no bed was mixed in.",
                     "track": "Music: an operator-approved catalog track; see its own licence record."}[music_provenance["mode"]]
@@ -222,7 +267,15 @@ def master(narration: Path, scene_starts: tuple[float, ...], output: Path, *,
                   "mix_sha256": file_hash(final),
                   "rights_note": "Synthesis does not establish voice/model/font licensing; retain their provenance separately. "
                                  "Sound effects carry the Pixabay Content License named above, independent of voice/font/model licensing."}
-    provenance["narration_health"] = scan_wav(narration, scene_starts=scene_starts)
+    if voice_enabled or music_enabled or master_enabled:
+        provenance["clear_narration"] = {"voice": voice_enabled, "music": music_enabled, "master": master_enabled}
+        if music_enabled:
+            provenance["clear_bed"] = clear_bed_info
+            provenance["speech_duck_maximum"] = round(1 - 10 ** (-clear_master.DUCK_DEPTH_DB / 20), 4)
+        if master_enabled:
+            provenance.update({"mastering": report["mastering"], "master_target_dbtp": -2.0})
+    health_voice = output / "voice.wav" if voice_enabled or music_enabled or master_enabled else narration
+    provenance["narration_health"] = scan_wav(health_voice, scene_starts=scene_starts)
     provenance["music_under_speech"] = mix_health
     (output / "audio-provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
     return final

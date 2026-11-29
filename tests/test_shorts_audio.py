@@ -334,3 +334,116 @@ def test_reference_sfx_config_defaults():
     from tubeforge.core.config import ReferenceShortConfig
     config = ReferenceShortConfig()
     assert (config.sfx.max_per_minute, config.sfx.min_gap_s, config.sfx.peak) == (4, 6.0, .18)
+
+
+def test_clear_narration_master_meets_loudness_and_records_chain(tmp_path):
+    narration = _synthetic_narration(tmp_path, 30.0)
+    mix = master(narration, (0.0,), tmp_path / 'clear', templates=('hook',), title='Hindi story',
+                 sfx_enabled=False, clear_narration=True)
+    provenance = json.loads((mix.parent / 'audio-provenance.json').read_text())
+    assert provenance['clear_narration'] == {'voice': True, 'music': True, 'master': True}
+    assert provenance['mastering'] == 'alimiter then two-pass linear loudnorm'
+    assert -15 <= float(provenance['mastered_measurement']['input_i']) <= -13
+    assert float(provenance['mastered_measurement']['input_tp']) <= -1.5
+    assert provenance['audio_licenses'][0]['mode'] == 'synthesized'
+    voice_stem, rate = sf.read(mix.parent / 'voice.wav', dtype='float32')
+    assert rate == SR and len(voice_stem) == 30 * SR and np.max(np.abs(voice_stem)) == pytest.approx(.75, abs=.001)
+
+
+def test_clear_narration_cancelled_before_promotion_preserves_final(tmp_path, monkeypatch):
+    from tubeforge.rendering.kahani import mastering as clear_master
+    narration = _synthetic_narration(tmp_path, 30.0)
+    output = tmp_path / 'clear'
+    output.mkdir()
+    final = output / 'mix.wav'
+    final.write_bytes(b'old final')
+    cancelled = [False]
+    def fake_master(raw, pending, **kwargs):
+        pending.write_bytes(b'new final')
+        cancelled[0] = True
+        return {'input_measurement': {}, 'mastered_measurement': {}, 'mastering': 'test'}
+    monkeypatch.setattr(clear_master, 'master_two_pass', fake_master)
+    with pytest.raises(RuntimeError, match='cancelled before promotion'):
+        master(narration, (0.0,), output, templates=('hook',), title='test', bed=None,
+               sfx_enabled=False, clear_narration=True, cancelled=lambda: cancelled[0])
+    assert final.read_bytes() == b'old final'
+    assert not (output / 'mix.clear-pending.wav').exists()
+
+
+@pytest.mark.parametrize('voice_enabled,music_enabled', [(True, False), (False, True)])
+def test_clear_audio_components_can_be_ab_compared_independently(tmp_path, monkeypatch, voice_enabled, music_enabled):
+    from tubeforge.rendering.kahani import mastering as clear_master
+    narration = _synthetic_narration(tmp_path, 30.0)
+    calls = []
+    def polish(voice, rate, **kwargs):
+        calls.append('voice')
+        return voice
+    def place(bed, voice, rate, **kwargs):
+        calls.append('music')
+        return bed, {'duck_depth_db': 11}
+    def two_pass(raw, pending, **kwargs):
+        calls.append('master')
+        pending.write_bytes(raw.read_bytes())
+        measurement = {'input_i': -14, 'input_tp': -2}
+        return {'input_measurement': measurement, 'mastered_measurement': measurement, 'mastering': 'test master'}
+    monkeypatch.setattr(clear_master, 'polish_voice', polish)
+    monkeypatch.setattr(clear_master, 'place_bed', place)
+    monkeypatch.setattr(clear_master, 'master_two_pass', two_pass)
+    mix = master(narration, (0.0,), tmp_path / 'mix', templates=('hook',), title='test', bed=None,
+                 sfx_enabled=False, clear_voice=voice_enabled, clear_music=music_enabled, clear_mastering=True)
+    assert ('voice' in calls) == voice_enabled
+    assert ('music' in calls) == music_enabled
+    assert 'master' in calls
+    provenance = json.loads((mix.parent / 'audio-provenance.json').read_text())
+    assert provenance['clear_narration'] == {'voice': voice_enabled, 'music': music_enabled, 'master': True}
+    assert (mix.parent / 'voice.wav').is_file()
+    if music_enabled:
+        assert provenance['speech_duck_maximum'] == pytest.approx(1 - 10 ** (-11 / 20), abs=.0001)
+
+
+def test_clear_master_override_can_keep_legacy_master(tmp_path, monkeypatch):
+    from tubeforge.rendering.kahani import mastering as clear_master
+    from tubeforge.rendering.shorts import audio
+    narration = _synthetic_narration(tmp_path, 30.0)
+    monkeypatch.setattr(clear_master, 'polish_voice', lambda voice, rate, **kw: voice)
+    monkeypatch.setattr(clear_master, 'place_bed', lambda bed, voice, rate, **kw: (bed, {'duck_depth_db': 11}))
+    def forbidden(*args, **kwargs):
+        raise AssertionError('clear master must not run')
+    monkeypatch.setattr(clear_master, 'master_two_pass', forbidden)
+    monkeypatch.setattr(audio, 'analyze', lambda *a, **kw: {'input_i': -14, 'input_tp': -2.5})
+    def fake_checked(command, **kwargs):
+        Path(command[-1]).write_bytes(narration.read_bytes())
+    monkeypatch.setattr(audio, 'checked', fake_checked)
+    mix = master(narration, (0.0,), tmp_path / 'mix', templates=('hook',), title='test', bed=None,
+                 sfx_enabled=False, clear_narration=True, clear_mastering=False)
+    provenance = json.loads((mix.parent / 'audio-provenance.json').read_text())
+    assert provenance['clear_narration'] == {'voice': True, 'music': True, 'master': False}
+    assert provenance['mastering'] == 'gain-matched true-peak limiter, up to 3 measured passes'
+
+
+def test_clear_voice_rejects_nonfinite_filter_output_without_replacing_final(tmp_path, monkeypatch):
+    from tubeforge.rendering.kahani import mastering as clear_master
+    narration = _synthetic_narration(tmp_path, 30.0)
+    output = tmp_path / 'mix'
+    output.mkdir()
+    final = output / 'mix.wav'
+    final.write_bytes(b'previous final')
+    monkeypatch.setattr(clear_master, 'polish_voice', lambda voice, rate, **kwargs: np.full_like(voice, np.nan))
+    with pytest.raises(ValueError, match='non-finite audio'):
+        master(narration, (0.0,), output, templates=('hook',), title='test',
+               sfx_enabled=False, clear_voice=True)
+    assert final.read_bytes() == b'previous final'
+
+
+def test_clear_music_rejects_nonfinite_filter_output_without_replacing_final(tmp_path, monkeypatch):
+    from tubeforge.rendering.kahani import mastering as clear_master
+    narration = _synthetic_narration(tmp_path, 30.0)
+    output = tmp_path / 'mix'
+    output.mkdir()
+    final = output / 'mix.wav'
+    final.write_bytes(b'previous final')
+    monkeypatch.setattr(clear_master, 'place_bed', lambda bed, voice, rate, **kwargs: (np.full_like(bed, np.nan), {}))
+    with pytest.raises(ValueError, match='non-finite audio'):
+        master(narration, (0.0,), output, templates=('hook',), title='test', bed=None,
+               sfx_enabled=False, clear_music=True)
+    assert final.read_bytes() == b'previous final'

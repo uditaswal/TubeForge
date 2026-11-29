@@ -98,3 +98,10 @@ def test_settings_override_reaches_the_alignment_options(tmp_path, monkeypatch):
         assert definition.help and definition.group == "Kahani Shorts"
     with pytest.raises(runtime_settings.SettingError):
         store.update("kahani.alignment_threads", 9, "test", settings)
+
+
+def test_cancelled_alignment_stops_even_when_no_aligner_is_available():
+    from tubeforge.rendering.kahani.alignment import LineSpan, align_lines
+    from tubeforge.rendering.shorts.encode import RenderCancelled
+    with pytest.raises(RenderCancelled, match='alignment cancelled'):
+        align_lines(None, [LineSpan('नमस्ते दुनिया', 0.0, 1.0)], aligner=None, cancelled=lambda: True)

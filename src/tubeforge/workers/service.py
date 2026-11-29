@@ -172,9 +172,23 @@ class WorkerService:
             if root is None:
                 raise ValueError("artifact root unavailable")
             from tubeforge.db.batch_review import file_checksum
-            final_path = Path(root) / job.id / 'final.mp4'
+            qa_folder = Path(root) / job.id
+            final_path = qa_folder / 'final.mp4'
+            if job.request.prompt_version == 'm6-content-kahani-v1':
+                from tubeforge.db.repositories import ArtifactRepository
+                final = ArtifactRepository(self.jobs._session_factory).get(job.id, JobState.FINAL_RENDERING, 'final')
+                if final is None:
+                    raise ValueError('Kahani final checkpoint is missing')
+                final_path = Path(final.path).resolve()
+                try:
+                    final_path.relative_to((Path(root) / job.id / 'kahani-renders').resolve())
+                except ValueError as error:
+                    raise ValueError('Kahani final is outside its staging root') from error
+                if not final_path.is_file() or file_checksum(str(final_path)) != final.checksum_sha256:
+                    raise ValueError('Kahani final checkpoint changed before QA')
+                qa_folder = final_path.parent
             before = file_checksum(str(final_path)) if final_path.is_file() else None
-            with subprocess.Popen([sys.executable, str(REPOSITORY_ROOT / ".agents/skills/om-video-quality/qa_check.py"), str(Path(root) / job.id), "--json"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
+            with subprocess.Popen([sys.executable, str(REPOSITORY_ROOT / ".agents/skills/om-video-quality/qa_check.py"), str(qa_folder), "--json"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
                 deadline = time.monotonic() + 120
                 while True:
                     try:

@@ -35,7 +35,7 @@ from tubeforge.host_codex_runner import (
     AllowanceExhaustedError, RejectedContentError, codex_output_schema, consume_invocation,
     encode_failure, normalize_fallback_visuals, MAX_RESPONSE_BYTES,
 )
-from tubeforge.providers.content.host_runner_protocol import ClipCompletionRequest, InspectClipBudgetRequest, GenerateShortsScriptRequest, HostRunnerResponse, HostRunnerSuccess, MAX_REQUEST_BYTES
+from tubeforge.providers.content.host_runner_protocol import GenerateKahaniPlanRequest, KahaniBeforeInvocation, ClipCompletionRequest, InspectClipBudgetRequest, GenerateShortsScriptRequest, HostRunnerResponse, HostRunnerSuccess, MAX_REQUEST_BYTES
 from tubeforge.providers.content.prompts import (
     ANGLE_INSTRUCTIONS, CONTENT_ENVELOPE_TEMPLATES, RECIPES, build_content_prompt, normalize_content_request, prompt_evidence,
     reference_word_budget,
@@ -81,7 +81,7 @@ def peer_uid(connection: socket.socket) -> int:
     return struct.unpack("3i", connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))[1]
 
 
-def receive_request(connection: socket.socket) -> GenerateShortsScriptRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest | InspectClipCaptionRequest:
+def receive_request(connection: socket.socket) -> GenerateShortsScriptRequest | GenerateKahaniPlanRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest | InspectClipCaptionRequest:
     if peer_uid(connection) != os.getuid():
         raise PermissionError("runner accepts only the operator's own UID")
     from tubeforge.providers.content.host_runner_protocol import receive_message
@@ -552,7 +552,54 @@ def caption_receipt_context(request):
     return CaptionReceiptStore(BUDGET.ledger.parent/'caption-receipts'), runtime_identity
 
 
-def handle(request: GenerateShortsScriptRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest | InspectClipCaptionRequest, model: str | None) -> HostRunnerSuccess:
+
+def run_kahani_request(request: GenerateKahaniPlanRequest, *, model: str | None = None, root: Path = RUNNER_ROOT) -> HostRunnerSuccess:
+    """Run one bounded Kahani call through the existing shared budget and allowance."""
+    from tubeforge.providers.content.kahani_binding import bind_kahani_output
+    from tubeforge.providers.content.kahani_runner import prepare_kahani
+    if request.request.script_owner != "claude":
+        raise KahaniBeforeInvocation("Kahani request owner does not match the Claude runner")
+    try:
+        prepared = prepare_kahani(request, max_chars=MAX_PROMPT_CHARS)
+        model, effort = (model, None) if model else resolve_model(request)
+        BUDGET.check(headroom_calls=1)
+        claude_binary()  # Fail before reserving an invocation when the binary is unavailable.
+    except Exception as error:
+        error.invocation_started = False
+        raise
+    consume_invocation(GenerateShortsScriptRequest(request=request.request), root)
+    started = time.monotonic()
+    raw, usage = call_claude(prepared.prompt, prepared.schema, model=model, effort=effort, web_search=False)
+    try:
+        plan = bind_kahani_output(raw, request.request, verified_sources_required=request.verified_sources_required,
+                                  next_part_queued=request.next_part_queued)
+    except ValueError as error:
+        raise RejectedContentError("Kahani plan failed validation; inspect the rejected draft.", HostRunnerSuccess(
+            package={"raw_output": raw}, usage=usage,
+            provenance={"provider": "host-claude-runner", "stage": "kahani_validation", "accepted": False},
+        )) from error
+    return HostRunnerSuccess(package=plan.model_dump(mode="json"), usage=usage, provenance={
+        "provider": "host-claude-runner", "model": model, "effort": effort,
+        "elapsed_seconds": round(time.monotonic() - started, 3), "attempts": 1,
+        "resource_hashes": prepared.resource_hashes, "prompt_sha256": prepared.prompt_sha256,
+        "schema_sha256": prepared.schema_sha256,
+    })
+
+
+def handle(request: GenerateShortsScriptRequest | GenerateKahaniPlanRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest | InspectClipCaptionRequest, model: str | None) -> HostRunnerSuccess:
+    if isinstance(request, GenerateKahaniPlanRequest):
+        if request.request.script_owner != "claude":
+            raise KahaniBeforeInvocation("Kahani request owner does not match the Claude runner")
+        if request.operation != "PreflightKahaniPlanV1":
+            return run_kahani_request(request, model=model)
+        from tubeforge.providers.content.kahani_runner import prepare_kahani
+        prepared = prepare_kahani(request, max_chars=MAX_PROMPT_CHARS)
+        claude_binary()
+        return HostRunnerSuccess(package={}, provenance={
+            "preflight": True, "generation_available": True,
+            "resource_hashes": prepared.resource_hashes, "prompt_sha256": prepared.prompt_sha256,
+            "schema_sha256": prepared.schema_sha256, "operations": ["PreflightKahaniPlanV1", "GenerateKahaniPlanV1"], "runner": "claude",
+        })
     if isinstance(request, InspectClipCaptionRequest):
         store, runtime_identity=caption_receipt_context(request.request)
         from tubeforge.providers.content.clip_caption_receipts import CaptionReceiptError
@@ -596,7 +643,7 @@ def serve_connection(connection: socket.socket, model: str | None) -> None:
             started_operation = False
             try:
                 request = receive_request(connection)
-                started_operation = request.operation not in {"InspectClipCaptionV1","InspectClipBudgetV1","PreflightContentV1","PreflightLongFormV1","PrepareLongFormCallV1","InspectLongFormCallV1"}
+                started_operation = request.operation not in {"InspectClipCaptionV1","InspectClipBudgetV1","PreflightContentV1","PreflightKahaniPlanV1","PreflightLongFormV1","PrepareLongFormCallV1","InspectLongFormCallV1"}
                 response = HostRunnerResponse(ok=True, result=handle(request, model)).model_dump_json().encode()
                 if len(response) > MAX_RESPONSE_BYTES:
                     raise ValueError("runner response exceeds its socket limit")
@@ -606,7 +653,7 @@ def serve_connection(connection: socket.socket, model: str | None) -> None:
                     "code": "quality_rejected", "message": str(error)[:1000], "invocation_started": True}).model_dump_json().encode()
                 connection.sendall(payload if len(payload) <= MAX_RESPONSE_BYTES else encode_failure("invalid_output", "rejected draft exceeds socket limit"))
             except InsufficientSourcesError as error:
-                connection.sendall(encode_failure("insufficient_sources", str(error).removeprefix("insufficient_sources: ")))
+                connection.sendall(encode_failure("insufficient_sources", str(error).removeprefix("insufficient_sources: "), invocation_started=getattr(error, "invocation_started", started_operation)))
             except BudgetExceededError as error:  # the configured call/spend cap: refused before any launch
                 connection.sendall(encode_failure("quota_exhausted", str(error), invocation_started=False))
             except RunnerUnavailableError as error:  # the CLI cannot be found or started: no draft was produced
@@ -616,7 +663,7 @@ def serve_connection(connection: socket.socket, model: str | None) -> None:
             except TimeoutError as error:
                 connection.sendall(encode_failure("timeout", str(error)))
             except AllowanceExhaustedError as error:
-                connection.sendall(encode_failure("allowance_exhausted", str(error)))
+                connection.sendall(encode_failure("allowance_exhausted", str(error), invocation_started=False))
             except Exception as error:  # worker receives a bounded, redacted failure
                 connection.sendall(encode_failure("invalid_output", f"{type(error).__name__}: {error}", invocation_started=getattr(error,'invocation_started',started_operation)))
 

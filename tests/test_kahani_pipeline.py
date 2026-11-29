@@ -84,13 +84,14 @@ def test_scenes_must_cite_supplied_sources_and_the_length_window_is_enforced(tmp
         samples, rate = fake_tts(text, voice)
         return np.tile(samples, 3), rate
 
-    with pytest.raises(kahani_short.KahaniError, match="must be 30-61 s"):
+    with pytest.raises(kahani_short.KahaniError, match="must be 30-70 s"):
         kahani_short.produce(plan, tmp_path / "c", sources=SOURCES, tts=slow_tts, renderer=small_stub)
 
 
 def test_cancellation_stops_before_any_render(tmp_path):
     plan = KahaniPlan.model_validate(json.loads(FIXTURE.read_text(encoding="utf-8")))
-    with pytest.raises(kahani_short.KahaniError, match="cancelled"):
+    from tubeforge.rendering.shorts.encode import RenderCancelled
+    with pytest.raises(RenderCancelled, match="cancelled"):
         kahani_short.produce(plan, tmp_path / "x", sources=SOURCES, tts=fake_tts, renderer=small_stub, cancelled=lambda: True)
     assert not (tmp_path / "x" / "final.mp4").exists()
 
@@ -115,3 +116,19 @@ def test_a_produced_short_lands_in_day_review_and_approval_stays_the_operators_c
     csrf(client)
     item = snapshot(client)
     assert item["qa_ok"] and item["state"] == "needs_review"                        # still needs the operator's decision
+
+
+def test_cancellation_during_synthesis_stops_before_next_line():
+    from tubeforge.rendering.shorts.encode import RenderCancelled
+    plan = KahaniPlan.model_validate(json.loads(FIXTURE.read_text(encoding='utf-8')))
+    with pytest.raises(RenderCancelled, match='voice synthesis'):
+        kahani_short.synthesize(plan, fake_tts, ffmpeg='ffmpeg', cancelled=lambda: True)
+
+
+def test_review_package_is_deterministic_and_available_before_rendering():
+    plan = KahaniPlan.model_validate(json.loads(FIXTURE.read_text(encoding='utf-8')))
+    package = kahani_short.build_content_package(plan, SOURCES)
+    assert package['kahani_plan'] == plan.model_dump(mode='json')
+    assert package['request']['sources'] == SOURCES
+    assert [section['narration'] for section in package['script_sections']] == [scene.narration for scene in plan.scenes]
+    assert json.dumps(package, ensure_ascii=False, indent=2) == json.dumps(kahani_short.build_content_package(plan, SOURCES), ensure_ascii=False, indent=2)

@@ -64,6 +64,7 @@ def test_produce_endpoint_preserves_brief_and_reports_exhaustion(tmp_path: Path)
         request = runtime.jobs.get(job_id).request
         assert request.review_mode == 'manual'
         assert 'Exact supplied script.' in request.notes[0]
+        assert '"profile": null' not in request.notes[0]
         assert 'Hook text' in request.notes[0] and 'Question' in request.notes[0]
         assert client.post('/api/batch-plans/produce', json={'ids': ['one']}).json()['items'][0]['action'] == 'skipped'
         runtime.jobs.update_state(job_id, JobState.FAILED_VALIDATION, failure_message='two-attempt limit exhausted; operator review required')
@@ -83,3 +84,45 @@ def test_imported_but_unqueued_shorts_do_not_inflate_progress(tmp_path):
         assert client.get('/api/batch-plans?day=2026-11-01').json()[0]['progress']['total'] == 0
         assert client.get('/api/batch-plans?day=2026-11-02').json() == []
     db.dispose()
+
+
+def test_kahani_profile_is_preserved_and_produced(tmp_path):
+    settings = Settings(app=AppConfig(name='test', environment='test'), database=DatabaseConfig(url=f"sqlite:///{tmp_path / 'profile.db'}"), auth=AuthConfig(enabled=True), pipeline={'video_generation': {'default_preset': 'shorts', 'presets': {'shorts': {'aspect_ratio': '9:16', 'duration_seconds': 60}}}})
+    database = create_database(settings.database)
+    Base.metadata.create_all(database.engine)
+    with TestClient(create_app(settings)) as client:
+        runtime = client.app.state.runtime
+        runtime.auth.create_admin('operator', 'correct-horse-battery-staple')
+        assert client.post('/login', json={'username': 'operator', 'password': 'correct-horse-battery-staple'}).status_code == 200
+        client.headers['x-csrf-token'] = client.cookies['tubeforge_csrf']
+        preview = client.post('/api/batch-plans/import', json={'markdown': PLAN, 'profile': 'kahani', 'kahani_voice': 'hf_alpha'})
+        assert preview.status_code == 200
+        assert preview.json()['items'][0]['short']['profile'] == 'kahani'
+        assert preview.json()['items'][0]['short']['voice_id'] == 'hf_alpha'
+        saved = client.post('/api/batch-plans/import', json={'markdown': PLAN, 'profile': 'kahani', 'commit': True})
+        assert saved.status_code == 200
+        assert client.get('/api/batch-plans').json()[0]['short']['profile'] == 'kahani'
+        assert client.post('/api/batch-plans/import', json={'markdown': PLAN, 'profile': 'kahani', 'commit': True}).json()['items'][0]['action'] == 'skipped'
+        created = client.post('/api/batch-plans/produce', json={'ids': ['one']})
+        assert created.status_code == 200
+        job = runtime.jobs.get(created.json()['items'][0]['job_id'])
+        assert job.request.prompt_version == 'm6-content-kahani-v1' and job.request.voice_id == 'hf_beta'
+        second = PLAN.replace('id: one', 'id: two').replace('title: One', 'title: Two')
+        assert client.post('/api/batch-plans/import', json={'markdown': second, 'commit': True}).status_code == 200
+        mixed = client.post('/api/batch-plans/produce', json={'ids': ['two', 'one']})
+        assert mixed.status_code == 200
+        assert {item['action'] for item in mixed.json()['items']} == {'created', 'skipped'}
+        page = client.get('/batch').text
+        assert '<option value="kahani">Kahani</option>' in page
+        assert 'id="kahaniVoice"' in page and 'hf_alpha' in page and 'hf_beta' in page
+        assert "s.profile==='kahani'?' disabled'" not in page
+        assert 'validated=fingerprint()===submitted?submitted:null' in page
+        explicit = PLAN.replace('concept: Explain one', 'concept: Explain one\nprofile: standard')
+        result = client.post('/api/batch-plans/import', json={'markdown': explicit, 'profile': 'kahani'})
+        assert result.json()['items'][0]['short']['profile'] == 'standard'
+        voiced = PLAN.replace('concept: Explain one', 'concept: Explain one\nprofile: kahani\nvoice_id: hf_beta')
+        assert client.post('/api/batch-plans/import', json={'markdown': voiced, 'kahani_voice': 'hf_alpha'}).json()['items'][0]['short']['voice_id'] == 'hf_beta'
+        assert client.post('/api/batch-plans/import', json={'markdown': PLAN, 'profile': 'kahani', 'kahani_voice': 'bad'}).status_code == 422
+        invalid = PLAN.replace('concept: Explain one', 'concept: Explain one\nprofile: typo')
+        assert client.post('/api/batch-plans/import', json={'markdown': invalid}).status_code == 422
+    database.dispose()

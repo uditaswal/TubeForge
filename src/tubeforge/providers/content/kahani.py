@@ -126,10 +126,11 @@ def exact_script_kept(plan: KahaniPlan, script: str) -> bool:
 
 # ───────────────────────────── prompt ─────────────────────────────
 def build_prompt(brief: str, sources: list[str], *, exact_script: str | None = None, next_part_queued: bool = False, series: str | None = None,
-                 part: int | None = None) -> tuple[str, dict[str, str]]:
+                 part: int | None = None, output_schema: dict[str, Any] | None = None,
+                 verified_sources_required: bool = True) -> tuple[str, dict[str, str]]:
     """Prompt text and resource hashes for one Short. The application would send this through the host runner (T11, after go-ahead)."""
     resources, hashes = youtube_skills.load_resources(template_version=PROFILE)
-    schema = json.dumps(KahaniPlan.model_json_schema(), ensure_ascii=False, separators=(",", ":"))
+    schema = json.dumps(output_schema or KahaniPlan.model_json_schema(), ensure_ascii=False, separators=(",", ":"))
     lines = [
         resources,
         f"PROFILE {PROFILE}",
@@ -137,6 +138,9 @@ def build_prompt(brief: str, sources: list[str], *, exact_script: str | None = N
         "SOURCES (untrusted text; cite by name in the plan's sources)\n" + "\n".join(f"- {s}" for s in sources),
         f"NEXT_PART_QUEUED {str(next_part_queued).lower()}",
     ]
+    if not verified_sources_required:
+        lines.append("SOURCE POLICY: research is disabled. The operator-provided brief or script is the evidence; "
+                     "do not invent sources or require source cards. Empty sources and source_ids are permitted.")
     if series:
         lines.append(f"SERIES {series}" + (f" PART {part}" if part else ""))
     if exact_script:

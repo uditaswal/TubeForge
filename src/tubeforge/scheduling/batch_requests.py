@@ -35,17 +35,50 @@ def thumbnail_guidance(short):
 
 
 def build_batch_request(short, settings):
+    if getattr(short, "profile", None) == "kahani":
+        return build_kahani_request(short, settings)
+    return _build_base_request(short, settings)
+
+
+def build_kahani_request(short, settings):
+    """Build a Hindi Kahani request with the operator’s selected voice and script."""
+    from tubeforge.domain.contracts import ContentRequest
+    from tubeforge.providers.content.youtube_skills import KAHANI_PROFILE
+    if short.profile != 'kahani':
+        raise ValueError('Kahani request requires the Kahani profile')
+    if not 30 <= short.length_s <= 60:
+        raise ValueError('Kahani duration must be between 30 and 60 seconds')
+    # Standard Shorts may fit an exact script by removing sentences. Kahani's
+    # exact mode keeps the operator's whole narration; let the writer/plan
+    # validator reject an incompatible length instead of silently shortening it.
+    base = _build_base_request(short, settings, preserve_exact=True)
+    from tubeforge.core import runtime_settings
+    has_script = bool((short.narration or '').strip())
+    exact = has_script and (short.script_mode == 'exact' if short.script_mode is not None
+                            else runtime_settings.shared().value('script.exact_by_default', False))
+    return ContentRequest.model_validate({**base.model_dump(mode='json'), 'prompt_version': KAHANI_PROFILE,
+                                          'language': 'hi', 'voice_id': short.voice_id or 'hf_beta',
+                                          'exact_script': bool(exact), 'script_fit_notes': (),
+                                          'target_duration_seconds': short.length_s, 'music_track': None})
+
+
+def _build_base_request(short, settings, *, preserve_exact=False):
     from tubeforge.api.app import VideoBriefRequest, _video_request, _reject_retired_format
     presets = settings.pipeline.video_generation.presets
     preset = next((name for name, value in presets.items() if value.aspect_ratio == '9:16' and value.minimum_duration_seconds <= short.length_s <= value.maximum_duration_seconds), None)
     if preset is None:
         raise ValueError("no configured vertical preset supports this short's length")
+    payload = short.model_dump(mode='json')
+    if payload.get('profile') is None:
+        payload.pop('profile', None)
+    if payload.get('voice_id') is None:
+        payload.pop('voice_id', None)
     brief = dict(title=short.title,
-        notes=('Unverified operator batch brief: ' + json.dumps(short.model_dump(mode='json'), ensure_ascii=False),),
+        notes=('Unverified operator batch brief: ' + json.dumps(payload, ensure_ascii=False),),
         angle=short.concept, duration_seconds=short.length_s, preset=preset,
         review_mode='manual', ending=short.ending, channel_identity=short.channel,
         operator_script=(short.narration or '').strip() or None,
-        exact_script={'exact': True, 'assist': False}.get(short.script_mode),
+        exact_script=False if preserve_exact else {'exact': True, 'assist': False}.get(short.script_mode),
         video_style='story',  # the approved look; Classic is the legacy renderer
         music_track=rotated_music_track(short, settings),
         thumbnail_guidance=thumbnail_guidance(short))

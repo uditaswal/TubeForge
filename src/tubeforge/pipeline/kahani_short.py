@@ -34,7 +34,7 @@ SCENE_GAP_S = 0.55
 TAIL_S = 0.8   # the narration stem must have no silent gap of 1 s or more (om-video-quality audio-silence)
 SCENE_LEAD_S = 0.45
 VOICE_PEAK = 0.75
-MIN_SECONDS, MAX_SECONDS = 30.0, 61.0
+MIN_SECONDS, MAX_SECONDS = 30.0, 70.0
 PROFILE = writer.PROFILE
 
 Tts = Callable[[str, str], tuple[np.ndarray, int]]   # (sentence, voice id) -> (mono float samples, sample rate)
@@ -107,9 +107,10 @@ def synthesize(plan: KahaniPlan, tts: Tts, *, ffmpeg: str, cancelled: Callable[[
     for scene_index, scene in enumerate(plan.scenes):
         for sentence in writer.sentences(scene.narration):
             if cancelled():
-                raise KahaniError("cancelled during voice synthesis")
+                from tubeforge.rendering.shorts.encode import RenderCancelled
+                raise RenderCancelled("cancelled during voice synthesis")
             samples, rate = tts(sentence, plan.voice)
-            clip = _trim(mastering.resample_soxr(np.asarray(samples, dtype=np.float32), rate, SR, ffmpeg=ffmpeg), SR)
+            clip = _trim(mastering.resample_soxr(np.asarray(samples, dtype=np.float32), rate, SR, ffmpeg=ffmpeg, cancelled=cancelled), SR)
             if len(clip) < SR // 5:
                 raise KahaniError(f"the voice returned almost no audio for scene {scene_index + 1}: {sentence[:30]!r}")
             clips.append((scene_index, sentence, clip))
@@ -183,6 +184,21 @@ def package_metadata(plan: KahaniPlan, sources: list[dict]) -> tuple[dict, dict]
             {"text_options": [" ".join(plan.title.split()[:3])]})
 
 
+def build_content_package(plan: KahaniPlan, sources: list[dict]) -> dict:
+    """Build the exact package that can be reviewed before any rendering."""
+    metadata, thumbnail_brief = package_metadata(plan, sources)
+    return {
+        "schema_version": 1, "profile": PROFILE, "title": plan.title,
+        "metadata": metadata, "thumbnail_brief": thumbnail_brief,
+        "script_sections": [{"scene_id": f"scene-{i + 1}", "narration": scene.narration, "template": scene.template, "source_ids": scene.source_ids}
+                            for i, scene in enumerate(plan.scenes)],
+        "reference_short": {"scenes": [{"scene_id": f"scene-{i + 1}", "vo": scene.narration, "source_ids": scene.source_ids, "template": scene.template}
+                                       for i, scene in enumerate(plan.scenes)]},
+        "request": {"sources": sources, "language": "hi", "series": plan.series_name, "part": plan.part},
+        "kahani_plan": plan.model_dump(mode="json"), "retelling_notes": plan.sources,
+    }
+
+
 # ───────────────────────────── the run ─────────────────────────────
 def produce(
     plan: KahaniPlan,
@@ -200,6 +216,13 @@ def produce(
     alignment_budget_seconds: float = 600.0,
     voice_model_name: str = "kokoro-v1.0",
 ) -> KahaniOutputs:
+    from tubeforge.rendering.shorts.encode import RenderCancelled, checked
+
+    def check_cancelled():
+        if cancelled():
+            raise RenderCancelled("Kahani production cancelled or worker ownership lost")
+
+    check_cancelled()
     known = {s["source_id"] for s in sources}
     unknown = sorted({sid for scene in plan.scenes for sid in scene.source_ids} - known)
     if unknown:
@@ -213,39 +236,44 @@ def produce(
     duration = len(voice) / SR
     if not MIN_SECONDS <= duration <= MAX_SECONDS:
         raise KahaniError(f"the Short would be {duration:.1f} s; it must be {MIN_SECONDS:.0f}-{MAX_SECONDS:.0f} s")
-    audio_16k = mastering.resample_soxr(voice, SR, 16_000, ffmpeg=ffmpeg)
+    audio_16k = mastering.resample_soxr(voice, SR, 16_000, ffmpeg=ffmpeg, cancelled=cancelled)
     aligned = alignment.align_lines(None, spans, aligner=aligner, audio_16k=audio_16k, budget_seconds=alignment_budget_seconds,
                                     cancelled=cancelled, model_name=getattr(aligner, "model_name", None))
     words = caption_words(aligned, plan)
     chunks = captions.build_chunks(words)
     timings = scene_timings(spans, duration, len(plan.scenes))
 
+    check_cancelled()
     bed, music = synth_music(len(voice), plan.title)
-    polished = mastering.polish_voice(voice, SR, ffmpeg=ffmpeg)
+    polished = mastering.polish_voice(voice, SR, ffmpeg=ffmpeg, cancelled=cancelled)
     polished = (polished * (VOICE_PEAK / max(float(np.max(np.abs(polished))), 1e-6))).astype(np.float32)  # compression makeup must not clip the stem
-    placed, bed_info = mastering.place_bed(bed, polished, SR)
+    placed, bed_info = mastering.place_bed(bed, polished, SR, ffmpeg=ffmpeg, cancelled=cancelled)
     mix = (polished + placed).astype(np.float32)
     raw, mix_wav = mix_dir / "mix-raw.wav", mix_dir / "mix.wav"
     sf.write(raw, mix, SR, subtype="FLOAT")
     sf.write(mix_dir / "voice.wav", polished, SR, subtype="FLOAT")
-    mastered = mastering.master_two_pass(raw, mix_wav, ffmpeg=ffmpeg, rate=SR)
+    mastered = mastering.master_two_pass(raw, mix_wav, ffmpeg=ffmpeg, rate=SR, cancelled=cancelled)
 
+    check_cancelled()
     silent = out / "silent.mp4"
     renderer(RenderPlan(plan, timings, tuple(aligned.words), tuple(chunks), duration, width, height, fps), silent)
+    check_cancelled()
     final = out / "final.mp4"
-    mux = subprocess.run([ffmpeg, "-y", "-v", "error", "-i", str(silent), "-i", str(mix_wav), "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
-                          "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(final)], capture_output=True, text=True, check=False)
-    if mux.returncode or not final.is_file():
-        raise KahaniError(f"muxing failed: {mux.stderr.strip()[-300:]}")
+    checked([ffmpeg, "-y", "-v", "error", "-i", str(silent), "-i", str(mix_wav), "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
+                          "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(final)], deadline=time.monotonic() + 120, cancelled=cancelled)
+    if not final.is_file():
+        raise KahaniError("muxing produced no final video")
     silent.unlink(missing_ok=True)
-    encoded = loudness.analyze(final, ffmpeg=ffmpeg, deadline=time.monotonic() + 120, cancelled=None, poll_seconds=0.1)
+    encoded = loudness.analyze(final, ffmpeg=ffmpeg, deadline=time.monotonic() + 120, cancelled=cancelled, poll_seconds=0.1)
     if not -15.0 <= encoded["input_i"] <= -13.0 or encoded["input_tp"] > -1.5:
         raise KahaniError(f"the encoded audio is outside the Shorts loudness gate: {encoded['input_i']:.2f} LUFS, {encoded['input_tp']:.2f} dBTP")
     thumbnail = out / "thumbnail.jpg"
-    subprocess.run([ffmpeg, "-y", "-v", "error", "-ss", "1.0", "-i", str(final), "-frames:v", "1", "-q:v", "3", str(thumbnail)], capture_output=True, check=False)
+    check_cancelled()
+    checked([ffmpeg, "-y", "-v", "error", "-ss", "1.0", "-i", str(final), "-frames:v", "1", "-q:v", "3", str(thumbnail)], deadline=time.monotonic() + 120, cancelled=cancelled)
     if not thumbnail.is_file():
         raise KahaniError("could not make the thumbnail")
 
+    check_cancelled()
     timeline = out / "timeline.json"
     timeline.write_text(json.dumps({
         "fps": fps, "duration": round(duration, 3), "alignment": {"method": aligned.method, "model": aligned.model, "fallback_reasons": list(aligned.fallback_reasons)},
@@ -254,28 +282,21 @@ def produce(
     }, ensure_ascii=False, indent=1), encoding="utf-8")
     (out / "captions.html").write_text(f"<style>{captions.font_face_css()}\n{captions.CAPTION_CSS}</style>\n{captions.caption_track_html(chunks)}\n", encoding="utf-8")
 
-    metadata, thumbnail_brief = package_metadata(plan, sources)
-    package = {
-        "schema_version": 1, "profile": PROFILE, "title": plan.title,
-        "metadata": metadata, "thumbnail_brief": thumbnail_brief,
-        "script_sections": [{"scene_id": f"scene-{i + 1}", "narration": scene.narration, "template": scene.template, "source_ids": scene.source_ids}
-                            for i, scene in enumerate(plan.scenes)],
-        "reference_short": {"scenes": [{"scene_id": f"scene-{i + 1}", "vo": scene.narration, "source_ids": scene.source_ids, "template": scene.template}
-                                       for i, scene in enumerate(plan.scenes)]},
-        "request": {"sources": sources, "language": "hi", "series": plan.series_name, "part": plan.part},
-        "kahani_plan": plan.model_dump(mode="json"), "retelling_notes": plan.sources,
-    }
+    package = build_content_package(plan, sources)
     content_package = out / "content_package.json"
     content_package.write_text(json.dumps(package, ensure_ascii=False, indent=2), encoding="utf-8")
 
     health = audio_health.scan_wav(mix_dir / "voice.wav", scene_starts=tuple(t.voice_start for t in timings))
+    kokoro_license = {"asset": "voice", "provider": "kokoro", "model": voice_model_name, "voice_id": plan.voice,
+                      "note": "Kokoro-82M (Apache-2.0) run locally; synthetic narration, disclose as such"}
+    license_entries = getattr(tts, "license_entries", None)
+    voice_licenses = license_entries(kokoro_license) if callable(license_entries) else [kokoro_license]
     provenance = {
         "narration_health": health, "music_under_speech": audio_health.music_under_speech(polished, placed, SR),
         "sfx_enabled": False, "sound_effects": [],
         "audio_licenses": [
             {"asset": "music", "mode": "synthesized", "note": "original synthesized signals, no sampled recording — no external licence applies"},
-            {"asset": "voice", "provider": "kokoro", "model": voice_model_name, "voice_id": plan.voice,
-             "note": "Kokoro-82M (Apache-2.0) run locally; synthetic narration, disclose as such"},
+            *voice_licenses,
         ],
         "music": music, "mix_chain": {"voice": mastering.VOICE_POLISH, "music_carve": mastering.MUSIC_CARVE, **bed_info},
         "input_measurement": mastered["input_measurement"], "mastered_measurement": mastered["mastered_measurement"], "mastering": mastered["mastering"],
@@ -286,6 +307,7 @@ def produce(
     raw.unlink(missing_ok=True)
 
     (out / "quality_report.json").write_text(json.dumps({"reference_qa": {"loudness": {k: round(float(v), 3) for k, v in encoded.items()}}}, indent=2) + "\n", encoding="utf-8")
+    check_cancelled()
     report = {"duration_s": round(duration, 2), "words": len(words), "chunks": len(chunks), "alignment": aligned.method,
               "fallback_reasons": list(aligned.fallback_reasons), "lufs": round(float(encoded["input_i"]), 2),
               "true_peak_db": round(float(encoded["input_tp"]), 2), "seconds": round(time.monotonic() - started, 1)}

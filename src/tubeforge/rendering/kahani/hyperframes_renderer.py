@@ -12,7 +12,6 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -126,8 +125,8 @@ class HyperFramesRenderer:
         for name in captions.FONT_FILES.values():
             shutil.copy(captions.FONT_DIR / name, project / "assets" / "fonts" / name)
         env = {**os.environ, "ENTRY": "reel-entry.tsx", "NODE_PATH": self.node_path, "ESBUILD_PATH": str(Path(self.node_path) / "esbuild"), **self.env}
-        build = subprocess.run(["node", str(SPIKE / "build.mjs"), str(self.reel_src), str(data / "timeline.json"), str(project / "assets" / "scene.js"),
-                                str(data / "beats.json")], capture_output=True, text=True, env=env, check=False, timeout=300)
+        build = cli._run(["node", str(SPIKE / "build.mjs"), str(self.reel_src), str(data / "timeline.json"), str(project / "assets" / "scene.js"),
+                          str(data / "beats.json")], cwd=project, timeout=300, extra_env=env, cancelled=self.cancelled)
         if build.returncode:
             raise cli.HyperFramesError(f"esbuild bundle failed: {build.stderr.strip()[-400:]}")
         fonts = "\n".join(f"@font-face{{font-family:'{captions.FONT_FAMILY}';font-weight:{w};src:url('assets/fonts/{n}') format('truetype');}}"
@@ -137,10 +136,7 @@ class HyperFramesRenderer:
             "$schema": "https://hyperframes.heygen.com/schema/hyperframes.json",
             "paths": {"blocks": "compositions", "components": "compositions/components", "assets": "assets"},
             "media": {"autoProxy": False}}, indent=2), encoding="utf-8")
-        try:
-            cli.check(project, hyperframes_bin=self.hyperframes_bin, timeout=self.effective_timeout(), extra_env=self.env, cancelled=self.cancelled)  # a 50 s composition takes longer than the 300 s a one-scene spike needs
-        finally:
-            subprocess.run(["pkill", "-f", "hyperframes/dist/warmCheck"], check=False)  # `check` leaves a warm-check helper and Chrome for 5 min
+        cli.check(project, hyperframes_bin=self.hyperframes_bin, timeout=self.effective_timeout(), extra_env=self.env, cancelled=self.cancelled)
         cli.render(project, silent_video, quality=self.quality, hyperframes_bin=self.hyperframes_bin, timeout=self.effective_timeout(), workers=1,
                    extra_env=self.env, cancelled=self.cancelled)
         if self.keep_project is None:

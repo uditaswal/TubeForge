@@ -129,6 +129,96 @@ class ScriptOwnerRouter:
                     failure={"message": "Automatic fallback failed: " + "; ".join(f"{a['owner']}: {a['code']}" for a in attempts) if fallback_attempted else "primary writer failed", "attempts": attempts}, now=datetime.now(UTC))
             raise
 
+    def generate_kahani(self, request, *, verified_sources_required=True, next_part_queued=False):
+        """Route a Kahani plan without replaying a fallback or an accepted writer call."""
+        from tubeforge.providers.content.kahani_binding import bind_kahani_output
+        from tubeforge.rendering.kahani.schema import KahaniPlan
+
+        self._provenance = self._usage = None
+        options = {'verified_sources_required': verified_sources_required, 'next_part_queued': next_part_queued}
+        if request.script_routing_mode is None:
+            provider = self._for(request)
+            generator = getattr(provider, 'generate_kahani', None)
+            if generator is None:
+                raise ProviderValidationError('selected script owner does not support Kahani')
+            return generator(request, **options)
+        if self.cache is None:
+            raise ProviderValidationError('Kahani routing requires a durable routing cache')
+        preferred = self._owner(request)
+        self._for(request)  # A disabled primary never silently selects another owner.
+        model = f'kahani-routing-v1/{request.script_routing_mode}/{preferred}'
+        seconds = sum(getattr(getattr(p, 'config', None), 'reservation_seconds', 1200) for p in self.providers.values())
+        reservation = self.cache.reserve_or_get(request, 'script-owner-router', model, request.prompt_version,
+                                                now=datetime.now(UTC), reservation_seconds=seconds)
+        if isinstance(reservation, CachedGeneration):
+            receipt = reservation.package
+            if receipt.get('options') != options:
+                raise ProviderValidationError('Kahani routing options changed; operator review is required')
+            try:
+                evidence = ScriptRoutingEvidence.model_validate(receipt['routing'])
+                saved = KahaniPlan.model_validate(receipt['plan'])
+            except (KeyError, ValueError) as error:
+                raise ProviderValidationError('Kahani routing receipt is invalid; operator review is required') from error
+            provider = self.providers.get(evidence.actual_owner)
+            reader = getattr(provider, 'cached_kahani', None) if provider is not None else None
+            if reader is None:
+                raise ProviderValidationError('accepted Kahani writer cache is unavailable; operator review is required')
+            accepted = reader(self._request(request, evidence.actual_owner), **options)
+            if accepted is None or accepted != saved:
+                raise ProviderValidationError('accepted Kahani writer cache does not match the routing receipt')
+            self._last, self._provenance, self._usage = provider, reservation.provenance, reservation.usage
+            return accepted
+        if isinstance(reservation, GenerationExhausted):
+            raise ProviderValidationError(self.cache.failure(reservation.cache_key).get('message', 'Kahani routing allowance exhausted'))
+        if reservation is None:
+            raise RetryableProviderError('Kahani routing is already reserved; retry after its lease expires')
+        attempts = []
+        fallback_attempted = False
+        try:
+            owner = preferred
+            provider = self.providers[owner]
+            generator = getattr(provider, 'generate_kahani', None)
+            if generator is None:
+                raise ProviderValidationError('selected script owner does not support Kahani')
+            try:
+                plan = generator(self._request(request, owner), **options)
+            except RunnerFallbackFailure as primary_error:
+                attempts.append(self._cause(owner, primary_error))
+                # A call that may have started must never be duplicated by fallback.
+                if request.script_routing_mode != 'automatic' or primary_error.invocation_started:
+                    raise
+                owner = 'codex' if preferred == 'claude' else 'claude'
+                provider = self.providers.get(owner)
+                generator = getattr(provider, 'generate_kahani', None) if provider is not None else None
+                if generator is None:
+                    raise ProviderValidationError('fallback Kahani provider is disabled') from primary_error
+                fallback_attempted = True
+                try:
+                    plan = generator(self._request(request, owner), **options)
+                except Exception as fallback_error:
+                    attempts.append(self._cause(owner, fallback_error))
+                    if isinstance(fallback_error, ProviderCancellation):
+                        raise
+                    raise ProviderValidationError('Automatic Kahani fallback failed: ' + '; '.join(f"{a['owner']}: {a['code']}" for a in attempts)) from fallback_error
+            plan = bind_kahani_output(plan.model_dump(mode='json'), request, **options)
+            self._last = provider
+            usage = dict(getattr(provider, 'last_usage', None) or {})
+            attempts.append({'owner': owner, 'code': 'accepted', 'usage': usage})
+            self._usage = {**usage, 'usage_scope': 'successful_provider_only', 'routing_attempts': attempts,
+                           'usage_complete': all(a['code'] == 'accepted' or a.get('invocation_started') is False or bool(a.get('usage')) for a in attempts)}
+            evidence = ScriptRoutingEvidence(mode=request.script_routing_mode, preferred_owner=preferred, actual_owner=owner,
+                                             provider=getattr(provider, 'provider_name', owner), attempts=tuple(attempts), usage=self._usage)
+            self._provenance = {**(getattr(provider, 'last_provenance', None) or {}), 'script_routing': evidence.model_dump(mode='json')}
+            receipt = {'plan': plan.model_dump(mode='json'), 'routing': evidence.model_dump(mode='json'), 'options': options}
+            if not self.cache.accept(reservation, receipt, self._provenance, self._usage, now=datetime.now(UTC)):
+                raise RetryableProviderError('Kahani routing reservation expired before acceptance')
+            return plan
+        except Exception:
+            self.cache.release_after_invocation_failure(reservation, maximum=0 if fallback_attempted else 2,
+                failure={'message': 'Automatic Kahani fallback failed' if fallback_attempted else 'Kahani primary writer failed',
+                         'attempts': attempts}, now=datetime.now(UTC))
+            raise
+
     def research_sources(self, request):
         # Research is once per exact brief, on the preferred owner only. Never replay it on fallback.
         provider = self._for(request)

@@ -77,7 +77,7 @@ def test_render_budget_setting_reaches_the_render_call(render, tmp_path, monkeyp
     store = runtime_settings.RuntimeSettings(tmp_path / "runtime-settings.json")
     monkeypatch.setattr(runtime_settings, "shared", lambda: store)
     seen = {}
-    monkeypatch.setattr(hf.subprocess, "run", lambda *a, **k: CompletedProcess(a, 0, "", ""))
+    monkeypatch.setattr(hf.cli, "_run", lambda *a, **k: CompletedProcess(a, 0, "", ""))
     monkeypatch.setattr(hf.cli, "check", lambda *a, **k: {"ok": True})
     monkeypatch.setattr(hf.cli, "render", lambda project, output, **k: seen.update(k))
     renderer = hf.HyperFramesRenderer(node_path=str(tmp_path), keep_project=tmp_path / "project")
@@ -105,3 +105,20 @@ def test_a_plan_without_a_queen_is_drawn_on_the_cast_driven_stage(render):
     assert {s["name"] for s in timeline["scenes"]} == {"stage"} and timeline["scenes"][0]["tpl"] == "hero_entry"
     assert timeline["scenes"][0]["cast"][0] == {"id": "hanuman", "rig": "man", "position": "centre", "expression": "calm", "pose": "stand"}
     assert "vanara" in next(c for c in timeline["characters"] if c["id"] == "hanuman")["traits"]
+
+
+def test_build_and_render_receive_the_same_cancellation_check(tmp_path, monkeypatch):
+    from subprocess import CompletedProcess
+    from types import SimpleNamespace
+
+    callback = lambda: False
+    calls = []
+    monkeypatch.setattr(hf, 'unsupported_templates', lambda plan: [])
+    monkeypatch.setattr(hf, 'reel_timeline', lambda render: {})
+    monkeypatch.setattr(hf, 'reel_beats', lambda plan: {})
+    monkeypatch.setattr(hf.cli, '_run', lambda *a, **kw: calls.append(('build', kw['cancelled'])) or CompletedProcess(a, 0, '', ''))
+    monkeypatch.setattr(hf.cli, 'check', lambda *a, **kw: calls.append(('check', kw['cancelled'])))
+    monkeypatch.setattr(hf.cli, 'render', lambda *a, **kw: calls.append(('render', kw['cancelled'])))
+    renderer = hf.HyperFramesRenderer(node_path=str(tmp_path), keep_project=tmp_path / 'project', cancelled=callback)
+    renderer(SimpleNamespace(plan=object(), duration=30.0, fps=30), tmp_path / 'silent.mp4')
+    assert calls == [('build', callback), ('check', callback), ('render', callback)]

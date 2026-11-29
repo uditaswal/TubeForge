@@ -45,8 +45,9 @@ from tubeforge.pipeline.clip_identity import IDENTITY_FIELDS, identity as clip_i
 from tubeforge.core.config import ReferenceShortConfig
 from tubeforge.pipeline.diagnostics import stage_clock, stage_measurement
 from tubeforge.rendering.audio import FFmpegAudioAssembler, FFprobe
-from tubeforge.rendering.loudness import MUSIC_LOUDNESS_VERSION
+from tubeforge.rendering.loudness import MUSIC_LOUDNESS_VERSION, LoudnessCancelled
 from tubeforge.rendering.preview import PreviewRenderCancelled, PreviewRenderer, build_timeline, maximum_static_hold, pace_segments
+from tubeforge.rendering.shorts.encode import RenderCancelled
 from tubeforge.clipping.source import YtDlpSourceProvider
 from tubeforge.clips.cancellation import TaskCancelled
 from tubeforge.pipeline.clip_runs import ClipRunner, EngineClipRunner
@@ -118,6 +119,7 @@ class PipelineOrchestrator:
         self.music_catalog = music_catalog
         self.reference_config = ReferenceShortConfig()
         self.retired_prompt_versions: frozenset[str] = frozenset()
+        self.kahani_producer = None  # Installed only when the worker's render dependencies are configured.
 
     @classmethod
     def from_settings(cls, settings: Settings, jobs: JobRepository, artifacts: ArtifactRepository, approvals: ApprovalRepository, content: ContentProvider, media: MediaProvider, voice: VoiceProvider, publisher: Publisher, external_operations: ExternalOperationRepository | None = None) -> "PipelineOrchestrator":
@@ -131,6 +133,9 @@ class PipelineOrchestrator:
             youtube_config=settings.pipeline.youtube, verification_config=settings.pipeline.verification, source_clips=settings.pipeline.source_clips,
             music_catalog=MusicCatalog(settings.pipeline.voice.artifact_root.parent / "music", settings.pipeline.video_generation.music_catalog, ffprobe=str(settings.pipeline.voice.ffprobe_executable)),
         )
+        from tubeforge.pipeline.kahani_local import KahaniLocalProducer
+        orchestrator.kahani_producer = KahaniLocalProducer(settings.pipeline.kokoro, settings.pipeline.reference_short,
+                                                         ffmpeg=str(settings.pipeline.voice.ffmpeg_executable))
         orchestrator.reference_config = settings.pipeline.reference_short
         orchestrator.retired_prompt_versions = frozenset(settings.pipeline.video_generation.retired_prompt_versions)
         orchestrator.pixabay_config = settings.pipeline.pixabay
@@ -227,7 +232,7 @@ class PipelineOrchestrator:
                         )
             except PipelineOwnershipLost:
                 return self.jobs.get(job.id)
-            except (PipelineCancellation, ProviderCancellation, AssetAcquisitionCancelled, PreviewRenderCancelled):
+            except (PipelineCancellation, ProviderCancellation, AssetAcquisitionCancelled, PreviewRenderCancelled, RenderCancelled, LoudnessCancelled):
                 self._ensure_ownership(force=True)
                 cancelled = self.machine.transition(PipelineSnapshot(job.state, job.resume_state), JobState.CANCELLED)
                 self._update_state(job.id, cancelled.state, job.state if job.state in PAUSABLE_STATES else None)
@@ -458,6 +463,54 @@ class PipelineOrchestrator:
             self._replace_json(job.id, JobState.FINAL_RENDERING, "final_manifest", {"render_identity": final.checksum_sha256, "source_clip": True, "primary_clip": first["name"], **{key: first[key] for key in IDENTITY_FIELDS if key in first}})
             self._quality_gate(job, cancellation_requested)
             self._transition(job, JobState.FINAL_READY); return
+        if job.state is JobState.KAHANI_RENDERING:
+            if job.request.prompt_version != "m6-content-kahani-v1" or self.kahani_producer is None:
+                raise ProviderValidationError("Kahani rendering is not yet connected to this worker")
+            check = _ownership_check.get()
+            if check is None:
+                raise ProviderValidationError("Kahani rendering requires a worker lease")
+            worker_id, clock = self._ownership_context(check)
+            if worker_id is None:
+                raise ProviderValidationError("Kahani worker identity is missing")
+            package = self._required_artifact(job.id, JobState.CONTENT_GENERATING, "content_package")
+            if job.request.review_mode == "manual" and self.approvals.approved(job.id, ApprovalGate.SCRIPT, reviewed_identity=package.checksum_sha256) is None:
+                raise ProviderValidationError("Kahani script approval is missing or stale")
+            plan = self._kahani_plan_checkpoint(job, cancellation_requested)
+            effective = self._effective_content_request(job)
+            sources = [source.model_dump(mode="json") for source in effective.sources]
+            from tubeforge.pipeline.kahani_staging import stage_and_register
+            cancelled = cancellation_requested or (lambda: False)
+            with self.clip_runner._keepalive(cancelled):
+                stage_and_register(self, job, worker_id=worker_id, clock=clock, cancelled=cancelled,
+                                   producer=lambda folder: self.kahani_producer(plan, sources, folder, cancelled))
+            self._ensure_ownership(force=True)
+            self.machine.transition(PipelineSnapshot(job.state, job.resume_state), JobState.FINAL_READY, kahani=True)
+            if not self.jobs.finish_kahani_if_claimed(job.id, worker_id, now=clock()):
+                self._ensure_ownership(force=True)
+                if self.jobs.get(job.id).cancellation_requested_at is not None:
+                    raise PipelineCancellation("cancelled before Kahani final readiness")
+                raise PipelineOwnershipLost("Kahani job changed before final readiness")
+            self.events.append(job.id, "state_transition", state=JobState.FINAL_READY.value, resume_state=None, failure_message=None)
+            return
+        if job.state is JobState.CONTENT_GENERATING and job.request.prompt_version == "m6-content-kahani-v1":
+            from tubeforge.pipeline.kahani_short import build_content_package
+            if self.kahani_producer is None:
+                raise ProviderValidationError("Kahani rendering is not yet connected to this worker")
+            preflight = getattr(self.kahani_producer, "preflight", None)
+            if preflight is not None:
+                preflight()  # Fail before a writer call when the worker cannot render.
+            plan = self._kahani_plan_checkpoint(job, cancellation_requested)
+            effective = self._effective_content_request(job)
+            package = build_content_package(plan, [source.model_dump(mode="json") for source in effective.sources])
+            encoded = json.dumps(package, ensure_ascii=False, indent=2)
+            existing = self.artifacts.get(job.id, JobState.CONTENT_GENERATING, "content_package")
+            if existing is not None:
+                valid = self._valid_artifact(job.id, JobState.CONTENT_GENERATING, "content_package")
+                if valid is None or Path(valid.path).read_text(encoding="utf-8") != encoded:
+                    raise ProviderValidationError("saved Kahani review package is missing or changed")
+            else:
+                self._checkpoint_generated(job.id, JobState.CONTENT_GENERATING, "content_package", "content_package.json", encoded)
+            self._transition(job, JobState.CONTENT_READY); return
         if job.state is JobState.CONTENT_GENERATING:
             package = self._load_json_artifact(job.id, JobState.CONTENT_GENERATING, "content_package")
             if package is None:
@@ -486,11 +539,15 @@ class PipelineOrchestrator:
             # preserves pre-revision jobs created before identities were added.
             approval = self.approvals.approved(job.id, ApprovalGate.SCRIPT, reviewed_identity=package.checksum_sha256)
             revision = self._load_json_artifact(job.id, JobState.CONTENT_GENERATING, "script_revision")
-            if approval is None and revision is None:
+            if approval is None and revision is None and job.request.prompt_version != "m6-content-kahani-v1":
                 approval = self.approvals.approved(job.id, ApprovalGate.SCRIPT)
             if approval is None: return
             self._transition(job, JobState.ASSET_ACQUISITION, approvals=frozenset({ApprovalGate.SCRIPT})); return
         if job.state is JobState.ASSET_ACQUISITION:
+            if job.request.prompt_version == "m6-content-kahani-v1":
+                if self.kahani_producer is None:
+                    raise ProviderValidationError("Kahani rendering is not yet connected to this worker")
+                self._transition(job, JobState.KAHANI_RENDERING, kahani=True); return
             package = ContentPackage.model_validate(self._required_json(job.id, JobState.CONTENT_GENERATING, "content_package"))
             if reference_short.is_reference(package):
                 self._reference_assets(job, package, cancellation_requested); return
@@ -1516,6 +1573,79 @@ class PipelineOrchestrator:
         clock = getattr(check, "clock", None) or getattr(owner, "clock", None) or (lambda: datetime.now(UTC))
         return worker_id, clock
 
+    def _kahani_verified_sources_required(self, job: PipelineJob) -> bool:
+        """Freeze the operator's source policy before research or narration starts.
+
+        A missing or tampered checkpoint after source work began fails closed;
+        a changed Settings value applies only to later jobs, not this retry.
+        """
+        from tubeforge.core import runtime_settings
+        stage = JobState.CONTENT_GENERATING
+        name = "kahani_source_policy"
+        artifact = self.artifacts.get(job.id, stage, name)
+        try:
+            saved = self._load_json_artifact(job.id, stage, name)
+        except (OSError, ValueError) as error:
+            raise ProviderValidationError("saved Kahani source policy is invalid") from error
+        if artifact is not None and saved is None:
+            raise ProviderValidationError("saved Kahani source policy is missing or changed")
+        if saved is None:
+            if any(self.artifacts.get(job.id, stage, item) is not None
+                   for item in ("source_research", "source_packet", "effective_content_request")):
+                raise ProviderValidationError("Kahani source policy is missing after source work began")
+            required = runtime_settings.shared().value("script.require_verified_sources", True)
+            if type(required) is not bool:
+                raise ProviderValidationError("Kahani source policy must be a boolean")
+            saved = {"schema_version": 1, "verified_sources_required": required}
+            self._checkpoint_json(job.id, stage, name, saved)
+        if (not isinstance(saved, dict) or set(saved) != {"schema_version", "verified_sources_required"}
+                or type(saved.get("schema_version")) is not int or saved.get("schema_version") != 1
+                or type(saved.get("verified_sources_required")) is not bool):
+            raise ProviderValidationError("saved Kahani source policy is invalid")
+        return saved["verified_sources_required"]
+
+    def _kahani_plan_checkpoint(self, job: PipelineJob, cancellation_requested: Callable[[], bool] | None = None):
+        """Recover or generate the trusted plan, using the job's frozen source policy."""
+        from tubeforge.providers.content.kahani_binding import bind_kahani_output
+        from tubeforge.providers.content.youtube_skills import KAHANI_PROFILE
+        if job.request.prompt_version != KAHANI_PROFILE:
+            raise ProviderValidationError("Kahani plan requested for a different profile")
+        required = self._kahani_verified_sources_required(job)
+        request = self._effective_content_request(job)
+        name, stage = "kahani_plan", JobState.CONTENT_GENERATING
+        artifact = self.artifacts.get(job.id, stage, name)
+        try:
+            saved = self._load_json_artifact(job.id, stage, name)
+        except (OSError, ValueError) as error:
+            raise ProviderValidationError("saved Kahani plan is invalid") from error
+        if artifact is not None and saved is None:
+            raise ProviderValidationError("saved Kahani plan is missing or changed")
+        if saved is None:
+            if cancellation_requested and cancellation_requested():
+                raise PipelineCancellation("cancelled before Kahani plan generation")
+            self._ensure_ownership(force=True)
+            generate = getattr(self.content, "generate_kahani", None)
+            if generate is None:
+                raise ProviderValidationError("selected content provider does not support Kahani")
+            plan = generate(request, verified_sources_required=required, next_part_queued=False)
+            if cancellation_requested and cancellation_requested():
+                raise PipelineCancellation("cancelled after Kahani plan generation")
+            plan = bind_kahani_output(plan.model_dump(mode="json"), request, verified_sources_required=required)
+            saved = {"schema_version": 1, "verified_sources_required": required,
+                     "plan": plan.model_dump(mode="json"),
+                     "provenance": getattr(self.content, "last_provenance", None) or {},
+                     "usage": getattr(self.content, "last_usage", None) or {}}
+            self._checkpoint_json(job.id, stage, name, saved)
+        if (not isinstance(saved, dict) or set(saved) != {"schema_version", "verified_sources_required", "plan", "provenance", "usage"}
+                or type(saved.get("schema_version")) is not int or saved["schema_version"] != 1
+                or type(saved.get("verified_sources_required")) is not bool or saved["verified_sources_required"] != required
+                or not isinstance(saved.get("provenance"), dict) or not isinstance(saved.get("usage"), dict)):
+            raise ProviderValidationError("saved Kahani plan receipt is invalid")
+        try:
+            return bind_kahani_output(saved["plan"], request, verified_sources_required=required)
+        except (ValueError, TypeError, KeyError) as error:
+            raise ProviderValidationError("saved Kahani plan no longer matches its request") from error
+
     def _effective_content_request(self, job: PipelineJob) -> ContentRequest:
         """Checkpoint the exact, provenance-bearing request used for generation.
 
@@ -1525,7 +1655,11 @@ class PipelineOrchestrator:
         """
         from tubeforge.reference.short_prepare import CONTEXT_PREFIX
         from tubeforge.core import runtime_settings
-        relaxed = not runtime_settings.shared().value("script.require_verified_sources", True)
+        from tubeforge.providers.content.youtube_skills import KAHANI_PROFILE
+        source_aware_profiles = {CONTENT_TEMPLATE_VERSION, "m6-content-v8", KAHANI_PROFILE}
+        required = (self._kahani_verified_sources_required(job) if job.request.prompt_version == KAHANI_PROFILE
+                    else runtime_settings.shared().value("script.require_verified_sources", True))
+        relaxed = not required
         if any(note.startswith(CONTEXT_PREFIX) for note in job.request.notes) and not self.research_enabled and not relaxed:
             raise ProviderValidationError("Reference Shorts require independent source research before writing")
         existing = self._load_json_artifact(job.id, JobState.CONTENT_GENERATING, "effective_content_request")
@@ -1540,12 +1674,12 @@ class PipelineOrchestrator:
             from tubeforge.providers.content.research import needs_research, ResearchResult, fetch_research_packet
             # Reference Shorts (m6-content-v8) research the same way: a notes-only brief has no evidence, and the
             # writer correctly refuses "insufficient_sources" rather than inventing facts for it.
-            if relaxed and job.request.prompt_version in (CONTENT_TEMPLATE_VERSION, "m6-content-v8"):
+            if relaxed and job.request.prompt_version in source_aware_profiles:
                 # The operator accepted unverified facts: their notes are the evidence, so no web research runs.
                 packet = resolve_source_packet(job.request.sources, channel_approved=self.channel_approved_sources.get(job.request.channel_identity, ()),
                                                ingestor=None, captured_at=job.created_at or datetime.now(UTC))
                 self.events.append(job.id, "sources_unverified_accepted", source_count=len(packet["sources"]), setting="script.require_verified_sources")
-            elif self.research_enabled and job.request.prompt_version in (CONTENT_TEMPLATE_VERSION, "m6-content-v8") and needs_research(job.request):
+            elif self.research_enabled and job.request.prompt_version in source_aware_profiles and needs_research(job.request):
                 research = self._load_json_artifact(job.id, JobState.CONTENT_GENERATING, "source_research")
                 if research is None:
                     if self.artifacts.get(job.id, JobState.CONTENT_GENERATING, "source_research") is not None:
@@ -1559,7 +1693,19 @@ class PipelineOrchestrator:
                 packet = fetch_research_packet(ResearchResult.model_validate(research["package"]))
                 self.events.append(job.id, "source_research_completed", source_count=len(packet["sources"]),
                                    assessment=packet["research_assessment"])
-            elif job.request.prompt_version == CONTENT_TEMPLATE_VERSION:
+            elif job.request.prompt_version == KAHANI_PROFILE and needs_research(job.request):
+                # With verification on, unverified local notes are not a source
+                # merely because independent research is disabled in config.
+                from urllib.parse import urlparse
+                from tubeforge.core.errors import InsufficientSourcesError
+                approved = tuple(source for source in self.channel_approved_sources.get(job.request.channel_identity, ())
+                                 if source.excerpt and source.excerpt.strip()
+                                 and urlparse(str(source.url)).hostname != "local.invalid")
+                if not approved:
+                    raise InsufficientSourcesError("Enable independent research or provide approved source excerpts before generating a Kahani.")
+                packet = resolve_source_packet((), channel_approved=approved, ingestor=None,
+                                               captured_at=job.created_at or datetime.now(UTC))
+            elif job.request.prompt_version in {CONTENT_TEMPLATE_VERSION, KAHANI_PROFILE}:
                 packet = resolve_source_packet(
                     job.request.sources,
                     channel_approved=self.channel_approved_sources.get(job.request.channel_identity, ()),

@@ -727,3 +727,35 @@ def test_every_inline_dashboard_script_parses(tmp_path: Path) -> None:
                 context.eval("(function(){new Function(" + __import__("json").dumps(source) + ");return 1})()")
             except quickjs.JSException as error:
                 raise AssertionError(f"inline script {index} on {path} does not parse: {error}") from error
+
+
+def test_kahani_script_review_is_read_only_and_bound_to_saved_bytes(tmp_path):
+    from tubeforge.pipeline.kahani_short import build_content_package
+    from tubeforge.rendering.kahani.schema import KahaniPlan
+    database_path = tmp_path / 'kahani-api.db'
+    _migrate(database_path)
+    settings = Settings(app=AppConfig(name='test', environment='test'), database=DatabaseConfig(url=f'sqlite:///{database_path}'))
+    plan = KahaniPlan.model_validate_json((Path(__file__).parent / 'fixtures/scripts/kahani_good.json').read_text())
+    source = {'source_id': 's1', 'url': 'https://example.org/history', 'title': 'History', 'excerpt': 'Evidence'}
+    package = build_content_package(plan, [source])
+    brief = ContentRequest(topic='Rani', angle='Story', target_duration_seconds=55, language='hi', audience='general',
+        prompt_version='m6-content-kahani-v1', sources=(SourceReference.model_validate(source),))
+    with TestClient(create_app(settings)) as client:
+        runtime = client.app.state.runtime
+        job = runtime.jobs.create('kahani-review', brief)
+        runtime.jobs.update_state(job.id, JobState.SCRIPT_APPROVAL_REQUIRED)
+        path = tmp_path / 'kahani-package.json'
+        path.write_text(json.dumps(package, ensure_ascii=False, indent=2))
+        identity = hashlib.sha256(path.read_bytes()).hexdigest()
+        runtime.artifacts.save(Artifact(job.id, JobState.CONTENT_GENERATING, 'content_package', str(path), identity, {}))
+        response = client.get(f'/api/jobs/{job.id}/script')
+        assert response.status_code == 200 and response.json()['editable'] is False
+        assert response.json()['reviewed_identity'] == identity
+        assert response.json()['package']['script_sections'][0]['narration'] == plan.scenes[0].narration
+        assert client.post(f'/api/jobs/{job.id}/approvals/script', json={'status': 'approved', 'actor': 'test'}).status_code == 409
+        assert client.post(f'/api/jobs/{job.id}/approvals/script', json={'status': 'approved', 'actor': 'test', 'reviewed_identity': identity}).status_code == 200
+        assert client.post(f'/api/jobs/{job.id}/script-revision', json={'narrations': ['x'], 'actor': 'test'}).status_code == 409
+        assert client.post(f'/api/jobs/{job.id}/script-revision-prompt', json={'instruction': 'Revise'}).status_code == 409
+        path.write_text('{}')
+        assert client.get(f'/api/jobs/{job.id}/script').status_code == 409
+        assert client.post(f'/api/jobs/{job.id}/approvals/script', json={'status': 'approved', 'actor': 'test', 'reviewed_identity': identity}).status_code == 409

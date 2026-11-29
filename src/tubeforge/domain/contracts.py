@@ -183,7 +183,7 @@ def generation_request_content(request: ContentRequest) -> ContentRequest:
     """Send only script inputs to a writer, excluding local render options."""
     updates = {"script_routing_mode": None, "show_source_credit": False, "show_mascot": False,
                "channel_watermark": None, "video_style": "classic"}
-    if request.prompt_version in {"m6-content-v7", "m6-content-v8"}:
+    if request.prompt_version in {"m6-content-v7", "m6-content-v8", "m6-content-kahani-v1"}:
         updates["sources"] = tuple(source.model_copy(update={"retrieved_at": None, "content_sha256": None})
                                    for source in request.sources)
     return request.model_copy(update=updates)

@@ -2,7 +2,7 @@
 
 TubeForge is a self-hosted video production workspace for creating and reviewing vertical Shorts and clips. It combines a Creator Studio dashboard, a job queue, local media processing and optional publishing integrations.
 
-A typical Short starts with a brief, moves through script review and preview approval, and produces a final video for review. The Clips workflow finds candidate moments in a longer source and renders vertical clips. Publication requires separate review and approval.
+A typical Short starts with a brief, moves through script review and preview approval, and produces a final video for review. The Clips workflow finds candidate moments in a longer source and renders vertical clips. Publication requires separate review and approval. Kahani production needs the updated worker image plus a local multilingual Whisper model; when a Kahani script is available for review, open it from the job card before approving. Its narration is read-only in this review, and approval applies to the exact script shown. If source verification was turned off for that job, Day review treats the operator’s material as the evidence and does not claim an originality check was performed; the audio-license and exact-video checks still apply.
 
 ## Creator Studio
 
@@ -71,7 +71,7 @@ Then open the same dashboard address on your computer. Configure and start a hos
 
 Reference bundles can be imported with `tubeforge import-reference --folder <directory> --title <title>` after upgrading the selected database. They appear in Generations as read-only references; only files listed in the bundle’s `SHA256SUMS` are verified against the supplied manifest. The command uses the configured database and artifact root.
 
-1. Create a generation from a topic and brief, or queue work through a batch plan or schedule.
+1. Create a generation from a topic and brief, or queue work through a batch plan or schedule. Batch plans can retain a Kahani profile choice, but Kahani production remains unavailable until its worker is connected; see [batch plans](docs/batch-plans.md).
 2. Review the generated script and approve the exact version you want to render.
 3. Review the preview, approve it, and inspect the final video and quality checks.
 4. For a clip, review each selected moment and approve the exact clip before preparing a publishing draft.

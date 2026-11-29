@@ -295,6 +295,13 @@ class KahaniTts:
         self.fallback_sentences += 1
         return self.fallback(text, voice)
 
+    def license_entries(self, kokoro_license: dict) -> list[dict]:
+        """Describe every provider actually used, including a partial fallback."""
+        entries = [self.license_entry()] if self.google_sentences else []
+        if self.fallback_sentences:
+            entries.append({**kokoro_license, "fallback_sentences": self.fallback_sentences, "notes": list(self.notes)})
+        return entries
+
     def license_entry(self) -> dict:
         used = self.google_sentences > 0
         return {
