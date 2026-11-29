@@ -88,7 +88,7 @@ async function loadPipelines(){const holder=document.querySelector('#pipelineLis
     const tone={production:'ready',implemented:'pending','script only':'pending','cli only':'pending',retired:'failed'};
     for(const p of data.pipelines){const box=el('details',undefined,'ref');box.dataset.pipeline=p.key;const sum=el('summary');sum.append(document.createTextNode(p.label+' · '+p.aspect+' '),el('span',p.status,'badge '+(tone[p.status]||'pending')));box.append(sum);
       const table=el('table',undefined,'ref-table');const add=(k,v)=>{const tr=el('tr');tr.append(el('td',k),el('td',v));table.append(tr)};
-      add('Kind',p.kind+' · languages '+p.languages.join(', '));add('How a job picks it',p.selected_by);add('New jobs',p.selectable?'can choose it':'cannot choose it');
+      add('Kind',p.kind+' · languages '+p.languages.join(', '));add('How a job picks it',p.selected_by);add('New jobs',p.selectable?'can choose it':'cannot choose it');add('Batch or series profile',p.batch_profile?'profile: '+p.batch_profile:'not available in Batch plans');
       add('Entry',p.entry);add('Renderer',p.renderer);add('Shared stages',p.shared_stages.join(', ')||'none');add('Own stages',p.own_stages.join(', ')||'none');
       box.append(table);if(p.notes)box.append(el('p',p.notes,'help'));holder.append(box)}
     const shared=Object.entries(data.shared_stages).map(([stage,keys])=>stage+': '+keys.length).join(' · ');

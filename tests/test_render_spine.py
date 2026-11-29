@@ -203,3 +203,16 @@ def test_docu_make_render_wires_every_shared_audio_hook(tmp_path, monkeypatch):
                               max_images=1, workers=1, codex="codex")
     assert module.cmd_render(args) == 0
     assert seen["resampled"] > 0 and seen["mix"] == (4800,) and seen["stem"] == (4800,) and seen["master"] == {"mastering": "fake"}
+
+
+def test_batch_and_series_profiles_come_from_the_registry():
+    from typing import get_args
+
+    from tubeforge.batch_plans import BatchShort
+    allowed = {value for value in get_args(BatchShort.model_fields["profile"].annotation) if isinstance(value, str)}
+    for arg in get_args(BatchShort.model_fields["profile"].annotation):
+        allowed |= {value for value in get_args(arg) if isinstance(value, str)}
+    assert allowed == set(registry.batch_profiles()) == {"standard", "kahani"}   # a new batch profile must be a registry entry
+    assert registry.for_batch_profile(None).key == "story" and registry.for_batch_profile("kahani").key == "kahani"
+    with pytest.raises(KeyError):
+        registry.for_batch_profile("docu")

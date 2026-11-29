@@ -48,7 +48,9 @@ def thumbnail_guidance(short):
 
 
 def build_batch_request(short, settings):
-    if getattr(short, "profile", None) == "kahani":
+    from tubeforge.pipeline import registry   # one list decides which pipeline a batch/series profile uses
+
+    if registry.for_batch_profile(getattr(short, "profile", None)).key == "kahani":
         return build_kahani_request(short, settings)
     return _build_base_request(short, settings)
 

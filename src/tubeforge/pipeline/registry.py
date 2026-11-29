@@ -40,6 +40,7 @@ class PipelineSpec:
     shared_stages: tuple[str, ...]
     own_stages: tuple[str, ...] = ()
     notes: str = ""
+    batch_profile: str | None = None  # the Batch plans / series ``profile`` value that selects it (None: not batchable)
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -51,13 +52,13 @@ PIPELINES: tuple[PipelineSpec, ...] = (
         "pipeline/orchestrator.py → pipeline/reference_short.py", f"prompt {STORY_PROMPT}; video_style story or classic",
         "production", True, (VOICE, WORD_TIMING, MIX, MASTER, QA, REVIEW, PUBLISH),
         ("scene plates", "sound effects", "encode with burned captions"),
-        "The approved Shorts look. Classic is a look inside this renderer, not the retired 16:9 format."),
+        "The approved Shorts look. Classic is a look inside this renderer, not the retired 16:9 format.", "standard"),
     PipelineSpec(
         "kahani", "Kahani Short", "short", "9:16", ("hi",), "rendering/kahani (React/SVG reel via HyperFrames)",
         "pipeline/orchestrator.py → pipeline/kahani_local.py → pipeline/kahani_short.py", f"prompt {KAHANI_PROMPT}",
         "implemented", True, (VOICE, WORD_TIMING, MIX, MASTER, FINISH, REVIEW, PUBLISH),
         ("Hindi caption chunks", "reel beats"),
-        "Hindi story Shorts (Mahabharat, Ramayan, history). The Dharma Darpan look belongs here as a reel template."),
+        "Hindi story Shorts (Mahabharat, Ramayan, history). The Dharma Darpan look belongs here as a reel template.", "kahani"),
     PipelineSpec(
         "docu", "Docu (long form)", "long", "16:9 or 9:16", ("en", "hi"), "docu/ (image shots, Ken Burns, ASS captions)",
         "scripts/docu_make.py (not yet a dashboard job)", "command line only", "cli only", False,
@@ -112,6 +113,19 @@ def for_request(request, *, retired: frozenset[str] | tuple = ()) -> PipelineSpe
 
 def is_kahani(request) -> bool:
     return getattr(request, "prompt_version", None) == KAHANI_PROMPT
+
+
+def batch_profiles() -> tuple[str, ...]:
+    """The ``profile`` values a Batch plans short (or a series profile) may use, in registry order."""
+    return tuple(item.batch_profile for item in PIPELINES if item.batch_profile and item.selectable)
+
+
+def for_batch_profile(name: str | None) -> PipelineSpec:
+    """The pipeline a batch/series ``profile`` selects; ``None`` is the default Story pipeline."""
+    for item in PIPELINES:
+        if item.batch_profile == (name or "standard"):
+            return item
+    raise KeyError(f"unknown batch profile {name!r}; choose one of {batch_profiles()}")
 
 
 def summary() -> dict:

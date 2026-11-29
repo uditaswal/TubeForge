@@ -28,7 +28,30 @@ Clips and Live clips cut existing footage and keep their own media code inside `
 | T6 | Reels: the Rani reel's `src/` already is the default Kahani template. Removed the copies around it: `reels/rani-lakshmibai/tools/make_audio.py` (standalone Kokoro + synth + mix, superseded by `pipeline/kahani_short.py`; in git history) and the hand-built HyperFrames project and mux in `scripts/dharma_reel_render.py` (now `hyperframes_renderer.build_project` and `media.finish.mux`). Still open: **T6b** make the Dharma Darpan drawn reel a template selectable from a `KahaniPlan` (TSX and schema work, judged by watching a render). | IMPLEMENTED (T6b NOT STARTED) |
 | T7 | `AGENTS.md` rule "One production spine". | IMPLEMENTED |
 | T8 | Long form: wire an approved long-form script (`long_form/`) into the Docu renderer as a dashboard job. Landscape rendering (LF3) is frozen until the operator reopens it; the registry shows Docu as "cli only" and long form as "script only". | BLOCKED (frozen) |
-| T9 | Storyline profiles (Codex, `docs/storyline-autopilot-review.md` on `codex/test-resource-review`): a profile picks a registry key (`kahani` for the Mahabharat series) instead of adding a pipeline. Codex's branch is 174 commits behind `dev` and its migrations `20261129_0035/0036` must be renumbered after `dev`'s `20261129_0042`. | NOT STARTED (Codex's branch) |
+| T9 | Series layer (Codex): a series/story profile picks its pipeline through the registry. Done on this branch: `PipelineSpec.batch_profile`, `registry.batch_profiles()` / `for_batch_profile()`, `build_batch_request` routes through it, a test keeps `BatchShort.profile` and the registry equal, and the `/settings` panel shows each pipeline's profile value. Codex's side: see "Series layer integration" below. | IMPLEMENTED here; Codex side NOT STARTED |
+| T10 | Image rebuild: the deployed worker image (28 Nov) lacks React/esbuild and the reel sources that `dev`'s Dockerfile now installs, so Kahani production cannot run on the live stack until `scripts/restart_stack.sh` rebuilds it. | BLOCKED (operator restart) |
+
+## State of `dev` and the series layer (30 Nov, 02:50)
+
+`dev` and `origin/dev` are still at `4c10b1a` (this branch's base): nothing to merge. The newer work is Codex's **uncommitted**
+series layer in `Youtube_Video_Producer` on `codex/test-resource-review` (base `078ad7e`, 174 commits behind `dev`): story profiles
+(`db/story_profiles.py`, `api/story_profiles*.py`), ordered release (`pipeline/series_release.py`), deadline dispatch
+(`pipeline/publication_deadline.py`), AI script revision, shared Studio options (`domain/studio_options.py`), migrations
+`20261129_0035_story_profiles` and `20261129_0036_delivery_visibility` (down revision `20261108_0034`). It sits above the job
+orchestrator: profile → episodes → `build_batch_request` → job → orchestrator → renderer → Day review → publisher.
+
+### Series layer integration (contract for Codex)
+
+1. Commit the series work on its branch, then merge `dev` into it (or rebase onto `dev`); do not continue on the stale base.
+2. Migrations: `dev` already uses `20261122_0036_account_groups` … `20261129_0042_reference_only`. Renumber to `20261130_0043_story_profiles`
+   (down revision `20261129_0042`) and `20261130_0044_delivery_visibility`; run the temporary-DB upgrade/downgrade round trip.
+3. Pipeline choice: add `profile: Literal["standard", "kahani"]` to `StoryProfile` (default `"standard"`), copy it onto every episode's
+   `BatchShort.profile`, and let `build_batch_request` route it (already registry-backed). Validate with `registry.for_batch_profile`.
+   The Mahabharat series is `kahani` (language `hi`); never hard-code `video_style='story'` for it.
+4. Accounts: link `dev`'s account groups (`social_accounts.group_id`) instead of a parallel account model.
+5. Music: reuse `dev`'s `music_library/` (tags, rights tiers, suggest-by-story) rather than a second audio library UI.
+6. Do not add audio, timing, mastering or render code: use `tubeforge.media` and the registry (`AGENTS.md`, "One production spine").
+7. Keep the approval and exact-post rules; Instagram stays parked unless the operator reopens it.
 
 ## Acceptance
 
