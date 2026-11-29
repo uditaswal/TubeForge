@@ -367,24 +367,28 @@ def _real_check_render_decode(builder, scene, words, duration, expected_composit
         subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-i", str(output), "-f", "null", "-"], check=True)
 
 
+@pytest.mark.real_render
 @needs_hyperframes
 @needs_ffmpeg
 def test_real_hook_render_passes_check_and_decodes_to_the_right_spec():
     _real_check_render_decode(build_hook_project, _hook_scene(), WORDS_10, 3.63, "hook")
 
 
+@pytest.mark.real_render
 @needs_hyperframes
 @needs_ffmpeg
 def test_real_loop_render_passes_check_and_decodes_to_the_right_spec():
     _real_check_render_decode(build_loop_project, _loop_scene(), WORDS_9, 2.69, "loop")
 
 
+@pytest.mark.real_render
 @needs_hyperframes
 @needs_ffmpeg
 def test_real_big_stat_render_passes_check_and_decodes_to_the_right_spec():
     _real_check_render_decode(build_big_stat_project, _big_stat_scene(), WORDS_12, BIG_STAT_DURATION, "big_stat")
 
 
+@pytest.mark.real_render
 @needs_hyperframes
 @needs_ffmpeg
 def test_real_before_after_render_passes_check_and_decodes_to_the_right_spec():
@@ -392,12 +396,14 @@ def test_real_before_after_render_passes_check_and_decodes_to_the_right_spec():
                               BEFORE_AFTER_DURATION, "before_after")
 
 
+@pytest.mark.real_render
 @needs_hyperframes
 @needs_ffmpeg
 def test_real_flow_render_passes_check_and_decodes_to_the_right_spec():
     _real_check_render_decode(build_flow_project, _flow_scene(), FLOW_WORDS, FLOW_DURATION, "flow")
 
 
+@pytest.mark.real_render
 @needs_hyperframes
 @needs_ffmpeg
 def test_real_checklist_render_passes_check_and_decodes_to_the_right_spec():
@@ -405,6 +411,7 @@ def test_real_checklist_render_passes_check_and_decodes_to_the_right_spec():
                               CHECKLIST_DURATION, "checklist")
 
 
+@pytest.mark.real_render
 @needs_hyperframes
 @needs_ffmpeg
 def test_synthetic_terminal_real_binary_check_render_and_decode():

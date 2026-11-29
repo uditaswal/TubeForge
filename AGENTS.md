@@ -34,6 +34,10 @@ Inspect and edit repo files, add tests, install Python packages in the project e
 - After two failed attempts or at the agreed budget: stop, show rejected scripts and reasons, ask Codex, Claude or a revised brief.
 - Before any script, skill, research or scene-plan work read `doc-internal/CONTENT_SKILLS_CONTRACT.md`. `yt-script` is the only production narration skill. Never fabricate analytics, trends, sources or tool execution. Installed wheels must hash-match `.agents/skills`.
 
+## Mahabharata music intake
+
+For Mahabharata-themed videos, consult `data/music/mahabharata-intake/intake-catalog.json` for locally supplied tracks and filename-derived mood/character tags. Mood tags are inferred from filenames and not listening-reviewed. The operator reports receiving permission from Star Plus; record this as an operator statement, not a verified licence document. Batch selection uses explicit matching moods and otherwise falls back to synthesized music. The intake is local to this checkout. Additional supplied audio is listed in `data/music/mahabharata-intake/additional-audio-catalog.json`; its tags are unreviewed and sound effects are not wired into the renderer.
+
 ## Dashboard UI
 - **Load a design skill first** (`frontend-design`, `impeccable` or `design-taste-frontend`) and keep the existing dark navy system (there is no dashboard token file yet; the video tokens in `docs/video-design-tokens.md` are not for the UI). Reuse components.
 - **Look at the result:** signed-in screenshots at 390, 768 and 1440 px before reporting UI work done.

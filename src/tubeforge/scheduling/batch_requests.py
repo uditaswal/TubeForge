@@ -4,23 +4,36 @@ import json
 
 
 def rotated_music_track(short, settings):
-    """A deterministic, varied music pick for one batch short (M-AU4).
+    """Choose a tagged track only when the brief explicitly asks for a matching mood.
 
-    Every batch-produced short previously left `music_track` unset, so a plan day always
-    rendered the same single synthesized bed for every short ("an endless loop"). This picks
-    across the synthesized bed plus the configured catalog, keyed by publish day and short id,
-    so different shorts on the same day consistently land on different tracks without needing
-    cross-request state (each call is independent, so this is a stable hash, not a literal
-    incrementing counter — see docs/HANDOFF.md for the acceptance tradeoff).
+    Selection happens before the request is persisted, so retries retain the same track.
+    A topic or character alone is not evidence that a dramatic score fits.
     """
-    from tubeforge.pipeline.music import SYNTHESIZED_MUSIC_NAME
-    catalog_names = sorted({track.name for track in settings.pipeline.video_generation.music_catalog})
-    rotation = [SYNTHESIZED_MUSIC_NAME, *catalog_names]
-    if len(rotation) <= 1:
-        return None  # nothing to rotate between; keep today's unset/default behavior
+    import re
+    from pathlib import Path
+    from tubeforge.pipeline.music import MusicCatalog
+
+    text = ' '.join(str(getattr(short, field, '') or '') for field in ('title', 'concept')).casefold()
+    if re.search(r'\b(explain|explanation|explained|overview|educational|simple|analysis|history)\b', text):
+        return None
+    phrases = {
+        'war': ('battle music', 'war music', 'battle scene', 'war scene', 'battle sequence', 'war sequence'),
+        'grief': ('grief', 'grieving', 'sorrow', 'tragic', 'sad', 'mourning'),
+        'romance': ('romance', 'romantic', 'love story'),
+        'joy': ('joyful', 'celebration', 'celebratory', 'happy'),
+        'devotional': ('devotional', 'prayer', 'meditation'),
+    }
+    matches = [theme for theme, words in phrases.items() if any(re.search(r'(?<!\w)' + re.escape(word) + r'(?!\w)', text) for word in words)]
+    if len(matches) != 1:
+        return None
+    root = Path(settings.pipeline.voice.artifact_root).parent / 'music'
+    catalog = MusicCatalog(root, settings.pipeline.video_generation.music_catalog)
+    eligible = sorted((track.name for track in catalog.list() if matches[0] in track.themes and (not track.collection or (track.collection == 'mahabharata' and re.search(r'\bmahabharat(?:a)?\b', text)))), key=str.casefold)
+    if not eligible:
+        return None
     day = short.publish_at.date().isoformat() if short.publish_at else 'unscheduled'
     digest = hashlib.sha256(f'{day}:{short.id}'.encode()).digest()
-    return rotation[int.from_bytes(digest[:4], 'big') % len(rotation)]
+    return eligible[int.from_bytes(digest[:4], 'big') % len(eligible)]
 
 
 def thumbnail_guidance(short):
@@ -82,6 +95,10 @@ def _build_base_request(short, settings, *, preserve_exact=False):
         video_style='story',  # the approved look; Classic is the legacy renderer
         music_track=rotated_music_track(short, settings),
         thumbnail_guidance=thumbnail_guidance(short))
+    from pathlib import Path
+    from tubeforge.pipeline.music import MusicCatalog
+    available_music = (MusicCatalog(Path(settings.pipeline.voice.artifact_root).parent / "music", settings.pipeline.video_generation.music_catalog).names()
+                       if brief["music_track"] else None)
     request = None
     if short.sources:
         # The plan's own sources become the evidence (page text is read at request time), so no web research runs.
@@ -91,11 +108,11 @@ def _build_base_request(short, settings, *, preserve_exact=False):
             from urllib.parse import urlparse
             sources = tuple(SourceReference(source_id=f'plan-source-{index}', url=str(url), title=urlparse(str(url)).hostname or 'source')
                             for index, url in enumerate(short.sources, 1))
-            request = _video_request(VideoBriefRequest(**brief, sources=sources), settings)
+            request = _video_request(VideoBriefRequest(**brief, sources=sources), settings, available_music=available_music)
         except (HTTPException, ValueError):
             request = None  # an unreadable page must not block the day: fall back to the research path below
     if request is None:
-        request = _video_request(VideoBriefRequest(**brief), settings)
+        request = _video_request(VideoBriefRequest(**brief), settings, available_music=available_music)
         request = request.model_copy(update={'sources': tuple(
             source.model_copy(update={'title': 'Unverified operator batch brief'}) if source.source_id == 'operator-notes' else source
             for source in request.sources)})

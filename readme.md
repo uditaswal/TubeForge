@@ -81,6 +81,9 @@ Clipping, upload preparation and scheduling have different provider and account 
 
 Clip delivery requires a clip-specific rights/disclosure review and a verified clip QA report. On the migration branch, open the Clips job’s “Review clip rights and disclosure” section after creating its Publishing thumbnail. Check the evidence, then explicitly approve the video, thumbnail and declaration. The worker now measures clip QA, replacing legacy placeholder reports when it reaches quality review. Real three-clip Docker acceptance remains pending; see the migration plan. Identical video bytes registered to another job are rejected so that a job cannot inherit another job’s rights review. See the [migration plan](docs/peakcut-adoption-plan.md).
 
+Music catalogue uploads accept tracks without licence details; unknown rights are displayed as not recorded. Supplying details remains optional. The operator is responsible for use of supplied recordings.
+Batch music selection uses catalogue theme tags only when the title or concept explicitly requests a compatible mood. Explanations and ambiguous briefs use the synthesized bed. Mahabharata tracks require an explicit Mahabharata reference. Selected tracks are saved in the request for retries. The supplied tracks have filename-inferred tags that have not been listening-reviewed; the operator reports permission from Star Plus. The local music files and catalogue are specific to the checkout mounted by the running stack.
+
 ## Accounts and publishing
 
 For YouTube, create a Google Cloud OAuth client, enable YouTube Data API v3 in the same project, configure the callback and add test users when the app is in testing mode. Set the Google OAuth values and account encryption key in `.env`. The account encryption key must be retained to read saved credentials. Complete Google consent and confirm the exact channel in Studio.

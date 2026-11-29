@@ -581,19 +581,15 @@ class MusicTrackConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1, max_length=200)
     path: Path | None = None
-    source_url: str = Field(min_length=1, max_length=2_000)
-    license_name: str = Field(min_length=1, max_length=300)
-    license_url: str = Field(min_length=1, max_length=2_000)
+    source_url: str = Field(default="", max_length=2_000)
+    license_name: str = Field(default="", max_length=300)
+    license_url: str = Field(default="", max_length=2_000)
     attribution_required: bool = False
     attribution: str = Field(default="", max_length=1_000)
-    publishing_allowed: bool = True
+    publishing_allowed: bool | None = None
 
     @model_validator(mode="after")
     def require_publishable_rights_record(self) -> "MusicTrackConfig":
-        if self.license_name.strip().casefold() in {"free", "royalty free", "royalty-free", "unknown", "n/a"}:
-            raise ValueError("music must record the actual licence name")
-        if not self.publishing_allowed:
-            raise ValueError("configured music must permit publishing")
         if self.attribution_required and not self.attribution.strip():
             raise ValueError("attribution-required music needs attribution text")
         return self

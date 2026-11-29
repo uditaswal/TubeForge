@@ -41,8 +41,8 @@ def disclosure_record(package, audio, *, job_id, final_checksum, verified_source
         missing.append('audio licence trail')
     # A catalog pointer alone is not the full licence. Do not invent its terms.
     for entry in licenses:
-        if entry.get('mode') == 'track' and not (entry.get('license_name') and entry.get('license_url')):
-            missing.append('catalog music licence terms')
+        if entry.get('mode') == 'track' and not entry.get('catalog_verified'):
+            missing.append('catalog music identity')
         if str(entry.get('asset', '')).startswith('sfx:') and not (entry.get('license') and entry.get('source')):
             missing.append('SFX licence terms')
     ns = SimpleNamespace
@@ -75,11 +75,14 @@ def read_audio(final_path, music_catalog=None):
         audio = json.loads(path.read_text(encoding='utf-8'))
         if not isinstance(audio, dict) or not isinstance(audio.get('audio_licenses', []), list) or any(not isinstance(entry, dict) for entry in audio.get('audio_licenses', [])):
             return {}
+        for entry in audio.get('audio_licenses', []):
+            entry.pop('catalog_verified', None)
         if music_catalog:
             rights = {r.checksum_sha256: r.model_dump(mode='json', exclude={'path'}) for r in music_catalog.list()}
             for entry in audio.get('audio_licenses', []):
                 if entry.get('mode') == 'track' and entry.get('source_sha256') in rights:
                     entry.update(rights[entry['source_sha256']])
+                    entry['catalog_verified'] = True
         return audio
     except (OSError, ValueError):
         return {}

@@ -46,25 +46,14 @@ def test_music_catalog_requires_real_publishable_terms_and_retains_provenance(tm
     with pytest.raises(ProviderValidationError, match="unavailable"):
         catalog.resolve("Quiet Circuit")
 
-    with pytest.raises(ProviderValidationError, match="actual licence"):
-        catalog.upload(
-            name="Vague track",
-            filename="vague.wav",
-            payload=_tone(),
-            source_url="https://creator.example/vague",
-            license_name="royalty-free",
-            license_url="https://creator.example/terms",
-            attribution_required=False,
-            attribution="",
-            publishing_allowed=True,
-        )
-    with pytest.raises(ProviderValidationError, match="publishing use"):
-        catalog.upload(
-            name="Not cleared", filename="uncleared.wav", payload=_tone(),
-            source_url="https://creator.example/uncleared", license_name="CC BY 4.0",
-            license_url="https://creativecommons.org/licenses/by/4.0/",
-            attribution_required=False, attribution="", publishing_allowed=False,
-        )
+    unverified = catalog.upload(
+        name="Unverified track", filename="unknown.wav", payload=_tone(), source_url="",
+        license_name="", license_url="", attribution_required=False, attribution="",
+        publishing_allowed=None,
+    )
+    assert catalog.resolve("Unverified track") == unverified
+    assert unverified.license_name == "" and unverified.publishing_allowed is None
+
 
 
 def test_renderer_ducks_quiet_music_beneath_narration(tmp_path: Path) -> None:

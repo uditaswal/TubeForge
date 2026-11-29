@@ -57,7 +57,7 @@ pipeline:
         visual_style: "cinematic-tech"
         review_mode: "manual"
         mcp_servers: []
-    music_catalog: [] # Add approved free tracks with source/license URLs here.
+    music_catalog: [] # Optional configured tracks; source and rights metadata may be supplied.
   piper:
     server_url: "http://127.0.0.1:5000"
     listen_host: "127.0.0.1"
