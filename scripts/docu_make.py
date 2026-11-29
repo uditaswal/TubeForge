@@ -72,6 +72,28 @@ def provider_for(name: str, args) -> images.ImageProvider:
     return images.PlaceholderProvider() if name == "placeholder" else images.FolderProvider()
 
 
+def load_music(path: Path, samples: int, rate: int):
+    """A supplied track as a stereo bed of exactly ``samples``: decoded at ``rate``, looped (with a crossfade) or trimmed, faded in and out."""
+    import numpy as np
+    import soundfile as sf
+
+    wav = path.with_name(path.stem + ".bed48k.wav")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(path), "-ar", str(rate), "-ac", "2", "-c:a", "pcm_f32le", str(wav)], check=True, timeout=600)
+    data, _ = sf.read(str(wav), dtype="float32", always_2d=True)
+    wav.unlink(missing_ok=True)
+    if len(data) < 2 * rate:
+        raise SystemExit(f"{path} is shorter than 2 s")
+    fade = min(len(data) // 4, 3 * rate)
+    while len(data) < samples:                      # loop with an equal-power crossfade so the seam is not heard
+        ramp = np.linspace(0.0, 1.0, fade, dtype=np.float32)[:, None]
+        data = np.concatenate([data[:-fade], data[-fade:] * np.cos(ramp * np.pi / 2) + data[:fade] * np.sin(ramp * np.pi / 2), data[fade:]])
+    data = data[:samples].copy()
+    n = min(2 * rate, samples // 4)
+    data[:n] *= np.linspace(0, 1, n, dtype=np.float32)[:, None]
+    data[-n * 2:] *= np.linspace(1, 0, n * 2, dtype=np.float32)[:, None]
+    return data.T                                    # (2, n), the shape place_bed expects
+
+
 def aspect_of(args) -> str:
     return "portrait" if getattr(args, "portrait", False) else "landscape"
 
@@ -138,15 +160,16 @@ def cmd_render(args) -> int:
         clean = (clean * (0.75 / max(float(np.max(np.abs(clean))), 1e-6))).astype(np.float32)
         if args.no_music:
             return clean, clean
-        bed, _ = synth_music(len(clean), plan.title)
+        bed = load_music(args.music, len(clean), rate) if args.music else synth_music(len(clean), plan.title)[0]
         placed, _ = mastering.place_bed(bed, clean, rate)
-        return (clean + placed).astype(np.float32), clean
+        mix = (clean + placed).astype(np.float32)
+        return (mix.T if mix.ndim == 2 else mix), clean
 
     outputs = run.run(plan, args.out, provider=provider_for(args.provider, args), tts=tts,
                       resample=lambda x, a, b: mastering.resample_soxr(x, a, b), master=master,
                       polish=polish, aligner=aligner, allow_short=args.allow_short, draft_substitute=args.draft,
                       size=(1080, 1920) if args.portrait else (1920, 1080), captions=not args.no_captions,
-                      minimum=args.min_seconds, maximum=args.max_seconds,
+                      minimum=args.min_seconds, maximum=args.max_seconds, credits=args.music_credit,
                       allow_placeholders=args.provider == "placeholder", log=lambda m: print(m, flush=True))
     print(json.dumps(outputs.report, indent=2, default=str))
     print(f"final: {outputs.final}")
@@ -171,6 +194,7 @@ def main() -> int:
             p.add_argument("--kokoro-model", type=Path, default=REPO / "models/kokoro-v1.0.int8.onnx"); p.add_argument("--voices", type=Path, default=REPO / "models/voices-v1.0.bin")
             p.add_argument("--speed", type=float, default=1.0); p.add_argument("--lang", default=None, help="Kokoro language code (default: hi for hm_/hf_ voices, en-gb for b*, else en-us)")
             p.add_argument("--no-captions", action="store_true"); p.add_argument("--no-music", action="store_true")
+            p.add_argument("--music", type=Path, default=None, help="use this track as the bed instead of the generated one"); p.add_argument("--music-credit", default="", help="credit line for the description (title, artist, licence, link)")
             p.add_argument("--min-seconds", type=float, default=570.0); p.add_argument("--max-seconds", type=float, default=840.0)
     args = parser.parse_args()
     return args.fn(args)

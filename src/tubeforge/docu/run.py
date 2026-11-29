@@ -113,17 +113,17 @@ def clock(seconds: float) -> str:
     return f"{seconds // 60}:{seconds % 60:02d}"
 
 
-def description_text(plan: DocuPlan, tl: timeline.Timeline) -> str:
+def description_text(plan: DocuPlan, tl: timeline.Timeline, credits: str = "") -> str:
     chapters = "\n".join(f"{clock(0 if i == 0 else start)} {title}" for i, (title, start) in enumerate(chapter_stamps(plan, tl)))
     sources = "\n".join(f"- {s.title}{' ' + s.url if s.url else ''}" for s in plan.sources)
     return (f"{plan.hook_question}\n\n{plan.title}\n\nChapters\n{chapters}\n\nSources\n{sources}\n\n"
-            "Narration is an AI voice and the pictures are AI-generated illustrations.\n")
+            "Narration is an AI voice and the pictures are AI-generated illustrations.\n" + (f"\nMusic: {credits}\n" if credits else ""))
 
 
 def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts: Tts, resample: Resample,
         master: Callable[[Path, Path], dict], polish: Callable[[np.ndarray, int], np.ndarray] = lambda v, r: v,
         aligner=None, allow_short: bool = False, allow_placeholders: bool = False, draft_substitute: bool = False, size: tuple[int, int] = (WIDTH, HEIGHT), captions: bool = True,
-        minimum: float = 570.0, maximum: float = 840.0, runner: render.Runner = render.run_ffmpeg,
+        minimum: float = 570.0, maximum: float = 840.0, credits: str = "", runner: render.Runner = render.run_ffmpeg,
         ffmpeg: str = "ffmpeg", fonts_dir: Path | None = None, log: Callable[[str], None] = lambda message: None,
         cancelled: Callable[[], bool] = lambda: False) -> DocuOutputs:
     from tubeforge.rendering.kahani import alignment   # imported here so importing this package stays light
@@ -183,7 +183,7 @@ def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts
     silent.unlink(missing_ok=True)
 
     description = folder / "description.txt"
-    description.write_text(description_text(plan, tl), encoding="utf-8")
+    description.write_text(description_text(plan, tl, credits), encoding="utf-8")
     tl_path = folder / "timeline.json"
     tl_path.write_text(json.dumps({"duration": tl.duration, "scene_starts": tl.scene_starts,
                                    "shots": [s.__dict__ for s in tl.shots]}, indent=2), encoding="utf-8")

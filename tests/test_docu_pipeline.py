@@ -311,3 +311,19 @@ def test_reel_mode_is_portrait_captionless_and_copies_the_video(tmp_path):
     assert out.report["alignment"].startswith("none") and not (tmp_path / "captions.ass").exists()
     assert any("1080" in c[c.index("-vf") + 1] and "1920" in c[c.index("-vf") + 1] for c in commands if "-vf" in c)
     assert "Narration is an AI voice" in out.description.read_text()
+
+
+def test_a_supplied_music_track_becomes_a_bed_of_the_exact_length(tmp_path):
+    import importlib.util
+    import subprocess
+
+    spec = importlib.util.spec_from_file_location("docu_make", Path(__file__).resolve().parents[1] / "scripts" / "docu_make.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    track = tmp_path / "bed.wav"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=220:duration=6", "-ar", "44100", str(track)], check=True)
+    samples = 48_000 * 17                                   # longer than the track: it must loop
+    bed = module.load_music(track, samples, 48_000)
+    assert bed.shape == (2, samples)
+    assert abs(float(bed[:, 0].max())) < 0.05 and abs(float(bed[:, -1].max())) < 0.05          # faded in and out
+    assert float(abs(bed[:, samples // 2:samples // 2 + 480]).max()) > 0.05                                         # but present in the middle
