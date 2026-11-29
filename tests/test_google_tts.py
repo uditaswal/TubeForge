@@ -131,12 +131,17 @@ def test_kahani_tts_falls_back_to_kokoro_with_a_visible_note_and_never_bills_pas
     licence = tts.license_entry()
     assert licence["provider"] == "google-cloud-tts" and licence["model"] == "gemini-3.1-flash-tts-preview" and licence["voice_id"] == "Schedar"
     assert licence["terms"] == g.TERMS_URL and licence["fallback_sentences"] == 2 and licence["notes"] == tts.notes
+    entries = tts.license_entries({"asset": "voice", "provider": "kokoro", "voice_id": "hf_beta"})
+    assert [entry["provider"] for entry in entries] == ["google-cloud-tts", "kokoro"]
+    assert entries[1]["voice_id"] == "hf_beta" and entries[1]["fallback_sentences"] == 2
 
 
 def test_a_missing_key_means_kokoro_and_a_plain_note(tmp_path, fake):
     tts = g.KahaniTts(client(tmp_path, fake, key=None), g.VoiceConfig(), lambda text, voice: (np.zeros(10, dtype=np.float32), 24000))
     tts("वाक्य।", "hf_beta")
     assert fake.requests == [] and "GOOGLE_TTS_API_KEY is not set" in tts.notes[0] and tts.license_entry()["provider"] == "kokoro"
+    entries = tts.license_entries({"asset": "voice", "provider": "kokoro", "voice_id": "hf_beta"})
+    assert len(entries) == 1 and entries[0]["voice_id"] == "hf_beta" and entries[0]["notes"] == tts.notes
 
 
 def test_the_key_never_appears_in_errors_logs_files_or_provenance(tmp_path, fake, caplog):

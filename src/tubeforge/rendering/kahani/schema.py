@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 WORDS_PER_SECOND = 2.9          # Kokoro hf_beta at speed 1.08, measured on the Rani reel
 MIN_SECONDS = 30
-MAX_SECONDS = 60
+MAX_SECONDS = 70
 MIN_SCENES = 6
 MAX_SCENES = 8
 MAX_CAST = 4

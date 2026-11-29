@@ -147,13 +147,14 @@ def align_lines(
             reasons.append(f"decode_failed: {error}")
             log(reasons[-1])
     for number, line in enumerate(lines):
+        if cancelled():
+            from tubeforge.rendering.shorts.encode import RenderCancelled
+            raise RenderCancelled("Kahani alignment cancelled")
         words = nfc_words(line.text)
         reason: str | None = None
         measured: list[tuple[str, float, float]] = []
         if aligner is None or audio_16k is None:
             reason = reasons[0] if reasons else "no_aligner"
-        elif cancelled():
-            raise RuntimeError("alignment cancelled")
         elif time.monotonic() - started > budget_seconds:
             reason = "time_budget_exceeded"
         else:

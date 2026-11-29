@@ -11,6 +11,8 @@ block with `id`, `title`, `concept`, and `beats: [{t: 0, point: Hook}]`.
 Optional fields include `length_s` (30–90; default 60), `ending` (`loop` or
 `debate`), `channel`, `publish_at`, `hook`, `cta`, `claims_to_verify`, `sources`,
 `thumbnail: {text: ..., visual: ...}`, `tags`, and opaque `narration` text.
+The **Video profile** selector or a per-short `profile: kahani` field can preserve a Kahani choice in the plan. Kahani rows can be selected for production after the updated worker image and local multilingual model are installed. The worker checks its dependencies before a writer call. The **Kahani voice** selector sets `hf_alpha` or `hf_beta` for Kahani shorts in the import; a per-short `voice_id` takes precedence, and the default is `hf_beta`. Changing the selector requires validating the import again. Kahani requests target 30–60 seconds; in exact mode the full supplied narration is preserved, and a script that cannot fit must be revised rather than shortened automatically. A per-short `profile: standard` overrides the import selector. Existing plans with no profile continue to use the standard workflow.
+
 Publish dates are metadata; importing never schedules or uploads anything.
 
 **Your own script.** Add `script: |` (or `narration: |`, the same field; giving both is an error) to the short's yaml block. `narration` is used: the writer keeps your wording and order, splits it

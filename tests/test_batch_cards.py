@@ -73,7 +73,7 @@ def test_page_has_drop_zone_error_list_and_day_groups(tmp_path):
         assert 'src="/api/jobs/j/artifacts/thumbnail"' in out and 'No thumbnail' in out
         assert 'class="done"' in out and 'aria-current="step">Approved' in out and 'Needs attention' in out
         # invalid plan: inline line-numbered errors, nothing committed
-        context.eval('input.value="## Bad\\n```yaml\\nid: Bad Id\\n```\\n";input.oninput()')
+        context.eval('input.value="## Bad\\n```yaml\\nprofile: typo\\n```\\n";input.oninput()')
         run('submit(false)')
         assert context.eval('errorsEl.hidden') is False
         assert context.eval('errorsEl.innerHTML.includes("data-line")') or context.eval('errorsEl.innerHTML.includes("Plan")')

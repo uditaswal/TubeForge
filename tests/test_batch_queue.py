@@ -160,3 +160,39 @@ def test_terminal_checkpoint_recovers_missing_qa_without_rerunning_job(queue, tm
     assert stub.calls == []
     assert repo.for_job(job_id)['batch_qa']['exit_code'] == 2
     assert worker.run_once() is None
+
+
+def test_kahani_qa_uses_registered_staged_final_and_rejects_tampering(queue, tmp_path, monkeypatch):
+    import hashlib
+    import subprocess
+    from tubeforge.db.repositories import Artifact, ArtifactRepository
+    from types import SimpleNamespace
+    db, repo, jobs = queue
+    job_id = repo.produce(['0'], lambda short: request(short).model_copy(update={'prompt_version': 'm6-content-kahani-v1'}))[0]['job_id']
+    now = datetime.now(UTC)
+    assert jobs.claim_oldest_eligible('qa-worker', now=now, lease_seconds=60, only_job_id=job_id)
+    jobs.update_state(job_id, JobState.FINAL_READY)
+    folder = tmp_path / job_id / 'kahani-renders' / 'attempt-test'
+    folder.mkdir(parents=True)
+    final = folder / 'final.mp4'
+    final.write_bytes(b'fixture video')
+    digest = hashlib.sha256(final.read_bytes()).hexdigest()
+    ArtifactRepository(db.session_factory).save(Artifact(job_id, JobState.FINAL_RENDERING, 'final', str(final), digest, {}))
+    calls = []
+    class FakeProcess:
+        returncode = 0
+        def __init__(self, command, **kwargs): calls.append(command)
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def communicate(self, timeout=None): return ('pass', '')
+    monkeypatch.setattr(subprocess, 'Popen', FakeProcess)
+    worker = WorkerService('qa-worker', jobs, Stub(jobs, tmp_path))
+    guard = SimpleNamespace(check=lambda **kwargs: True)
+    worker._batch_qa(jobs.get(job_id), guard)
+    assert calls[0][-2] == str(folder)
+    assert repo.for_job(job_id)['batch_qa']['artifact_checksum'] == digest
+    final.write_bytes(b'tampered')
+    worker._batch_qa(jobs.get(job_id), guard)
+    assert len(calls) == 1
+    assert repo.for_job(job_id)['batch_qa']['exit_code'] is None
+    assert 'changed before QA' in repo.for_job(job_id)['batch_qa']['error']

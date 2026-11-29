@@ -40,7 +40,11 @@ QA_TRUE_PEAK = -1.5
 TARGET_LUFS = -14.0
 
 
-def _run(command: list[str], *, deadline: float) -> None:
+def _run(command: list[str], *, deadline: float, cancelled=None) -> None:
+    if cancelled is not None:
+        from tubeforge.rendering.shorts.encode import checked
+        checked(command, deadline=deadline, cancelled=cancelled)
+        return
     remaining = max(5.0, deadline - time.monotonic())
     result = subprocess.run(command, capture_output=True, text=True, timeout=remaining, check=False)
     if result.returncode:
@@ -48,7 +52,7 @@ def _run(command: list[str], *, deadline: float) -> None:
 
 
 def ffmpeg_filter(samples: np.ndarray, rate: int, af: str, *, out_rate: int | None = None, ffmpeg: str = "ffmpeg",
-                  timeout: float = 120.0) -> np.ndarray:
+                  timeout: float = 120.0, cancelled=None) -> np.ndarray:
     """Run a mono float signal through an FFmpeg audio filter chain and return the result as float32."""
     deadline = time.monotonic() + timeout
     with tempfile.TemporaryDirectory() as folder:
@@ -57,29 +61,29 @@ def ffmpeg_filter(samples: np.ndarray, rate: int, af: str, *, out_rate: int | No
         command = [ffmpeg, "-y", "-v", "error", "-i", str(source), "-af", af]
         if out_rate:
             command += ["-ar", str(out_rate)]
-        _run(command + ["-c:a", "pcm_f32le", str(target)], deadline=deadline)
+        _run(command + ["-c:a", "pcm_f32le", str(target)], deadline=deadline, cancelled=cancelled)
         data, _ = sf.read(target, dtype="float32", always_2d=False)
     return data
 
 
-def resample_soxr(samples: np.ndarray, rate_from: int, rate_to: int, *, ffmpeg: str = "ffmpeg") -> np.ndarray:
+def resample_soxr(samples: np.ndarray, rate_from: int, rate_to: int, *, ffmpeg: str = "ffmpeg", cancelled=None) -> np.ndarray:
     """Band-limited resampling (replaces the reel's linear ``np.interp``, which dulls the highs)."""
     if rate_from == rate_to:
         return samples.astype(np.float32)
-    return ffmpeg_filter(samples, rate_from, "aresample=resampler=soxr:precision=28", out_rate=rate_to, ffmpeg=ffmpeg)
+    return ffmpeg_filter(samples, rate_from, "aresample=resampler=soxr:precision=28", out_rate=rate_to, ffmpeg=ffmpeg, cancelled=cancelled)
 
 
-def polish_voice(voice: np.ndarray, rate: int, *, ffmpeg: str = "ffmpeg") -> np.ndarray:
+def polish_voice(voice: np.ndarray, rate: int, *, ffmpeg: str = "ffmpeg", cancelled=None) -> np.ndarray:
     """High-pass, de-mud, add presence, gentle compression. No reverb, no saturation."""
-    polished = ffmpeg_filter(voice, rate, VOICE_POLISH, ffmpeg=ffmpeg)
+    polished = ffmpeg_filter(voice, rate, VOICE_POLISH, ffmpeg=ffmpeg, cancelled=cancelled)
     return polished[: len(voice)] if len(polished) >= len(voice) else np.pad(polished, (0, len(voice) - len(polished)))
 
 
-def carve_music(music: np.ndarray, rate: int, *, ffmpeg: str = "ffmpeg") -> np.ndarray:
+def carve_music(music: np.ndarray, rate: int, *, ffmpeg: str = "ffmpeg", cancelled=None) -> np.ndarray:
     """Static carve of the speech bands out of the bed (channel by channel for stereo ``(2, n)``)."""
     if music.ndim == 2:
-        return np.stack([carve_music(channel, rate, ffmpeg=ffmpeg) for channel in music])
-    carved = ffmpeg_filter(music, rate, MUSIC_CARVE, ffmpeg=ffmpeg)
+        return np.stack([carve_music(channel, rate, ffmpeg=ffmpeg, cancelled=cancelled) for channel in music])
+    carved = ffmpeg_filter(music, rate, MUSIC_CARVE, ffmpeg=ffmpeg, cancelled=cancelled)
     return carved[: len(music)] if len(carved) >= len(music) else np.pad(carved, (0, len(music) - len(carved)))
 
 
@@ -114,13 +118,13 @@ def duck_gain(voice: np.ndarray, rate: int, *, depth_db: float = DUCK_DEPTH_DB, 
     return np.interp(np.arange(len(voice)) / rate, times, gain).astype(np.float32)
 
 
-def place_bed(bed: np.ndarray, voice: np.ndarray, rate: int, *, below_voice_db: float = BED_BELOW_VOICE_DB) -> tuple[np.ndarray, dict]:
+def place_bed(bed: np.ndarray, voice: np.ndarray, rate: int, *, below_voice_db: float = BED_BELOW_VOICE_DB, ffmpeg: str = "ffmpeg", cancelled=None) -> tuple[np.ndarray, dict]:
     """Carve, duck and scale ``bed`` (mono ``(n,)`` or stereo ``(2, n)``) so that during speech it sits ``below_voice_db``
     under the voice (RMS). The result has the same shape as ``bed``."""
     n = len(voice)
     stereo = bed.ndim == 2
     channels = bed[:, :n] if stereo else bed[None, :n]
-    carved = np.stack([carve_music(channel, rate, ffmpeg="ffmpeg") for channel in channels])
+    carved = np.stack([carve_music(channel, rate, ffmpeg=ffmpeg, cancelled=cancelled) for channel in channels])
     ducked = carved * duck_gain(voice, rate)[None, :]
     active = np.repeat(voice_activity(voice, rate), max(1, rate // 100))[:n]
     if active.size < n:
@@ -134,7 +138,7 @@ def place_bed(bed: np.ndarray, voice: np.ndarray, rate: int, *, below_voice_db: 
     return (placed if stereo else placed[0]), info
 
 
-def master_two_pass(raw: Path, final: Path, *, ffmpeg: str = "ffmpeg", rate: int | None = None) -> dict:
+def master_two_pass(raw: Path, final: Path, *, ffmpeg: str = "ffmpeg", rate: int | None = None, cancelled=None) -> dict:
     """True-peak limiter, then measure and apply a linear two-pass loudnorm; verify inside the QA contract."""
     deadline = time.monotonic() + 240
     rate = rate or sf.info(str(raw)).samplerate  # loudnorm otherwise upsamples its output to 192 kHz
@@ -142,20 +146,22 @@ def master_two_pass(raw: Path, final: Path, *, ffmpeg: str = "ffmpeg", rate: int
     pending = final.with_suffix(".pending.wav")
     try:
         _run([ffmpeg, "-y", "-v", "error", "-i", str(raw), "-af", "alimiter=limit=0.89:attack=5:release=50:level=disabled",
-              "-c:a", "pcm_f32le", str(limited)], deadline=deadline)
-        measured = loudness.analyze(limited, ffmpeg=ffmpeg, deadline=deadline, cancelled=None, poll_seconds=0.1,
+              "-c:a", "pcm_f32le", str(limited)], deadline=deadline, cancelled=cancelled)
+        measured = loudness.analyze(limited, ffmpeg=ffmpeg, deadline=deadline, cancelled=cancelled, poll_seconds=0.1,
                                     target_i=TARGET_LUFS, target_tp=-2.0, target_lra=11.0)
         graph = (f"loudnorm=I={TARGET_LUFS}:TP=-2.0:LRA=11:measured_I={measured['input_i']}:measured_TP={measured['input_tp']}"
                  f":measured_LRA={measured['input_lra']}:measured_thresh={measured['input_thresh']}"
                  f":offset={measured['target_offset']}:linear=true,alimiter=limit=0.80:level=false,"
                  f"atrim=start={LIMITER_DELAY_S},asetpts=PTS-STARTPTS")
         command = [ffmpeg, "-y", "-v", "error", "-i", str(limited), "-af", graph, "-ar", str(rate)]
-        _run(command + ["-c:a", "pcm_s24le", str(pending)], deadline=deadline)
-        result = loudness.analyze(pending, ffmpeg=ffmpeg, deadline=deadline, cancelled=None, poll_seconds=0.1,
+        _run(command + ["-c:a", "pcm_s24le", str(pending)], deadline=deadline, cancelled=cancelled)
+        result = loudness.analyze(pending, ffmpeg=ffmpeg, deadline=deadline, cancelled=cancelled, poll_seconds=0.1,
                                   target_i=TARGET_LUFS, target_tp=-2.0, target_lra=11.0)
         lufs, peak = float(result["input_i"]), float(result["input_tp"])
         if not (QA_LUFS[0] <= lufs <= QA_LUFS[1]) or peak > QA_TRUE_PEAK:
             raise RuntimeError(f"master is outside the QA contract: {lufs:.2f} LUFS, {peak:.2f} dBTP")
+        if cancelled is not None and cancelled():
+            raise RuntimeError("mastering cancelled before promotion")
         pending.replace(final)
     finally:
         limited.unlink(missing_ok=True)

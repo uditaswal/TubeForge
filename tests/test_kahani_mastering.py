@@ -1,3 +1,4 @@
+from pathlib import Path
 import shutil
 
 import numpy as np
@@ -93,3 +94,42 @@ def test_master_two_pass_lands_inside_the_qa_contract(tmp_path):
     assert abs(clarity.estimate_lag(raw_audio, mastered, RATE)) <= 3  # the limiter lookahead is trimmed: no A/V offset
     measured = loudness.analyze(final, ffmpeg="ffmpeg", deadline=__import__("time").monotonic() + 60, cancelled=None, poll_seconds=0.1)
     assert -15.0 <= measured["input_i"] <= -13.0
+
+
+def test_two_pass_cancellation_preserves_existing_final(tmp_path, monkeypatch):
+    raw = tmp_path / 'raw.wav'
+    final = tmp_path / 'final.wav'
+    raw.write_bytes(b'input')
+    final.write_bytes(b'previous final')
+    cancelled = [False]
+    calls = []
+
+    def fake_run(command, *, deadline, cancelled=None):
+        assert cancelled is not None
+        Path(command[-1]).write_bytes(b'temporary audio')
+
+    def fake_analyze(path, **kwargs):
+        assert kwargs['cancelled'] is not None
+        calls.append(path)
+        if len(calls) == 2:
+            cancelled[0] = True
+        return {'input_i': '-14', 'input_tp': '-2', 'input_lra': '5',
+                'input_thresh': '-24', 'target_offset': '0'}
+
+    monkeypatch.setattr(mastering, '_run', fake_run)
+    monkeypatch.setattr(mastering.loudness, 'analyze', fake_analyze)
+    with pytest.raises(RuntimeError, match='cancelled before promotion'):
+        mastering.master_two_pass(raw, final, rate=48_000, cancelled=lambda: cancelled[0])
+    assert final.read_bytes() == b'previous final'
+    assert not final.with_suffix('.limited.wav').exists()
+    assert not final.with_suffix('.pending.wav').exists()
+
+
+def test_resampling_passes_cancellation_to_filter(monkeypatch):
+    from tubeforge.rendering.kahani import mastering
+    import numpy as np
+    callback = lambda: False
+    calls = []
+    monkeypatch.setattr(mastering, 'ffmpeg_filter', lambda samples, rate, af, **kwargs: calls.append(kwargs) or samples)
+    mastering.resample_soxr(np.zeros(20, dtype=np.float32), 24000, 48000, cancelled=callback)
+    assert calls[0]['cancelled'] is callback

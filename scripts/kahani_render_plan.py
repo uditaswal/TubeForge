@@ -71,10 +71,7 @@ def main() -> int:
         renderer = hyperframes_renderer.HyperFramesRenderer(hyperframes_bin=args.hyperframes, node_path=args.node_path, keep_project=args.out / "hf-project")
         width, height = 1080, 1920
     out = kahani_short.produce(plan, args.out, sources=json.loads(args.sources.read_text(encoding="utf-8")) if args.sources else SOURCES, tts=tts, renderer=renderer, aligner=aligner, width=width, height=height)
-    if google is not None:                      # record provider, model, voice, terms and any fallback in the audio licence trail
-        provenance = json.loads(out.audio_provenance.read_text(encoding="utf-8"))
-        provenance["audio_licenses"] = [entry for entry in provenance["audio_licenses"] if entry.get("asset") != "voice"] + [google.license_entry()]
-        out.audio_provenance.write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
+    if google is not None:
         out.report["voice"] = {"google_sentences": google.google_sentences, "fallback_sentences": google.fallback_sentences, "notes": google.notes}
     print(json.dumps(out.report, ensure_ascii=False, indent=2))
     return 0

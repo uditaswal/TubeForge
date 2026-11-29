@@ -24,7 +24,7 @@ from uuid import uuid4
 
 from tubeforge.core.errors import InsufficientSourcesError, ProviderValidationError
 from tubeforge.domain.contracts import ContentPackage
-from tubeforge.providers.content.host_runner_protocol import GenerateShortsScriptRequest, HostRunnerResponse, HostRunnerSuccess, MAX_REQUEST_BYTES
+from tubeforge.providers.content.host_runner_protocol import GenerateKahaniPlanRequest, KahaniBeforeInvocation, GenerateShortsScriptRequest, HostRunnerResponse, HostRunnerSuccess, MAX_REQUEST_BYTES
 from tubeforge.providers.content.prompts import build_content_prompt, normalize_content_request
 
 WORKER_UID = 1000
@@ -60,7 +60,7 @@ def peer_uid(connection: socket.socket) -> int:
     return struct.unpack("3i", credentials)[1]
 
 
-def receive_request(connection: socket.socket) -> GenerateShortsScriptRequest:
+def receive_request(connection: socket.socket) -> GenerateShortsScriptRequest | GenerateKahaniPlanRequest:
     """Read exactly one bounded JSON request after caller authorization."""
     if peer_uid(connection) != WORKER_UID:
         raise PermissionError("runner accepts only worker UID 1000")
@@ -384,6 +384,67 @@ def run_request(request: GenerateShortsScriptRequest, *, root: Path = RUNNER_ROO
         shutil.rmtree(workspace, ignore_errors=True)
 
 
+
+def run_kahani_request(request: GenerateKahaniPlanRequest, *, root: Path = RUNNER_ROOT) -> HostRunnerSuccess:
+    """Run one bounded Kahani call; the worker still owns job and artifact fencing."""
+    from tubeforge.providers.content.kahani_binding import bind_kahani_output
+    from tubeforge.providers.content.kahani_runner import prepare_kahani
+    if request.request.script_owner != "codex":
+        raise KahaniBeforeInvocation("Kahani request owner does not match the Codex runner")
+    try:
+        prepared = prepare_kahani(request, max_chars=60_000)
+        schema_path, output_path = fixed_paths(uuid4().hex, root)
+        workspace = schema_path.parent
+        workspace.mkdir(mode=0o700, parents=True, exist_ok=False)
+    except Exception as error:
+        error.invocation_started = False
+        raise
+    try:
+        try:
+            schema_path.write_text(json.dumps(prepared.schema, ensure_ascii=False, sort_keys=True), encoding="utf-8")
+            command = bubblewrap_args(workspace)
+        except Exception as error:
+            error.invocation_started = False
+            raise
+        # The same exact request shares the normal durable allowance even when
+        # optional preflight flags change; preflight never consumes a call.
+        consume_invocation(GenerateShortsScriptRequest(request=request.request), root)
+        started = time.monotonic()
+        try:
+            completed = subprocess.run(command, input=prepared.prompt.encode(), stdout=subprocess.PIPE,
+                                       stderr=subprocess.PIPE, timeout=TIMEOUT_SECONDS, check=False)
+        except subprocess.TimeoutExpired as error:
+            raise TimeoutError("Codex invocation exceeded the eight-minute limit") from error
+        if completed.returncode:
+            raise RuntimeError(f"Codex CLI failed ({completed.returncode}): {cli_failure_detail(completed.stdout, completed.stderr)}")
+        if not output_path.is_file() or output_path.stat().st_size > MAX_OUTPUT_BYTES:
+            raise ValueError("Codex CLI did not produce a bounded structured Kahani plan")
+        raw = json.loads(output_path.read_text(encoding="utf-8"))
+        usage: dict[str, object] = {}
+        for line in completed.stdout.splitlines():
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(event, dict) and isinstance(event.get("usage"), dict):
+                usage = event["usage"]
+        try:
+            plan = bind_kahani_output(raw, request.request, verified_sources_required=request.verified_sources_required,
+                                      next_part_queued=request.next_part_queued)
+        except ValueError as error:
+            raise RejectedContentError("Kahani plan failed validation; inspect the rejected draft.", HostRunnerSuccess(
+                package={"raw_output": raw}, usage=usage,
+                provenance={"provider": "host-codex-runner", "stage": "kahani_validation", "accepted": False},
+            )) from error
+        return HostRunnerSuccess(package=plan.model_dump(mode="json"), usage=usage, provenance={
+            "provider": "host-codex-runner", "model": CODEX_MODEL, "elapsed_seconds": round(time.monotonic() - started, 3),
+            "resource_hashes": prepared.resource_hashes, "prompt_sha256": prepared.prompt_sha256,
+            "schema_sha256": prepared.schema_sha256, "attempts": 1,
+        })
+    finally:
+        shutil.rmtree(workspace, ignore_errors=True)
+
+
 def run_research(request: GenerateShortsScriptRequest, *, root: Path = RUNNER_ROOT) -> HostRunnerSuccess:
     """One cached research invocation per exact brief; no script allowance reset."""
     from tubeforge.providers.content.research import ResearchResult, research_prompt
@@ -461,7 +522,22 @@ def serve_connection(connection: socket.socket) -> None:
             try:
                 request = receive_request(connection)
                 from tubeforge.domain.long_form_writing import LongFormHostRequest
-                if isinstance(request,LongFormHostRequest):
+                if isinstance(request, GenerateKahaniPlanRequest):
+                    if request.request.script_owner != "codex":
+                        raise KahaniBeforeInvocation("Kahani request owner does not match the Codex runner")
+                    if request.operation == "PreflightKahaniPlanV1":
+                        from tubeforge.providers.content.kahani_runner import prepare_kahani
+                        prepared = prepare_kahani(request, max_chars=60_000)
+                        with tempfile.TemporaryDirectory(dir=RUNNER_ROOT) as workspace:
+                            bubblewrap_args(Path(workspace))
+                        result = HostRunnerSuccess(package={}, provenance={
+                            "preflight": True, "generation_available": True,
+                            "resource_hashes": prepared.resource_hashes, "prompt_sha256": prepared.prompt_sha256,
+                            "schema_sha256": prepared.schema_sha256, "operations": ["PreflightKahaniPlanV1", "GenerateKahaniPlanV1"],
+                        })
+                    else:
+                        result = run_kahani_request(request)
+                elif isinstance(request,LongFormHostRequest):
                     from tubeforge.long_form.host import handle_codex
                     result=handle_codex(request)
                 elif request.operation == "PreflightContentV1":
@@ -493,15 +569,15 @@ def serve_connection(connection: socket.socket) -> None:
                 }).model_dump_json().encode()
                 connection.sendall(response if len(response) <= MAX_RESPONSE_BYTES else encode_failure("invalid_output", "rejected draft exceeds socket limit"))
             except InsufficientSourcesError as error:
-                connection.sendall(encode_failure("insufficient_sources", str(error).removeprefix("insufficient_sources: ")))
+                connection.sendall(encode_failure("insufficient_sources", str(error).removeprefix("insufficient_sources: "), invocation_started=getattr(error, "invocation_started", request is not None and request.operation not in {"PreflightContentV1", "PreflightKahaniPlanV1"})))
             except PermissionError as error:
-                connection.sendall(encode_failure("unavailable", str(error)))
+                connection.sendall(encode_failure("unavailable", str(error), invocation_started=getattr(error, "invocation_started", False)))
             except TimeoutError as error:
                 connection.sendall(encode_failure("timeout", str(error)))
             except AllowanceExhaustedError as error:
-                connection.sendall(encode_failure("allowance_exhausted", str(error)))
+                connection.sendall(encode_failure("allowance_exhausted", str(error), invocation_started=False))
             except Exception as error:
-                connection.sendall(encode_failure("invalid_output", str(error), invocation_started=getattr(error,'invocation_started',request is not None and request.operation not in {"PreflightContentV1","PreflightLongFormV1","PrepareLongFormCallV1","InspectLongFormCallV1"})))
+                connection.sendall(encode_failure("invalid_output", str(error), invocation_started=getattr(error,'invocation_started',request is not None and request.operation not in {"PreflightContentV1","PreflightKahaniPlanV1","PreflightLongFormV1","PrepareLongFormCallV1","InspectLongFormCallV1"})))
     except OSError as error:  # BrokenPipeError, ConnectionResetError: the peer is gone, so there is nobody to answer
         print(f"client disconnected before the reply was sent: {type(error).__name__}", file=sys.stderr, flush=True)
 

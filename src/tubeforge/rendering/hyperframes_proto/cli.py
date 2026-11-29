@@ -65,9 +65,15 @@ def _run(args: list[str], *, cwd: Path, timeout: float, extra_env: dict[str, str
             stderr.seek(0)
             return subprocess.CompletedProcess(args, process.returncode, stdout.read(), stderr.read())
         finally:
-            if process.poll() is None:
-                import signal
+            # The CLI may exit while its warm-check helper remains alive.  Its
+            # isolated process group belongs to this invocation alone, so clean
+            # up that group even after the group leader has exited.
+            import signal
+            try:
                 os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            if process.poll() is None:
                 process.wait()
 
 

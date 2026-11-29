@@ -410,3 +410,33 @@ def test_real_checklist_render_passes_check_and_decodes_to_the_right_spec():
 def test_synthetic_terminal_real_binary_check_render_and_decode():
     _real_check_render_decode(build_terminal_project, _synthetic_terminal_scene(), SYNTHETIC_TERMINAL_WORDS,
                               SYNTHETIC_TERMINAL_DURATION, "terminal")
+
+
+def test_cli_cleans_only_its_own_process_group_after_success(tmp_path):
+    import os
+    import subprocess
+    import sys
+    import time
+    marker = tmp_path / 'child.pid'
+    unrelated = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])
+    try:
+        program = ("import subprocess, sys; "
+                   "p=subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)']); "
+                   "open(sys.argv[1], 'w').write(str(p.pid))")
+        result = cli._run([sys.executable, '-c', program, str(marker)], cwd=tmp_path, timeout=10, extra_env=None)
+        assert result.returncode == 0
+        child = int(marker.read_text())
+        for _ in range(100):
+            try:
+                state = open(f'/proc/{child}/stat').read().split()[2]
+            except FileNotFoundError:
+                break
+            if state == 'Z':
+                break
+            time.sleep(.01)
+        else:
+            raise AssertionError('child from completed CLI was left running')
+        assert unrelated.poll() is None
+    finally:
+        unrelated.terminate()
+        unrelated.wait(timeout=5)

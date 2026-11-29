@@ -74,6 +74,7 @@ class PipelineStateMachine:
         approvals: frozenset[ApprovalGate] = frozenset(),
         operator_resolved: bool = False,
         authentication_restored: bool = False,
+        kahani: bool = False,
     ) -> PipelineSnapshot:
         """Return the next snapshot or reject a transition that would skip a gate."""
         current = snapshot.state
@@ -96,7 +97,9 @@ class PipelineStateMachine:
         # Topic creation is the only intentional fork.  The durable request
         # selects the path in the orchestrator; transition validation remains
         # strict for every later state.
-        if not (current is JobState.TOPIC_CREATED and target is JobState.SOURCE_INSPECTING) and target is not expected:
+        kahani_fork = kahani and ((current is JobState.ASSET_ACQUISITION and target is JobState.KAHANI_RENDERING)
+                                  or (current is JobState.KAHANI_RENDERING and target is JobState.FINAL_READY))
+        if not kahani_fork and not (current is JobState.TOPIC_CREATED and target is JobState.SOURCE_INSPECTING) and target is not expected:
             raise InvalidTransitionError(f"cannot transition from {current.value} to {target.value}")
         required_approval = self._APPROVAL_REQUIREMENTS.get(target)
         if required_approval is not None and required_approval not in approvals:

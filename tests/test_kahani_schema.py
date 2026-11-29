@@ -76,14 +76,14 @@ def test_too_much_or_too_little_narration_is_refused():
     data = load("rani_lakshmibai.json")
     for scene in data["scenes"]:
         scene["narration"] = scene["narration"] + " " + scene["narration"] + " " + scene["narration"]
-    assert "must be 30-60 s" in errors(data)
+    assert "must be 30-70 s" in errors(data)
     data = load("rani_lakshmibai.json")
     for scene in data["scenes"]:
         scene["narration"] = "यह एक छोटी सी बात है।"
         scene["highlight_words"] = ["यह", "एक", "छोटी"]
         scene["beats"] = []
         scene["place_label"] = None
-    assert "must be 30-60 s" in errors(data)
+    assert "must be 30-70 s" in errors(data)
 
 
 def test_place_label_beat_needs_text_and_text_is_only_for_it():

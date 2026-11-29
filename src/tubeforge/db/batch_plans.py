@@ -19,6 +19,11 @@ class BatchPlanRepository:
             for short in shorts:
                 key = "batch-" + short.id
                 payload = short.model_dump(mode="json")
+                # Preserve byte-compatible payloads for existing plans with no explicit profile.
+                if payload["profile"] is None:
+                    del payload["profile"]
+                if payload["voice_id"] is None:
+                    del payload["voice_id"]
                 row = session.get(TopicRecord, key)
                 existing = json.loads(row.options_json).get("batch_plan") if row else None
                 if row and json.loads(row.options_json).get('batch_plan_id', 'default') != plan_id:

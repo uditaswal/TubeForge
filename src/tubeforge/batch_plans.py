@@ -54,6 +54,8 @@ class BatchShort(BaseModel):
     tags: list[str] = Field(default_factory=list)
     narration: str | None = Field(default=None, max_length=12_000)
     # exact = use the script word for word (either writer): no rewriting, no writing checks.
+    profile: Literal["standard", "kahani"] | None = None
+    voice_id: Literal["hf_alpha", "hf_beta"] | None = None  # Kahani voice; standard jobs keep their existing voice selection.
     script_mode: Literal["assist", "exact"] | None = None   # None: the import's choice, then the Settings default
 
     @model_validator(mode="after")

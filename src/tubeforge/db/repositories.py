@@ -442,6 +442,20 @@ class JobRepository:
             session.flush()
             return _job_from_record(record)
 
+    def finish_kahani_if_claimed(self, job_id: str, worker_id: str, *, now: datetime) -> bool:
+        """Atomically finish only an uncancelled Kahani render owned by this worker."""
+        with self._session_factory.begin() as session:
+            result = session.execute(update(PipelineJobRecord).where(
+                PipelineJobRecord.id == job_id,
+                PipelineJobRecord.state == JobState.KAHANI_RENDERING.value,
+                PipelineJobRecord.claim_owner == worker_id,
+                PipelineJobRecord.lease_expires_at.is_not(None),
+                PipelineJobRecord.lease_expires_at > now,
+                PipelineJobRecord.cancellation_requested_at.is_(None),
+            ).values(state=JobState.FINAL_READY.value, resume_state=None, failure_message=None,
+                     next_retry_at=None, updated_at=now))
+            return result.rowcount == 1
+
     def release_claim(self, job_id: str, worker_id: str) -> None:
         with self._session_factory.begin() as session:
             session.execute(update(PipelineJobRecord).where(PipelineJobRecord.id == job_id, PipelineJobRecord.claim_owner == worker_id).values(claim_owner=None, claimed_at=None, heartbeat_at=None, lease_expires_at=None))
@@ -850,6 +864,30 @@ class ArtifactRepository:
             else:
                 record.path, record.checksum_sha256, record.provenance_json = artifact.path, artifact.checksum_sha256, json.dumps(artifact.provenance, sort_keys=True)
         return artifact
+
+
+    def save_bundle_if_claimed(self, artifacts: list[Artifact], worker_id: str, *, now: datetime) -> bool:
+        """Atomically register a single job's bundle while its worker owns the lease."""
+        if not artifacts or len({item.job_id for item in artifacts}) != 1:
+            raise ValueError("artifact bundle must contain one job")
+        if len({(item.stage, item.name) for item in artifacts}) != len(artifacts):
+            raise ValueError("artifact bundle contains duplicate checkpoints")
+        job_id = artifacts[0].job_id
+        with self._session_factory.begin() as session:
+            # A conditional write locks the job row for the duration of the
+            # transaction, serializing a concurrent lease transfer or cancellation.
+            owned = session.execute(update(PipelineJobRecord).where(
+                PipelineJobRecord.id == job_id,
+                PipelineJobRecord.claim_owner == worker_id,
+                PipelineJobRecord.lease_expires_at.is_not(None),
+                PipelineJobRecord.lease_expires_at > now,
+                PipelineJobRecord.cancellation_requested_at.is_(None),
+            ).values(claim_owner=worker_id))
+            if owned.rowcount != 1:
+                return False
+            for artifact in artifacts:
+                self.save(artifact, transaction=session)
+        return True
 
 
 class JobEventRepository:
