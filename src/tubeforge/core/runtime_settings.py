@@ -59,6 +59,8 @@ DEFINITIONS: tuple[Definition, ...] = (
                "runs, source-card checks are skipped and the writer is told not to refuse for missing sources. Fewer failures and less spend, but "
                "nothing checks the facts: you vouch for them. Applies to the next job.",
                "bool", lambda s: True),
+    Definition("publishing.deadline_batch_limit", "Publishing", "Reviewed drafts armed in one action",
+               "Maximum exact reviewed drafts that can be armed together. Applies to the next request without restart; never approves unseen videos.", "int", lambda s: 30, 1, 200),
     Definition("script.ai_revision_limit", "Your own scripts", "AI revision rounds per script",
                "Operator-requested revision rounds allowed along one script's revision chain. Applies to the next revision request without a restart. Each round keeps the writer's existing two-attempt allowance and still needs exact review.", "int", lambda s: 2, 1, 10),
     Definition("script.exact_by_default", "Your own scripts", "Use every script I provide word for word",

@@ -1,4 +1,5 @@
 """Batch intake surface; shares Studio tokens and operator authentication."""
+from tubeforge.api.series_delivery_ui import SERIES_DELIVERY_HTML, SERIES_DELIVERY_SCRIPT
 from tubeforge.api.story_profiles_ui import PROFILE_HTML, PROFILE_SCRIPT
 from tubeforge.api.batch_editor_ui import EDITOR_HTML, EDITOR_SCRIPT
 from tubeforge.api.script_tools_ui import SCRIPT_TOOLS_SCRIPT
@@ -58,9 +59,10 @@ _PAGE_HEAD = ('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="
 def render_batch_html(username: str | None = None) -> str:
     return (
         _PAGE_HEAD
-        + wrap_studio_page('batch', username, 'Workspace / Batch plans', _MAIN_HTML.replace('<section class="panel">', PROFILE_HTML + '<section class="panel">', 1).replace('</main>', '<section class="panel"><h2>Music and voices</h2><a href="/#media">Open existing music library and voice previews</a></section>' + EDITOR_HTML + '</main>'))
+        + wrap_studio_page('batch', username, 'Workspace / Batch plans', _MAIN_HTML.replace('<section class="panel">', PROFILE_HTML + '<section class="panel">', 1).replace('</main>', '<section class="panel"><h2>Music and voices</h2><a href="/#media">Open existing music library and voice previews</a></section>' + SERIES_DELIVERY_HTML + EDITOR_HTML + '</main>'))
         + EDITOR_SCRIPT
         + PROFILE_SCRIPT
+        + SERIES_DELIVERY_SCRIPT
         + '''
 <script>
 const form=document.querySelector('#batchForm'),input=document.querySelector('#batchText'),file=document.querySelector('#batchFile'),commit=document.querySelector('#commit'),result=document.querySelector('#result'),rows=document.querySelector('#rows');

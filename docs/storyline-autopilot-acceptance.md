@@ -75,3 +75,14 @@ Commands/results:
 Left: verify the Kahani revision button in the merged-base browser workflow; finish series-wide preparation/reviewed-dispatch orchestration and real artifact acceptance.
 
 Final revision selection after error-mapping changes: `scripts/with_disk_tmp.sh .venv-benchmark/bin/python -m pytest -q tests/test_ai_script_revision.py` — **5 passed**, 3.04 s.
+
+## Reviewed series backlog dispatch (30 Nov)
+
+**IMPLEMENTED:** Batch plans now loads a selected profile's prepared automatic-dispatch drafts, shows exact video/account/text/times, and arms explicitly selected reviewed drafts together. Uses the existing deadline service/publisher; no new uploader or pipeline. Exact review identities are checked in one transaction before any grant is written. Saved profile timing is used; public YouTube confirmation is explicit; Instagram remains parked and is rejected by this action. Individual manual controls remain available in Publishing. The runtime batch limit is visible/editable in Settings and has override propagation coverage.
+
+Commands/results:
+- `scripts/with_disk_tmp.sh .venv-benchmark/bin/python -m pytest -q tests/test_publication_deadline.py` — **9 passed**, 2.17 s; includes single dispatch, stale grant/cancellation, metadata invalidation, SQL release fence and atomic series selection/settings override.
+- `scripts/with_disk_tmp.sh timeout 120s .venv-benchmark/bin/python -m pytest -q tests/test_publishing_schedule_api.py` — **1 passed**, 13.27 s outside sandbox; auth/CSRF/stale exact review, bulk arm and existing manual pending controls, fake backend only.
+- JavaScript syntax, Python compile and whitespace checks passed. Browser acceptance for the new panel is pending.
+
+Left: merged-base browser verification of account-group/Kahani/reviewed-backlog controls; automatic future-episode preparation and reviewed-draft handoff still need an end-to-end audit; real Kahani artifact acceptance remains outstanding. Bulk authorization does not approve unseen future videos.

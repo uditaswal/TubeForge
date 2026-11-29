@@ -1,13 +1,14 @@
 """Signed-in schedule controls preserve review and pending-action boundaries."""
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+import json
 
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 
 from tubeforge.api.app import create_app
 from tubeforge.core.config import AppConfig, AuthConfig, DatabaseConfig, Settings
-from tubeforge.db.models import Base, PublishingAssetRecord, SocialAccountRecord
+from tubeforge.db.models import Base, PublishingAssetRecord, SocialAccountRecord, PublishJobRecord
 from tubeforge.pipeline.manual_publish import ManualPublishService
 from tubeforge.publishing_worker.presence import PublisherWorkerPresence
 
@@ -26,12 +27,25 @@ def test_signed_in_schedule_and_distinct_pending_controls(tmp_path: Path, monkey
     drafts = ManualPublishService(runtime.database.session_factory)
     post = drafts.create_draft('asset', {'yt': {'title': 'Title', 'caption': 'Description'}})
     identity = drafts.review_identity(post.id)
+    with runtime.database.session_factory.begin() as session:
+        row=session.get(PublishJobRecord,post.id)
+        metadata=json.loads(row.metadata_json)
+        metadata['dispatch_preferences']={'profile_id':'series','mode':'deadline','execute_at':(now+timedelta(minutes=5)).isoformat(),'scheduled_for':(now+timedelta(hours=1)).isoformat()}
+        row.metadata_json=json.dumps(metadata)
+    series_url='/api/publishing/series/series/deadlines'
+    series_body={'items':[{'post_id':post.id,'reviewed_identity':identity}]}
     PublisherWorkerPresence(runtime.database.session_factory).heartbeat('worker', {'youtube'})
     with TestClient(app) as client:
         runtime.auth.create_admin('operator', 'temporary-test-password')
         assert client.get('/api/publishing/slots?day=2026-11-11').status_code == 401
+        assert client.post(series_url,json=series_body).status_code==401
         assert client.post('/login', json={'username': 'operator', 'password': 'temporary-test-password'}).status_code == 200
         csrf = {'x-csrf-token': client.cookies['tubeforge_csrf']}
+        assert client.post(series_url,json=series_body).status_code==403
+        assert client.post(series_url,json={'items':[{'post_id':post.id,'reviewed_identity':'0'*64}]},headers=csrf).status_code==409
+        armed=client.post(series_url,json=series_body,headers=csrf)
+        assert armed.status_code==200,armed.text
+        assert armed.json()['items'][0]['deadline']['reviewed_identity']==identity
         slots = client.get('/api/publishing/slots?day=2026-11-11').json()
         assert slots == {'timezone': 'Asia/Kolkata', 'slots': ['2026-11-11T13:00:00+05:30', '2026-11-11T19:00:00+05:30']}
         state = client.get('/api/publishing/status').json()['readiness']['youtube']

@@ -27,6 +27,18 @@ class DeadlineRequest(ScheduleDraftRequest):
     execute_at: datetime
 
 
+class SeriesDeadlineItem(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    post_id: str = Field(min_length=1, max_length=64)
+    reviewed_identity: str = Field(pattern=r'^[0-9a-f]{64}$')
+    allow_future_public_youtube: bool = False
+
+
+class SeriesDeadlineRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    items: list[SeriesDeadlineItem] = Field(min_length=1, max_length=200)
+
+
 class PendingActionRequest(BaseModel):
     model_config = ConfigDict(extra='forbid')
     action: Literal['pause', 'resume', 'cancel']
@@ -35,6 +47,17 @@ class PendingActionRequest(BaseModel):
 def register_publishing_schedule_routes(app, runtime, presence, drafts, queue):
     from tubeforge.pipeline.publication_deadline import PublicationDeadlineService
     deadlines = PublicationDeadlineService(runtime.database.session_factory, drafts)
+
+    @app.post('/api/publishing/series/{profile_id}/deadlines')
+    def arm_series(profile_id: str, value: SeriesDeadlineRequest, request: Request):
+        login = runtime.auth.session(request.cookies.get('tubeforge_session'))
+        if login is None:
+            raise HTTPException(401, detail='Studio sign-in is required')
+        try:
+            return {'items': deadlines.configure_many([item.model_dump() for item in value.items],
+                actor=login.user_id, profile_id=profile_id)}
+        except (ValueError, KeyError) as error:
+            raise HTTPException(409, detail=str(error)) from error
 
     @app.patch('/api/publishing/drafts/{post_id}/metadata')
     def edit_metadata(post_id: str, value: MetadataEditRequest, request: Request):

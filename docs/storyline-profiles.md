@@ -15,3 +15,7 @@ The worker reuses the existing durable publisher and exact review checks. New up
 ## Request AI script changes
 
 In a pending generation's script review, enter revision guidance and choose **Ask AI to revise script**. The existing worker queues a new revision using the same writer, script context and captured sources. The previous job is retained with its artifacts and marked superseded/cancelled; the batch episode points to the new job. Review the returned script before continuing. This button does not run AI in the HTTP request, carry an approval forward or accept a request from an exhausted/failed job. The rounds limit is editable in Settings. Live writer acceptance remains pending.
+
+## Arm a reviewed series backlog
+
+Prepare exact reviewed publishing drafts through the existing Day review flow. In Batch plans, select the series profile and open **Reviewed series delivery → Load prepared series drafts**. Inspect each exact video, connected account, description and saved release/dispatch times. Select the drafts, explicitly authorize them, optionally confirm future-public YouTube scheduling, then choose **Arm selected reviewed drafts**. Saved metadata is submitted by the existing publisher at its deadline; no writer call runs on that tick. Stale identity, expired timing or a wrong profile refuses the entire selection. Instagram drafts remain disabled while parked. Use Publishing to change details/deadlines or return an unsubmitted draft to manual dispatch. New unseen episodes still require their own exact review and authorization.

@@ -136,3 +136,44 @@ def test_day_review_single_youtube_uses_saved_description_and_dispatch_preferenc
     assert metadata['caption'] == 'Selected episode description'
     assert metadata['tags'] == ['Mahabharat']
     assert json.loads(post.metadata_json)['dispatch_preferences']['execute_at'] == '2026-12-01T12:15:00+05:30'
+
+
+def series_posts(deadline):
+    db,drafts,first,service,now=deadline
+    with db.session_factory.begin() as session:
+        session.add(PublishingAssetRecord(id='asset-two',sha256='d'*64,staged_path='unused-two.mp4',source_job_id='job-two',
+            size_bytes=42,duration_seconds=30,width=1080,height=1920,state='ready',created_at=now))
+    second=drafts.create_draft('asset-two',{'yt':{'title':'Episode two','caption':'Description two','visibility':'private'}})
+    with db.session_factory.begin() as session:
+        for post in (first,second):
+            row=session.get(PublishJobRecord,post.id)
+            data=json.loads(row.metadata_json)
+            data['dispatch_preferences']={'profile_id':'series','mode':'deadline',
+                'execute_at':(now+timedelta(minutes=5)).isoformat(),'scheduled_for':(now+timedelta(hours=1)).isoformat()}
+            row.metadata_json=json.dumps(data)
+    entries=[dict(post_id=post.id,reviewed_identity=drafts.review_identity(post.id)) for post in (first,second)]
+    return db,service,entries
+
+
+def test_series_deadlines_are_atomic_for_stale_exact_identity(deadline):
+    db,service,entries=series_posts(deadline)
+    entries[1]['reviewed_identity']='0'*64
+    with pytest.raises(ValueError,match='draft changed'):
+        service.configure_many(entries,actor='operator',profile_id='series')
+    with db.session_factory() as session:
+        assert all('dispatch_deadline' not in json.loads(session.get(PublishJobRecord,e['post_id']).metadata_json) for e in entries)
+
+
+def test_series_deadlines_use_saved_preferences_and_runtime_limit(deadline,monkeypatch):
+    from types import SimpleNamespace
+    db,service,entries=series_posts(deadline)
+    monkeypatch.setattr('tubeforge.core.runtime_settings.shared',lambda:SimpleNamespace(value=lambda key,default:1))
+    with pytest.raises(ValueError,match='1–1'):
+        service.configure_many(entries,actor='operator',profile_id='series')
+    monkeypatch.setattr('tubeforge.core.runtime_settings.shared',lambda:SimpleNamespace(value=lambda key,default:30))
+    armed=service.configure_many(entries,actor='operator',profile_id='series')
+    assert len(armed)==2
+    assert all(item['deadline']['submission']['allow_future_public_youtube'] is False for item in armed)
+    assert all(item['deadline']['actor']=='operator' for item in armed)
+    with pytest.raises(ValueError,match='does not use this series'):
+        service.configure_many(entries,actor='operator',profile_id='other-series')

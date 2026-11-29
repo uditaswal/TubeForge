@@ -2,7 +2,7 @@
 import json
 from datetime import UTC, datetime
 from sqlalchemy import select, text
-from tubeforge.db.models import PublishJobRecord
+from tubeforge.db.models import PublishJobRecord, PublishingAssetRecord, DestinationDeliveryRecord
 
 
 class PublicationDeadlineService:
@@ -10,29 +10,58 @@ class PublicationDeadlineService:
         self.sessions, self.drafts = sessions, drafts
 
     def configure(self, post_id, *, reviewed_identity, actor, execute_at, submission):
-        if execute_at.tzinfo is None or execute_at <= datetime.now(UTC):
-            raise ValueError('choose a future timezone-aware dispatch deadline')
-        scheduled = submission.get('scheduled_for')
-        if scheduled is not None:
-            slot = datetime.fromisoformat(scheduled)
-            if slot.tzinfo is None or slot <= execute_at:
-                raise ValueError('dispatch deadline must precede the scheduled publication time')
-        # This is an exact-post grant; profile defaults cannot authorize unseen posts.
-        if self.drafts.review_identity(post_id) != reviewed_identity:
-            raise ValueError('draft changed; review before configuring automatic dispatch')
+        return self.configure_many([dict(post_id=post_id, reviewed_identity=reviewed_identity,
+            execute_at=execute_at, submission=submission)], actor=actor)[0]['deadline']
+
+    def configure_many(self, entries, *, actor, profile_id=None):
+        from tubeforge.core import runtime_settings
+        limit = runtime_settings.shared().value('publishing.deadline_batch_limit', 30)
+        if not entries or len(entries) > limit:
+            raise ValueError(f'select 1–{limit} reviewed drafts')
+        if len({entry['post_id'] for entry in entries}) != len(entries):
+            raise ValueError('select each draft once')
+        now = datetime.now(UTC)
+        pending = []
         with self.sessions() as session:
             session.execute(text('BEGIN IMMEDIATE'))
-            post = session.get(PublishJobRecord, post_id)
-            if post is None:
-                raise KeyError(post_id)
-            if post.state != 'draft':
-                raise ValueError('only an unsubmitted draft can have a dispatch deadline')
-            data = json.loads(post.metadata_json)
-            data['dispatch_deadline'] = dict(state='armed', actor=actor, reviewed_identity=reviewed_identity,
-                execute_at=execute_at.astimezone(UTC).isoformat(), submission=submission, configured_at=datetime.now(UTC).isoformat())
-            post.metadata_json = json.dumps(data, sort_keys=True)
+            for entry in entries:
+                post = session.get(PublishJobRecord, entry['post_id'])
+                if post is None:
+                    raise KeyError(entry['post_id'])
+                data = json.loads(post.metadata_json)
+                if post.state != 'draft':
+                    raise ValueError('only unsubmitted drafts can have a dispatch deadline')
+                deliveries = list(session.scalars(select(DestinationDeliveryRecord).where(DestinationDeliveryRecord.publish_job_id == post.id)))
+                asset = session.get(PublishingAssetRecord, post.asset_id)
+                if asset is None or not deliveries or self.drafts._review_identity(asset, deliveries) != entry['reviewed_identity']:
+                    raise ValueError('draft changed; review before configuring automatic dispatch')
+                if profile_id is not None:
+                    preferences = data.get('dispatch_preferences') or {}
+                    if preferences.get('profile_id') != profile_id or preferences.get('mode') != 'deadline':
+                        raise ValueError('selected draft does not use this series automatic-dispatch profile')
+                    if any(row.platform != 'youtube' for row in deliveries):
+                        raise ValueError('Instagram remains parked; use reviewed YouTube-only drafts')
+                    execute_at = datetime.fromisoformat(preferences['execute_at'])
+                    submission = dict(scheduled_for=preferences['scheduled_for'],
+                        allow_future_public_youtube=bool(entry.get('allow_future_public_youtube')), confirmed_public_accounts=[])
+                else:
+                    execute_at, submission = entry['execute_at'], entry['submission']
+                if execute_at.tzinfo is None or execute_at <= now:
+                    raise ValueError('choose a future timezone-aware dispatch deadline')
+                scheduled = submission.get('scheduled_for')
+                if scheduled is not None:
+                    slot = datetime.fromisoformat(scheduled)
+                    if slot.tzinfo is None or slot <= execute_at:
+                        raise ValueError('dispatch deadline must precede the scheduled publication time')
+                grant = dict(state='armed', actor=actor, reviewed_identity=entry['reviewed_identity'],
+                    execute_at=execute_at.astimezone(UTC).isoformat(), submission=submission, configured_at=now.isoformat())
+                data['dispatch_deadline'] = grant
+                pending.append((post, data, grant))
+            # Validate every exact identity before writing any grant.
+            for post, data, _ in pending:
+                post.metadata_json = json.dumps(data, sort_keys=True)
             session.commit()
-            return data['dispatch_deadline']
+        return [dict(id=post.id, deadline=grant) for post, _, grant in pending]
 
     def cancel(self, post_id, *, actor):
         with self.sessions() as session:
