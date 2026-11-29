@@ -72,16 +72,20 @@ def provider_for(name: str, args) -> images.ImageProvider:
     return images.PlaceholderProvider() if name == "placeholder" else images.FolderProvider()
 
 
+def aspect_of(args) -> str:
+    return "portrait" if getattr(args, "portrait", False) else "landscape"
+
+
 def cmd_images(args) -> int:
     plan = load_plan(args.plan)
     folder = args.out / "images"
-    storyboard.write_manifest(plan, folder)
+    storyboard.write_manifest(plan, folder, aspect_of(args))
     print(f"checklist: {folder}/CHECKLIST.md ({len(plan.images)} images)")
     if args.provider == "folder":
-        _, missing = images.collect(storyboard.requests(plan), images.FolderProvider(), folder)
+        _, missing = images.collect(storyboard.requests(plan, aspect_of(args)), images.FolderProvider(), folder)
         print(f"missing: {len(missing)}")
         return 0
-    got, missing = images.collect(storyboard.requests(plan), provider_for(args.provider, args), folder, workers=args.workers,
+    got, missing = images.collect(storyboard.requests(plan, aspect_of(args)), provider_for(args.provider, args), folder, workers=args.workers,
                                   log=lambda m: print(m, flush=True))
     print(f"made {len(got)}, missing {len(missing)}", *missing.values(), sep="\n  ")
     return 0 if not missing else 1
@@ -105,16 +109,31 @@ def cmd_render(args) -> int:
         engine = Kokoro(str(args.kokoro_model), str(args.voices))
 
         def tts(text: str, voice: str):
-            samples, rate = engine.create(text, voice=voice, speed=args.speed, lang="en-gb" if voice.startswith("b") else "en-us")
+            lang = args.lang or ("hi" if voice[:2] in ("hm", "hf") else "en-gb" if voice.startswith("b") else "en-us")
+            samples, rate = engine.create(text, voice=voice, speed=args.speed, lang=lang)
             return np.asarray(samples, dtype=np.float32), int(rate)
 
     aligner = None
-    if not args.no_whisper:
+    if not args.no_whisper and not args.no_captions:
         from tubeforge.rendering.kahani import alignment
         aligner = alignment.WhisperLineAligner(language="en")
+    def polish(voice, rate):
+        """The narration: polished, peak-limited, and (unless --no-music) over an original ducked music bed."""
+        from tubeforge.rendering.shorts.audio import synth_music
+
+        clean = mastering.polish_voice(voice, rate)
+        clean = (clean * (0.75 / max(float(np.max(np.abs(clean))), 1e-6))).astype(np.float32)
+        if args.no_music:
+            return clean
+        bed, _ = synth_music(len(clean), plan.title)
+        placed, _ = mastering.place_bed(bed, clean, rate)
+        return (clean + placed).astype(np.float32)
+
     outputs = run.run(plan, args.out, provider=provider_for(args.provider, args), tts=tts,
                       resample=lambda x, a, b: mastering.resample_soxr(x, a, b), master=lambda raw, final: mastering.master_two_pass(raw, final),
-                      polish=lambda v, r: mastering.polish_voice(v, r), aligner=aligner, allow_short=args.allow_short, draft_substitute=args.draft,
+                      polish=polish, aligner=aligner, allow_short=args.allow_short, draft_substitute=args.draft,
+                      size=(1080, 1920) if args.portrait else (1920, 1080), captions=not args.no_captions,
+                      minimum=args.min_seconds, maximum=args.max_seconds,
                       allow_placeholders=args.provider == "placeholder", log=lambda m: print(m, flush=True))
     print(json.dumps(outputs.report, indent=2, default=str))
     print(f"final: {outputs.final}")
@@ -132,12 +151,14 @@ def main() -> int:
     p = sub.add_parser("check"); p.add_argument("--plan", type=Path, required=True); p.set_defaults(fn=cmd_check)
     for name, fn in (("images", cmd_images), ("render", cmd_render)):
         p = sub.add_parser(name, parents=[common]); p.add_argument("--plan", type=Path, required=True)
-        p.add_argument("--provider", choices=("folder", "codex", "codex-sheet", "placeholder"), default="folder"); p.add_argument("--max-images", type=int, default=12); p.add_argument("--workers", type=int, default=2)
+        p.add_argument("--provider", choices=("folder", "codex", "codex-sheet", "placeholder"), default="folder"); p.add_argument("--max-images", type=int, default=12); p.add_argument("--workers", type=int, default=2); p.add_argument("--portrait", action="store_true", help="9:16 1080x1920 (a reel) instead of 16:9")
         p.set_defaults(fn=fn)
         if name == "render":
             p.add_argument("--fake-voice", action="store_true"); p.add_argument("--no-whisper", action="store_true"); p.add_argument("--allow-short", action="store_true"); p.add_argument("--draft", action="store_true", help="substitute the nearest existing picture for any missing image; the report marks the film a draft")
             p.add_argument("--kokoro-model", type=Path, default=REPO / "models/kokoro-v1.0.int8.onnx"); p.add_argument("--voices", type=Path, default=REPO / "models/voices-v1.0.bin")
-            p.add_argument("--speed", type=float, default=1.0)
+            p.add_argument("--speed", type=float, default=1.0); p.add_argument("--lang", default=None, help="Kokoro language code (default: hi for hm_/hf_ voices, en-gb for b*, else en-us)")
+            p.add_argument("--no-captions", action="store_true"); p.add_argument("--no-music", action="store_true")
+            p.add_argument("--min-seconds", type=float, default=570.0); p.add_argument("--max-seconds", type=float, default=840.0)
     args = parser.parse_args()
     return args.fn(args)
 

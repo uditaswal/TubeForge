@@ -287,3 +287,27 @@ def test_sheet_provider_makes_one_call_per_four_pictures(tmp_path):
     tight = images.SheetImageProvider(max_images=1, run=fake_run, store=store, workers=1)
     got, missing = images.collect(reqs, tight, tmp_path / "other")
     assert len(got) == 4 and len(missing) == 1 and plan
+
+
+def test_reel_mode_is_portrait_captionless_and_copies_the_video(tmp_path):
+    from tubeforge.docu import render
+
+    plan = make_plan(scenes_per_chapter=2, chapters=1)
+    assert "9:16" in storyboard.requests(plan, "portrait")[0].prompt and "16:9" in storyboard.requests(plan)[0].prompt
+    command = render.final_command(tmp_path / "s.mp4", tmp_path / "m.wav", None, tmp_path / "f.mp4")
+    assert command[command.index("-c:v") + 1] == "copy" and "-vf" not in command
+    commands: list[list[str]] = []
+
+    def runner(cmd):
+        commands.append(cmd)
+        Path(cmd[-1]).write_bytes(b"v" * 4096)
+
+    def tts(text, voice):
+        return np.full(int(24000 * 0.1 * len(text.split())), 0.1, dtype=np.float32), 24000
+
+    out = run.run(plan, tmp_path, provider=images.PlaceholderProvider(), tts=tts, resample=lambda x, a, b: np.repeat(x, b // a),
+                  master=lambda raw, final: (final.write_bytes(raw.read_bytes()), {})[1], allow_placeholders=True, runner=runner,
+                  size=(1080, 1920), captions=False, minimum=10, maximum=300)
+    assert out.report["alignment"].startswith("none") and not (tmp_path / "captions.ass").exists()
+    assert any("1080" in c[c.index("-vf") + 1] and "1920" in c[c.index("-vf") + 1] for c in commands if "-vf" in c)
+    assert "Narration is an AI voice" in out.description.read_text()

@@ -11,6 +11,8 @@ from pathlib import Path
 
 from .timeline import FPS, HEIGHT, WIDTH, Shot, kenburns_filter
 
+Size = tuple[int, int]
+
 Runner = Callable[[list[str]], None]
 
 
@@ -20,27 +22,27 @@ def run_ffmpeg(command: list[str], *, timeout: float = 1800.0) -> None:
         raise RuntimeError(f"ffmpeg failed ({result.returncode}): {result.stderr[-600:]}")
 
 
-def shot_command(image: Path, shot: Shot, out: Path, *, ffmpeg: str = "ffmpeg", threads: int = 2) -> list[str]:
+def shot_command(image: Path, shot: Shot, out: Path, *, ffmpeg: str = "ffmpeg", threads: int = 2, size: Size = (WIDTH, HEIGHT)) -> list[str]:
     frames = max(2, round(shot.duration * FPS))
-    return [ffmpeg, "-y", "-v", "error", "-i", str(image), "-vf", kenburns_filter(shot.motion, shot.duration),
+    return [ffmpeg, "-y", "-v", "error", "-i", str(image), "-vf", kenburns_filter(shot.motion, shot.duration, width=size[0], height=size[1]),
             "-frames:v", str(frames), "-r", str(FPS), "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
             "-threads", str(threads), "-pix_fmt", "yuv420p", str(out)]
 
 
 def render_shots(shots: tuple[Shot, ...], images: dict[str, Path], folder: Path, *, runner: Runner = run_ffmpeg,
                  ffmpeg: str = "ffmpeg", progress: Callable[[int, int], None] = lambda done, total: None,
-                 cancelled: Callable[[], bool] = lambda: False) -> list[Path]:
+                 cancelled: Callable[[], bool] = lambda: False, size: Size = (WIDTH, HEIGHT)) -> list[Path]:
     """Render every shot not already on disk (a restart resumes). A shot file is written under a temp name and renamed."""
     folder.mkdir(parents=True, exist_ok=True)
     clips: list[Path] = []
     for shot in shots:
         if cancelled():
             raise RuntimeError("render cancelled")
-        stamp = hashlib.sha1(f"{shot.image}|{shot.motion}|{images[shot.image].stat().st_mtime_ns if images[shot.image].exists() else 0}".encode()).hexdigest()[:8]
+        stamp = hashlib.sha1(f"{size}|{shot.image}|{shot.motion}|{images[shot.image].stat().st_mtime_ns if images[shot.image].exists() else 0}".encode()).hexdigest()[:8]
         target = folder / f"shot_{shot.index:04d}_{int(shot.duration * 1000)}ms_{stamp}.mp4"
         if not (target.exists() and target.stat().st_size > 2048):
             pending = target.with_suffix(".part.mp4")
-            runner(shot_command(images[shot.image], shot, pending, ffmpeg=ffmpeg))
+            runner(shot_command(images[shot.image], shot, pending, ffmpeg=ffmpeg, size=size))
             pending.replace(target)
         clips.append(target)
         progress(len(clips), len(shots))
@@ -55,19 +57,23 @@ def concat(clips: list[Path], out: Path, *, runner: Runner = run_ffmpeg, ffmpeg:
     return out
 
 
-def final_command(silent: Path, audio: Path, subtitles: Path, out: Path, *, ffmpeg: str = "ffmpeg", fonts_dir: Path | None = None,
-                  threads: int = 2) -> list[str]:
+def final_command(silent: Path, audio: Path, subtitles: Path | None, out: Path, *, ffmpeg: str = "ffmpeg", fonts_dir: Path | None = None,
+                  threads: int = 2, size: Size = (WIDTH, HEIGHT)) -> list[str]:
+    """Encode video + audio. ``subtitles=None`` makes a caption-free film (reels): the video is then copied, not re-encoded."""
+    if subtitles is None:
+        return [ffmpeg, "-y", "-v", "error", "-i", str(silent), "-i", str(audio), "-map", "0:v", "-map", "1:a", "-c:v", "copy",
+                "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest", "-movflags", "+faststart", str(out)]
     sub = str(subtitles).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
     filter_ = f"subtitles='{sub}'" + (f":fontsdir='{fonts_dir}'" if fonts_dir else "")
     return [ffmpeg, "-y", "-v", "error", "-i", str(silent), "-i", str(audio), "-vf", filter_, "-map", "0:v", "-map", "1:a",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-threads", str(threads), "-pix_fmt", "yuv420p",
-            "-r", str(FPS), "-s", f"{WIDTH}x{HEIGHT}", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest",
+            "-r", str(FPS), "-s", f"{size[0]}x{size[1]}", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest",
             "-movflags", "+faststart", str(out)]
 
 
-def mux(silent: Path, audio: Path, subtitles: Path, out: Path, *, runner: Runner = run_ffmpeg, ffmpeg: str = "ffmpeg",
-        fonts_dir: Path | None = None) -> Path:
+def mux(silent: Path, audio: Path, subtitles: Path | None, out: Path, *, runner: Runner = run_ffmpeg, ffmpeg: str = "ffmpeg",
+        fonts_dir: Path | None = None, size: Size = (WIDTH, HEIGHT)) -> Path:
     pending = out.with_suffix(".part.mp4")
-    runner(final_command(silent, audio, subtitles, pending, ffmpeg=ffmpeg, fonts_dir=fonts_dir))
+    runner(final_command(silent, audio, subtitles, pending, ffmpeg=ffmpeg, fonts_dir=fonts_dir, size=size))
     pending.replace(out)
     return out

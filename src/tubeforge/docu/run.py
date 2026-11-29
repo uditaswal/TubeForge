@@ -18,12 +18,13 @@ import soundfile as sf
 from . import images as images_mod
 from . import render, storyboard, timeline
 from .schema import DocuPlan, length_problems
+from .timeline import HEIGHT, WIDTH
 
 SR = 48_000
 LINE_GAP_S = 0.22
 Tts = Callable[[str, str], tuple[np.ndarray, int]]          # (sentence, voice id) -> (mono samples, sample rate)
 Resample = Callable[[np.ndarray, int, int], np.ndarray]
-_SENTENCE = re.compile(r"(?<=[.!?])\s+")
+_SENTENCE = re.compile(r"(?<=[.!?।॥])\s+")
 
 
 class DocuError(ValueError):
@@ -121,21 +122,23 @@ def description_text(plan: DocuPlan, tl: timeline.Timeline) -> str:
 
 def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts: Tts, resample: Resample,
         master: Callable[[Path, Path], dict], polish: Callable[[np.ndarray, int], np.ndarray] = lambda v, r: v,
-        aligner=None, allow_short: bool = False, allow_placeholders: bool = False, draft_substitute: bool = False, runner: render.Runner = render.run_ffmpeg,
+        aligner=None, allow_short: bool = False, allow_placeholders: bool = False, draft_substitute: bool = False, size: tuple[int, int] = (WIDTH, HEIGHT), captions: bool = True,
+        minimum: float = 570.0, maximum: float = 840.0, runner: render.Runner = render.run_ffmpeg,
         ffmpeg: str = "ffmpeg", fonts_dir: Path | None = None, log: Callable[[str], None] = lambda message: None,
         cancelled: Callable[[], bool] = lambda: False) -> DocuOutputs:
     from tubeforge.rendering.kahani import alignment   # imported here so importing this package stays light
 
     started = time.monotonic()
     folder.mkdir(parents=True, exist_ok=True)
-    problems = length_problems(plan)
+    problems = length_problems(plan, minimum=minimum, maximum=maximum)
     if problems and not allow_short:
         raise DocuError("; ".join(problems))
     (folder / "plan.json").write_text(plan.model_dump_json(indent=2), encoding="utf-8")
 
     image_dir = folder / "images"
-    storyboard.write_manifest(plan, image_dir)
-    got, missing = images_mod.collect(storyboard.requests(plan), provider, image_dir)
+    aspect = "portrait" if size[1] > size[0] else "landscape"
+    storyboard.write_manifest(plan, image_dir, aspect)
+    got, missing = images_mod.collect(storyboard.requests(plan, aspect), provider, image_dir)
     substituted: dict[str, str] = {}
     if missing and not draft_substitute:
         raise DocuError("missing images: " + "; ".join(f"{key} ({why})" for key, why in missing.items()))
@@ -156,20 +159,24 @@ def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts
     track = place_voice(plan, voices, tl)
     voice_wav = folder / "voice.wav"
     sf.write(str(voice_wav), track, SR, subtype="PCM_24")
-    result = alignment.align_lines(voice_wav, scene_lines(plan, voices, tl, alignment), aligner=aligner, model_name=getattr(aligner, "model", None), log=log)
-    words = [(w.word, w.start, w.end) for w in result.words]
-    ass = folder / "captions.ass"
-    ass.write_text(timeline.ass_document(timeline.chunk_words(words), chapter_stamps(plan, tl)), encoding="utf-8")
+    ass: Path | None = None
+    if captions:
+        result = alignment.align_lines(voice_wav, scene_lines(plan, voices, tl, alignment), aligner=aligner, model_name=getattr(aligner, "model", None), log=log)
+        words = [(w.word, w.start, w.end) for w in result.words]
+        ass = folder / "captions.ass"
+        ass.write_text(timeline.ass_document(timeline.chunk_words(words), chapter_stamps(plan, tl), width=size[0], height=size[1]), encoding="utf-8")
+    else:
+        result = alignment.AlignmentResult((), "none (no captions)", None, (), 0.0)
 
     raw = folder / "mix-raw.wav"
     sf.write(str(raw), np.asarray(polish(track, SR), dtype=np.float32), SR, subtype="PCM_24")
     mastered = folder / "mix.wav"
     audio_report = master(raw, mastered)
 
-    clips = render.render_shots(tl.shots, got, folder / "shots", runner=runner, ffmpeg=ffmpeg, cancelled=cancelled,
+    clips = render.render_shots(tl.shots, got, folder / "shots", runner=runner, ffmpeg=ffmpeg, cancelled=cancelled, size=size,
                                 progress=lambda done, total: log(f"shot {done}/{total}") if done % 10 == 0 or done == total else None)
     silent = render.concat(clips, folder / "silent.mp4", runner=runner, ffmpeg=ffmpeg)
-    final = render.mux(silent, mastered, ass, folder / "final.mp4", runner=runner, ffmpeg=ffmpeg, fonts_dir=fonts_dir)
+    final = render.mux(silent, mastered, ass, folder / "final.mp4", runner=runner, ffmpeg=ffmpeg, fonts_dir=fonts_dir, size=size)
     silent.unlink(missing_ok=True)
 
     description = folder / "description.txt"

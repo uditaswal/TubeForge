@@ -78,7 +78,7 @@ class Scene(BaseModel):
     @classmethod
     def _spoken(cls, value: str) -> str:
         value = " ".join(value.split())
-        if not value or value[-1] not in ".!?":
+        if not value or value[-1] not in ".!?।॥…":
             raise ValueError("narration must end with sentence punctuation")
         count = len(value.split())
         if not MIN_SCENE_WORDS <= count <= MAX_SCENE_WORDS:
