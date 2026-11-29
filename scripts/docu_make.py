@@ -4,7 +4,7 @@
   prompt     write the writer prompt + JSON schema for a topic        (no model call)
   plan       ask Codex CLI for the plan                                (ONE Codex call; needs the operator's go-ahead)
   check      validate a plan and print its estimated length            (no call)
-  images     write the image checklist; --provider codex|folder|placeholder   (codex: one call per image)
+  images     write the image checklist; --provider codex|codex-sheet|folder|placeholder   (codex: one call per image; codex-sheet: one call per 4 images, --max-images counts calls)
   render     voice + timing + shots + captions + mix -> final.mp4      (local; heavy: run in the background, one at a time)
 
     PYTHONPATH=src .venv-benchmark/bin/python scripts/docu_make.py prompt --topic "..." --out runs/x
@@ -65,6 +65,8 @@ def cmd_check(args) -> int:
 
 
 def provider_for(name: str, args) -> images.ImageProvider:
+    if name == "codex-sheet":
+        return images.SheetImageProvider(codex=args.codex, max_images=args.max_images, workers=args.workers)
     if name == "codex":
         return images.CodexImageProvider(codex=args.codex, max_images=args.max_images)
     return images.PlaceholderProvider() if name == "placeholder" else images.FolderProvider()
@@ -130,7 +132,7 @@ def main() -> int:
     p = sub.add_parser("check"); p.add_argument("--plan", type=Path, required=True); p.set_defaults(fn=cmd_check)
     for name, fn in (("images", cmd_images), ("render", cmd_render)):
         p = sub.add_parser(name, parents=[common]); p.add_argument("--plan", type=Path, required=True)
-        p.add_argument("--provider", choices=("folder", "codex", "placeholder"), default="folder"); p.add_argument("--max-images", type=int, default=12); p.add_argument("--workers", type=int, default=2)
+        p.add_argument("--provider", choices=("folder", "codex", "codex-sheet", "placeholder"), default="folder"); p.add_argument("--max-images", type=int, default=12); p.add_argument("--workers", type=int, default=2)
         p.set_defaults(fn=fn)
         if name == "render":
             p.add_argument("--fake-voice", action="store_true"); p.add_argument("--no-whisper", action="store_true"); p.add_argument("--allow-short", action="store_true"); p.add_argument("--draft", action="store_true", help="substitute the nearest existing picture for any missing image; the report marks the film a draft")

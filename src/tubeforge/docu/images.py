@@ -95,6 +95,87 @@ class CodexImageProvider:
         return target
 
 
+SHEET_PANELS = 4          # a 2x2 grid; Codex returns at most 1672x941, so a panel is about 836x470 before upscaling
+TARGET_SIZE = (1920, 1080)
+
+
+def split_sheet(sheet, *, inset: float = 0.012):
+    """Cut a 2x2 contact sheet into four panels (top-left, top-right, bottom-left, bottom-right).
+
+    ``sheet`` is a Pillow image. A small inset drops the dark gutter between panels; each panel is then brought to 1920x1080 with
+    Lanczos and a light unsharp mask, so the painterly look survives the 2.3x enlargement.
+    """
+    from PIL import Image, ImageFilter
+
+    width, height = sheet.size
+    half_w, half_h = width / 2, height / 2
+    gx, gy = max(2, round(half_w * inset)), max(2, round(half_h * inset))
+    panels = []
+    for row in range(2):
+        for column in range(2):
+            box = (round(column * half_w) + (gx if column else 0), round(row * half_h) + (gy if row else 0),
+                   round((column + 1) * half_w) - (0 if column else gx), round((row + 1) * half_h) - (0 if row else gy))
+            panel = sheet.crop(box).convert("RGB").resize(TARGET_SIZE, Image.LANCZOS)
+            panels.append(panel.filter(ImageFilter.UnsharpMask(radius=1.6, percent=60, threshold=2)))
+    return panels
+
+
+class SheetImageProvider(CodexImageProvider):
+    """Four pictures per Codex call: one 2x2 contact sheet, cropped apart. Cuts the number of calls (and the rate limit) by 4,
+    at the price of resolution (panels are upscaled) and of exact control: a bad panel means redoing the whole sheet.
+    Pictures are grouped in plan order, so neighbouring scenes share a sheet and therefore a look."""
+    name = "codex-sheet"
+
+    def __init__(self, *, workers: int = 2, **kwargs) -> None:
+        super().__init__(**kwargs)
+        self.workers = workers
+
+    @staticmethod
+    def sheet_prompt(requests: list[ImageRequest]) -> str:
+        places = ("top-left", "top-right", "bottom-left", "bottom-right")
+        lines = [f"Panel {number} ({places[number - 1]}): {request.prompt}" for number, request in enumerate(requests, 1)]
+        lines += [f"Panel {number} ({places[number - 1]}): any extra scene in the same style (it will be discarded)"
+                  for number in range(len(requests) + 1, SHEET_PANELS + 1)]
+        panels = "\n".join(lines)
+        return ("Generate exactly one image with your image generation tool, at the highest resolution it supports. The image is a "
+                "contact sheet of FOUR separate paintings in a 2x2 grid, each panel exactly one quarter of the canvas with a 16:9 shape, "
+                "separated by a thin plain dark gutter, with no borders, frames, captions or text anywhere. Every panel uses the same "
+                "painterly style, shows a different scene, and fills its panel edge to edge. Do not try to save or write any file.\n" + panels)
+
+    def prepare(self, requests: list[ImageRequest], folder: Path) -> None:
+        todo = [request for request in requests if find_existing(folder, request) is None]
+        groups = [todo[start:start + SHEET_PANELS] for start in range(0, len(todo), SHEET_PANELS)]
+        with ThreadPoolExecutor(max_workers=max(1, self.workers)) as pool:
+            list(pool.map(lambda group: self._one_sheet(group, folder), groups))
+
+    def _one_sheet(self, group: list[ImageRequest], folder: Path) -> None:
+        from PIL import Image
+
+        with self._lock:
+            if self.calls >= self.max_images:
+                return
+            self.calls += 1
+        folder.mkdir(parents=True, exist_ok=True)
+        work = folder / f".codex-sheet-{group[0].id}"
+        work.mkdir(exist_ok=True)
+        try:
+            result = self._run([self.codex, "exec", "--skip-git-repo-check", "-s", "read-only", "--ephemeral", "-C", str(work.resolve()),
+                                self.sheet_prompt(group)], capture_output=True, text=True, timeout=self.timeout, check=False)
+            header = f"{result.stdout or ''}\n{result.stderr or ''}"[:4000]
+            match = self._SESSION.search(header)
+            pictures = sorted((self.store / match.group(1)).glob("*.png"), key=lambda p: p.stat().st_mtime) if match else []
+            if not pictures:
+                return
+            with Image.open(pictures[-1]) as sheet:
+                for request, panel in zip(group, split_sheet(sheet)):
+                    target = folder / request.filename
+                    pending = target.with_suffix(".part")
+                    panel.save(pending, format="PNG")
+                    pending.replace(target)
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+
 class PlaceholderProvider:
     name = "placeholder"
 
@@ -123,6 +204,9 @@ def collect(requests: list[ImageRequest], provider: ImageProvider, folder: Path,
     """Ask for every image. Returns (id -> path, id -> reason it is missing); a missing image never aborts the others."""
     got: dict[str, Path] = {}
     missing: dict[str, str] = {}
+    prepare = getattr(provider, "prepare", None)
+    if prepare is not None:
+        prepare(requests, folder)
 
     def one(request: ImageRequest) -> None:
         try:

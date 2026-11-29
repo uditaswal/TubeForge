@@ -29,6 +29,7 @@ World War") is the first topic; nothing in the code knows about history, only th
 | D3 | One Codex call for the WWI plan | VERIFIED: 1,451 words, 60 scenes, 31 images, 5 sources; read, accurate, one story thread; the operator has not reviewed the wording |
 | D4 | Can Codex CLI generate images? | VERIFIED: yes, but its sandbox cannot save the file; the provider takes Codex's own copy from `~/.codex/generated_images/<session id>/`. Style held across 17 images, no text in any |
 | D5 | Full render | VERIFIED as a first cut: all 31 Codex images, 668 s, 1920x1080, QA probe clean, contact sheet viewed (varied pictures, no text). The operator has not watched it; captions are off on 15 lines; shot transitions are dips to black |
+| D8 | `--provider codex-sheet`: four pictures per Codex call (2x2 contact sheet, cropped apart) | VERIFIED on one real sheet: clean gutters, one style, no text; panel is 836x470 before the 2.3x Lanczos+unsharp upscale, a little softer than a native image; not yet run on a whole film. A film of 31 images takes 8 calls instead of 31. |
 | D6 | Cross-dissolves (now short dips), music bed, map overlays | NOT STARTED |
 | D7 | Worker job kind / Batch plans select, landscape QA profile | NOT STARTED (Codex owns the long-form lane: coordinate) |
 

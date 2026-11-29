@@ -245,3 +245,45 @@ def test_draft_substitution_uses_the_nearest_existing_picture_and_says_so(tmp_pa
     assert {ref for sc in new.scenes for ref in sc.images} == {"img_a"} and [i.id for i in new.images] == ["img_a"]
     with pytest.raises(run.DocuError):
         run.substitute_missing(plan, set())
+
+
+def test_split_sheet_cuts_four_panels_without_the_gutter():
+    from PIL import Image
+
+    sheet = Image.new("RGB", (1672, 941), (10, 10, 10))
+    colours = [(200, 30, 30), (30, 200, 30), (30, 30, 200), (200, 200, 30)]
+    for index, colour in enumerate(colours):
+        column, row = index % 2, index // 2
+        sheet.paste(colour, (column * 836 + (3 if column else 0), row * 470 + (3 if row else 0), (column + 1) * 836 - (0 if column else 3), (row + 1) * 470 - (0 if row else 3)))
+    panels = images.split_sheet(sheet)
+    assert [p.size for p in panels] == [(1920, 1080)] * 4
+    for panel, colour in zip(panels, colours):
+        edge = panel.getpixel((2, 2)), panel.getpixel((1900, 1060))
+        assert all(abs(a - b) < 25 for pixel in edge for a, b in zip(pixel, colour)), (edge, colour)   # no dark gutter at any corner
+
+
+def test_sheet_provider_makes_one_call_per_four_pictures(tmp_path):
+    from PIL import Image
+
+    store = tmp_path / "store"
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append(command[-1])
+        session = f"0000bbbb-0000-0000-0000-{len(calls):012d}"
+        (store / session).mkdir(parents=True)
+        Image.new("RGB", (1672, 941), (90, 60, 40)).save(store / session / "sheet.png")
+        return type("Done", (), {"returncode": 0, "stdout": "", "stderr": f"session id: {session}\n"})()
+
+    plan = make_plan()
+    ids = [f"img_x{n}" for n in range(5)]
+    reqs = [storyboard.ImageRequest(i, "scene", f"Scene number {n} painted in detail", "d" * 12, f"{i}.png") for n, i in enumerate(ids)]
+    provider = images.SheetImageProvider(max_images=5, run=fake_run, store=store, workers=1)
+    got, missing = images.collect(reqs, provider, tmp_path / "out")
+    assert len(calls) == 2 and set(got) == set(ids) and not missing           # 5 pictures -> 2 sheets
+    assert "Panel 4 (bottom-right)" in calls[0] and "Panel 4 (bottom-right): any extra scene" in calls[1]
+    again, _ = images.collect(reqs, provider, tmp_path / "out")
+    assert len(calls) == 2                                                     # nothing is regenerated
+    tight = images.SheetImageProvider(max_images=1, run=fake_run, store=store, workers=1)
+    got, missing = images.collect(reqs, tight, tmp_path / "other")
+    assert len(got) == 4 and len(missing) == 1 and plan
