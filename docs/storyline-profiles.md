@@ -1,6 +1,6 @@
 # Series profiles (review branch)
 
-These controls are implemented in the review branch and await signed-in acceptance/deployment. Developer dashboard: `http://127.0.0.1:62065`.
+These controls passed the fixture-backed signed-in browser workflow on the review branch; deployment and real-provider acceptance remain pending. Developer dashboard: `http://127.0.0.1:62065`.
 
 1. Open **Batch plans → Series profiles**. Create an ID such as `mahabharat-series`, name it, and select the existing account group in Accounts. The series stores that group reference and snapshots its connections. Account credentials stay in Accounts. Connect accounts there before delivery.
 2. Choose production profile `kahani` for Mahabharat (Hindi `hi`), and voice/music defaults (listen in the existing Studio media library), guidance and default description. Set timezone, daily slots and manual or deadline dispatch preference. Save the profile.

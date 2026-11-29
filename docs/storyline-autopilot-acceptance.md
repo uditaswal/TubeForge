@@ -22,8 +22,8 @@
 
 ## Left
 
-- Revalidate the expanded profile/group/Kahani browser workflow and remaining series regression on the merged base. Previous stale-base browser results do not prove this integration.
-- Update old theme-selection tests to exercise the shared library semantics; validate any remaining series request options against registry capabilities. Kahani revisions now queue through its existing generation contract and preserve its frozen source policy; manual package editing remains disabled. Expanded browser verification is pending.
+- Remaining merged-base regression is recorded below. The expanded signed-in profile/group/Kahani/backlog browser workflow passed; screenshots were inspected at three widths.
+- Old theme-selection tests now exercise shared-library semantics; validate any remaining series request options against registry capabilities. Kahani revisions now queue through its existing generation contract and preserve its frozen source policy; manual package editing remains disabled. Fixture-backed browser verification passed; real-provider acceptance remains pending.
 - Finish the series-wide automatic preparation/reviewed dispatch orchestration; a preference is not authorization for unseen posts. Retain exact approvals.
 - Real Hindi Kahani/profile end-to-end artifact acceptance is outstanding. No live uploads, paid calls, deployment, merge to main or remote push occurred.
 
@@ -43,7 +43,7 @@ Current objective remains active. This is an evidence checklist, not a replaceme
 | Select/upload/listen to background audio; preview voices | Signed-in browser exercised upload, streaming and fixture voice preview at three widths | Real configured narrator and catalogue playback acceptance |
 | Supply/select scripts and AI guidelines | Pending episode script/editor, exact/assist modes, existing revision tools | Real writer output and creative review |
 | Ask AI to edit a script | Authenticated durable revision queue; same provider/stage/source packet; fixture worker returns to script review; browser queues it | Real writer-backed revision and review |
-| Existing Studio features | Shared Studio request validation and Story rendering; added audience, visual source/style, credits, mascot, watermark, thumbnail guidance, sources/tags/length/ending controls | New parity controls need browser revalidation; inspect remaining Studio capabilities before calling parity complete |
+| Existing Studio features | Shared Studio request validation and registry-selected production profile; added audience, visual source/style, credits, mascot, watermark, thumbnail guidance, sources/tags/length/ending controls | Expanded controls inspected in the merged-base browser; inspect remaining Studio capabilities before calling parity complete |
 | Existing pipeline extension | Existing batch/topic/job/worker/asset/publisher paths reused; no second renderer or uploader | Real job from profile through reviewed final |
 | Ordered episode scheduling | Numbered profile calendar, duplicate checks, queue ordering and public predecessor fence; SQL/API checks | Real multi-episode sequence; late/partial delivery recovery and resource-buffer audit |
 | Auto/manual upload controls | Exact-draft deadline arm/cancel and metadata edit invalidation tested in SQLite and browser | Whole-series automation still requires exact approvals/arming; inspect the remaining orchestration gap without weakening approval rules |
@@ -57,7 +57,7 @@ Current objective remains active. This is an evidence checklist, not a replaceme
 1. Finish the orchestration/Studio parity audit against current code, including series-wide auto/manual behavior and Instagram protocol support.
 2. Implement missing local behavior through existing services; keep new execution limits visible in dashboard settings.
 3. Run remaining relevant batch/settings/scene regression once that coherent coding stage settles.
-4. Revalidate the expanded signed-in workflow at three widths and inspect captured screenshots.
+4. Retain the inspected three-width browser evidence; repeat only when a changed workflow needs new coverage.
 5. Prepare a concrete real-provider/artifact acceptance run under existing operator authorization rules; keep live publication separate.
 
 Already accepted tests should not be repeated unless source changes or unresolved coverage justify it. Never treat fixture media, private upload receipts or a copied AI prompt as proof of real public delivery or creative acceptance.
@@ -83,6 +83,32 @@ Final revision selection after error-mapping changes: `scripts/with_disk_tmp.sh 
 Commands/results:
 - `scripts/with_disk_tmp.sh .venv-benchmark/bin/python -m pytest -q tests/test_publication_deadline.py` — **9 passed**, 2.17 s; includes single dispatch, stale grant/cancellation, metadata invalidation, SQL release fence and atomic series selection/settings override.
 - `scripts/with_disk_tmp.sh timeout 120s .venv-benchmark/bin/python -m pytest -q tests/test_publishing_schedule_api.py` — **1 passed**, 13.27 s outside sandbox; auth/CSRF/stale exact review, bulk arm and existing manual pending controls, fake backend only.
-- JavaScript syntax, Python compile and whitespace checks passed. Browser acceptance for the new panel is pending.
+- JavaScript syntax, Python compile and whitespace checks passed. Browser acceptance for the new panel passed below.
 
-Left: merged-base browser verification of account-group/Kahani/reviewed-backlog controls; automatic future-episode preparation and reviewed-draft handoff still need an end-to-end audit; real Kahani artifact acceptance remains outstanding. Bulk authorization does not approve unseen future videos.
+Left: automatic future-episode preparation and reviewed-draft handoff still need an end-to-end audit; real Kahani artifact acceptance remains outstanding. Bulk authorization does not approve unseen future videos.
+
+
+## Merged-base browser acceptance (30 Nov)
+
+**VERIFIED** for the isolated fixture-backed dashboard workflow only. Command:
+
+```sh
+TUBEFORGE_SERIES_BROWSER=1 TUBEFORGE_SERIES_BROWSER_EVIDENCE=data/tmp/series-spine-browser-review scripts/with_disk_tmp.sh timeout 180s .venv-benchmark/bin/python -m pytest -q tests/test_story_profiles_browser.py
+```
+
+Result: **1 passed in 136.00 s**, outside the sandbox. The test creates an existing account group/YouTube connection, selects Hindi Kahani, imports and edits an episode, edits a draft description, arms/cancels a single deadline, arms an exact reviewed series selection, and queues a Kahani script revision through the signed-in APIs. No writer, uploader or paid provider is called.
+
+Inspected `desktop.png`, `tablet.png`, `phone.png` and `backlog-*.png` through the profile and delivery contact sheets in `data/tmp/series-spine-browser-review/`: readable labels and controls, wrapped approval text, no sideways overflow at 1440/768/390 px. The fixture video is intentionally non-playable; its blank player is **not** playback or creative-quality acceptance. Browser/server cleanup passed; no task-owned browser profile remained.
+
+Capability limits retained for review: the existing Kahani request builder clears `music_track`; selected library beds are not proven integrated into Kahani. Profiles may snapshot Instagram connections, but Instagram dispatch remains parked; a required Instagram destination can therefore hold the series predecessor fence. Resolve that as an explicit destination decision, never a silent omission. No audio or renderer code was added to work around either gap.
+
+
+## Bounded merged regression (30 Nov)
+
+```sh
+scripts/with_disk_tmp.sh timeout 180s .venv-benchmark/bin/python -m pytest -q tests/test_story_profiles.py tests/test_story_profile_migrations.py tests/test_batch_fixes.py tests/test_batch_plans.py tests/test_batch_automation.py tests/test_kahani_batch_request.py tests/test_batch_ui_runtime.py
+```
+
+**IMPLEMENTED**, acceptance incomplete: exited **124** at 180 s with **44 passing indicators**, no reported failure, and no final pytest summary. Log: `data/tmp/series-merged-regression.log`. Host observation near timeout: I/O pressure `some avg10=37.85`, memory pressure `some avg10=0.01`, MemAvailable about 1.7 GiB. The full selection is not accepted and was not restarted. Remaining batch automation/Kahani/UI regression needs a later bounded run; earlier individual passes and browser evidence remain scoped as recorded above. No full suite was run.
+
+Changed request/library tests were verified separately without restarting that group: `scripts/with_disk_tmp.sh timeout 45s .venv-benchmark/bin/python -m pytest -q tests/test_batch_fixes.py` — **11 passed**, 3.92 s (two existing Starlette 422 deprecation warnings). Log: `data/tmp/series-library-regression.log`.

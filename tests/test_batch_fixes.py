@@ -66,21 +66,17 @@ def test_built_in_music_beds_are_not_catalog_tracks():
     assert catalog_track(SimpleNamespace(resolve=lambda name: f"record:{name}"), "Real Track") == "record:Real Track"
 
 
-def test_batch_requests_render_in_the_story_style(settings):
-    assert build_batch_request(short(sources=[]), settings).video_style == "story"
+def test_batch_requests_use_the_registered_standard_pipeline(settings):
+    from tubeforge.pipeline import registry
+    request=build_batch_request(short(sources=[]), settings)
+    assert registry.for_request(request).key == registry.for_batch_profile('standard').key
 
 
-def test_music_selection_requires_an_explicit_compatible_mood(settings, monkeypatch):
-    tracks = [SimpleNamespace(name="Battle", themes=("war",), collection="mahabharata"),
-              SimpleNamespace(name="Sad", themes=("grief",), collection="mahabharata")]
-    monkeypatch.setattr("tubeforge.pipeline.music.MusicCatalog.list", lambda self: tracks)
-    assert rotated_music_track(short(title="Mahabharata war explained", concept="A simple explanation"), settings) is None
-    assert rotated_music_track(short(title="Mahabharata battle scene", concept="A story"), settings) == "Battle"
-    assert rotated_music_track(short(title="Mahabharata tragic story", concept="A story"), settings) == "Sad"
-    assert rotated_music_track(short(title="Another battle scene", concept="A story"), settings) is None
-    assert rotated_music_track(short(title="Mahabharata battle scene", concept="a tragic story"), settings) is None
-    request = build_batch_request(short(title="Mahabharata battle scene", concept="A story", sources=[]), settings)
-    assert request.music_track == "Battle"
+def test_missing_shared_library_metadata_leaves_pipeline_music_default(settings, tmp_path):
+    settings.pipeline.voice.artifact_root = tmp_path / 'artifacts'
+    episode = short(title='Mahabharata battle scene', concept='A story', sources=[])
+    assert rotated_music_track(episode, settings) is None
+    assert build_batch_request(episode, settings).music_track is None
 
 
 def test_music_rotation_is_actually_wired_into_the_batch_request(settings, monkeypatch):
@@ -100,7 +96,8 @@ def test_batch_operator_choices_reach_existing_studio_request(settings):
     assert request.language == 'hi'
     assert request.captions_enabled is False
     assert any('Keep the explanation calm' in note for note in request.notes)
-    assert request.video_style == 'story'
+    from tubeforge.pipeline import registry
+    assert registry.for_request(request).key == 'story'
 
 
 def test_batch_rejects_unavailable_selected_music(settings):

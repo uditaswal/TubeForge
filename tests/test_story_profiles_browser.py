@@ -6,6 +6,8 @@ import socket
 import threading
 import time
 import wave
+from datetime import UTC, datetime, timedelta
+import json
 import pytest
 
 pytestmark = pytest.mark.skipif(os.environ.get('TUBEFORGE_SERIES_BROWSER') != '1', reason='opt-in Chromium workflow')
@@ -27,6 +29,13 @@ def test_series_controls_audio_and_pending_editor_responsive(tmp_path, monkeypat
     # Advertise a configured local narrator while the runtime keeps fixture synthesis.
     settings.pipeline.voice_provider = 'piper'
     app.state.runtime.auth.create_admin('reviewer', 'temporary-browser-password')
+    from tubeforge.db.models import AccountGroupRecord, SocialAccountRecord
+    now=datetime.now(UTC)
+    with app.state.runtime.database.session_factory.begin() as session:
+        session.add(AccountGroupRecord(id='browser-group',name='Mahabharat accounts',category='stories',default_description='',created_at=now,updated_at=now))
+        session.add(SocialAccountRecord(id='browser-yt',group_id='browser-group',platform='youtube',display_name='Browser channel',external_account_id='UC-browser',
+            auth_type='oauth',credential_ciphertext='fixture',scopes_json='[]',status='connected',capabilities_json='[]',is_default=False,
+            disabled=False,last_validated_at=now,created_at=now,updated_at=now))
     listener = socket.socket()
     listener.bind(('127.0.0.1', 0)); listener.listen()
     server = uvicorn.Server(uvicorn.Config(app, log_level='error'))
@@ -61,6 +70,9 @@ def test_series_controls_audio_and_pending_editor_responsive(tmp_path, monkeypat
                 form = page.locator('#storyProfileForm')
                 form.locator('[name="profile_id"]').fill('browser-series')
                 form.locator('[name="name"]').fill('Mahabharat Series')
+                form.locator('[name="profile"]').select_option('kahani')
+                form.locator('[name="account_group_id"]').select_option('browser-group')
+                form.locator('[name="dispatch_mode"]').select_option('deadline')
                 form.locator('[name="language"]').fill('hi')
                 form.locator('[name="description"]').fill('Series default description')
                 form.get_by_role('button',name='Save profile defaults').click()
@@ -85,8 +97,6 @@ def test_series_controls_audio_and_pending_editor_responsive(tmp_path, monkeypat
                     page.screenshot(path=str(evidence/f'{name}.png'), full_page=True)
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), page.evaluate("Array.from(document.querySelectorAll('main *')).filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>({tag:e.tagName,id:e.id,width:e.getBoundingClientRect().width,right:e.getBoundingClientRect().right})).slice(0,12)")
                 # Seed exact draft/review fixtures; browser actions still call real authenticated APIs.
-                import json
-                from datetime import UTC, datetime, timedelta
                 from tubeforge.db.models import PublishingAssetRecord, SocialAccountRecord
                 from tubeforge.pipeline.manual_publish import ManualPublishService
                 from tubeforge.domain.states import JobState
@@ -98,9 +108,6 @@ def test_series_controls_audio_and_pending_editor_responsive(tmp_path, monkeypat
                 with runtime.database.session_factory.begin() as session:
                     session.add(PublishingAssetRecord(id='browser-asset',sha256='a'*64,staged_path='unused.mp4',source_job_id='browser-review',
                         size_bytes=42,duration_seconds=30,width=1080,height=1920,state='ready',created_at=now))
-                    session.add(SocialAccountRecord(id='browser-yt',platform='youtube',display_name='Browser channel',external_account_id='UC-browser',
-                        auth_type='oauth',credential_ciphertext='fixture',scopes_json='[]',status='connected',capabilities_json='[]',is_default=False,
-                        disabled=False,last_validated_at=now,created_at=now,updated_at=now))
                 drafts=ManualPublishService(runtime.database.session_factory)
                 post=drafts.create_draft('browser-asset',{'browser-yt':{'title':'Episode title','caption':'Original description','visibility':'private'}})
                 page.set_viewport_size({'width':1440,'height':1000})
@@ -127,10 +134,36 @@ def test_series_controls_audio_and_pending_editor_responsive(tmp_path, monkeypat
                 page.wait_for_function("document.querySelector('#publishDraftHistory').textContent.includes('Deadline: cancelled')")
                 page.get_by_text('Review exact video, destinations and activity',exact=True).click()
                 page.locator('.schedule-box').get_by_text('Deadline: cancelled',exact=False).wait_for()
+                from tubeforge.db.models import PublishJobRecord
+                with runtime.database.session_factory.begin() as session:
+                    row=session.get(PublishJobRecord,post.id)
+                    data=json.loads(row.metadata_json)
+                    data['dispatch_preferences']={'profile_id':'browser-series','profile_revision':1,'mode':'deadline',
+                        'execute_at':(now+timedelta(minutes=5)).isoformat(),'scheduled_for':(now+timedelta(hours=1)).isoformat()}
+                    row.metadata_json=json.dumps(data)
+                page.goto(base+'/batch',wait_until='networkidle')
+                page.locator('#storyProfile').select_option('browser-series')
+                page.get_by_role('button',name='Load prepared series drafts',exact=True).click()
+                page.locator('#seriesDraftRows [data-series-draft]').check()
+                page.locator('#seriesDraftReview').check()
+                with page.expect_response(lambda response: response.request.method=='POST' and response.url.endswith('/deadlines')) as batch_armed:
+                    page.get_by_role('button',name='Arm selected reviewed drafts',exact=True).click()
+                assert batch_armed.value.ok,batch_armed.value.text()
+                page.get_by_text('exact reviewed deadlines armed.',exact=False).wait_for()
+                for name,width,height in [('desktop',1440,1000),('tablet',768,1024),('phone',390,844)]:
+                    page.set_viewport_size({'width':width,'height':height})
+                    page.screenshot(path=str(evidence/f'backlog-{name}.png'),full_page=True)
+                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+                from tubeforge.pipeline import registry
+                from tubeforge.pipeline.kahani_short import build_content_package
+                from tubeforge.rendering.kahani.schema import KahaniPlan
                 content=package()
-                runtime.jobs.create('browser-review',content.request)
+                request=content.request.model_copy(update={'prompt_version':registry.KAHANI_PROMPT,'language':'hi','voice_id':'hf_beta'})
+                runtime.jobs.create('browser-review',request)
                 runtime.jobs.update_state('browser-review',JobState.SCRIPT_APPROVAL_REQUIRED)
-                runtime.orchestrator._replace_json('browser-review',JobState.CONTENT_GENERATING,'content_package',content.model_dump(mode='json'))
+                plan=KahaniPlan.model_validate_json(Path('tests/fixtures/scripts/kahani_good.json').read_text())
+                runtime.orchestrator._replace_json('browser-review',JobState.CONTENT_GENERATING,'content_package',build_content_package(plan,[s.model_dump(mode='json') for s in request.sources]))
+                runtime.orchestrator._replace_json('browser-review',JobState.CONTENT_GENERATING,'kahani_source_policy',{'schema_version':1,'verified_sources_required':True})
                 page.goto(base+'/#generations',wait_until='networkidle')
                 page.get_by_role('button',name='View / edit script',exact=True).click()
                 page.locator('#codexInstruction').fill('Make the explanation clearer')
