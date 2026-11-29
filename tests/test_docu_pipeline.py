@@ -191,3 +191,24 @@ def test_end_to_end_with_fakes(tmp_path):
     assert "Chapters" in out.description.read_text() and "AI-generated" in out.description.read_text()
     with pytest.raises(run.DocuError, match="placeholder"):
         run.run(plan, tmp_path / "second", provider=images.PlaceholderProvider(), tts=tts, resample=lambda x, a, b: x, master=master, allow_short=True, runner=runner)
+
+
+def test_ffmpeg_commands_are_resumable_and_escape_subtitle_paths(tmp_path):
+    from tubeforge.docu import render
+
+    plan = make_plan()
+    tl = timeline.build(plan, {s.id: 10.0 for s in plan.scenes})
+    seen: list[list[str]] = []
+
+    def runner(command):
+        seen.append(command)
+        Path(command[-1]).write_bytes(b"v" * 4096)
+
+    imgs = {"img_a": tmp_path / "a.png", "img_b": tmp_path / "b.png"}
+    first = render.render_shots(tl.shots, imgs, tmp_path / "shots", runner=runner)
+    assert len(first) == len(tl.shots) == len(seen)
+    again = render.render_shots(tl.shots, imgs, tmp_path / "shots", runner=runner)
+    assert again == first and len(seen) == len(tl.shots)          # nothing re-rendered on restart
+    command = render.final_command(tmp_path / "s.mp4", tmp_path / "m.wav", Path("/tmp/it's: odd/c.ass"), tmp_path / "f.mp4")
+    assert "subtitles='/tmp/it\\'s\\: odd/c.ass'" in command[command.index("-vf") + 1]
+    assert command[command.index("-s") + 1] == "1920x1080"
