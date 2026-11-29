@@ -1,0 +1,305 @@
+"""Optional Google Cloud text-to-speech (Gemini TTS) by API key: a paid external API, off by default.
+
+Rules this module enforces (plan T12, AGENTS.md "no paid API without approval"):
+- The key comes from ``GOOGLE_TTS_API_KEY`` and is sent only in the ``x-goog-api-key`` header, never in a URL, a log line, a cache file,
+  an artifact or an error message. API key only: no OAuth, no service account.
+- Every synthesis is cached by a hash of (text, language, model, voice, prompt, rate), so a retry or a re-render never bills twice.
+- Every billed call is counted in a ledger; a monthly character cap (a Setting) refuses the call instead of billing. ``KahaniTts`` then
+  falls back to the local Kokoro voice for that sentence and records a visible note: never a silent bill.
+- The request shape is the operator-supplied one (LINEAR16, ``input.prompt`` + ``input.text``, ``voice.modelName``).
+"""
+from __future__ import annotations
+
+import base64
+import fcntl
+import hashlib
+import io
+import json
+import os
+import re
+import urllib.error
+import urllib.request
+import wave
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+
+import numpy as np
+
+ENDPOINT = "https://texttospeech.googleapis.com/v1/text:synthesize"
+KEY_ENV = "GOOGLE_TTS_API_KEY"
+TERMS_URL = "https://cloud.google.com/terms/service-terms"
+PRICING_URL = "https://cloud.google.com/text-to-speech/pricing"
+DEFAULT_CAP = 20_000
+PREVIEW_TEXT = "नमस्ते, यह आवाज़ का एक छोटा सा नमूना है।"
+MAX_TEXT_CHARS = 5_000
+_LANG = re.compile(r"^[a-z]{2,3}-[A-Z]{2}$")
+_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
+
+
+class GoogleTtsError(RuntimeError):
+    """A failure that is safe to show: it never contains the key."""
+
+
+class GoogleTtsKeyMissing(GoogleTtsError):
+    pass
+
+
+class GoogleTtsCapExceeded(GoogleTtsError):
+    def __init__(self, used: int, cap: int, needed: int) -> None:
+        super().__init__(f"The monthly Google voice limit would be passed: {used} of {cap} characters used, {needed} needed.")
+        self.used, self.cap, self.needed = used, cap, needed
+
+
+@dataclass(frozen=True)
+class VoiceConfig:
+    language_code: str = "hi-IN"
+    model_name: str = "gemini-3.1-flash-tts-preview"
+    voice_name: str = "Schedar"
+    prompt: str = "Read aloud in a warm, welcoming tone."
+    speaking_rate: float = 1.0
+
+    def validated(self) -> "VoiceConfig":
+        if not _LANG.match(self.language_code):
+            raise ValueError("Language must look like hi-IN.")
+        if not _NAME.match(self.model_name):
+            raise ValueError("Model name may use letters, digits, dots, dashes and underscores (up to 80 characters).")
+        if not _NAME.match(self.voice_name):
+            raise ValueError("Voice name may use letters, digits, dots, dashes and underscores (up to 80 characters).")
+        if not 0 < len(self.prompt.strip()) <= 300:
+            raise ValueError("The speaking style must be 1 to 300 characters.")
+        if not 0.5 <= float(self.speaking_rate) <= 2.0:
+            raise ValueError("Speaking rate must be between 0.5 and 2.0.")
+        return VoiceConfig(self.language_code, self.model_name, self.voice_name, self.prompt.strip(), round(float(self.speaking_rate), 3))
+
+
+class ConfigStore:
+    """The operator's chosen voice, kept in one small JSON file (no secrets)."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = Path(path)
+
+    def load(self) -> VoiceConfig:
+        try:
+            raw = json.loads(self.path.read_text(encoding="utf-8"))
+            return VoiceConfig(**{k: raw[k] for k in asdict(VoiceConfig()) if k in raw}).validated()
+        except (OSError, ValueError, TypeError):
+            return VoiceConfig()
+
+    def save(self, config: VoiceConfig, actor: str) -> VoiceConfig:
+        config = config.validated()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix(".tmp")
+        tmp.write_text(json.dumps({**asdict(config), "changed_by": actor, "changed_at": datetime.now(UTC).isoformat()}, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(self.path)
+        return config
+
+
+def cache_key(text: str, config: VoiceConfig) -> str:
+    return hashlib.sha256(json.dumps([text, config.language_code, config.model_name, config.voice_name, config.prompt, config.speaking_rate],
+                                     ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+class Ledger:
+    """Append-only count of billed characters, one JSON line per billed call (no text, no key)."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = Path(path)
+
+    def add(self, characters: int, now: datetime) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.path.open("a", encoding="utf-8") as stream:
+            fcntl.flock(stream, fcntl.LOCK_EX)
+            stream.write(json.dumps({"at": now.isoformat(), "chars": int(characters)}) + "\n")
+
+    def total(self, *, since: datetime) -> int:
+        total = 0
+        try:
+            for line in self.path.read_text(encoding="utf-8").splitlines():
+                try:
+                    row = json.loads(line)
+                    if datetime.fromisoformat(row["at"]) >= since:
+                        total += int(row["chars"])
+                except (ValueError, KeyError, TypeError):
+                    continue
+        except OSError:
+            return 0
+        return total
+
+    def month_total(self, now: datetime) -> int:
+        return self.total(since=now.replace(day=1, hour=0, minute=0, second=0, microsecond=0))
+
+    def day_total(self, now: datetime) -> int:
+        return self.total(since=now.replace(hour=0, minute=0, second=0, microsecond=0))
+
+
+Transport = Callable[[str, dict, bytes, float], tuple[int, bytes]]
+
+
+def urllib_transport(url: str, headers: dict, body: bytes, timeout: float) -> tuple[int, bytes]:
+    request = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 - fixed https endpoint, see ``GoogleTtsClient.endpoint``
+            return response.status, response.read(25_000_000)
+    except urllib.error.HTTPError as error:
+        return error.code, error.read(200_000)
+    except (urllib.error.URLError, TimeoutError, OSError) as error:
+        raise GoogleTtsError("Could not reach the Google voice service. Check the network and try again.") from error
+
+
+@dataclass(frozen=True)
+class Synthesis:
+    wav: bytes
+    cached: bool
+    characters: int
+
+
+def decode_wav(wav: bytes) -> tuple[np.ndarray, int]:
+    """LINEAR16 reply to mono float32 samples and the sample rate."""
+    try:
+        with wave.open(io.BytesIO(wav), "rb") as source:
+            rate, width, channels = source.getframerate(), source.getsampwidth(), source.getnchannels()
+            frames = source.readframes(source.getnframes())
+    except (wave.Error, EOFError) as error:
+        raise GoogleTtsError("Google returned audio that is not a WAV file.") from error
+    if width != 2:
+        raise GoogleTtsError("Google returned audio that is not 16-bit.")
+    samples = np.frombuffer(frames, dtype="<i2").astype(np.float32) / 32768.0
+    if channels > 1:
+        samples = samples.reshape(-1, channels).mean(axis=1)
+    return samples, int(rate)
+
+
+class GoogleTtsClient:
+    def __init__(self, root: Path, *, api_key: Callable[[], str | None] | None = None, transport: Transport | None = None,
+                 clock: Callable[[], datetime] | None = None, cap: Callable[[], int] | None = None, endpoint: str = ENDPOINT,
+                 timeout: float = 60.0) -> None:
+        self.root = Path(root)
+        self._key = api_key or (lambda: os.environ.get(KEY_ENV))
+        self._transport = transport or urllib_transport
+        self._clock = clock or (lambda: datetime.now(UTC))
+        self._cap = cap or default_cap
+        self.endpoint = endpoint          # only tests point this elsewhere; it is not an operator setting
+        self.timeout = timeout
+        self.cache_dir = self.root / "audio"
+        self.ledger = Ledger(self.root / "ledger.jsonl")
+
+    @property
+    def key_is_set(self) -> bool:
+        return bool((self._key() or "").strip())
+
+    def usage(self) -> dict:
+        now = self._clock()
+        used, cap = self.ledger.month_total(now), int(self._cap())
+        return {"month_characters": used, "day_characters": self.ledger.day_total(now), "monthly_cap": cap, "remaining": max(cap - used, 0)}
+
+    def synthesize(self, text: str, config: VoiceConfig) -> Synthesis:
+        text = text.strip()
+        config = config.validated()
+        if not text:
+            raise GoogleTtsError("There is no text to speak.")
+        if len(text) > MAX_TEXT_CHARS:
+            raise GoogleTtsError(f"Google voice takes at most {MAX_TEXT_CHARS} characters at once.")
+        key = cache_key(text, config)
+        path = self.cache_dir / f"{key}.wav"
+        if path.is_file():
+            return Synthesis(path.read_bytes(), True, 0)            # a cache hit never calls Google and is never counted
+        secret = (self._key() or "").strip()
+        if not secret:
+            raise GoogleTtsKeyMissing("GOOGLE_TTS_API_KEY is not set, so the Google voice cannot be used.")
+        needed = len(text) + len(config.prompt)
+        now = self._clock()
+        used, cap = self.ledger.month_total(now), int(self._cap())
+        if used + needed > cap:
+            raise GoogleTtsCapExceeded(used, cap, needed)           # never a silent bill
+        body = json.dumps({
+            "audioConfig": {"audioEncoding": "LINEAR16", "pitch": 0, "speakingRate": config.speaking_rate},
+            "input": {"prompt": config.prompt, "text": text},
+            "voice": {"languageCode": config.language_code, "modelName": config.model_name, "name": config.voice_name},
+        }, ensure_ascii=False).encode("utf-8")
+        status, payload = self._transport(self.endpoint, {"content-type": "application/json; charset=utf-8", "x-goog-api-key": secret}, body, self.timeout)
+        if status != 200:
+            raise GoogleTtsError(self._failure(status, payload, secret))
+        try:
+            wav = base64.b64decode(json.loads(payload)["audioContent"], validate=True)
+        except (ValueError, KeyError, TypeError) as error:
+            raise GoogleTtsError("Google answered without usable audio.") from error
+        decode_wav(wav)                                              # refuse anything that is not 16-bit WAV before caching it
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_bytes(wav)
+        tmp.replace(path)
+        self.ledger.add(needed, now)
+        return Synthesis(wav, False, needed)
+
+    @staticmethod
+    def _failure(status: int, payload: bytes, secret: str) -> str:
+        reason = ""
+        try:
+            reason = str(json.loads(payload).get("error", {}).get("message", ""))[:200]
+        except (ValueError, AttributeError):
+            pass
+        reason = reason.replace(secret, "[key]")
+        hint = {400: "Check the model, voice and language.", 401: "The key was refused.", 403: "The key is not allowed to use this service (is the Text-to-Speech API enabled for it?).",
+                404: "That model or voice was not found.", 429: "Google is rate-limiting this key; try again later."}.get(status, "")
+        return f"Google voice failed (HTTP {status}). {hint} {reason}".strip()
+
+
+def default_cap() -> int:
+    from tubeforge.core import runtime_settings
+
+    return int(runtime_settings.shared().value("google_tts.monthly_char_cap", DEFAULT_CAP))
+
+
+def google_enabled() -> bool:
+    from tubeforge.core import runtime_settings
+
+    return bool(runtime_settings.shared().value("google_tts.enabled", False))
+
+
+def default_root() -> Path:
+    return Path(os.environ.get("TUBEFORGE_GOOGLE_TTS_ROOT", "data/cache/google_tts"))
+
+
+def default_config_path() -> Path:
+    return Path(os.environ.get("TUBEFORGE_GOOGLE_TTS_CONFIG", "data/config/google-tts.json"))
+
+
+class KahaniTts:
+    """The ``tts(text, voice) -> (samples, rate)`` callable the kahani producer takes: Google first, Kokoro when Google cannot be used.
+
+    A sentence that falls back is listed in ``notes`` with the plain reason, so the render report and the review can show it.
+    """
+
+    def __init__(self, client: GoogleTtsClient, config: VoiceConfig, fallback: Callable[[str, str], tuple[np.ndarray, int]]) -> None:
+        self.client, self.config, self.fallback = client, config.validated(), fallback
+        self.notes: list[str] = []
+        self.google_sentences = 0
+        self.fallback_sentences = 0
+        self._disabled: str | None = None
+
+    def __call__(self, text: str, voice: str) -> tuple[np.ndarray, int]:
+        if self._disabled is None:
+            try:
+                result = self.client.synthesize(text, self.config)
+                self.google_sentences += 1
+                return decode_wav(result.wav)
+            except GoogleTtsCapExceeded as error:
+                self._disabled = f"{error} Kokoro is used from here on."
+            except GoogleTtsKeyMissing as error:
+                self._disabled = f"{error} Kokoro is used instead."
+            except GoogleTtsError as error:
+                self._disabled = f"{error} Kokoro is used from here on."
+            self.notes.append(self._disabled)
+        self.fallback_sentences += 1
+        return self.fallback(text, voice)
+
+    def license_entry(self) -> dict:
+        used = self.google_sentences > 0
+        return {
+            "asset": "voice", "provider": "google-cloud-tts" if used else "kokoro", "model": self.config.model_name if used else "kokoro-v1.0",
+            "voice_id": self.config.voice_name if used else None, "language": self.config.language_code, "terms": TERMS_URL, "pricing": PRICING_URL,
+            "google_sentences": self.google_sentences, "fallback_sentences": self.fallback_sentences, "notes": list(self.notes),
+            "note": "Synthetic narration; Google Cloud Text-to-Speech is a paid service used under Google's terms. Disclose it as synthetic.",
+        }

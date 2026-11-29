@@ -22,6 +22,7 @@ sys.path.insert(0, str(REPO / "src"))
 
 from tubeforge.pipeline import kahani_short  # noqa: E402
 from tubeforge.rendering.kahani import alignment, hyperframes_renderer  # noqa: E402
+from tubeforge.providers.voice import google_tts  # noqa: E402
 from tubeforge.rendering.kahani.schema import KahaniPlan  # noqa: E402
 
 SOURCES = [{"source_id": "s1", "url": "https://example.org/rani-lakshmibai", "title": "Rani Lakshmibai (reference retelling; replace with the real source)",
@@ -40,6 +41,8 @@ def main() -> int:
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--sources", type=Path, help="sources.json (source_id/url/title/excerpt); default: one placeholder")
+    parser.add_argument("--voice-provider", choices=("auto", "kokoro", "google"), default="auto",
+                        help="auto: Google only when Settings has it on and the key is set; google: Google first, Kokoro as the fallback; kokoro: local only")
     parser.add_argument("--fake-voice", action="store_true")
     parser.add_argument("--no-align", action="store_true", help="skip Whisper forced alignment (letter-weight estimate)")
     parser.add_argument("--stub-render", action="store_true", help="labelled boxes instead of HyperFrames")
@@ -50,6 +53,13 @@ def main() -> int:
     args = parser.parse_args()
     plan = KahaniPlan.model_validate(json.loads(args.plan.read_text(encoding="utf-8")))
     tts = fake_tts if args.fake_voice else kahani_short.kokoro_hindi_tts(Path(args.kokoro_model), Path(args.voices))
+    google = None
+    if not args.fake_voice and args.voice_provider != "kokoro":
+        client = google_tts.GoogleTtsClient(google_tts.default_root())
+        if args.voice_provider == "google" or (google_tts.google_enabled() and client.key_is_set):
+            google = google_tts.KahaniTts(client, google_tts.ConfigStore(google_tts.default_config_path()).load(), tts)
+            tts = google
+            print("voice: Google first, Kokoro as the fallback", flush=True)
     aligner = None
     if not args.no_align and not args.fake_voice:
         model, threads, _ = alignment.configured_options()
@@ -61,6 +71,11 @@ def main() -> int:
         renderer = hyperframes_renderer.HyperFramesRenderer(hyperframes_bin=args.hyperframes, node_path=args.node_path, keep_project=args.out / "hf-project")
         width, height = 1080, 1920
     out = kahani_short.produce(plan, args.out, sources=json.loads(args.sources.read_text(encoding="utf-8")) if args.sources else SOURCES, tts=tts, renderer=renderer, aligner=aligner, width=width, height=height)
+    if google is not None:                      # record provider, model, voice, terms and any fallback in the audio licence trail
+        provenance = json.loads(out.audio_provenance.read_text(encoding="utf-8"))
+        provenance["audio_licenses"] = [entry for entry in provenance["audio_licenses"] if entry.get("asset") != "voice"] + [google.license_entry()]
+        out.audio_provenance.write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
+        out.report["voice"] = {"google_sentences": google.google_sentences, "fallback_sentences": google.fallback_sentences, "notes": google.notes}
     print(json.dumps(out.report, ensure_ascii=False, indent=2))
     return 0
 

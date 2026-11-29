@@ -77,6 +77,8 @@ shared by the web server and the worker. API: `GET /api/runtime-settings`, `PUT`
 | `kahani.alignment_threads` | 2 | CPU threads for Hindi word timing (1-4). |
 | `kahani.alignment_timeout_seconds` | 600 | Whole-Short budget for Hindi word timing; lines left over use the estimate and the notes say so. |
 | `kahani.render_timeout_seconds` | 1800 | Time one kahani Short's HyperFrames render may run before it is stopped and retried (120-7200). |
+| `google_tts.enabled` | off | Kahani Shorts ask Google Cloud Text-to-Speech first (paid, optional) and fall back to Kokoro with a note. Needs `GOOGLE_TTS_API_KEY` in `.env`. The voice choice (language, model, voice, speaking style, rate) and the sample button are in the "Voice: Google (preview)" section at the bottom of the page. |
+| `google_tts.monthly_char_cap` | 20,000 | Most characters sent to Google per calendar month (text plus style line, cached repeats free). Over the limit the call is refused and Kokoro is used. |
 | `worker.max_attempts` | `worker.max_attempts` in config (3) | Worker retries for temporary failures (runner down, timeout) before a job fails. |
 
 **Not a setting:** the two-attempt limit per exact source packet is part of the safety contract (`AGENTS.md`). The

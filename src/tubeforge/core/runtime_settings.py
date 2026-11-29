@@ -255,6 +255,13 @@ DEFINITIONS: tuple[Definition, ...] = (
     Definition("kahani.render_timeout_seconds", "Kahani Shorts", "Time allowed to draw one Short (seconds)",
                "How long the HyperFrames render of one kahani Short may run before it is stopped and retried. A 50-second Short takes about "
                "5-12 minutes on this machine depending on its load. Applies to the next Short.", "int", lambda s: 1800, 120, 7200),
+    Definition("google_tts.enabled", "Google voice (paid, optional)", "Use the Google voice for kahani Shorts",
+               "Off (default): narration uses the local Kokoro voice, which is free. On: a kahani Short asks Google Cloud Text-to-Speech first, sentence by sentence, "
+               "and falls back to Kokoro (with a note) when the key is missing, Google fails or the monthly limit below is reached. Needs GOOGLE_TTS_API_KEY in .env. Applies to the next Short.",
+               "bool", lambda s: False),
+    Definition("google_tts.monthly_char_cap", "Google voice (paid, optional)", "Most characters sent to Google per month",
+               "Counts the text plus the speaking-style line of every billed call; cached repeats are free and not counted. When the next call would pass this limit it is refused and Kokoro "
+               "is used, never a silent bill. Applies to the next call.", "int", lambda s: 20_000, 0, 5_000_000),
     Definition("worker.retry_base_seconds", "Retries", "First wait before a retry (seconds)",
                "After a temporary failure the worker waits this long, then twice as long each time, up to the cap below.",
                "int", lambda s: s.worker.retry_base_seconds, 1, 3600),
