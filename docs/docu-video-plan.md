@@ -24,13 +24,17 @@ World War") is the first topic; nothing in the code knows about history, only th
 ## Tasks
 | # | Task | Status |
 |---|------|--------|
-| D1 | Plan schema, prompt, storyboard, image providers | IMPLEMENTED (unit tests written, not yet run) |
-| D2 | Timeline, Ken Burns filters, ASS captions, ffmpeg render, run orchestrator, `scripts/docu_make.py` | IMPLEMENTED (same) |
-| D3 | One Codex call for the WWI plan; operator reads it | NOT STARTED (needs go-ahead; about one call) |
-| D4 | Image test: can Codex CLI generate one image? | NOT STARTED (one call, report cost first) |
-| D5 | Dry run with placeholders + fake voice, then real Kokoro render in the background | NOT STARTED |
-| D6 | Cross-dissolves between shots (now short dips), background music bed, map overlays | NOT STARTED |
-| D7 | Wire as a worker job kind / Batch plans select, QA profile for landscape long-form | NOT STARTED (Codex owns the long-form lane: coordinate) |
+| D1 | Plan schema, prompt, storyboard, image providers | VERIFIED (25 fake-backed unit tests; a real plan parsed) |
+| D2 | Timeline, Ken Burns filters, ASS captions, ffmpeg render, orchestrator, QA probe, `scripts/docu_make.py` | VERIFIED for a draft: 668 s 1920x1080 25 fps h264/aac, -14.3 LUFS, TP -1.95; probe contract passes; contact sheet viewed |
+| D3 | One Codex call for the WWI plan | VERIFIED: 1,451 words, 60 scenes, 31 images, 5 sources; read, accurate, one story thread; the operator has not reviewed the wording |
+| D4 | Can Codex CLI generate images? | VERIFIED: yes, but its sandbox cannot save the file; the provider takes Codex's own copy from `~/.codex/generated_images/<session id>/`. Style held across 17 images, no text in any |
+| D5 | Draft render | DONE with 17 of 31 images (Codex usage limit, resets 11:21 AM IST); 14 images substituted, so the second half repeats two pictures. **Draft, not publishable.** |
+| D6 | Cross-dissolves (now short dips), music bed, map overlays | NOT STARTED |
+| D7 | Worker job kind / Batch plans select, landscape QA profile | NOT STARTED (Codex owns the long-form lane: coordinate) |
+
+**Next:** after the Codex limit resets re-run `images` (only the 14 missing are made), then `render` without `--draft`.
+Whisper alignment fell back to the letter estimate on 15 lines (a word-count mismatch, likely years and numbers), so captions
+are slightly off there. The render took 44 min on this host (Whisper small plus 85 shots): one render at a time.
 
 ## Commands
 ```
