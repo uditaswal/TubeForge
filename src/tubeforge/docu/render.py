@@ -1,0 +1,71 @@
+"""ffmpeg rendering for stills: one small clip per shot (resumable), concat, then one final pass with captions and audio.
+
+Chromium is not used, so a 10-minute film fits in the host's memory: each ffmpeg call handles one shot or one concat.
+"""
+from __future__ import annotations
+
+import subprocess
+from collections.abc import Callable
+from pathlib import Path
+
+from .timeline import FPS, HEIGHT, WIDTH, Shot, kenburns_filter
+
+Runner = Callable[[list[str]], None]
+
+
+def run_ffmpeg(command: list[str], *, timeout: float = 1800.0) -> None:
+    result = subprocess.run(command, capture_output=True, text=True, timeout=timeout, check=False)
+    if result.returncode != 0:
+        raise RuntimeError(f"ffmpeg failed ({result.returncode}): {result.stderr[-600:]}")
+
+
+def shot_command(image: Path, shot: Shot, out: Path, *, ffmpeg: str = "ffmpeg", threads: int = 2) -> list[str]:
+    frames = max(2, round(shot.duration * FPS))
+    return [ffmpeg, "-y", "-v", "error", "-i", str(image), "-vf", kenburns_filter(shot.motion, shot.duration),
+            "-frames:v", str(frames), "-r", str(FPS), "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+            "-threads", str(threads), "-pix_fmt", "yuv420p", str(out)]
+
+
+def render_shots(shots: tuple[Shot, ...], images: dict[str, Path], folder: Path, *, runner: Runner = run_ffmpeg,
+                 ffmpeg: str = "ffmpeg", progress: Callable[[int, int], None] = lambda done, total: None,
+                 cancelled: Callable[[], bool] = lambda: False) -> list[Path]:
+    """Render every shot not already on disk (a restart resumes). A shot file is written under a temp name and renamed."""
+    folder.mkdir(parents=True, exist_ok=True)
+    clips: list[Path] = []
+    for shot in shots:
+        if cancelled():
+            raise RuntimeError("render cancelled")
+        target = folder / f"shot_{shot.index:04d}_{int(shot.duration * 1000)}ms.mp4"
+        if not (target.exists() and target.stat().st_size > 2048):
+            pending = target.with_suffix(".part.mp4")
+            runner(shot_command(images[shot.image], shot, pending, ffmpeg=ffmpeg))
+            pending.replace(target)
+        clips.append(target)
+        progress(len(clips), len(shots))
+    return clips
+
+
+def concat(clips: list[Path], out: Path, *, runner: Runner = run_ffmpeg, ffmpeg: str = "ffmpeg") -> Path:
+    listing = out.with_suffix(".txt")
+    listing.write_text("".join(f"file '{clip.resolve()}'\n" for clip in clips), encoding="utf-8")
+    runner([ffmpeg, "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(listing), "-c", "copy", str(out)])
+    listing.unlink(missing_ok=True)
+    return out
+
+
+def final_command(silent: Path, audio: Path, subtitles: Path, out: Path, *, ffmpeg: str = "ffmpeg", fonts_dir: Path | None = None,
+                  threads: int = 2) -> list[str]:
+    sub = str(subtitles).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
+    filter_ = f"subtitles='{sub}'" + (f":fontsdir='{fonts_dir}'" if fonts_dir else "")
+    return [ffmpeg, "-y", "-v", "error", "-i", str(silent), "-i", str(audio), "-vf", filter_, "-map", "0:v", "-map", "1:a",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-threads", str(threads), "-pix_fmt", "yuv420p",
+            "-r", str(FPS), "-s", f"{WIDTH}x{HEIGHT}", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest",
+            "-movflags", "+faststart", str(out)]
+
+
+def mux(silent: Path, audio: Path, subtitles: Path, out: Path, *, runner: Runner = run_ffmpeg, ffmpeg: str = "ffmpeg",
+        fonts_dir: Path | None = None) -> Path:
+    pending = out.with_suffix(".part.mp4")
+    runner(final_command(silent, audio, subtitles, pending, ffmpeg=ffmpeg, fonts_dir=fonts_dir))
+    pending.replace(out)
+    return out

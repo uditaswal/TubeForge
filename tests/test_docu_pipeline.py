@@ -1,0 +1,193 @@
+"""The documentary pipeline with fakes: no model, no voice engine, no ffmpeg."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from tubeforge.docu import images, run, schema, script_prompt, storyboard, timeline
+
+STYLE = {"name": "Painted", "prompt": "Hand-painted editorial illustration, muted palette, no text anywhere in the image"}
+
+
+def scene(number: int, words: int = 25, images_: tuple[str, ...] = ("img_a",), claims: tuple[str, ...] = ("s1",)) -> dict:
+    body = " ".join(["word"] * (words - 1)) + " end."
+    return {"id": f"sc{number:02d}", "narration": body, "images": list(images_), "claim_ids": list(claims)}
+
+
+def plan_data(scenes_per_chapter: int = 2, chapters: int = 2, words: int = 25) -> dict:
+    count = 0
+    chapter_list = []
+    for c in range(chapters):
+        rows = []
+        for _ in range(scenes_per_chapter):
+            count += 1
+            rows.append(scene(count, words, ("img_a", "img_b") if count % 2 else ("img_a",)))
+        chapter_list.append({"title": f"Chapter {c + 1}", "scenes": rows})
+    return {"topic": "t", "title": "A test film", "hook_question": "Why?", "style": STYLE,
+            "sources": [{"id": "s1", "title": "Source one", "url": "https://example.org"}],
+            "images": [{"id": "img_a", "prompt": "A quiet harbour at dawn"}, {"id": "img_b", "kind": "map", "prompt": "A coastline seen from above"}],
+            "chapters": chapter_list}
+
+
+def make_plan(**kwargs) -> schema.DocuPlan:
+    return schema.DocuPlan.model_validate(plan_data(**kwargs))
+
+
+def test_plan_validates_and_estimates_length():
+    plan = make_plan()
+    assert len(plan.scenes) == 4 and plan.words == 100
+    assert plan.estimated_seconds == pytest.approx(100 / 2.5 + 0.6 * 4)
+
+
+def test_style_must_forbid_text():
+    data = plan_data()
+    data["style"] = {"name": "Painted", "prompt": "Hand-painted editorial illustration, muted palette"}
+    with pytest.raises(ValueError, match="no text"):
+        schema.DocuPlan.model_validate(data)
+
+
+def test_unknown_image_source_and_unused_image_are_rejected():
+    data = plan_data()
+    data["chapters"][0]["scenes"][0]["images"] = ["zzz"]
+    with pytest.raises(ValueError, match="unknown image"):
+        schema.DocuPlan.model_validate(data)
+    data = plan_data()
+    data["chapters"][0]["scenes"][0]["claim_ids"] = ["nope"]
+    with pytest.raises(ValueError, match="unknown source"):
+        schema.DocuPlan.model_validate(data)
+    data = plan_data()
+    data["images"].append({"id": "extra", "prompt": "An image nothing uses at all"})
+    with pytest.raises(ValueError, match="no scene uses"):
+        schema.DocuPlan.model_validate(data)
+
+
+def test_narration_needs_punctuation_and_a_sane_length():
+    with pytest.raises(ValueError):
+        schema.Scene(id="sc01", narration="no stop " * 20, images=["img_a"])
+    with pytest.raises(ValueError):
+        schema.Scene(id="sc01", narration="Too short.", images=["img_a"])
+
+
+def test_length_problems_for_short_plan_and_long_shot():
+    short = make_plan()
+    assert any("under" in p for p in schema.length_problems(short))
+    long = make_plan(scenes_per_chapter=12, chapters=6, words=55)     # ~72 scenes of 55 words
+    problems = schema.length_problems(long)
+    assert any("on screen" in p for p in problems)
+
+
+def test_ten_minute_plan_passes():
+    plan = make_plan(scenes_per_chapter=9, chapters=6, words=28)       # 54 scenes x 28 words
+    assert plan.estimated_seconds >= 570
+    assert not [p for p in schema.length_problems(plan) if "under" in p or "over" in p]
+
+
+def test_timeline_tiles_the_film_and_uses_measured_durations():
+    plan = make_plan()
+    durations = {s.id: 10.0 for s in plan.scenes}
+    tl = timeline.build(plan, durations)
+    assert tl.shots[0].start == 0.0
+    for current, following in zip(tl.shots, tl.shots[1:]):
+        assert current.start + current.duration == pytest.approx(following.start, abs=0.002)
+    last = tl.shots[-1]
+    assert last.start + last.duration == pytest.approx(tl.duration, abs=0.002)
+    assert tl.scene_starts["sc01"] == pytest.approx(timeline.LEAD_S)
+    assert tl.shots[0].first_in_chapter and [s.first_in_chapter for s in tl.shots].count(True) == 2
+
+
+def test_second_image_in_a_scene_flips_the_motion():
+    plan = make_plan()
+    tl = timeline.build(plan, {s.id: 10.0 for s in plan.scenes})
+    two = [s for s in tl.shots if s.scene == "sc01"]
+    assert len(two) == 2 and two[0].motion == "zoom_in" and two[1].motion == "zoom_out"
+
+
+@pytest.mark.parametrize("motion", ["zoom_in", "zoom_out", "pan_left", "pan_right", "pan_up", "pan_down", "hold"])
+def test_kenburns_filter_is_well_formed(motion):
+    text = timeline.kenburns_filter(motion, 6.0)
+    assert "zoompan" in text and "d=150" in text and "fade=t=in" in text and text.endswith("format=yuv420p")
+    assert text.count("'") % 2 == 0
+
+
+def test_caption_chunks_split_on_sentences_and_limits():
+    words = [(w, i * 0.3, i * 0.3 + 0.25) for i, w in enumerate("One two three. Four five six seven eight nine ten eleven.".split())]
+    chunks = timeline.chunk_words(words)
+    assert chunks[0][0] == "One two three."
+    assert all(len(text.split()) <= 7 for text, _, _ in chunks)
+    doc = timeline.ass_document(chunks, [("Chapter 1", 0.6)])
+    assert "Dialogue: 1,0:00:00.60" in doc and "Chapter 1" in doc and doc.count("Dialogue: 0") == len(chunks)
+
+
+def test_storyboard_prefixes_style_and_forbids_text():
+    plan = make_plan()
+    reqs = storyboard.requests(plan)
+    assert [r.id for r in reqs] == ["img_a", "img_b"]
+    assert reqs[0].prompt.startswith(plan.style.prompt) and "no text" in reqs[0].prompt
+    assert "img_a.png" in storyboard.checklist_markdown(plan)
+    changed = plan.model_copy(update={"style": plan.style.model_copy(update={"prompt": plan.style.prompt + " Blue."})})
+    assert storyboard.requests(changed)[0].digest != reqs[0].digest
+
+
+def test_folder_provider_reports_missing_and_finds_files(tmp_path):
+    reqs = storyboard.requests(make_plan())
+    got, missing = images.collect(reqs, images.FolderProvider(), tmp_path)
+    assert not got and set(missing) == {"img_a", "img_b"}
+    (tmp_path / "img_a.png").write_bytes(b"x" * 2000)
+    got, missing = images.collect(reqs, images.FolderProvider(), tmp_path)
+    assert set(got) == {"img_a"} and set(missing) == {"img_b"}
+
+
+def test_codex_provider_stops_at_its_budget_and_needs_a_real_file(tmp_path):
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        class Done:
+            returncode, stdout, stderr = 0, "", ""
+        target = Path(command[-1].split("exact path: ")[1].split("\n")[0])
+        target.write_bytes(b"p" * 5000)
+        return Done()
+
+    reqs = storyboard.requests(make_plan())
+    provider = images.CodexImageProvider(max_images=1, run=fake_run)
+    got, missing = images.collect(reqs, provider, tmp_path)
+    assert set(got) == {"img_a"} and "budget" in missing["img_b"] and len(calls) == 1
+    silent = images.CodexImageProvider(run=lambda *a, **k: type("D", (), {"returncode": 0, "stdout": "", "stderr": ""})())
+    _, missing = images.collect(reqs[1:], silent, tmp_path)
+    assert "no image" in missing["img_b"]
+
+
+def test_parse_plan_reports_json_schema_and_length_problems():
+    assert script_prompt.parse_plan("nothing")[0] is None
+    plan, problems = script_prompt.parse_plan("Here: " + json.dumps(plan_data()))
+    assert plan is not None and any("under" in p for p in problems)
+    plan, problems = script_prompt.parse_plan(json.dumps({"topic": "x"}))
+    assert plan is None and problems
+    assert "about 10 minutes" in script_prompt.build_prompt("Topic X")
+
+
+def test_end_to_end_with_fakes(tmp_path):
+    plan = make_plan(scenes_per_chapter=2, chapters=2)
+    commands: list[list[str]] = []
+
+    def runner(command: list[str]) -> None:
+        commands.append(command)
+        Path(command[-1]).write_bytes(b"v" * 4096)
+
+    def tts(text, voice):
+        return np.full(int(24000 * 0.1 * len(text.split())), 0.1, dtype=np.float32), 24000
+
+    def master(raw: Path, final: Path) -> dict:
+        final.write_bytes(raw.read_bytes())
+        return {"fake": True}
+
+    out = run.run(plan, tmp_path, provider=images.PlaceholderProvider(), tts=tts, resample=lambda x, a, b: np.repeat(x, b // a),
+                  master=master, allow_short=True, allow_placeholders=True, runner=runner)
+    assert out.final.exists() and out.report["placeholders"] == ["img_a", "img_b"] and out.report["alignment"] == "estimate"
+    assert sum("shot_" in c[-1] for c in commands) == len(json.loads(out.timeline.read_text())["shots"])
+    assert "Chapters" in out.description.read_text() and "AI-generated" in out.description.read_text()
+    with pytest.raises(run.DocuError, match="placeholder"):
+        run.run(plan, tmp_path / "second", provider=images.PlaceholderProvider(), tts=tts, resample=lambda x, a, b: x, master=master, allow_short=True, runner=runner)

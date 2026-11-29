@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Make a 10-minute illustrated documentary. Subcommands (each is cheap unless noted):
+
+  prompt     write the writer prompt + JSON schema for a topic        (no model call)
+  plan       ask Codex CLI for the plan                                (ONE Codex call; needs the operator's go-ahead)
+  check      validate a plan and print its estimated length            (no call)
+  images     write the image checklist; --provider codex|folder|placeholder   (codex: one call per image)
+  render     voice + timing + shots + captions + mix -> final.mp4      (local; heavy: run in the background, one at a time)
+
+    PYTHONPATH=src .venv-benchmark/bin/python scripts/docu_make.py prompt --topic "..." --out runs/x
+Run through scripts/with_disk_tmp.sh.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "src"))
+
+from tubeforge.docu import images, schema, script_prompt, storyboard  # noqa: E402
+
+
+def load_plan(path: Path) -> schema.DocuPlan:
+    return schema.DocuPlan.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+def cmd_prompt(args) -> int:
+    notes = args.notes.read_text(encoding="utf-8") if args.notes else ""
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "writer-prompt.txt").write_text(script_prompt.build_prompt(args.topic, minutes=args.minutes, source_notes=notes), encoding="utf-8")
+    (args.out / "plan.schema.json").write_text(json.dumps(script_prompt.output_schema(), indent=2), encoding="utf-8")
+    print(f"wrote {args.out}/writer-prompt.txt and plan.schema.json")
+    return 0
+
+
+def cmd_plan(args) -> int:
+    prompt = (args.out / "writer-prompt.txt").read_text(encoding="utf-8")
+    reply = args.out / "writer-reply.json"
+    print("calling Codex CLI once for the plan ...", flush=True)
+    done = subprocess.run([args.codex, "exec", "--skip-git-repo-check", "-s", "read-only", "--ephemeral", "-C", str(args.out),
+                           "--output-schema", str(args.out / "plan.schema.json"), "-o", str(reply), prompt],
+                          capture_output=True, text=True, timeout=1500, check=False)
+    if done.returncode != 0 or not reply.exists():
+        print(f"codex failed ({done.returncode}): {done.stderr[-400:]}")
+        return 2
+    plan, problems = script_prompt.parse_plan(reply.read_text(encoding="utf-8"))
+    if plan is None:
+        print("rejected:", *problems, sep="\n  ")
+        return 1
+    (args.out / "plan.json").write_text(plan.model_dump_json(indent=2), encoding="utf-8")
+    print(f"plan ok: {plan.words} words, about {plan.estimated_seconds:.0f}s, {len(plan.images)} images", *problems, sep="\n  ")
+    return 0
+
+
+def cmd_check(args) -> int:
+    plan = load_plan(args.plan)
+    problems = schema.length_problems(plan)
+    print(f"{plan.words} words, ~{plan.estimated_seconds:.0f}s, {len(plan.scenes)} scenes, {len(plan.images)} images")
+    print(*(problems or ["length ok"]), sep="\n  ")
+    return 1 if problems else 0
+
+
+def provider_for(name: str, args) -> images.ImageProvider:
+    if name == "codex":
+        return images.CodexImageProvider(codex=args.codex, max_images=args.max_images)
+    return images.PlaceholderProvider() if name == "placeholder" else images.FolderProvider()
+
+
+def cmd_images(args) -> int:
+    plan = load_plan(args.plan)
+    folder = args.out / "images"
+    storyboard.write_manifest(plan, folder)
+    print(f"checklist: {folder}/CHECKLIST.md ({len(plan.images)} images)")
+    if args.provider == "folder":
+        _, missing = images.collect(storyboard.requests(plan), images.FolderProvider(), folder)
+        print(f"missing: {len(missing)}")
+        return 0
+    got, missing = images.collect(storyboard.requests(plan), provider_for(args.provider, args), folder)
+    print(f"made {len(got)}, missing {len(missing)}", *missing.values(), sep="\n  ")
+    return 0 if not missing else 1
+
+
+def cmd_render(args) -> int:
+    import numpy as np
+
+    from tubeforge.docu import run
+    from tubeforge.pipeline import kahani_short  # noqa: F401  (kept for parity with the Shorts driver)
+    from tubeforge.rendering.kahani import mastering
+
+    plan = load_plan(args.plan)
+    if args.fake_voice:
+        def tts(text: str, voice: str):
+            rate = 24000
+            t = np.arange(int(0.4 * rate * max(1, len(text.split())))) / rate
+            return (0.2 * np.sin(2 * np.pi * 170 * t)).astype(np.float32), rate
+    else:
+        from kokoro_onnx import Kokoro
+        engine = Kokoro(str(args.kokoro_model), str(args.voices))
+
+        def tts(text: str, voice: str):
+            samples, rate = engine.create(text, voice=voice, speed=args.speed, lang="en-gb" if voice.startswith("b") else "en-us")
+            return np.asarray(samples, dtype=np.float32), int(rate)
+
+    aligner = None
+    if not args.no_whisper:
+        from tubeforge.rendering.kahani import alignment
+        aligner = alignment.WhisperLineAligner(language="en")
+    outputs = run.run(plan, args.out, provider=provider_for(args.provider, args), tts=tts,
+                      resample=lambda x, a, b: mastering.resample_soxr(x, a, b), master=lambda raw, final: mastering.master_two_pass(raw, final),
+                      polish=lambda v, r: mastering.polish_voice(v, r), aligner=aligner, allow_short=args.allow_short,
+                      allow_placeholders=args.provider == "placeholder", log=lambda m: print(m, flush=True))
+    print(json.dumps(outputs.report, indent=2, default=str))
+    print(f"final: {outputs.final}")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--out", type=Path, required=True)
+    common.add_argument("--codex", default="codex")
+    p = sub.add_parser("prompt", parents=[common]); p.add_argument("--topic", required=True); p.add_argument("--minutes", type=float, default=10.0); p.add_argument("--notes", type=Path); p.set_defaults(fn=cmd_prompt)
+    p = sub.add_parser("plan", parents=[common]); p.set_defaults(fn=cmd_plan)
+    p = sub.add_parser("check"); p.add_argument("--plan", type=Path, required=True); p.set_defaults(fn=cmd_check)
+    for name, fn in (("images", cmd_images), ("render", cmd_render)):
+        p = sub.add_parser(name, parents=[common]); p.add_argument("--plan", type=Path, required=True)
+        p.add_argument("--provider", choices=("folder", "codex", "placeholder"), default="folder"); p.add_argument("--max-images", type=int, default=12)
+        p.set_defaults(fn=fn)
+        if name == "render":
+            p.add_argument("--fake-voice", action="store_true"); p.add_argument("--no-whisper", action="store_true"); p.add_argument("--allow-short", action="store_true")
+            p.add_argument("--kokoro-model", type=Path, default=REPO / "models/kokoro-v1.0.int8.onnx"); p.add_argument("--voices", type=Path, default=REPO / "models/voices-v1.0.bin")
+            p.add_argument("--speed", type=float, default=1.0)
+    args = parser.parse_args()
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
