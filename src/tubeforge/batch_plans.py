@@ -59,6 +59,7 @@ class BatchShort(StudioCreativeOptions):
     episode_number: int | None = Field(default=None, ge=1)
     dispatch_mode: Literal['manual', 'deadline'] = 'manual'
     dispatch_lead_minutes: int = Field(default=30, ge=1, le=10080)
+    account_group_id: str | None = Field(default=None, max_length=64)
     profile_id: str | None = Field(default=None, pattern=r'^[a-z0-9-]{1,80}$')
     profile_revision: int | None = Field(default=None, ge=1)
     destination_identities: dict[str, str | None] = Field(default_factory=dict)
@@ -72,6 +73,8 @@ class BatchShort(StudioCreativeOptions):
     captions_enabled: bool = True
     narration: str | None = Field(default=None, max_length=12_000)
     # exact = use the script word for word (either writer): no rewriting, no writing checks.
+    profile: Literal["standard", "kahani"] | None = None
+    voice_id: Literal["hf_alpha", "hf_beta"] | None = None  # Kahani voice; standard jobs keep their existing voice selection.
     script_mode: Literal["assist", "exact"] | None = None   # None: the import's choice, then the Settings default
 
     @model_validator(mode="after")

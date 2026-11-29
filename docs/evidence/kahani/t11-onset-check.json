@@ -1,0 +1,160 @@
+{
+  "words_checked": 24,
+  "median_abs_error_ms": 20.5,
+  "p90_abs_error_ms": 41.7,
+  "max_abs_error_ms": 130.0,
+  "alignment": {
+    "method": "mixed",
+    "model": "small",
+    "fallback_reasons": [
+      "line 0: word_count_mismatch: 14 aligned for 13 script words",
+      "line 5: word_count_mismatch: 8 aligned for 7 script words"
+    ]
+  },
+  "rows": [
+    {
+      "word": "हनुमान",
+      "aligned_start": 0.5,
+      "energy_onset": 0.52,
+      "error_ms": -20.0
+    },
+    {
+      "word": "पर्वत",
+      "aligned_start": 3.05,
+      "energy_onset": 3.08,
+      "error_ms": -30.0
+    },
+    {
+      "word": "इसका",
+      "aligned_start": 4.909,
+      "energy_onset": 4.93,
+      "error_ms": -21.0
+    },
+    {
+      "word": "इंद्रजीत",
+      "aligned_start": 8.374,
+      "energy_onset": 8.39,
+      "error_ms": -16.0
+    },
+    {
+      "word": "लक्ष्मण",
+      "aligned_start": 10.604,
+      "energy_onset": 10.48,
+      "error_ms": 124.0
+    },
+    {
+      "word": "बेहोश",
+      "aligned_start": 11.904,
+      "energy_onset": 11.87,
+      "error_ms": 34.0
+    },
+    {
+      "word": "पूरी",
+      "aligned_start": 13.017,
+      "energy_onset": 13.03,
+      "error_ms": -13.0
+    },
+    {
+      "word": "तब",
+      "aligned_start": 15.405,
+      "energy_onset": 15.42,
+      "error_ms": -15.0
+    },
+    {
+      "word": "हनुमान,",
+      "aligned_start": 16.795,
+      "energy_onset": 16.84,
+      "error_ms": -45.0
+    },
+    {
+      "word": "हिमालय",
+      "aligned_start": 19.297,
+      "energy_onset": 19.32,
+      "error_ms": -23.0
+    },
+    {
+      "word": "हनुमान",
+      "aligned_start": 22.321,
+      "energy_onset": 22.34,
+      "error_ms": -19.0
+    },
+    {
+      "word": "समुद्र,",
+      "aligned_start": 24.597,
+      "energy_onset": 24.62,
+      "error_ms": -23.0
+    },
+    {
+      "word": "लेकिन",
+      "aligned_start": 28.545,
+      "energy_onset": 28.56,
+      "error_ms": -15.0
+    },
+    {
+      "word": "हनुमान",
+      "aligned_start": 32.095,
+      "energy_onset": 32.12,
+      "error_ms": -25.0
+    },
+    {
+      "word": "उन्हें",
+      "aligned_start": 34.82,
+      "energy_onset": 34.84,
+      "error_ms": -20.0
+    },
+    {
+      "word": "और",
+      "aligned_start": 35.95,
+      "energy_onset": 35.96,
+      "error_ms": -10.0
+    },
+    {
+      "word": "उन्होंने",
+      "aligned_start": 36.09,
+      "energy_onset": 35.96,
+      "error_ms": 130.0
+    },
+    {
+      "word": "फिर",
+      "aligned_start": 38.718,
+      "energy_onset": 38.74,
+      "error_ms": -22.0
+    },
+    {
+      "word": "औषधियों",
+      "aligned_start": 40.886,
+      "energy_onset": 40.9,
+      "error_ms": -14.0
+    },
+    {
+      "word": "लक्ष्मण",
+      "aligned_start": 42.576,
+      "energy_onset": 42.56,
+      "error_ms": 16.0
+    },
+    {
+      "word": "जैसे",
+      "aligned_start": 44.876,
+      "energy_onset": 44.91,
+      "error_ms": -34.0
+    },
+    {
+      "word": "यानी",
+      "aligned_start": 47.865,
+      "energy_onset": 47.88,
+      "error_ms": -15.0
+    },
+    {
+      "word": "उन्होंने",
+      "aligned_start": 49.795,
+      "energy_onset": 49.82,
+      "error_ms": -25.0
+    },
+    {
+      "word": "और",
+      "aligned_start": 51.675,
+      "energy_onset": 51.67,
+      "error_ms": 5.0
+    }
+  ]
+}

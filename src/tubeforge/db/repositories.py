@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 import hashlib
@@ -14,7 +15,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from tubeforge.domain.contracts import ContentRequest
 from tubeforge.domain.states import ApprovalGate, ApprovalStatus, JobState
-from tubeforge.db.models import AnalyticsSnapshotRecord, ApprovalRecord, ArtifactRecord, AssetCacheRecord, ChannelBaselineRecord, CreatorSourceRecord, ExperimentOutcomeRecord, ExternalOperationRecord, GenerationCacheRecord, HeavyWorkLeaseRecord, JobEventRecord, LearningEventRecord, NextVideoBriefRecord, NextVideoRecommendationRecord, OptimizationCandidateRecord, OptimizationCandidateSetRecord, OptimizationExecutionRecord, OptimizationExperimentRecord, OptimizationProposalRecord, PerformanceEvaluationRecord, PipelineJobRecord, PublicationObservationRecord, PublicationRecord, SourceMediaRecord, TopicRecord, ScheduleRecord, ScheduleRunRecord, SocialAccountRecord, VideoDestinationIntentRecord
+from tubeforge.db.models import ClipRevisionRecord, ClipEditAdmissionRecord, AccountGroupRecord, AnalyticsSnapshotRecord, ApprovalRecord, ArtifactRecord, AssetCacheRecord, ChannelBaselineRecord, CreatorSourceRecord, ExperimentOutcomeRecord, ExternalOperationRecord, GenerationCacheRecord, HeavyWorkLeaseRecord, JobEventRecord, LearningEventRecord, NextVideoBriefRecord, NextVideoRecommendationRecord, OptimizationCandidateRecord, OptimizationCandidateSetRecord, OptimizationExecutionRecord, OptimizationExperimentRecord, OptimizationProposalRecord, PerformanceEvaluationRecord, PipelineJobRecord, PublicationObservationRecord, PublicationRecord, SourceMediaRecord, TopicRecord, ScheduleRecord, ScheduleRunRecord, SocialAccountRecord, VideoDestinationIntentRecord
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,6 +31,7 @@ class PipelineJob:
     cancellation_requested_at: datetime | None = None
     authentication_restored_at: datetime | None = None
     created_at: datetime | None = None
+    reference_only: bool = False
 
 
 # Stages a worker may stop at between checkpoints; approval waits, failures and anything near a publish side effect are excluded.
@@ -69,7 +71,7 @@ class Schedule:
 
 @dataclass(frozen=True, slots=True)
 class SocialAccount:
-    id: str; platform: str; display_name: str; external_account_id: str | None; auth_type: str; scopes: tuple[str, ...]; status: str; capabilities: tuple[str, ...]; is_default: bool; disabled: bool; token_expires_at: datetime | None; last_validated_at: datetime | None; category: str; default_description: str
+    id: str; platform: str; display_name: str; external_account_id: str | None; auth_type: str; scopes: tuple[str, ...]; status: str; capabilities: tuple[str, ...]; is_default: bool; disabled: bool; token_expires_at: datetime | None; last_validated_at: datetime | None; category: str; default_description: str; group_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -354,8 +356,10 @@ class JobRepository:
                     PipelineJobRecord.state.in_([JobState.SCRIPT_APPROVAL_REQUIRED.value, JobState.PREVIEW_READY.value]),
                     func.json_extract(PipelineJobRecord.request_json, "$.review_mode") == "auto",
                 ),
-                and_(PipelineJobRecord.state == JobState.SCRIPT_APPROVAL_REQUIRED.value, approved(ApprovalGate.SCRIPT)),
-                and_(PipelineJobRecord.state == JobState.PREVIEW_READY.value, approved(ApprovalGate.PREVIEW)),
+                # An approval can be stale (the preview was re-rendered after it was given): the orchestrator then
+                # leaves the job waiting, and without a back-off it would be re-claimed several times a second.
+                and_(PipelineJobRecord.state == JobState.SCRIPT_APPROVAL_REQUIRED.value, approved(ApprovalGate.SCRIPT), or_(PipelineJobRecord.next_retry_at.is_(None), PipelineJobRecord.next_retry_at <= now)),
+                and_(PipelineJobRecord.state == JobState.PREVIEW_READY.value, approved(ApprovalGate.PREVIEW), or_(PipelineJobRecord.next_retry_at.is_(None), PipelineJobRecord.next_retry_at <= now)),
                 and_(PipelineJobRecord.state == JobState.PUBLICATION_APPROVAL_REQUIRED.value, approved(ApprovalGate.PUBLICATION_PREPARATION)),
                 and_(PipelineJobRecord.state == JobState.PUBLICATION_READY.value, approved(ApprovalGate.PUBLISH)),
                 and_(PipelineJobRecord.state == JobState.FAILED_RETRYABLE.value, PipelineJobRecord.next_retry_at <= now),
@@ -407,6 +411,10 @@ class JobRepository:
                 # A worker started for one kind of work leaves the other kind queued for a different worker.
                 clip_job = func.coalesce(func.json_extract(PipelineJobRecord.request_json, "$.production_mode"), "generated") == "source_clip"
                 eligible = and_(eligible, clip_job if job_kinds == "clips" else ~clip_job)
+            eligible = and_(eligible, PipelineJobRecord.reference_only.is_(False))
+            eligible = and_(eligible, ~and_(
+                func.json_extract(PipelineJobRecord.request_json,"$.clip_revision_id").is_not(None),
+                PipelineJobRecord.state == JobState.FINAL_READY.value))
             candidate = session.scalar(select(PipelineJobRecord.id).where(eligible, ~batch_blocked, PipelineJobRecord.claim_owner.is_(None)).order_by(PipelineJobRecord.created_at, PipelineJobRecord.id).limit(1))
             if candidate is None:
                 return None
@@ -451,6 +459,20 @@ class JobRepository:
             session.flush()
             return _job_from_record(record)
 
+    def finish_kahani_if_claimed(self, job_id: str, worker_id: str, *, now: datetime) -> bool:
+        """Atomically finish only an uncancelled Kahani render owned by this worker."""
+        with self._session_factory.begin() as session:
+            result = session.execute(update(PipelineJobRecord).where(
+                PipelineJobRecord.id == job_id,
+                PipelineJobRecord.state == JobState.KAHANI_RENDERING.value,
+                PipelineJobRecord.claim_owner == worker_id,
+                PipelineJobRecord.lease_expires_at.is_not(None),
+                PipelineJobRecord.lease_expires_at > now,
+                PipelineJobRecord.cancellation_requested_at.is_(None),
+            ).values(state=JobState.FINAL_READY.value, resume_state=None, failure_message=None,
+                     next_retry_at=None, updated_at=now))
+            return result.rowcount == 1
+
     def release_claim(self, job_id: str, worker_id: str) -> None:
         with self._session_factory.begin() as session:
             session.execute(update(PipelineJobRecord).where(PipelineJobRecord.id == job_id, PipelineJobRecord.claim_owner == worker_id).values(claim_owner=None, claimed_at=None, heartbeat_at=None, lease_expires_at=None))
@@ -458,6 +480,8 @@ class JobRepository:
     def pause(self, job_id: str, *, now: datetime) -> str:
         """Pause at the next checkpoint: "paused" when idle, "pausing" when a worker holds it and will park it itself."""
         with self._session_factory.begin() as session:
+            if session.bind.dialect.name=="sqlite":
+                session.execute(text("BEGIN IMMEDIATE"))
             record = session.get(PipelineJobRecord, job_id)
             if record is None:
                 raise KeyError(f"job not found: {job_id}")
@@ -467,6 +491,13 @@ class JobRepository:
             if record.claim_owner is None:
                 record.state, record.resume_state, record.failure_message = JobState.CANCELLED.value, state.value, None
                 record.next_retry_at, record.updated_at = None, now
+                if json.loads(record.request_json).get("clip_revision_id")==job_id:
+                    revision=session.get(ClipRevisionRecord,job_id)
+                    if revision is not None:
+                        revision.state,revision.updated_at="cancelled",now
+                        admission=session.get(ClipEditAdmissionRecord,revision.clip_id)
+                        if admission is not None and admission.active_revision_id==job_id:
+                            admission.active_revision_id,admission.updated_at=None,now
                 return "paused"
             record.cancellation_requested_at, record.updated_at = now, now
             return "pausing"
@@ -492,8 +523,8 @@ class JobRepository:
         with self._session_factory.begin() as session:
             session.execute(update(PipelineJobRecord).where(PipelineJobRecord.id == job_id, PipelineJobRecord.state == JobState.AUTH_REQUIRED.value).values(authentication_restored_at=now, updated_at=now))
 
-    def schedule_retry(self, job_id: str, worker_id: str, *, now: datetime, next_retry_at: datetime, exhausted: bool) -> PipelineJob:
-        with self._session_factory.begin() as session:
+    def schedule_retry(self, job_id: str, worker_id: str, *, now: datetime, next_retry_at: datetime, exhausted: bool, transaction: Session | None = None) -> PipelineJob:
+        with nullcontext(transaction) if transaction is not None else self._session_factory.begin() as session:
             record = session.get(PipelineJobRecord, job_id)
             if record is None or record.claim_owner != worker_id: raise KeyError(f"job is not claimed by {worker_id}")
             record.attempt_count += 1
@@ -720,11 +751,11 @@ class ScheduleRepository:
 class SocialAccountRepository:
     """Account metadata is safe to list; encrypted credentials are never returned."""
     def __init__(self, session_factory: sessionmaker[Session]) -> None: self._session_factory = session_factory
-    def create(self, account_id: str, *, platform: str, display_name: str, external_account_id: str | None, auth_type: str, credential_ciphertext: str | None, scopes: tuple[str, ...], capabilities: tuple[str, ...], token_expires_at: datetime | None = None, category: str = "general", default_description: str = "") -> SocialAccount:
+    def create(self, account_id: str, *, platform: str, display_name: str, external_account_id: str | None, auth_type: str, credential_ciphertext: str | None, scopes: tuple[str, ...], capabilities: tuple[str, ...], token_expires_at: datetime | None = None, category: str = "general", default_description: str = "", group_id: str | None = None) -> SocialAccount:
         if platform not in {"youtube", "instagram", "facebook", "snapchat", "x"}: raise ValueError("unsupported platform")
         if not category.strip() or len(category) > 100 or len(default_description) > 5000: raise ValueError("invalid account profile")
         now = datetime.now(UTC)
-        record = SocialAccountRecord(id=account_id, platform=platform, display_name=display_name.strip(), category=category.strip(), default_description=default_description.strip(), external_account_id=external_account_id, auth_type=auth_type, credential_ciphertext=credential_ciphertext, scopes_json=json.dumps(scopes), token_expires_at=token_expires_at, status="unconfigured" if auth_type == "oauth" else "manual_handoff_required", capabilities_json=json.dumps(capabilities), is_default=False, disabled=False, last_validated_at=None, created_at=now, updated_at=now)
+        record = SocialAccountRecord(id=account_id, group_id=group_id, platform=platform, display_name=display_name.strip(), category=category.strip(), default_description=default_description.strip(), external_account_id=external_account_id, auth_type=auth_type, credential_ciphertext=credential_ciphertext, scopes_json=json.dumps(scopes), token_expires_at=token_expires_at, status="unconfigured" if auth_type == "oauth" else "manual_handoff_required", capabilities_json=json.dumps(capabilities), is_default=False, disabled=False, last_validated_at=None, created_at=now, updated_at=now)
         if not record.display_name: raise ValueError("display name must not be blank")
         with self._session_factory.begin() as session: session.add(record)
         return _social_account_from_record(record)
@@ -739,6 +770,11 @@ class SocialAccountRepository:
             session.flush()
             result = _social_account_from_record(row)
         return result
+    def assign_group(self, account_id: str, group_id: str) -> None:
+        with self._session_factory.begin() as session:
+            row = session.get(SocialAccountRecord, account_id)
+            if row is None: raise KeyError("account not found")
+            row.group_id, row.updated_at = group_id, datetime.now(UTC)
     def set_default(self, account_id: str) -> SocialAccount:
         """Select one local creation default without changing saved job intents."""
         with self._session_factory.begin() as session:
@@ -762,6 +798,38 @@ class SocialAccountRepository:
             row = session.get(SocialAccountRecord, account_id)
             if row is None: raise KeyError("account not found")
             row.disabled, row.is_default, row.status, row.updated_at = True, False, "disabled", datetime.now(UTC)
+
+
+@dataclass(frozen=True, slots=True)
+class AccountGroup:
+    id: str; name: str; category: str; default_description: str
+
+
+class AccountGroupRepository:
+    """Groups connections (one per platform) under a person or brand."""
+    def __init__(self, session_factory: sessionmaker[Session]) -> None: self._session_factory = session_factory
+    @staticmethod
+    def _view(row: AccountGroupRecord) -> AccountGroup: return AccountGroup(row.id, row.name, row.category, row.default_description)
+    def create(self, group_id: str, *, name: str, category: str = "general", default_description: str = "") -> AccountGroup:
+        if not name.strip() or not category.strip() or len(name) > 200 or len(category) > 100 or len(default_description) > 5000: raise ValueError("invalid account")
+        now = datetime.now(UTC)
+        row = AccountGroupRecord(id=group_id, name=name.strip(), category=category.strip(), default_description=default_description.strip(), created_at=now, updated_at=now)
+        with self._session_factory.begin() as session: session.add(row)
+        return self._view(row)
+    def list(self) -> list[AccountGroup]:
+        with self._session_factory() as session: return [self._view(row) for row in session.scalars(select(AccountGroupRecord).order_by(AccountGroupRecord.name))]
+    def get(self, group_id: str) -> AccountGroup | None:
+        with self._session_factory() as session:
+            row = session.get(AccountGroupRecord, group_id)
+            return self._view(row) if row else None
+    def update(self, group_id: str, *, name: str, category: str, default_description: str) -> AccountGroup:
+        if not name.strip() or not category.strip() or len(default_description) > 5000: raise ValueError("invalid account")
+        with self._session_factory.begin() as session:
+            row = session.get(AccountGroupRecord, group_id)
+            if row is None: raise KeyError("account not found")
+            row.name, row.category, row.default_description, row.updated_at = name.strip(), category.strip(), default_description.strip(), datetime.now(UTC)
+            session.flush()
+            return self._view(row)
 
 
 class ArtifactRepository:
@@ -793,8 +861,8 @@ class ArtifactRepository:
             session.execute(delete(ArtifactRecord).where(ArtifactRecord.job_id == job_id))
             return artifacts
 
-    def save(self, artifact: Artifact) -> Artifact:
-        with self._session_factory.begin() as session:
+    def save(self, artifact: Artifact, *, transaction: Session | None = None) -> Artifact:
+        with nullcontext(transaction) if transaction is not None else self._session_factory.begin() as session:
             record = session.scalar(select(ArtifactRecord).where(ArtifactRecord.job_id == artifact.job_id, ArtifactRecord.stage == artifact.stage.value, ArtifactRecord.name == artifact.name))
             if record is None:
                 record = ArtifactRecord(job_id=artifact.job_id, stage=artifact.stage.value, name=artifact.name, path=artifact.path, checksum_sha256=artifact.checksum_sha256, provenance_json=json.dumps(artifact.provenance, sort_keys=True), created_at=datetime.now(UTC))
@@ -822,6 +890,30 @@ class ArtifactRepository:
             else:
                 record.path, record.checksum_sha256, record.provenance_json = artifact.path, artifact.checksum_sha256, json.dumps(artifact.provenance, sort_keys=True)
         return artifact
+
+
+    def save_bundle_if_claimed(self, artifacts: list[Artifact], worker_id: str, *, now: datetime) -> bool:
+        """Atomically register a single job's bundle while its worker owns the lease."""
+        if not artifacts or len({item.job_id for item in artifacts}) != 1:
+            raise ValueError("artifact bundle must contain one job")
+        if len({(item.stage, item.name) for item in artifacts}) != len(artifacts):
+            raise ValueError("artifact bundle contains duplicate checkpoints")
+        job_id = artifacts[0].job_id
+        with self._session_factory.begin() as session:
+            # A conditional write locks the job row for the duration of the
+            # transaction, serializing a concurrent lease transfer or cancellation.
+            owned = session.execute(update(PipelineJobRecord).where(
+                PipelineJobRecord.id == job_id,
+                PipelineJobRecord.claim_owner == worker_id,
+                PipelineJobRecord.lease_expires_at.is_not(None),
+                PipelineJobRecord.lease_expires_at > now,
+                PipelineJobRecord.cancellation_requested_at.is_(None),
+            ).values(claim_owner=worker_id))
+            if owned.rowcount != 1:
+                return False
+            for artifact in artifacts:
+                self.save(artifact, transaction=session)
+        return True
 
 
 class JobEventRepository:
@@ -1089,9 +1181,9 @@ class ApprovalRepository:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
-    def record(self, approval_id: str, job_id: str, gate: ApprovalGate, status: ApprovalStatus = ApprovalStatus.APPROVED, *, actor: str | None = None, reviewed_identity: str | None = None, audit: dict[str, object] | None = None) -> None:
+    def record(self, approval_id: str, job_id: str, gate: ApprovalGate, status: ApprovalStatus = ApprovalStatus.APPROVED, *, actor: str | None = None, reviewed_identity: str | None = None, audit: dict[str, object] | None = None, transaction: Session | None = None) -> None:
         """Store one immutable human decision; duplicate requests are idempotent."""
-        with self._session_factory.begin() as session:
+        with nullcontext(transaction) if transaction is not None else self._session_factory.begin() as session:
             existing = session.get(ApprovalRecord, approval_id)
             if existing is not None:
                 if (existing.job_id, existing.gate, existing.status, existing.reviewed_identity) != (job_id, gate.value, status.value, reviewed_identity):
@@ -1103,6 +1195,7 @@ class ApprovalRepository:
                 if effective.status != status.value:
                     raise ValueError("approval decision conflicts with existing decision")
                 return
+            session.execute(update(PipelineJobRecord).where(PipelineJobRecord.id == job_id, PipelineJobRecord.state.in_([JobState.SCRIPT_APPROVAL_REQUIRED.value, JobState.PREVIEW_READY.value])).values(next_retry_at=None))
             session.add(ApprovalRecord(id=approval_id, job_id=job_id, gate=gate.value, status=status.value, created_at=datetime.now(UTC), actor=actor, reviewed_identity=reviewed_identity, decision_identity=self._decision_identity(reviewed_identity), audit_json=json.dumps(audit or {}, sort_keys=True)))
 
     @staticmethod
@@ -1134,7 +1227,7 @@ class ApprovalRepository:
 
 
 def _job_from_record(record: PipelineJobRecord) -> PipelineJob:
-    return PipelineJob(record.id, ContentRequest.model_validate_json(record.request_json), JobState(record.state), JobState(record.resume_state) if record.resume_state else None, record.failure_message, record.claim_owner, record.attempt_count, record.next_retry_at, record.cancellation_requested_at, record.authentication_restored_at, record.created_at)
+    return PipelineJob(record.id, ContentRequest.model_validate_json(record.request_json), JobState(record.state), JobState(record.resume_state) if record.resume_state else None, record.failure_message, record.claim_owner, record.attempt_count, record.next_retry_at, record.cancellation_requested_at, record.authentication_restored_at, record.created_at, record.reference_only)
 
 
 def _topic_from_record(record: TopicRecord) -> Topic:
@@ -1149,7 +1242,7 @@ def _social_account_from_record(record: SocialAccountRecord) -> SocialAccount:
     # Older API calls could mark browser-supplied tokens connected without
     # validating the remote identity. Never surface those rows as trusted.
     status = "verification_required" if record.status == "connected" and record.last_validated_at is None else record.status
-    return SocialAccount(record.id, record.platform, record.display_name, record.external_account_id, record.auth_type, tuple(json.loads(record.scopes_json)), status, tuple(json.loads(record.capabilities_json)), record.is_default, record.disabled, record.token_expires_at, record.last_validated_at, record.category, record.default_description)
+    return SocialAccount(record.id, record.platform, record.display_name, record.external_account_id, record.auth_type, tuple(json.loads(record.scopes_json)), status, tuple(json.loads(record.capabilities_json)), record.is_default, record.disabled, record.token_expires_at, record.last_validated_at, record.category, record.default_description, record.group_id)
 
 
 def _job_event_from_record(record: JobEventRecord) -> JobEvent:

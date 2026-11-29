@@ -17,9 +17,12 @@ from pydantic_ai.models import Model
 from pydantic import AliasChoices, BaseModel, Field, field_validator
 
 from .config import Config, get_config
+from .cancellation import TaskCancelled
 from .clip_duration import clip_duration
 from .runtime_settings import apply_settings_to_process_env
 from .workflows.prompts import instructions_block
+from .analysis_windows import (window_bounds, ANALYSIS_WINDOW_SECONDS,
+                               ANALYSIS_WINDOW_OVERLAP_SECONDS, ANALYSIS_SINGLE_WINDOW_MAX_SECONDS)
 
 logger = logging.getLogger(__name__)
 
@@ -32,9 +35,6 @@ TRANSCRIPT_ANALYSIS_MAX_ATTEMPTS = 3
 TRANSCRIPT_ANALYSIS_TIMEOUT_SECONDS = 600
 # Long transcripts are analysed in overlapping windows so every part of the
 # source gets the model's full attention; candidates are then reranked together.
-ANALYSIS_WINDOW_SECONDS = 12 * 60
-ANALYSIS_WINDOW_OVERLAP_SECONDS = 2 * 60
-ANALYSIS_SINGLE_WINDOW_MAX_SECONDS = 15 * 60
 ANALYSIS_WINDOW_CONCURRENCY = 3
 ANALYSIS_WINDOW_SEGMENT_TARGET = "3-5"
 # Wall-clock budget for all windows together. Each window additionally keeps
@@ -431,7 +431,7 @@ def build_transcript_system_prompt(clip_length: str = "auto") -> str:
 _transcript_agent: Optional[Agent[None, TranscriptAnalysis]] = None
 _transcript_agent_signature: Optional[tuple[str | None, ...]] = None
 
-from .runner_model import RUNNER_PROVIDER, build_runner_model, transport_ready
+from .runner_model import RUNNER_PROVIDER, build_runner_model, transport_ready, inspect_budget, budget_failure
 from pydantic_ai.models.fallback import FallbackModel
 
 SUPPORTED_LLM_PROVIDERS = {RUNNER_PROVIDER}
@@ -1114,19 +1114,7 @@ def split_transcript_into_windows(
     if not timed_lines or total_seconds <= single_window_max_seconds:
         return [{"start": 0, "end": total_seconds, "transcript": transcript}]
 
-    step = max(1, window_seconds - overlap_seconds)
-    bounds: List[List[int]] = []
-    window_start = 0
-    while True:
-        window_end = window_start + window_seconds
-        if window_end >= total_seconds:
-            bounds.append([window_start, total_seconds])
-            break
-        bounds.append([window_start, window_end])
-        window_start += step
-    if len(bounds) > 1 and bounds[-1][1] - bounds[-1][0] < window_seconds // 2:
-        bounds.pop()
-        bounds[-1][1] = total_seconds
+    bounds = window_bounds(total_seconds, window_seconds, overlap_seconds, single_window_max_seconds)
 
     windows: List[Dict[str, Any]] = []
     for index, (window_start, window_end) in enumerate(bounds):
@@ -1345,6 +1333,8 @@ async def rerank_candidates(
         )
         reranked = apply_candidate_ranking(candidates, result.output)
     except Exception as error:
+        if refused := budget_failure(error):
+            raise refused
         # Do not log the error text: provider bodies may contain transcript data.
         logger.warning(
             "Candidate rerank failed (%s); keeping first-pass order", type(error).__name__
@@ -1362,15 +1352,20 @@ async def _analyze_transcript_windows(
     clip_length: str = "auto",
     *,
     instructions: Optional[str] = None,
+    progressive=None,
 ) -> List[TranscriptAnalysis]:
     """Analyse windows with bounded concurrency, tolerating some failures.
 
-    Raises the first window error only when no window produced an analysis.
+    Quota refusal always fails the selection; other errors retain the existing fallback.
     """
     semaphore = asyncio.Semaphore(ANALYSIS_WINDOW_CONCURRENCY)
+    refusal = None
 
-    async def run_window(window: Dict[str, Any]) -> TranscriptAnalysis:
+    async def run_window(index: int, window: Dict[str, Any]) -> TranscriptAnalysis:
+        nonlocal refusal
         async with semaphore:
+            if refusal is not None:
+                raise refusal
             prompt = build_transcript_analysis_prompt(
                 transcript=window["transcript"],
                 clip_signals=_filter_clip_signals_for_window(
@@ -1381,10 +1376,38 @@ async def _analyze_transcript_windows(
                 clip_length=clip_length,
                 **({"instructions": instructions} if instructions else {}),
             )
-            result = await _run_transcript_analysis(agent, prompt)
-            return result.output
+            try:
+                if progressive:
+                    async def dispatch():
+                        result = await _run_transcript_analysis(agent, prompt)
+                        return result.output.model_dump(mode="json")
+                    raw = await progressive.invoke(
+                        f"window:{index}", dispatch, preflight=lambda: inspect_budget(1),
+                        is_prelaunch_refusal=budget_failure,
+                    )
+                    output = TranscriptAnalysis.model_validate(raw)
+                else:
+                    result = await _run_transcript_analysis(agent, prompt)
+                    output = result.output
+            except Exception as error:
+                if refused := budget_failure(error):
+                    refusal = refused
+                raise
+        if progressive:
+            contained = []
+            for segment in output.most_relevant_segments:
+                try:
+                    start, end = _segment_bounds_seconds(segment)
+                    if window["start"] <= start < end <= window["end"]:
+                        contained.append(segment)
+                except (ValueError, TypeError):
+                    continue
+            output = output.model_copy(update={"most_relevant_segments": contained})
+            # Preview encoding never holds a model-call semaphore slot.
+            await progressive.notify_window(f"window:{index}", output.model_dump(mode="json"))
+        return output
 
-    tasks = [asyncio.create_task(run_window(window)) for window in windows]
+    tasks = [asyncio.create_task(run_window(index, window)) for index, window in enumerate(windows)]
     try:
         _, pending = await asyncio.wait(tasks, timeout=ANALYSIS_TOTAL_TIMEOUT_SECONDS)
     except asyncio.CancelledError:
@@ -1410,6 +1433,8 @@ async def _analyze_transcript_windows(
             continue
         error = task.exception()
         if error is not None:
+            if refused := budget_failure(error):
+                raise refused
             logger.warning(
                 "Analysis window %d/%d failed (%s)", index + 1, len(windows), type(error).__name__
             )
@@ -1417,6 +1442,10 @@ async def _analyze_transcript_windows(
             continue
         analyses.append(task.result())
 
+    if progressive and (errors or pending or len(analyses) != len(windows)):
+        if any(isinstance(error, TaskCancelled) for error in errors):
+            raise TaskCancelled()
+        raise RuntimeError("Progressive analysis is incomplete; provisional previews cannot become final clips")
     if not analyses:
         if errors:
             raise errors[0]
@@ -1599,6 +1628,7 @@ async def get_most_relevant_parts_by_transcript(
     include_reserve: bool = False,
     *,
     instructions: str | None = None,
+    progressive=None,
 ) -> TranscriptAnalysis:
     """Get the most relevant parts of a transcript with virality scoring.
 
@@ -1621,22 +1651,60 @@ async def get_most_relevant_parts_by_transcript(
             transcript, merge_sparse=getattr(get_config(), "analysis_strategy", "full") == "signals"
         )
 
+        from . import decisions
+        if progressive:
+            plan = []
+            for index, window in enumerate(windows):
+                prompt = build_transcript_analysis_prompt(
+                    transcript=window["transcript"] if len(windows) > 1 else transcript,
+                    clip_signals=(_filter_clip_signals_for_window(clip_signals, window["start"], window["end"])
+                                  if len(windows) > 1 else clip_signals),
+                    performance_context=performance_context, clip_length=clip_length,
+                    **({"window": (window["start"], window["end"])} if len(windows) > 1 else {}),
+                    **steering,
+                )
+                from .progressive import identity
+                plan.append({"id": f"window:{index}", "bounds": [window["start"], window["end"]],
+                             "prompt_sha256": identity(prompt),
+                             "coverage": [[line["start_seconds"], line["end_seconds"]]
+                                          for line in _parse_transcript_lines(window["transcript"])]})
+            await progressive.bind(plan, {"model": get_config().llm,
+                                         "rerank_model": get_config().rerank_llm,
+                                         "analysis_version": TRANSCRIPT_ANALYSIS_CACHE_VERSION})
+        planned_calls = (progressive.remaining_calls(rerank=len(windows) > 1) if progressive
+                         else len(windows) + int(len(windows) > 1))
+        decisions.record('selection-budget', 'forecast', 'planned calls before transcript selection; retries can use more',
+                         windows=len(windows), planned_calls=planned_calls,
+                         strategy=getattr(get_config(), 'analysis_strategy', 'full'))
+        allowance = await inspect_budget(planned_calls) if planned_calls else None
+        if allowance:
+            decisions.record('selection-budget', 'allowance', 'read-only host ledger inspection; no calls reserved',
+                             **allowance)
+
         if len(windows) == 1:
-            result = await _run_transcript_analysis(
-                agent,
-                build_transcript_analysis_prompt(
+            prompt = build_transcript_analysis_prompt(
                     transcript=transcript,
                     clip_signals=clip_signals,
                     performance_context=performance_context,
                     clip_length=clip_length,
                     **steering,
                 )
-            )
-            analyses = [result.output]
+            if progressive:
+                async def dispatch():
+                    result = await _run_transcript_analysis(agent, prompt)
+                    return result.output.model_dump(mode="json")
+                raw = await progressive.invoke("window:0", dispatch, preflight=lambda: inspect_budget(1),
+                                               is_prelaunch_refusal=budget_failure)
+                analyses = [TranscriptAnalysis.model_validate(raw)]
+                await progressive.notify_window("window:0", raw)
+            else:
+                result = await _run_transcript_analysis(agent, prompt)
+                analyses = [result.output]
         else:
             logger.info("Analysing transcript in %d overlapping windows", len(windows))
             analyses = await _analyze_transcript_windows(
-                agent, windows, clip_signals, performance_context, clip_length, **steering
+                agent, windows, clip_signals, performance_context, clip_length,
+                **steering, **({"progressive": progressive} if progressive else {})
             )
 
         candidates: List[TranscriptSegment] = []
@@ -1654,7 +1722,19 @@ async def get_most_relevant_parts_by_transcript(
         # near-duplicates; then compare across windows in one rerank call.
         candidates = dedupe_overlapping_segments(candidates)
         if len(windows) > 1:
-            candidates = await rerank_candidates(candidates, performance_context, **steering)
+            if progressive:
+                async def dispatch_rerank():
+                    ranked = await rerank_candidates(candidates, performance_context, **steering)
+                    return [segment.model_dump(mode="json") for segment in ranked]
+                if len(candidates) <= 1:
+                    ranked = [segment.model_dump(mode="json") for segment in candidates]
+                    await progressive.remember_local("rerank", ranked)
+                else:
+                    ranked = await progressive.invoke("rerank", dispatch_rerank, preflight=lambda: inspect_budget(1),
+                                                      is_prelaunch_refusal=budget_failure)
+                candidates = [TranscriptSegment.model_validate(segment) for segment in ranked]
+            else:
+                candidates = await rerank_candidates(candidates, performance_context, **steering)
 
         source_seconds = max(
             (line["end_seconds"] for line in transcript_lines), default=0
@@ -1681,6 +1761,8 @@ async def get_most_relevant_parts_by_transcript(
 
         return final_analysis
 
+    except TaskCancelled:
+        raise
     except Exception as e:
         logger.error(f"Error in transcript analysis: {e}")
         raise RuntimeError(f"Transcript analysis failed: {str(e)}") from e

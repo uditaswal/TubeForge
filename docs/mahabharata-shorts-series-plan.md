@@ -4,6 +4,8 @@
 
 ## Series contract
 
+Production settings: `StoryProfile.profile: kahani`, `language: hi`. Episodes inherit the Kahani profile and route through `pipeline.registry.for_batch_profile`; use existing account groups and music_library metadata.
+
 - Tell the main Kuru-family story chronologically, from Shantanu and Ganga through the Pandavas' final journey. The Mahabharata's frame narratives and earlier dynastic histories are outside this first slate. Where the epic itself presents a later flashback, place it where it helps a first-time viewer follow events; identify it as a flashback in the episode.
 - Hindi narration; original illustrated 2D characters and settings, following the Dharma Darpan sample's React/SVG → HyperFrames approach. Each episode is independently understandable and connects to the next. One central conflict and a payoff per Short; do not withhold every answer just to make a cliffhanger.
 - Working hooks below are editorial prompts, not final titles, verbatim quotations, measured viral claims or predictions. Target approximately 45–90 seconds, adjusted to the approved script and format. Do not rush or pad speech to meet a duration.

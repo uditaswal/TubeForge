@@ -79,17 +79,7 @@ def test_series_controls_audio_and_pending_editor_responsive(tmp_path, monkeypat
                 editor.get_by_role('button',name='Save episode',exact=True).click()
                 editor.get_by_text('Episode saved.',exact=True).wait_for()
                 editor.get_by_role('button',name='Close',exact=True).click()
-                page.locator('#libraryName').fill('Browser calm sample')
-                page.locator('#libraryFile').set_input_files({'name':'sample.wav','mimeType':'audio/wav','buffer':payload.getvalue()})
-                page.get_by_role('button',name='Upload audio',exact=True).click()
-                page.get_by_text('Audio uploaded: Browser calm sample',exact=True).wait_for()
-                assert page.locator('#libraryMusicPlayer').get_attribute('src').endswith('/preview')
-                assert context.request.get(base+page.locator('#libraryMusicPlayer').get_attribute('src')).ok
-                page.locator('#libraryVoice').select_option('piper')
-                with page.expect_response(lambda response: '/api/voices/piper/preview' in response.url) as voice_response:
-                    page.get_by_role('button',name='Preview voice',exact=True).click()
-                assert voice_response.value.status in {200, 206}
-                assert page.locator('#libraryVoicePlayer').get_attribute('src').endswith('/api/voices/piper/preview')
+                assert page.get_by_role('link',name='Open existing music library and voice previews').is_visible()
                 for name,width,height in [('desktop',1440,1000),('tablet',768,1024),('phone',390,844)]:
                     page.set_viewport_size({'width':width,'height':height})
                     page.screenshot(path=str(evidence/f'{name}.png'), full_page=True)

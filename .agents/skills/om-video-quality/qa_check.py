@@ -46,7 +46,13 @@ def duration(video: Path) -> float | None:
         return None
 
 
-def check(job: Path) -> list[tuple[str, str, str]]:
+def check(job: Path, profile: str | None = None) -> list[tuple[str, str, str]]:
+    if profile == "clip" or (profile is None and (job / "clip_manifest.json").is_file()):
+        from tubeforge.pipeline.clip_quality import validate, options
+        report = validate(job / "final.mp4", **options(load(job / "clip_plan.json") or {}))
+        fingerprint = [("PASS", "clip_checksum", report["final_checksum_sha256"])] if "final_checksum_sha256" in report else []
+        return fingerprint + [("FAIL" if item["severity"] == "error" else "PASS", item["code"], item["message"])
+                for item in report["findings"]]
     results: list[tuple[str, str, str]] = []
     add = lambda level, name, detail: results.append((level, name, detail))  # noqa: E731
     request = load(job / "effective_content_request.json") or {}
@@ -201,7 +207,11 @@ def main(argv: list[str]) -> int:
     if not paths or not Path(paths[0]).is_dir():
         print(__doc__)
         return 2
-    results = check(Path(paths[0]))
+    profile = next((arg.split("=", 1)[1] for arg in argv if arg.startswith("--profile=")), None)
+    if profile not in {None, "clip"}:
+        print("Unknown QA profile")
+        return 2
+    results = check(Path(paths[0]), profile)
     if "--json" in argv:
         print(json.dumps([{"level": l, "check": n, "detail": d} for l, n, d in results], indent=1))
     else:

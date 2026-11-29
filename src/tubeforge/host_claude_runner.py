@@ -29,12 +29,13 @@ from uuid import uuid4
 from pydantic import ValidationError
 
 from tubeforge.core.errors import InsufficientSourcesError, ProviderValidationError
+from tubeforge.domain.clip_captions import ClipCaptionRequest, InspectClipCaptionRequest, ClipCaptionOutput, bind_caption_output, original_caption_output
 from tubeforge.domain.contracts import ContentPackage, generation_request_key_payload
 from tubeforge.host_codex_runner import (
     AllowanceExhaustedError, RejectedContentError, codex_output_schema, consume_invocation,
     encode_failure, normalize_fallback_visuals, MAX_RESPONSE_BYTES,
 )
-from tubeforge.providers.content.host_runner_protocol import ClipCompletionRequest, GenerateShortsScriptRequest, HostRunnerResponse, HostRunnerSuccess, MAX_REQUEST_BYTES
+from tubeforge.providers.content.host_runner_protocol import GenerateKahaniPlanRequest, KahaniBeforeInvocation, ClipCompletionRequest, InspectClipBudgetRequest, GenerateShortsScriptRequest, HostRunnerResponse, HostRunnerSuccess, MAX_REQUEST_BYTES
 from tubeforge.providers.content.prompts import (
     ANGLE_INSTRUCTIONS, CONTENT_ENVELOPE_TEMPLATES, RECIPES, build_content_prompt, normalize_content_request, prompt_evidence,
     reference_word_budget,
@@ -80,7 +81,7 @@ def peer_uid(connection: socket.socket) -> int:
     return struct.unpack("3i", connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))[1]
 
 
-def receive_request(connection: socket.socket) -> GenerateShortsScriptRequest | ClipCompletionRequest:
+def receive_request(connection: socket.socket) -> GenerateShortsScriptRequest | GenerateKahaniPlanRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest | InspectClipCaptionRequest:
     if peer_uid(connection) != os.getuid():
         raise PermissionError("runner accepts only the operator's own UID")
     from tubeforge.providers.content.host_runner_protocol import receive_message
@@ -449,12 +450,14 @@ def codex_output_schema_for_research(model_class) -> dict:
 CLIP_MODEL = os.environ.get("TUBEFORGE_CLAUDE_CLIP_MODEL", DEFAULT_MODEL)
 CLIP_CALLS_PER_DAY = int(os.environ.get("TUBEFORGE_CLAUDE_CLIP_CALLS_PER_DAY", "12"))  # default; the Settings page overrides it
 CLIP_LABEL = "clips"
+CLIP_CAPTION_LABEL = "clip-captions"
+CLIP_LABELS = {CLIP_LABEL, CLIP_CAPTION_LABEL}
 
 
 def clip_calls_used(budget: ClaudeBudget | None = None) -> int:
-    """Calls the clip engine made in the budget window (ledger rows labelled "clips")."""
+    """Selection and caption calls in the shared clip allowance window."""
     budget = budget or BUDGET
-    return sum(int(row.get("n", 1)) for row in budget._entries(time.time()) if row.get("label") == CLIP_LABEL)
+    return sum(int(row.get("n", 1)) for row in budget._entries(time.time()) if row.get("label") in CLIP_LABELS)
 
 
 def clip_call_limit() -> int:
@@ -468,21 +471,25 @@ def clip_call_limit() -> int:
 
 def clip_window_frees() -> str:
     """When the oldest counted clip call leaves the 24-hour window (the allowance starts to come back)."""
-    rows = [row for row in BUDGET._entries(time.time()) if row.get("label") == CLIP_LABEL]
+    rows = [row for row in BUDGET._entries(time.time()) if row.get("label") in CLIP_LABELS and int(row.get("n", 1)) > 0]
     if not rows:
         return ""
     seconds = max(0, int(min(float(row["at"]) for row in rows) + BUDGET.window - time.time()))
     return f"the oldest call leaves the window in {seconds // 3600} h {seconds % 3600 // 60} min. "
 
 
-def run_clip_completion(request: ClipCompletionRequest, *, model: str | None = None) -> HostRunnerSuccess:
-    """One tool-less completion for clip selection, under the shared limit and the clip sub-limit."""
+def check_clip_allowance() -> None:
     limit = clip_call_limit()
     if clip_calls_used() >= limit:
         raise BudgetExceededError(
-            f"Clip selection daily call limit reached ({limit} in the last 24 h); {clip_window_frees()}"
+            f"Clip selection/caption daily call limit reached ({limit} in the last 24 h); {clip_window_frees()}"
             "Raise it on the Settings page (Clips) or wait.")
     BUDGET.check()
+
+
+def run_clip_completion(request: ClipCompletionRequest, *, model: str | None = None) -> HostRunnerSuccess:
+    """One tool-less completion for clip selection, under shared and clip limits."""
+    check_clip_allowance()
     schema = request.output_schema or {"type": "object", "additionalProperties": True}
     prompt = (request.system + "\n\n" if request.system else "") + request.prompt
     started = time.monotonic()
@@ -492,7 +499,120 @@ def run_clip_completion(request: ClipCompletionRequest, *, model: str | None = N
         "elapsed_seconds": round(time.monotonic() - started, 3)})
 
 
-def handle(request: GenerateShortsScriptRequest | ClipCompletionRequest, model: str | None) -> HostRunnerSuccess:
+def inspect_clip_budget(request: InspectClipBudgetRequest) -> HostRunnerSuccess:
+    now = time.time()
+    rows = BUDGET._entries(now)
+    used = sum(int(row.get("n", 1)) for row in rows)
+    clip_used = sum(int(row.get("n", 1)) for row in rows if row.get("label") in CLIP_LABELS)
+    spent = sum(float(row.get("usd") or 0) for row in rows)
+    limit = clip_call_limit()
+    available = max(0, min(limit - clip_used, BUDGET.max_calls - used))
+    remaining_usd = max(0.0, BUDGET.max_usd - spent)
+    return HostRunnerSuccess(package={
+        "capability": "clip-budget-v1", "observed_at": now, "planned_calls": request.planned_calls,
+        "clip_call_limit": limit, "clip_calls_used": clip_used,
+        "shared_call_limit": BUDGET.max_calls, "shared_calls_used": used,
+        "available_calls": available, "remaining_usd": remaining_usd,
+        "per_call_usd_ceiling": BUDGET.max_usd_per_call,
+        "can_start": available >= request.planned_calls and remaining_usd > 0,
+        "reservation": False,
+        "caption_contract": "clip-captions-v1",
+        "caption_modes": ["original", "romanized", "english"],
+        "caption_receipts": "clip-caption-receipts-v1",
+    }, provenance={"preflight": True, "provider": "host-claude-clips"})
+
+
+def run_clip_captions(request: ClipCaptionRequest) -> HostRunnerSuccess:
+    if not request.requires_model:
+        return HostRunnerSuccess(package=bind_caption_output(request, original_caption_output(request)),
+                                 provenance={"provider": "original-captions", "model_calls": 0})
+    from tubeforge.providers.content.clip_caption_prompt import VERSION, build_caption_prompt
+    prompt = build_caption_prompt(request)
+    def invoke():
+        raw, usage = call_claude(prompt, ClipCaptionOutput.model_json_schema(), model=CLIP_MODEL, label=CLIP_CAPTION_LABEL)
+        try:
+            bound = bind_caption_output(request, ClipCaptionOutput.model_validate(raw))
+        except ValueError as error:
+            rejected=ValueError("caption output does not match the current phrase contract")
+            rejected.caption_evidence={"usage":usage,"raw_output":raw}
+            raise rejected from error
+        return HostRunnerSuccess(package=bound, usage=usage, provenance={
+            "provider": "host-claude-clip-captions", "model": CLIP_MODEL, "prompt_version": VERSION,
+            "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(), "request_identity": request.identity,
+            "model_calls": 1})
+    store, runtime_identity = caption_receipt_context(request)
+    return store.execute(request, runtime_identity, check=check_clip_allowance, invoke=invoke)
+
+
+def caption_receipt_context(request):
+    from tubeforge.providers.content.clip_caption_receipts import CaptionReceiptStore
+    from tubeforge.providers.content.clip_caption_prompt import VERSION, build_caption_prompt
+    runtime_identity=hashlib.sha256(json.dumps({'model':CLIP_MODEL,'version':VERSION,
+        'prompt':build_caption_prompt(request)},sort_keys=True).encode()).hexdigest()
+    return CaptionReceiptStore(BUDGET.ledger.parent/'caption-receipts'), runtime_identity
+
+
+
+def run_kahani_request(request: GenerateKahaniPlanRequest, *, model: str | None = None, root: Path = RUNNER_ROOT) -> HostRunnerSuccess:
+    """Run one bounded Kahani call through the existing shared budget and allowance."""
+    from tubeforge.providers.content.kahani_binding import bind_kahani_output
+    from tubeforge.providers.content.kahani_runner import prepare_kahani
+    if request.request.script_owner != "claude":
+        raise KahaniBeforeInvocation("Kahani request owner does not match the Claude runner")
+    try:
+        prepared = prepare_kahani(request, max_chars=MAX_PROMPT_CHARS)
+        model, effort = (model, None) if model else resolve_model(request)
+        BUDGET.check(headroom_calls=1)
+        claude_binary()  # Fail before reserving an invocation when the binary is unavailable.
+    except Exception as error:
+        error.invocation_started = False
+        raise
+    consume_invocation(GenerateShortsScriptRequest(request=request.request), root)
+    started = time.monotonic()
+    raw, usage = call_claude(prepared.prompt, prepared.schema, model=model, effort=effort, web_search=False)
+    try:
+        plan = bind_kahani_output(raw, request.request, verified_sources_required=request.verified_sources_required,
+                                  next_part_queued=request.next_part_queued)
+    except ValueError as error:
+        raise RejectedContentError("Kahani plan failed validation; inspect the rejected draft.", HostRunnerSuccess(
+            package={"raw_output": raw}, usage=usage,
+            provenance={"provider": "host-claude-runner", "stage": "kahani_validation", "accepted": False},
+        )) from error
+    return HostRunnerSuccess(package=plan.model_dump(mode="json"), usage=usage, provenance={
+        "provider": "host-claude-runner", "model": model, "effort": effort,
+        "elapsed_seconds": round(time.monotonic() - started, 3), "attempts": 1,
+        "resource_hashes": prepared.resource_hashes, "prompt_sha256": prepared.prompt_sha256,
+        "schema_sha256": prepared.schema_sha256,
+    })
+
+
+def handle(request: GenerateShortsScriptRequest | GenerateKahaniPlanRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest | InspectClipCaptionRequest, model: str | None) -> HostRunnerSuccess:
+    if isinstance(request, GenerateKahaniPlanRequest):
+        if request.request.script_owner != "claude":
+            raise KahaniBeforeInvocation("Kahani request owner does not match the Claude runner")
+        if request.operation != "PreflightKahaniPlanV1":
+            return run_kahani_request(request, model=model)
+        from tubeforge.providers.content.kahani_runner import prepare_kahani
+        prepared = prepare_kahani(request, max_chars=MAX_PROMPT_CHARS)
+        claude_binary()
+        return HostRunnerSuccess(package={}, provenance={
+            "preflight": True, "generation_available": True,
+            "resource_hashes": prepared.resource_hashes, "prompt_sha256": prepared.prompt_sha256,
+            "schema_sha256": prepared.schema_sha256, "operations": ["PreflightKahaniPlanV1", "GenerateKahaniPlanV1"], "runner": "claude",
+        })
+    if isinstance(request, InspectClipCaptionRequest):
+        store, runtime_identity=caption_receipt_context(request.request)
+        from tubeforge.providers.content.clip_caption_receipts import CaptionReceiptError
+        try:
+            view=store.inspect(request.request,runtime_identity)
+        except CaptionReceiptError as error:
+            error.invocation_started=False
+            raise
+        return HostRunnerSuccess(package=view,provenance={'preflight':True,'model_calls':0})
+    if isinstance(request, ClipCaptionRequest):
+        return run_clip_captions(request)
+    if isinstance(request, InspectClipBudgetRequest):
+        return inspect_clip_budget(request)
     if isinstance(request, ClipCompletionRequest):
         return run_clip_completion(request)
     from tubeforge.domain.long_form_writing import LongFormHostRequest
@@ -523,7 +643,7 @@ def serve_connection(connection: socket.socket, model: str | None) -> None:
             started_operation = False
             try:
                 request = receive_request(connection)
-                started_operation = request.operation not in {"PreflightContentV1","PreflightLongFormV1","PrepareLongFormCallV1","InspectLongFormCallV1"}
+                started_operation = request.operation not in {"InspectClipCaptionV1","InspectClipBudgetV1","PreflightContentV1","PreflightKahaniPlanV1","PreflightLongFormV1","PrepareLongFormCallV1","InspectLongFormCallV1"}
                 response = HostRunnerResponse(ok=True, result=handle(request, model)).model_dump_json().encode()
                 if len(response) > MAX_RESPONSE_BYTES:
                     raise ValueError("runner response exceeds its socket limit")
@@ -533,7 +653,7 @@ def serve_connection(connection: socket.socket, model: str | None) -> None:
                     "code": "quality_rejected", "message": str(error)[:1000], "invocation_started": True}).model_dump_json().encode()
                 connection.sendall(payload if len(payload) <= MAX_RESPONSE_BYTES else encode_failure("invalid_output", "rejected draft exceeds socket limit"))
             except InsufficientSourcesError as error:
-                connection.sendall(encode_failure("insufficient_sources", str(error).removeprefix("insufficient_sources: ")))
+                connection.sendall(encode_failure("insufficient_sources", str(error).removeprefix("insufficient_sources: "), invocation_started=getattr(error, "invocation_started", started_operation)))
             except BudgetExceededError as error:  # the configured call/spend cap: refused before any launch
                 connection.sendall(encode_failure("quota_exhausted", str(error), invocation_started=False))
             except RunnerUnavailableError as error:  # the CLI cannot be found or started: no draft was produced
@@ -543,7 +663,7 @@ def serve_connection(connection: socket.socket, model: str | None) -> None:
             except TimeoutError as error:
                 connection.sendall(encode_failure("timeout", str(error)))
             except AllowanceExhaustedError as error:
-                connection.sendall(encode_failure("allowance_exhausted", str(error)))
+                connection.sendall(encode_failure("allowance_exhausted", str(error), invocation_started=False))
             except Exception as error:  # worker receives a bounded, redacted failure
                 connection.sendall(encode_failure("invalid_output", f"{type(error).__name__}: {error}", invocation_started=getattr(error,'invocation_started',started_operation)))
 

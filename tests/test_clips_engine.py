@@ -115,6 +115,51 @@ def test_a_finished_analysis_is_not_repeated_on_retry(fake_media, tmp_path):
     assert fake_media["analysis"] == 1
 
 
+def test_selection_checkpoint_survives_failure_before_media_is_materialized(fake_media, tmp_path, monkeypatch):
+    store = FileClipStore(tmp_path / "state")
+    engine = ClipEngine(store)
+    req = request(tmp_path)
+    _, key = engine._keys(req)
+    selected = {"summary": "saved selection", "key_topics": ["topic"],
+                "most_relevant_segments": segments(3)}
+    store.save_checkpoint(key, {"analysis": selected, "transcript": "saved words"})
+    seen = []
+    original = VideoService.process_video_complete
+    async def resume(**kwargs):
+        seen.append(kwargs["checkpoint"]["analysis"])
+        return await original(**kwargs)
+    monkeypatch.setattr(VideoService, "process_video_complete", staticmethod(resume))
+    first = asyncio.run(engine.analyze(req))
+    assert seen == [selected]
+    checkpoint = store.load_checkpoint(key)
+    assert checkpoint["analysis"] == selected
+    assert checkpoint["clip_analysis"]["video_path"] == first.video_path
+    assert asyncio.run(engine.analyze(req)) == first
+    assert fake_media["analysis"] == 1
+    assert len(asyncio.run(engine.render(req)).clips) == 3
+
+
+def test_legacy_completed_analysis_is_reused_and_does_not_replace_ai_selection_on_redownload(fake_media, tmp_path, monkeypatch):
+    store = FileClipStore(tmp_path / "state")
+    engine = ClipEngine(store)
+    req = request(tmp_path)
+    _, key = engine._keys(req)
+    legacy = {"video_path": str(tmp_path / "source.mp4"), "segments": segments(3),
+              "summary": "s", "key_topics": ["t"]}
+    store.save_checkpoint(key, {"analysis": legacy})
+    assert asyncio.run(engine.analyze(req)).video_path == legacy["video_path"]
+    assert fake_media["analysis"] == 0
+    Path(legacy["video_path"]).unlink()
+    original = VideoService.process_video_complete
+    async def resume(**kwargs):
+        assert "analysis" not in kwargs["checkpoint"]
+        Path(legacy["video_path"]).write_bytes(b"source")
+        return await original(**kwargs)
+    monkeypatch.setattr(VideoService, "process_video_complete", staticmethod(resume))
+    assert asyncio.run(engine.analyze(req)).video_path == legacy["video_path"]
+    assert fake_media["analysis"] == 1
+
+
 def test_the_cached_transcript_and_analysis_are_reused_when_the_source_is_gone(fake_media, tmp_path, monkeypatch):
     store = FileClipStore(tmp_path / "state")
     asyncio.run(ClipEngine(store).run(request(tmp_path, count=1)))
@@ -204,4 +249,40 @@ def test_the_steering_text_is_passed_to_the_selection_call(fake_media, tmp_path,
 
     monkeypatch.setattr(VideoService, "process_video_complete", staticmethod(spy))
     asyncio.run(ClipEngine(FileClipStore(tmp_path / "state")).analyze(ClipRequest(url="https://www.youtube.com/watch?v=abcdefghijk", work_dir=tmp_path / "work", instructions="  find scenes about caching ")))
-    assert seen["instructions"] == "find scenes about caching"
+    assert seen["instructions"] == engine_module.steering_text("find scenes about caching")
+
+
+def test_revision_reuses_analysis_and_resumes_in_its_own_workspace(fake_media, tmp_path):
+    from tubeforge.clips.engine import ClipAnalysis
+
+    engine = ClipEngine(FileClipStore(tmp_path / "state"))
+    req = request(tmp_path)
+    baseline = asyncio.run(engine.run(req))
+    original = {clip["path"]: Path(clip["path"]).read_bytes() for clip in baseline.clips}
+    analysis = ClipAnalysis(str(tmp_path / "source.mp4"), segments(3))
+    edited = {**segments(3)[1], "hook_title": "A revised hook"}
+    kwargs = dict(clip_identity="clip_002", base_checksum="a" * 64, segment=edited)
+    first = asyncio.run(engine.render_revision(req, analysis, **kwargs))
+    second = asyncio.run(engine.render_revision(req, analysis, **kwargs))
+    assert first.clips == second.clips
+    assert second.resumed_clips == 1
+    assert fake_media["analysis"] == 1
+    assert fake_media["render"] == [0, 1, 2, 0]
+    assert all(Path(path).read_bytes() == content for path, content in original.items())
+    assert first.clips[0]["path"] not in original
+    changed = asyncio.run(engine.render_revision(
+        req, analysis, **{**kwargs, "segment": {**edited, "hook_title": "Another hook"}}
+    ))
+    assert changed.clips[0]["path"] != first.clips[0]["path"]
+
+
+def test_revision_reports_missing_source_before_rendering(fake_media, tmp_path):
+    from tubeforge.clips.engine import ClipAnalysis
+
+    engine = ClipEngine(FileClipStore(tmp_path / "state"))
+    with pytest.raises(ValueError, match="source has expired"):
+        asyncio.run(engine.render_revision(
+            request(tmp_path), ClipAnalysis(str(tmp_path / "missing.mp4"), []),
+            clip_identity="clip_001", base_checksum="a" * 64, segment=segments(1)[0],
+        ))
+    assert fake_media["render"] == []

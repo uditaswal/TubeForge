@@ -421,7 +421,7 @@ def base_proxy_params(task_id: Optional[str] = None, video_id: Optional[str] = N
     return params
 
 
-def _progress_hook(budget: ByteBudget, seen: dict[str, int]) -> Callable[[dict], None]:
+def budget_progress_hook(budget: ByteBudget, seen: dict[str, int]) -> Callable[[dict], None]:
     def hook(status: dict) -> None:
         if status.get("status") not in {"downloading", "finished"}:
             return
@@ -450,7 +450,7 @@ def download_options(
         30, getattr(get_config(), "youtube_proxy_timeout_seconds", 300)
     )
     observed = seen if seen is not None else {}
-    count_bytes = _progress_hook(budget, observed)
+    count_bytes = budget_progress_hook(budget, observed)
     options["_youtube_count_bytes"] = count_bytes
     options["_youtube_seen_bytes"] = observed
 
@@ -1019,6 +1019,11 @@ def parse_hls_fragments(playlist: str, base_url: str, duration: float) -> list[d
     return fragments
 
 
+# Fixed response safety boundary, independent of the job's editable media cap.
+# Multi-hour YouTube playlists include long signed URLs for thousands of fragments.
+MAX_HLS_PLAYLIST_BYTES = 32_000_000
+
+
 def expand_hls_format(fmt: dict, options: dict, budget: ByteBudget, duration: float) -> dict:
     if "m3u8" not in (fmt.get("protocol") or "") or _has_media_timing(fmt):
         return fmt
@@ -1031,11 +1036,11 @@ def expand_hls_format(fmt: dict, options: dict, budget: ByteBudget, duration: fl
             response = ydl.urlopen(Request(address, headers=fmt.get("http_headers") or {}))
             try:
                 base_url = _hls_url(address, response.url)
-                payload = response.read(4_000_001)
+                payload = response.read(MAX_HLS_PLAYLIST_BYTES + 1)
             finally:
                 response.close()
         budget.add(len(payload))
-        if len(payload) > 4_000_000:
+        if len(payload) > MAX_HLS_PLAYLIST_BYTES:
             raise PartialDownloadUnavailable("HLS playlist exceeds its size limit")
         fragments = parse_hls_fragments(payload.decode("utf-8"), base_url, duration)
     except (DownloadBudgetExceeded, DownloadDeadlineExceeded, PartialDownloadUnavailable):

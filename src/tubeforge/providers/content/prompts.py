@@ -130,6 +130,14 @@ def reference_word_budget(target_seconds: int) -> dict[str, int]:
             "scenes_low": scenes_low, "scenes_high": min(20, max(8, scenes_low + 3))}
 
 
+def exact_scene_phrase(request: ContentRequest, budget: dict[str, int]) -> str:
+    """The scene count the prompt asks for: the profile range, or, for an exact script, exactly one scene per block."""
+    if request.exact_script and request.operator_script:
+        from tubeforge.pipeline.script_fit import split_sections
+        return f"exactly {len(split_sections(request.operator_script))}"
+    return f"{budget['scenes_low']}–{budget['scenes_high']}"
+
+
 def operator_script_clause(request: ContentRequest) -> str:
     """Prompt text for an operator-written script (empty when none): keep their words, fit them, add no new facts."""
     if not request.operator_script:
@@ -138,7 +146,9 @@ def operator_script_clause(request: ContentRequest) -> str:
         return (" OPERATOR SCRIPT (EXACT): request.operator_script is the final narration, approved word for word by the operator. "
                 "Do not change, reorder, add or remove any word. Return one script section and one scene per block of the script (blank lines separate scenes; "
                 "a single block is split into its sentences), in order, with the narration copied verbatim. Plan everything around it: scene templates, headings, "
-                "diagrams, figures and sources. Cite the closest supplied source for each factual claim the script makes and set its confidence honestly (low where "
+                "diagrams, figures and sources. The scene-count range elsewhere in this prompt does not apply: the number of blocks is the number of scenes, "
+                "even when it is above that range. The ending instructions below choose only the final scene's template and visual fields; never drop, merge or reword a block "
+                "to satisfy them, and keep the operator's closing words even when they ask viewers to follow. Cite the closest supplied source for each factual claim the script makes and set its confidence honestly (low where "
                 "no source supports it). The hook, length and style guidance below does not apply to the wording; only the structure and the visual fields must be valid. ")
     budget = reference_word_budget(request.target_duration_seconds)
     return (" OPERATOR SCRIPT: the operator wrote the narration in request.operator_script. Use it as the narration: keep its wording, order and meaning, "
@@ -168,7 +178,7 @@ def build_content_prompt(request: ContentRequest, *, template_version: str, max_
         prompt = (
             "Return ContentGenerationResult schema JSON only: ready with package and null reason, "
             "or insufficient_sources with null package and a specific reason. "
-            "This is the reference-short-v1 profile. Create " + f"{budget['scenes_low']}–{budget['scenes_high']}" + " ordered script_sections and matching "
+            "This is the reference-short-v1 profile. Create " + exact_scene_phrase(request, budget) + " ordered script_sections and matching "
             "reference_short.scenes. Each narration contains 8–15 whitespace-separated spoken words; "
             + f"aim for {budget['aim_low']}–{budget['aim_high']} words total and never more than {budget['max']} "
             + f"(the local voice speaks about 2.5 words per second, and the whole video must stay under {request.target_duration_seconds} seconds including short scene tails). "

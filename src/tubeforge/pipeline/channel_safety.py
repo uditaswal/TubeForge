@@ -21,15 +21,15 @@ def _claimless_hook(scene, section):
             and not any(ch.isdigit() for ch in str(scene.get('vo', ''))))
 
 
-def disclosure_record(package, audio, *, job_id, final_checksum):
+def disclosure_record(package, audio, *, job_id, final_checksum, verified_sources_required=True):
     """Reuse the audio licence trail and M-S2 check; missing evidence fails closed."""
     sources = (package.get('request') or {}).get('sources') or []
     scenes = (package.get('reference_short') or {}).get('scenes') or []
     missing = []
-    if not sources or any(not s.get('url') or not s.get('excerpt') for s in sources):
+    if verified_sources_required and (not sources or any(not s.get('url') or not s.get('excerpt') for s in sources)):
         missing.append('source URLs and excerpts')
     sections = {x.get('scene_id'): x for x in package.get('script_sections') or [] if isinstance(x, dict)}
-    if not scenes or any(not s.get('vo') or (not s.get('source_ids') and s.get('template') not in {'loop', 'cta'}
+    if not scenes or any(not s.get('vo') or (verified_sources_required and not s.get('source_ids') and s.get('template') not in {'loop', 'cta'}
                                               and not _claimless_hook(s, sections.get(s.get('scene_id')))) for s in scenes):
         missing.append('source-grounded scenes')
     licenses = audio.get('audio_licenses') or []
@@ -46,12 +46,15 @@ def disclosure_record(package, audio, *, job_id, final_checksum):
         if str(entry.get('asset', '')).startswith('sfx:') and not (entry.get('license') and entry.get('source')):
             missing.append('SFX licence terms')
     ns = SimpleNamespace
-    problems = originality_problems(ns(request=ns(sources=[ns(source_id=s.get('source_id'), excerpt=s.get('excerpt', '')) for s in sources]),
+    problems = (originality_problems(ns(request=ns(sources=[ns(source_id=s.get('source_id'), excerpt=s.get('excerpt', '')) for s in sources]),
         reference_short=ns(scenes=[ns(vo=s.get('vo', ''), source_ids=s.get('source_ids', [])) for s in scenes])))
+        if verified_sources_required else [])
     known = {s.get('source_id') for s in sources}
     if any(set(s.get('source_ids', [])) - known for s in scenes):
         missing.append('valid scene source references')
     material = {'sources': sources, 'scenes': scenes, 'audio_licenses': licenses, 'final_checksum': final_checksum}
+    if not verified_sources_required:
+        material['verified_sources_required'] = False
     return {'schema_version': 'channel-disclosure-v1', 'job_id': job_id, 'final_checksum': final_checksum,
             'evidence_identity': hashlib.sha256(json.dumps(material, sort_keys=True).encode()).hexdigest(),
             'synthetic_components': ['AI-assisted script', 'synthetic narration'],
@@ -59,8 +62,8 @@ def disclosure_record(package, audio, *, job_id, final_checksum):
             'policy_url': POLICY_URL, 'policy_checked_on': '2026-11-04',
             'sources': [{'source_id': s.get('source_id'), 'url': s.get('url'), 'title': s.get('title')} for s in sources],
             'audio_licenses': [{k: v for k, v in entry.items() if k != 'source_path'} for entry in licenses],
-            'originality': {'method': 'M-S2 seven-word shingle check', 'problems': problems,
-                            'status': 'unavailable' if missing else 'fail' if problems else 'pass'},
+            'originality': {'method': 'M-S2 seven-word shingle check' if verified_sources_required else 'operator-provided material', 'problems': problems,
+                            'status': ('unavailable' if missing else 'fail' if problems else 'pass') if verified_sources_required else 'not_checked'},
             'missing': sorted(set(missing)), 'eligible': not missing and not problems}
 
 

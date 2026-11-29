@@ -113,6 +113,31 @@ services:
     restart: unless-stopped
     mem_limit: 768m
 
+  # Live clipping (docs/clip-live-handoff.md): its own process, with its own recording leases. It records a live stream into
+  # a bounded rolling buffer under ./data/live and saves moments as clip sources; it never renders (the worker does).
+  recorder:
+    build: .
+    image: tubeforge-app:local
+    user: "${TUBEFORGE_HOST_UID:-1000}:${TUBEFORGE_HOST_GID:-1000}"
+    command: ["python", "-m", "tubeforge.live_clips.recorder"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - ./src:/app/src:ro
+      - ./config:/app/config:ro
+      - ./data:/app/data
+    environment:
+      TMPDIR: /app/data/tmp
+      XDG_CACHE_HOME: /app/data/cache
+      TUBEFORGE_CONFIG: /app/config/production.yaml
+      PYTHONPATH: /app/src
+      TUBEFORGE_LIVE_ROOT: /app/data/live
+      TUBEFORGE_CLIP_UPLOAD_ROOT: /app/data/clip-uploads
+    restart: unless-stopped
+    stop_grace_period: 20s
+    mem_limit: 768m
+
   publisher-worker:
     build: .
     image: tubeforge-app:local

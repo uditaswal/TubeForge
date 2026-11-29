@@ -32,3 +32,14 @@ def jobs(tmp_path: Path):
 def test_worker_claims_only_its_kind(jobs, kinds, expected):
     claimed = jobs.claim_oldest_eligible("w", now=datetime.now(UTC), lease_seconds=300, job_kinds=kinds)
     assert claimed is not None and claimed.id == expected
+
+
+def test_reference_job_never_claimed_even_when_focused(jobs):
+    from tubeforge.db.models import PipelineJobRecord
+
+    with jobs._session_factory.begin() as session:
+        session.get(PipelineJobRecord, "short-job").reference_only = True
+    assert jobs.get("short-job").reference_only is True
+    assert jobs.claim_oldest_eligible("w", now=datetime.now(UTC), lease_seconds=300, only_job_id="short-job") is None
+    claimed = jobs.claim_oldest_eligible("w", now=datetime.now(UTC), lease_seconds=300)
+    assert claimed is not None and claimed.id == "clip-job"

@@ -58,7 +58,21 @@ class BatchReviewRepository:
                 pass
         from tubeforge.pipeline.channel_safety import disclosure_record, read_audio
         audio = read_audio(final.path, self.music_catalog) if final else {}
-        disclosure = disclosure_record(package or {}, audio, job_id=topic.generation_job_id, final_checksum=checksums.get('final'))
+        verified_sources_required = True
+        if job and json.loads(job.request_json).get('prompt_version') == 'm6-content-kahani-v1':
+            policy = next((a for a in artifacts if a.name == 'kahani_source_policy' and a.stage == JobState.CONTENT_GENERATING.value), None)
+            if policy:
+                try:
+                    if file_checksum(policy.path) == policy.checksum_sha256:
+                        saved = json.loads(Path(policy.path).read_text(encoding='utf-8'))
+                        if (isinstance(saved, dict) and set(saved) == {'schema_version', 'verified_sources_required'}
+                                and type(saved.get('schema_version')) is int and saved['schema_version'] == 1
+                                and saved.get('verified_sources_required') is False):
+                            verified_sources_required = False
+                except (OSError, ValueError, TypeError):
+                    pass  # Missing or altered policy cannot relax the gate.
+        disclosure = disclosure_record(package or {}, audio, job_id=topic.generation_job_id, final_checksum=checksums.get('final'),
+                                       verified_sources_required=verified_sources_required)
         if identity:
             identity = hashlib.sha256((identity + disclosure['evidence_identity']).encode()).hexdigest()
         saved_disclosure = options.get('batch_disclosure', {})

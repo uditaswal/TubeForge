@@ -1,0 +1,30 @@
+{
+  "import": {
+    "short_id": "kahani-sanjeevani",
+    "job_id": "batch-60d75e18928cc77dae92f54078150836d7628e861594c49e",
+    "qa_exit_code": 0,
+    "final_sha256": "9538b5f326ce817568ee4262d52084a7c2bd0ec65b6f8ed89aec0f02952250a6",
+    "artifact_dir": "/home/uditaswal/tmp/t11-dr/artifacts/batch-60d75e18928cc77dae92f54078150836d7628e861594c49e"
+  },
+  "review_item": {
+    "production_state": "final_ready",
+    "state": "needs_review",
+    "decision": null,
+    "available": true,
+    "qa_ok": true,
+    "checksum": "9538b5f326ce817568ee4262d52084a7c2bd0ec65b6f8ed89aec0f02952250a6",
+    "preview_url": "/api/jobs/batch-60d75e18928cc77dae92f54078150836d7628e861594c49e/artifacts/final"
+  },
+  "qa_output_tail": [
+    "PASS audio-level-jumps  0 abrupt scene-level change(s) (0 loud, 0 quiet)",
+    "WARN music-under-speech 33 stretch(es) where the music bed sits within 12 dB of active speech",
+    "PASS audio-licence-trail 2 audio asset(s) recorded with source/licence (M-AU4)",
+    "PASS thumbnail-text     'हनुमान जी ने': 3 word(s), distinct from the hook",
+    "WARN thumbnail-file     no thumbnail composed yet (open the job on the Publishing page)",
+    "PASS description        1069 characters, no angle brackets"
+  ],
+  "script_profile": "m6-content-kahani-v1",
+  "scenes": 8,
+  "first_narration": "हनुमान जी ने जड़ी-बूटी लाने के बजाय पूरा पर्वत ही क्यों उठा लिया? इसका उत्तर लंका के युद्ध की उस रात में छिपा है।",
+  "review_page_status": 200
+}

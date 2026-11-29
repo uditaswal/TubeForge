@@ -4,6 +4,7 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, text
 
 from tubeforge.db.repositories import JobRepository
@@ -25,7 +26,7 @@ def test_fresh_sqlite_database_upgrades_to_head(tmp_path: Path) -> None:
     engine = create_engine(database_url)
     try:
         with engine.connect() as connection:
-            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "20261108_0034"
+            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == ScriptDirectory.from_config(config).get_current_head()
             assert connection.execute(text("SELECT mode, preferred_model, actor FROM script_routing_policies LIMIT 0")).keys() == ["mode", "preferred_model", "actor"]
             assert connection.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name='oauth_connections'")).scalar_one() == "oauth_connections"
             assert connection.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name='publishing_assets'")).scalar_one() == "publishing_assets"
@@ -160,11 +161,61 @@ def test_long_form_writing_migration_round_trip_is_isolated(tmp_path):
     config=Config(str(root/'alembic.ini'));config.set_main_option('script_location',str(root/'migrations'))
     config.cmd_opts=Namespace(x=[f'database_url={url}'])
     command.upgrade(config,'20261108_0033');engine=create_engine(url)
-    before=set(inspect(engine).get_table_names());command.upgrade(config,'head')
+    before=set(inspect(engine).get_table_names());command.upgrade(config,'20261108_0034')
     expected={'long_form_writing_runs','long_form_stage_calls','long_form_writing_decisions','long_form_writing_events'}
     assert set(inspect(engine).get_table_names())-before==expected
     constraints=inspect(engine).get_unique_constraints('long_form_stage_calls')
     assert {tuple(item['column_names']) for item in constraints}=={('run_id','stage'),('run_id','ordinal')}
     command.downgrade(config,'20261108_0033');assert set(inspect(engine).get_table_names())==before
-    command.upgrade(config,'head');assert set(inspect(engine).get_table_names())==before|expected
+    command.upgrade(config,'20261108_0034');assert set(inspect(engine).get_table_names())==before|expected
     engine.dispose()
+
+
+def test_clip_revision_migration_round_trip_preserves_prior_data(tmp_path):
+    from sqlalchemy import inspect
+    from tubeforge.db.models import Base
+    root = Path(__file__).resolve().parents[1]
+    url = f"sqlite:///{tmp_path/'clip-revisions.db'}"
+    config = Config(str(root/'alembic.ini'))
+    config.set_main_option('script_location', str(root/'migrations'))
+    config.cmd_opts = Namespace(x=[f'database_url={url}'])
+    command.upgrade(config, '20261122_0036')
+    engine = create_engine(url)
+    with engine.begin() as connection:
+        connection.execute(text("INSERT INTO account_groups (id,name,category,default_description,created_at,updated_at) VALUES ('retained','Retained','general','',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)"))
+    before = set(inspect(engine).get_table_names())
+    command.upgrade(config, '20261124_0039')
+    assert set(inspect(engine).get_table_names()) - before == {'clip_edit_heads', 'clip_edit_admissions', 'clip_revisions'}
+    for name in ('clip_edit_heads', 'clip_edit_admissions', 'clip_revisions'):
+        columns = {item['name']: (str(item['type']), item['nullable']) for item in inspect(engine).get_columns(name)}
+        expected = {item.name: (str(item.type), item.nullable) for item in Base.metadata.tables[name].columns}
+        assert columns == expected
+    assert inspect(engine).get_pk_constraint('clip_edit_heads')['constrained_columns'] == ['job_id', 'clip_id']
+    assert {tuple(item['column_names']) for item in inspect(engine).get_unique_constraints('clip_revisions')} == {('request_key',)}
+    command.downgrade(config, '20261122_0036')
+    assert set(inspect(engine).get_table_names()) == before
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT name FROM account_groups WHERE id='retained'")).scalar_one() == 'Retained'
+    command.upgrade(config, '20261124_0039')
+    engine.dispose()
+
+
+def test_reference_only_migration_round_trip(tmp_path: Path) -> None:
+    root = Path(__file__).resolve().parents[1]
+    url = f"sqlite:///{tmp_path / 'reference.db'}"
+    config = Config(str(root / 'alembic.ini'))
+    config.set_main_option('script_location', str(root / 'migrations'))
+    config.cmd_opts = Namespace(x=[f'database_url={url}'])
+    command.upgrade(config, 'head')
+    engine = create_engine(url)
+    try:
+        with engine.connect() as connection:
+            assert 'reference_only' in {row[1] for row in connection.execute(text('PRAGMA table_info(pipeline_jobs)'))}
+        command.downgrade(config, '20261125_0041')
+        with engine.connect() as connection:
+            assert 'reference_only' not in {row[1] for row in connection.execute(text('PRAGMA table_info(pipeline_jobs)'))}
+        command.upgrade(config, 'head')
+        with engine.connect() as connection:
+            assert 'reference_only' in {row[1] for row in connection.execute(text('PRAGMA table_info(pipeline_jobs)'))}
+    finally:
+        engine.dispose()

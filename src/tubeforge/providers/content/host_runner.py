@@ -59,14 +59,29 @@ class HostRunnerContentProvider:
     def research_sources(self, request: ContentRequest) -> dict:
         """Typed research operation; no narration cache or approval mutation."""
         self._require_owner(request)
-        payloads = {operation: encode_request(GenerateShortsScriptRequest(operation=operation, request=generation_request_content(request)))
-                    for operation in ("PreflightContentV1", "ResearchSourcesV1")}
+        host_request = generation_request_content(request)
+        # Research has its own standard preflight; the Kahani writer preflight
+        # requires excerpts that do not exist until research has completed.
+        from tubeforge.providers.content.youtube_skills import KAHANI_PROFILE, SKILL_TEMPLATE
+        preflight_request = host_request.model_copy(update={"prompt_version": SKILL_TEMPLATE}) if request.prompt_version == KAHANI_PROFILE else host_request
+        payloads = {
+            "PreflightContentV1": encode_request(GenerateShortsScriptRequest(operation="PreflightContentV1", request=preflight_request)),
+            "ResearchSourcesV1": encode_request(GenerateShortsScriptRequest(operation="ResearchSourcesV1", request=host_request)),
+        }
         def call(operation):
             response = HostRunnerResponse.model_validate_json(self._call(str(self.config.socket_path), payloads[operation], self.config.socket_timeout_seconds))
             if not response.ok or response.result is None:
                 self._runner_failure(response)
             return response.result
         readiness = call("PreflightContentV1")
+        if request.prompt_version == KAHANI_PROFILE:
+            from tubeforge.providers.content.prompts import prompt_evidence
+            from tubeforge.providers.content.youtube_skills import preflight
+            expected_prompt = build_content_prompt(preflight_request, template_version=SKILL_TEMPLATE,
+                                                   max_chars=self._max_prompt_chars())
+            if (readiness.provenance.get("resource_hashes") != preflight(template_version=SKILL_TEMPLATE)
+                    or readiness.provenance.get("prompt_sha256") != prompt_evidence(expected_prompt)["prompt_sha256"]):
+                raise ProviderValidationError("Host research preflight differs from worker; redeploy the host wheel")
         self._require_reference_preflight(request, readiness)
         if "ResearchSourcesV1" not in readiness.provenance.get("operations", []):
             raise ProviderValidationError("Host runner needs the research update installed before topic research can run")
@@ -103,6 +118,20 @@ class HostRunnerContentProvider:
         if code in {"unavailable", "authentication_failed"}:
             raise ProviderAuthenticationError(message)
         raise ProviderValidationError(message)
+
+    def cached_kahani(self, request: ContentRequest, *, verified_sources_required: bool = True,
+                       next_part_queued: bool = False):
+        """Read an accepted Kahani plan without starting or contacting a runner."""
+        from tubeforge.providers.content.kahani_client import KahaniHostClient
+        return KahaniHostClient(self).cached(request, verified_sources_required=verified_sources_required,
+                                             next_part_queued=next_part_queued)
+
+    def generate_kahani(self, request: ContentRequest, *, verified_sources_required: bool = True,
+                        next_part_queued: bool = False):
+        """Generate a validated Kahani plan through the same owner and attempt fences."""
+        from tubeforge.providers.content.kahani_client import KahaniHostClient
+        return KahaniHostClient(self).generate(request, verified_sources_required=verified_sources_required,
+                                                next_part_queued=next_part_queued)
 
     def generate_package(self, request: ContentRequest) -> ContentPackage:
         self._require_owner(request)

@@ -77,9 +77,22 @@ def resolve_render_ranges(
     max_clip_seconds: float,
 ) -> RenderRanges:
     """Keep ranges, spoken text and output offsets for one segment."""
+    if segment.get("exact_edit"):
+        return _resolve_exact(video_path, segment, max_clip_seconds)
     if segment.get("planned"):
         return _resolve_planned(video_path, segment, cleanup_settings, max_clip_seconds)
     return _resolve_legacy(video_path, segment, cleanup_settings, max_clip_seconds)
+
+
+def _resolve_exact(video_path: Path, segment: dict, maximum: float) -> RenderRanges:
+    """Explicit edits bypass sentence snapping, cleanup, teaser and crossfades."""
+    from ..revision_source import _ranges
+    ranges = _ranges(segment)
+    if sum(end - start for start, end in ranges) > maximum + 1e-6:
+        raise ValueError("edited source ranges exceed the render duration cap")
+    return RenderRanges(keep_ranges=ranges, text=keep_ranges_transcript_text(video_path, ranges) or "",
+                        output_offsets=cumulative_offsets(ranges),
+                        bounds=(min(start for start, _ in ranges), max(end for _, end in ranges)))
 
 
 def _resolve_legacy(

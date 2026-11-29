@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 class Base(DeclarativeBase):
@@ -52,10 +52,22 @@ class AuthSessionRecord(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class AccountGroupRecord(Base):
+    """A person or brand that owns one connection per platform (rows in social_accounts)."""
+    __tablename__ = "account_groups"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    category: Mapped[str] = mapped_column(String(100), nullable=False, default="general")
+    default_description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class SocialAccountRecord(Base):
     """Non-secret destination identity; credential payload is encrypted separately."""
     __tablename__ = "social_accounts"
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    group_id: Mapped[str | None] = mapped_column(String(64), index=True)
     platform: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
     display_name: Mapped[str] = mapped_column(String(200), nullable=False)
     category: Mapped[str] = mapped_column(String(100), nullable=False, default="general")
@@ -274,6 +286,7 @@ class PipelineJobRecord(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     request_json: Mapped[str] = mapped_column(Text, nullable=False)
+    reference_only: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
     video_description: Mapped[str | None] = mapped_column(Text)
     state: Mapped[str] = mapped_column(String(64), nullable=False)
     resume_state: Mapped[str | None] = mapped_column(String(64))
@@ -786,3 +799,40 @@ class StoryProfileRevisionRecord(Base):
     settings_json: Mapped[str] = mapped_column(Text, nullable=False)
     actor: Mapped[str] = mapped_column(String(128), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+class ClipEditHeadRecord(Base):
+    """Serialize edits of one retained clip without changing its original final."""
+    __tablename__ = "clip_edit_heads"
+    job_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    clip_id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    base_checksum: Mapped[str] = mapped_column(String(64), nullable=False)
+    base_revision_id: Mapped[str | None] = mapped_column(String(32))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class ClipEditAdmissionRecord(Base):
+    """One render admission across every retained copy of a source moment."""
+    __tablename__ = "clip_edit_admissions"
+    clip_id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    active_revision_id: Mapped[str | None] = mapped_column(String(32))
+    last_admitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class ClipRevisionRecord(Base):
+    """An immutable admitted edit and its later worker outcome."""
+    __tablename__ = "clip_revisions"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    job_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    clip_id: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    clip_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    base_checksum: Mapped[str] = mapped_column(String(64), nullable=False)
+    base_revision_id: Mapped[str | None] = mapped_column(String(32))
+    request_key: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    edit_json: Mapped[str] = mapped_column(Text, nullable=False)
+    source_identity_checksum: Mapped[str] = mapped_column(String(64), nullable=False)
+    actor: Mapped[str] = mapped_column(String(64), nullable=False)
+    state: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

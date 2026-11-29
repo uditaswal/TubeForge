@@ -24,6 +24,9 @@ def main() -> None:
     admin = commands.add_parser("create-admin", help="create the first local dashboard administrator")
     admin.add_argument("--username", required=True)
     admin.add_argument("--password", help="omit to enter it without echoing")
+    reference = commands.add_parser("import-reference", help="import a local read-only reference bundle")
+    reference.add_argument("--folder", required=True)
+    reference.add_argument("--title", required=True)
     args = parser.parse_args()
     if args.command == "create-admin":
         from tubeforge.core.config import load_settings
@@ -35,6 +38,19 @@ def main() -> None:
         finally:
             runtime.database.dispose()
         print("Administrator created.")
+        return
+    if args.command == "import-reference":
+        from pathlib import Path
+        from tubeforge.core.config import load_settings
+        from tubeforge.core.runtime import create_runtime
+        from tubeforge.reference.import_bundle import import_reference
+        settings = load_settings()
+        runtime = create_runtime(settings)
+        try:
+            job_id = import_reference(runtime, Path(args.folder), args.title, settings.pipeline.voice.artifact_root)
+        finally:
+            runtime.database.dispose()
+        print(f"Read-only reference imported: {job_id}")
         return
     body = {"title": args.title, "notes": args.note}
     for key in ("preset", "duration_seconds", "music", "visual_style"):

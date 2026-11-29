@@ -1,0 +1,379 @@
+{
+  "title": "हनुमान जी ने पूरा पर्वत क्यों उठाया?",
+  "voice": "hf_beta",
+  "series_name": null,
+  "part": null,
+  "characters": [
+    {
+      "id": "hanuman",
+      "display_name": "हनुमान जी",
+      "rig": "man",
+      "palette": {
+        "garment": "#D9822B",
+        "accent": "#F2C14E",
+        "skin": "#C68A5A",
+        "hair": "#5A3A1E"
+      },
+      "headwear": "none",
+      "jewellery": "simple",
+      "respectful": true
+    },
+    {
+      "id": "jambavan",
+      "display_name": "जाम्बवान",
+      "rig": "man",
+      "palette": {
+        "garment": "#7A5230",
+        "accent": "#B08D57",
+        "skin": "#8A5A3A",
+        "hair": "#D8D8D8"
+      },
+      "headwear": "none",
+      "jewellery": "none",
+      "respectful": false
+    },
+    {
+      "id": "rama",
+      "display_name": "श्रीराम",
+      "rig": "king",
+      "palette": {
+        "garment": "#2F6FA8",
+        "accent": "#F2C14E",
+        "skin": "#B8895E",
+        "hair": "#2A1A10"
+      },
+      "headwear": "crown",
+      "jewellery": "royal",
+      "respectful": true
+    },
+    {
+      "id": "lakshmana",
+      "display_name": "लक्ष्मण",
+      "rig": "man",
+      "palette": {
+        "garment": "#3C8A5A",
+        "accent": "#F2C14E",
+        "skin": "#B8895E",
+        "hair": "#2A1A10"
+      },
+      "headwear": "none",
+      "jewellery": "simple",
+      "respectful": true
+    }
+  ],
+  "scenes": [
+    {
+      "template": "hero_entry",
+      "setting": {
+        "time_of_day": "night",
+        "place": "hill"
+      },
+      "cast": [
+        {
+          "character_id": "hanuman",
+          "position": "centre",
+          "expression": "calm",
+          "pose": "stand"
+        }
+      ],
+      "props": [
+        "torch"
+      ],
+      "beats": [
+        {
+          "at_word": "क्यों",
+          "action": "flash",
+          "text": null
+        }
+      ],
+      "narration": "हनुमान जी ने जड़ी-बूटी लाने के बजाय पूरा पर्वत ही क्यों उठा लिया? इसका उत्तर लंका के युद्ध की उस रात में छिपा है।",
+      "highlight_words": [
+        "हनुमान",
+        "पर्वत",
+        "क्यों"
+      ],
+      "place_label": null,
+      "source_ids": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "template": "vigil",
+      "setting": {
+        "time_of_day": "night",
+        "place": "field"
+      },
+      "cast": [
+        {
+          "character_id": "rama",
+          "position": "left",
+          "expression": "calm",
+          "pose": "lie"
+        },
+        {
+          "character_id": "lakshmana",
+          "position": "right",
+          "expression": "calm",
+          "pose": "lie"
+        }
+      ],
+      "props": [
+        "torch"
+      ],
+      "beats": [
+        {
+          "at_word": "रणभूमि",
+          "action": "place_label",
+          "text": "लंका की रणभूमि"
+        }
+      ],
+      "narration": "इंद्रजीत के ब्रह्मास्त्र से राम और लक्ष्मण रणभूमि में बेहोश पड़े थे। पूरी वानर सेना भी घायल थी।",
+      "highlight_words": [
+        "इंद्रजीत",
+        "ब्रह्मास्त्र",
+        "बेहोश",
+        "घायल"
+      ],
+      "place_label": "लंका की रणभूमि",
+      "source_ids": [
+        "s1"
+      ]
+    },
+    {
+      "template": "court",
+      "setting": {
+        "time_of_day": "night",
+        "place": "field"
+      },
+      "cast": [
+        {
+          "character_id": "jambavan",
+          "position": "left",
+          "expression": "determined",
+          "pose": "point"
+        },
+        {
+          "character_id": "hanuman",
+          "position": "right",
+          "expression": "calm",
+          "pose": "stand"
+        }
+      ],
+      "props": [
+        "torch"
+      ],
+      "beats": [
+        {
+          "at_word": "हिमालय",
+          "action": "place_label",
+          "text": "हिमालय"
+        }
+      ],
+      "narration": "तब जाम्बवान ने कहा, हनुमान, तुम ही सबको बचा सकते हो। हिमालय जाकर चार दिव्य जड़ी-बूटियाँ ले आओ।",
+      "highlight_words": [
+        "जाम्बवान",
+        "हनुमान",
+        "हिमालय",
+        "चार"
+      ],
+      "place_label": null,
+      "source_ids": [
+        "s1"
+      ]
+    },
+    {
+      "template": "journey",
+      "setting": {
+        "time_of_day": "night",
+        "place": "road"
+      },
+      "cast": [
+        {
+          "character_id": "hanuman",
+          "position": "centre",
+          "expression": "calm",
+          "pose": "point"
+        }
+      ],
+      "props": [],
+      "beats": [
+        {
+          "at_word": "पवन",
+          "action": "flash",
+          "text": null
+        }
+      ],
+      "narration": "हनुमान जी पवन की गति से उड़े। समुद्र, नदियाँ और नगर उनके नीचे से गुज़रते चले गए।",
+      "highlight_words": [
+        "पवन",
+        "गति",
+        "समुद्र",
+        "नदियाँ"
+      ],
+      "place_label": null,
+      "source_ids": [
+        "s1"
+      ]
+    },
+    {
+      "template": "confrontation",
+      "setting": {
+        "time_of_day": "dawn",
+        "place": "hill"
+      },
+      "cast": [
+        {
+          "character_id": "hanuman",
+          "position": "centre",
+          "expression": "calm",
+          "pose": "stand"
+        }
+      ],
+      "props": [],
+      "beats": [
+        {
+          "at_word": "अदृश्य",
+          "action": "dissolve",
+          "text": null
+        },
+        {
+          "at_word": "पर्वत",
+          "action": "place_label",
+          "text": "औषधियों का पर्वत"
+        }
+      ],
+      "narration": "लेकिन पर्वत पर पहुँचते ही औषधियाँ अदृश्य हो गईं। हनुमान जी उन्हें पहचान नहीं पाए।",
+      "highlight_words": [
+        "पर्वत",
+        "औषधियाँ",
+        "अदृश्य",
+        "पहचान"
+      ],
+      "place_label": "औषधियों का पर्वत",
+      "source_ids": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "template": "battle",
+      "setting": {
+        "time_of_day": "dawn",
+        "place": "hill"
+      },
+      "cast": [
+        {
+          "character_id": "hanuman",
+          "position": "centre",
+          "expression": "calm",
+          "pose": "raise_sword"
+        }
+      ],
+      "props": [],
+      "beats": [
+        {
+          "at_word": "शिखर",
+          "action": "flash",
+          "text": null
+        }
+      ],
+      "narration": "उन्हें क्रोध आया, और उन्होंने पर्वत का पूरा शिखर ही उखाड़ लिया। फिर वे आकाश में उड़ चले।",
+      "highlight_words": [
+        "क्रोध",
+        "पर्वत",
+        "शिखर",
+        "आकाश"
+      ],
+      "place_label": null,
+      "source_ids": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "template": "vigil",
+      "setting": {
+        "time_of_day": "dawn",
+        "place": "field"
+      },
+      "cast": [
+        {
+          "character_id": "rama",
+          "position": "left",
+          "expression": "calm",
+          "pose": "stand"
+        },
+        {
+          "character_id": "lakshmana",
+          "position": "right",
+          "expression": "calm",
+          "pose": "stand"
+        }
+      ],
+      "props": [
+        "diya"
+      ],
+      "beats": [
+        {
+          "at_word": "जागे",
+          "action": "petals",
+          "text": null
+        }
+      ],
+      "narration": "औषधियों की गंध से राम, लक्ष्मण और सारे वानर ऐसे जागे, जैसे रात बीतने पर कोई सोकर उठता है।",
+      "highlight_words": [
+        "औषधियों",
+        "राम",
+        "लक्ष्मण",
+        "जागे"
+      ],
+      "place_label": null,
+      "source_ids": [
+        "s1",
+        "s3"
+      ]
+    },
+    {
+      "template": "legacy",
+      "setting": {
+        "time_of_day": "day",
+        "place": "hill"
+      },
+      "cast": [
+        {
+          "character_id": "hanuman",
+          "position": "centre",
+          "expression": "calm",
+          "pose": "stand"
+        }
+      ],
+      "props": [],
+      "beats": [
+        {
+          "at_word": "हिमालय",
+          "action": "place_label",
+          "text": "वापस हिमालय"
+        }
+      ],
+      "narration": "यानी जड़ी पहचान न पाने पर उन्होंने पूरा पर्वत ही ला दिया, और बाद में उसे वापस हिमालय पहुँचाया।",
+      "highlight_words": [
+        "पहचान",
+        "पर्वत",
+        "वापस",
+        "हिमालय"
+      ],
+      "place_label": null,
+      "source_ids": [
+        "s1",
+        "s2",
+        "s3"
+      ]
+    }
+  ],
+  "sources": [
+    "Ramayana of Valmiki (Hari Prasad Shastri translation, 1952), Yuddha-kanda, Chapter 74: Hanuman goes to the Mountain of Medicinal Herbs (wisdomlib.org)",
+    "Dunagiri (mountain), Wikipedia: In Hindu legends (Sanjeevani, Dronagiri/Gandhamardan)",
+    "hindutone.com, \"Hanuman and the Sanjeevani Mountain: What Valmiki Says\" (secondary explainer citing Yuddha Kanda 6.74.73-74: fragrance heals Rama, Lakshmana and the army; 6.74.77: Hanuman carries the mountain back to the Himalayas)"
+  ]
+}

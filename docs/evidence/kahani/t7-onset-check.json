@@ -1,0 +1,193 @@
+{
+  "words_checked": 30,
+  "median_abs_error_ms": 24.0,
+  "p90_abs_error_ms": 130.0,
+  "max_abs_error_ms": 179.0,
+  "alignment": {
+    "method": "whisper-forced",
+    "model": "small",
+    "fallback_reasons": []
+  },
+  "rows": [
+    {
+      "word": "एक",
+      "aligned_start": 0.5,
+      "energy_onset": 0.52,
+      "error_ms": -20.0
+    },
+    {
+      "word": "नाम",
+      "aligned_start": 3.651,
+      "energy_onset": 3.67,
+      "error_ms": -19.0
+    },
+    {
+      "word": "काशी",
+      "aligned_start": 5.454,
+      "energy_onset": 5.47,
+      "error_ms": -16.0
+    },
+    {
+      "word": "झाँसी",
+      "aligned_start": 6.524,
+      "energy_onset": 6.44,
+      "error_ms": 84.0
+    },
+    {
+      "word": "तलवार,",
+      "aligned_start": 8.221,
+      "energy_onset": 8.24,
+      "error_ms": -19.0
+    },
+    {
+      "word": "यही",
+      "aligned_start": 10.611,
+      "energy_onset": 10.58,
+      "error_ms": 31.0
+    },
+    {
+      "word": "फिर",
+      "aligned_start": 12.352,
+      "energy_onset": 12.37,
+      "error_ms": -18.0
+    },
+    {
+      "word": "महाराज",
+      "aligned_start": 14.022,
+      "energy_onset": 14.04,
+      "error_ms": -18.0
+    },
+    {
+      "word": "गोद",
+      "aligned_start": 16.356,
+      "energy_onset": 16.38,
+      "error_ms": -24.0
+    },
+    {
+      "word": "और",
+      "aligned_start": 18.046,
+      "energy_onset": 17.99,
+      "error_ms": 56.0
+    },
+    {
+      "word": "अंग्रेज़ों",
+      "aligned_start": 19.611,
+      "energy_onset": 19.63,
+      "error_ms": -19.0
+    },
+    {
+      "word": "झाँसी",
+      "aligned_start": 21.501,
+      "energy_onset": 21.4,
+      "error_ms": 101.0
+    },
+    {
+      "word": "रानी",
+      "aligned_start": 22.696,
+      "energy_onset": 22.72,
+      "error_ms": -24.0
+    },
+    {
+      "word": "मैं",
+      "aligned_start": 23.606,
+      "energy_onset": 23.56,
+      "error_ms": 46.0
+    },
+    {
+      "word": "सत्तावन",
+      "aligned_start": 25.79,
+      "energy_onset": 25.81,
+      "error_ms": -20.0
+    },
+    {
+      "word": "रानी",
+      "aligned_start": 27.3,
+      "energy_onset": 27.26,
+      "error_ms": 40.0
+    },
+    {
+      "word": "औरतों",
+      "aligned_start": 28.886,
+      "energy_onset": 28.9,
+      "error_ms": -14.0
+    },
+    {
+      "word": "और",
+      "aligned_start": 31.056,
+      "energy_onset": 31.18,
+      "error_ms": -124.0
+    },
+    {
+      "word": "अंग्रेज़ी",
+      "aligned_start": 33.299,
+      "energy_onset": 33.31,
+      "error_ms": -11.0
+    },
+    {
+      "word": "रानी",
+      "aligned_start": 35.669,
+      "energy_onset": 35.69,
+      "error_ms": -21.0
+    },
+    {
+      "word": "कालपी",
+      "aligned_start": 38.019,
+      "energy_onset": 38.03,
+      "error_ms": -11.0
+    },
+    {
+      "word": "और",
+      "aligned_start": 39.199,
+      "energy_onset": 39.14,
+      "error_ms": 59.0
+    },
+    {
+      "word": "फिर",
+      "aligned_start": 39.319,
+      "energy_onset": 39.14,
+      "error_ms": 179.0
+    },
+    {
+      "word": "अठारह",
+      "aligned_start": 41.988,
+      "energy_onset": 42.01,
+      "error_ms": -22.0
+    },
+    {
+      "word": "वो",
+      "aligned_start": 44.338,
+      "energy_onset": 44.31,
+      "error_ms": 28.0
+    },
+    {
+      "word": "वीरगति",
+      "aligned_start": 44.458,
+      "energy_onset": 44.31,
+      "error_ms": 148.0
+    },
+    {
+      "word": "पर",
+      "aligned_start": 46.058,
+      "energy_onset": 46.08,
+      "error_ms": -22.0
+    },
+    {
+      "word": "झाँसी",
+      "aligned_start": 46.208,
+      "energy_onset": 46.08,
+      "error_ms": 128.0
+    },
+    {
+      "word": "हर",
+      "aligned_start": 47.928,
+      "energy_onset": 47.9,
+      "error_ms": 28.0
+    },
+    {
+      "word": "भारतीय",
+      "aligned_start": 48.048,
+      "energy_onset": 47.9,
+      "error_ms": 148.0
+    }
+  ]
+}

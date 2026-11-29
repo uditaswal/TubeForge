@@ -119,3 +119,17 @@ def test_batch_studio_creative_options_reach_same_request_without_publishing_pro
     assert request.show_source_credit and request.show_mascot and request.channel_watermark == 'Series'
     assert any('Show the family tree' in note for note in request.notes)
     assert all('Private publishing description' not in note for note in request.notes)
+
+
+def test_series_music_selection_delegates_to_existing_library(settings, tmp_path, monkeypatch):
+    from tubeforge.music_library import catalog
+    settings.pipeline.voice.artifact_root=tmp_path/'artifacts'
+    root=tmp_path/'music';root.mkdir();(root/'library.json').write_text('{}')
+    seen=[]
+    monkeypatch.setattr(catalog,'load',lambda path:['existing-library-track'])
+    def suggest(tracks,**query):
+        seen.append((tracks,query));return [{'file':'epic.mp3'}]
+    monkeypatch.setattr(catalog,'suggest',suggest)
+    monkeypatch.setattr('tubeforge.pipeline.music.MusicCatalog.list',lambda self:[SimpleNamespace(name='Existing track',path=root/'epic.mp3')])
+    assert rotated_music_track(short(title='War story',concept='A battle'),settings)=='Existing track'
+    assert seen[0][0]==['existing-library-track'] and seen[0][1]['moods']==['epic']

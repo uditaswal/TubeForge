@@ -90,3 +90,30 @@ def test_creative_defaults_are_versioned_and_episode_overrides_win(profiles):
     assert short.visual_source == 'generated' and short.channel_watermark == 'Series'
     profiles.save('creative',StoryProfile(name='Changed',slots=['08:00']),expected_revision=1,actor='operator')
     assert profiles.get('creative',1)['settings']['slots'] == ['09:00','13:00','19:00']
+
+
+def test_mahabharat_uses_registry_kahani_route(profiles):
+    from pathlib import Path
+    from tubeforge.core.config import load_settings
+    from tubeforge.pipeline import registry
+    from tubeforge.scheduling.batch_requests import build_batch_request
+    saved=profiles.save('mahabharat',StoryProfile(name='Mahabharat',profile='kahani'),expected_revision=0,actor='operator')
+    episode=profiles.apply(BatchShort(id='kuru-one',title='Kuru story',concept='Explain Shantanu',length_s=45),saved)
+    assert episode.profile=='kahani' and episode.language=='hi'
+    request=build_batch_request(episode,load_settings(Path('config/default.yaml')))
+    assert registry.for_request(request).key=='kahani'
+    assert request.language=='hi'
+
+
+def test_story_profile_links_existing_account_group(profiles):
+    from datetime import UTC, datetime
+    from tubeforge.db.models import AccountGroupRecord, SocialAccountRecord
+    now=datetime.now(UTC)
+    with profiles.sessions.begin() as session:
+        session.add(AccountGroupRecord(id='brand',name='Brand',category='stories',default_description='',created_at=now,updated_at=now))
+        session.add(SocialAccountRecord(id='brand-yt',group_id='brand',platform='youtube',display_name='Brand YouTube',
+            auth_type='manual',scopes_json='[]',capabilities_json='[]',status='unconfigured',disabled=False,is_default=False,created_at=now,updated_at=now))
+    saved=profiles.save('story',StoryProfile(name='Story',account_group_id='brand'),expected_revision=0,actor='operator')
+    assert saved['settings']['destination_account_ids']==['brand-yt']
+    episode=profiles.apply(BatchShort(id='one',title='One',concept='Story'),saved)
+    assert episode.account_group_id=='brand' and episode.destination_account_ids==['brand-yt']

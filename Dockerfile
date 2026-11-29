@@ -8,7 +8,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app/src PLAYWRIGHT_
     PIP_DISABLE_PIP_VERSION_CHECK=1 TIKTOKEN_CACHE_DIR=/opt/tubeforge/tokenizer-cache
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core chromium fonts-liberation fonts-noto-color-emoji \
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core chromium fonts-liberation fonts-noto-core fonts-noto-color-emoji \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 10001 tubeforge
 
@@ -35,10 +35,14 @@ RUN --mount=type=cache,target=/root/.cache/pip pip install -r /tmp/requirements.
 RUN python -c "import tiktoken; tiktoken.get_encoding('o200k_base')" \
     && chmod -R a+rX /opt/tubeforge/tokenizer-cache
 
+# Kahani's scene bundler is separate so an image update can reuse the large Python dependency layers.
+RUN --mount=type=cache,target=/root/.npm npm install -g react@18.3.1 react-dom@18.3.1 esbuild@0.25.0
+
 # Project source last. Compose bind-mounts ./src over /app/src, so these copies only matter for a
 # bare `docker run`; installing with --no-deps is fast and provides the `tubeforge` CLI.
 COPY readme.md ./
 COPY src ./src
+COPY reels/rani-lakshmibai/src ./reels/rani-lakshmibai/src
 COPY .agents/skills ./.agents/skills
 COPY migrations ./migrations
 COPY docs ./docs

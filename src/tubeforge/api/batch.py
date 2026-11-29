@@ -18,6 +18,8 @@ class BatchImportRequest(BaseModel):
     profile_id: str | None = Field(default=None, pattern=r"^[a-z0-9-]{1,80}$")
     start_date: date | None = None
     script_mode: Literal["assist", "exact"] | None = None
+    profile: Literal["standard", "kahani"] | None = None
+    kahani_voice: Literal["hf_alpha", "hf_beta"] | None = None
 
 
 class BatchEditRequest(BaseModel):
@@ -105,6 +107,14 @@ def register_batch_routes(app, runtime, build_request):
         if plan.errors:
             raise HTTPException(422, detail=[error.model_dump() for error in plan.errors])
         from tubeforge.pipeline.channel_reports import cadence_report
+        if value.profile:
+            for short in plan.shorts:
+                if short.profile is None:
+                    short.profile = value.profile
+        if value.kahani_voice:
+            for short in plan.shorts:
+                if short.profile == "kahani" and short.voice_id is None:
+                    short.voice_id = value.kahani_voice
         if value.script_mode:
             for short in plan.shorts:
                 if short.narration and short.narration.strip() and short.script_mode is None:

@@ -8,7 +8,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from tubeforge.db.models import ArtifactRecord, PublishingAssetRecord, TopicRecord
+from tubeforge.db.models import ArtifactRecord, PublishingAssetRecord, TopicRecord, PipelineJobRecord
 from tubeforge.domain.states import JobState
 
 
@@ -20,6 +20,13 @@ def reviewed_youtube_disclosure(session: Session, asset: PublishingAssetRecord, 
     """
     if not asset.source_job_id:
         raise ValueError("reviewed disclosure record is missing for this final")
+    job = session.get(PipelineJobRecord, asset.source_job_id)
+    if job is not None and json.loads(job.request_json).get("production_mode") == "source_clip":
+        from tubeforge.pipeline.clip_review import reviewed_clip_disclosure
+        try:
+            return reviewed_clip_disclosure(session, asset, reviews.exports.artifact_root)
+        except (OSError, KeyError, TypeError) as error:
+            raise ValueError("clip review evidence is missing or invalid") from error
     topics = list(session.scalars(select(TopicRecord).where(TopicRecord.generation_job_id == asset.source_job_id)))
     active = []
     for topic in topics:

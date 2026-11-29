@@ -853,6 +853,7 @@ class VideoService:
         performance_context: Optional[str] = None,
         clip_length: str = "auto",
         instructions: Optional[str] = None,
+        progressive=None,
     ) -> Any:
         """
         Analyze transcript with AI to find relevant segments.
@@ -868,6 +869,7 @@ class VideoService:
             clip_length=clip_length,
             include_reserve=True,
             **({"instructions": instructions} if instructions else {}),
+            **({"progressive": progressive} if progressive else {}),
         )
         logger.info(
             f"AI analysis complete: {len(relevant_parts.most_relevant_segments)} segments found"
@@ -1084,6 +1086,9 @@ class VideoService:
                 keep_ranges,
                 burned_hook_title(segment),
                 extend_to_sentence=False,
+                **({"framing_mode": "center"} if segment.get("framing") == "center" else {}),
+                **({"framing_mode": "gameplay", "framing_spec": segment.get("framing_spec") or {}} if segment.get("framing") == "gameplay" else {}),
+                **({"caption_words": segment["caption_words"]} if segment.get("caption_words") else {}),
                 layout_report=render_report,
                 broll_overlays=broll_overlays,
                 **({"output_offsets": output_offsets} if output_offsets is not None else {}),
@@ -1191,6 +1196,7 @@ class VideoService:
         save_checkpoint: Callable[[Dict[str, Any]], Awaitable[None]],
         instructions: Optional[str] = None,
         max_clips: Optional[int] = None,
+        progressive=None,
     ) -> tuple[Any, List[Dict[str, Any]], int, bool]:
         """Pick standalone highlights: (analysis, ranked segments with reserve, clip limit, final plan).
 
@@ -1253,6 +1259,7 @@ class VideoService:
                 performance_context=performance_context,
                 clip_length=clip_length,
                 **({"instructions": instructions} if instructions else {}),
+                **({"progressive": progressive} if progressive else {}),
             )
 
         decisions.record(
@@ -1380,6 +1387,7 @@ class VideoService:
         outline_cache_key: Optional[str] = None,
         cleanup_settings: Optional[Dict[str, Any]] = None,
         instructions: Optional[str] = None,
+        progressive_callback=None,
     ) -> Dict[str, Any]:
         """
         Complete video processing pipeline.
@@ -1417,6 +1425,7 @@ class VideoService:
             if progress_callback:
                 await progress_callback(10, "Downloading video...", "processing")
 
+            source_duration = None
             if source_type == "youtube":
                 job_budget = ByteBudget(
                     getattr(runtime_config, "youtube_download_max_bytes", 2_000_000_000)
@@ -1604,6 +1613,27 @@ class VideoService:
             workflow = workflow_spec.workflow if workflow_spec is not None else "highlights"
             workflow_result: Optional[WorkflowResult] = None
             workflow_final = checkpoint.get("workflow_final") if workflow != "highlights" else None
+            progressive = None
+            if progressive_callback and workflow == "highlights":
+                from ..progressive import ProgressiveAnalysis, identity
+                words = checkpoint.get("transcript_data") or {}
+                if not words.get("words"):
+                    raise ValueError("Early previews require saved word timestamps; no selection call started")
+
+                async def save_progressive(state):
+                    await save_checkpoint({"progressive": state})
+
+                async def show_window(window_id, raw, status):
+                    await progressive_callback(window_id, raw, status, {
+                        "transcript_data": words, "transcript": transcript,
+                        "source_id": get_youtube_video_id(url) or url,
+                        "duration": source_duration or file_duration,
+                    })
+
+                progressive = ProgressiveAnalysis(
+                    checkpoint.get("progressive"), save=save_progressive, on_window=show_window,
+                    should_cancel=should_cancel, source_identity=identity({"source": url, "transcript": transcript}),
+                )
             final_plan = False
             if workflow == "highlights":
                 instructions = (workflow_spec.options.instructions if workflow_spec is not None else "") or (instructions or "")
@@ -1623,6 +1653,7 @@ class VideoService:
                     save_checkpoint=save_checkpoint,
                     **({"instructions": instructions} if instructions else {}),
                     **({"max_clips": requested_clips} if requested_clips is not None else {}),
+                    **({"progressive": progressive} if progressive else {}),
                 )
             else:
                 if should_cancel and await should_cancel():

@@ -41,11 +41,14 @@ from tubeforge.pipeline.variants import plan_variants
 from tubeforge.pipeline.sources import SourceIngestor, resolve_source_packet, source_packet
 from tubeforge.providers.content.prompts import CONTENT_TEMPLATE_VERSION
 from tubeforge.pipeline import reference_short
+from tubeforge.pipeline import registry as pipeline_registry
+from tubeforge.pipeline.clip_identity import IDENTITY_FIELDS, identity as clip_identity, inherited_identity
 from tubeforge.core.config import ReferenceShortConfig
 from tubeforge.pipeline.diagnostics import stage_clock, stage_measurement
 from tubeforge.rendering.audio import FFmpegAudioAssembler, FFprobe
-from tubeforge.rendering.loudness import MUSIC_LOUDNESS_VERSION
+from tubeforge.rendering.loudness import MUSIC_LOUDNESS_VERSION, LoudnessCancelled
 from tubeforge.rendering.preview import PreviewRenderCancelled, PreviewRenderer, build_timeline, maximum_static_hold, pace_segments
+from tubeforge.rendering.shorts.encode import RenderCancelled
 from tubeforge.clipping.source import YtDlpSourceProvider
 from tubeforge.clips.cancellation import TaskCancelled
 from tubeforge.pipeline.clip_runs import ClipRunner, EngineClipRunner
@@ -117,6 +120,7 @@ class PipelineOrchestrator:
         self.music_catalog = music_catalog
         self.reference_config = ReferenceShortConfig()
         self.retired_prompt_versions: frozenset[str] = frozenset()
+        self.kahani_producer = None  # Installed only when the worker's render dependencies are configured.
 
     @classmethod
     def from_settings(cls, settings: Settings, jobs: JobRepository, artifacts: ArtifactRepository, approvals: ApprovalRepository, content: ContentProvider, media: MediaProvider, voice: VoiceProvider, publisher: Publisher, external_operations: ExternalOperationRepository | None = None) -> "PipelineOrchestrator":
@@ -130,6 +134,9 @@ class PipelineOrchestrator:
             youtube_config=settings.pipeline.youtube, verification_config=settings.pipeline.verification, source_clips=settings.pipeline.source_clips,
             music_catalog=MusicCatalog(settings.pipeline.voice.artifact_root.parent / "music", settings.pipeline.video_generation.music_catalog, ffprobe=str(settings.pipeline.voice.ffprobe_executable)),
         )
+        from tubeforge.pipeline.kahani_local import KahaniLocalProducer
+        orchestrator.kahani_producer = KahaniLocalProducer(settings.pipeline.kokoro, settings.pipeline.reference_short,
+                                                         ffmpeg=str(settings.pipeline.voice.ffmpeg_executable))
         orchestrator.reference_config = settings.pipeline.reference_short
         orchestrator.retired_prompt_versions = frozenset(settings.pipeline.video_generation.retired_prompt_versions)
         orchestrator.pixabay_config = settings.pipeline.pixabay
@@ -159,6 +166,20 @@ class PipelineOrchestrator:
         finally:
             _ownership_check.reset(token)
 
+    def settle_clip_revision(self, job_id, worker_id, now):
+        job = self.jobs.get(job_id)
+        if job.request.clip_revision_id and job.id == job.request.clip_revision_id:
+            from tubeforge.pipeline.clip_edits import ClipEditService
+            ClipEditService(self.jobs._session_factory,self.artifact_root,clock=lambda:now).settle_worker(
+                job.request.clip_revision_id,worker_id)
+
+    def retry_clip_revision(self, job, worker_id, now, next_retry_at, exhausted):
+        from tubeforge.pipeline.clip_edits import ClipEditService
+        if job.id != job.request.clip_revision_id:
+            raise ProviderValidationError('revision job does not match its admission')
+        return ClipEditService(self.jobs._session_factory,self.artifact_root,clock=lambda:now).retry_worker(
+            job.request.clip_revision_id,worker_id,next_retry_at=next_retry_at,exhausted=exhausted)
+
     def alignment_retry_policy(self, job: PipelineJob) -> tuple[bool, int, int] | None:
         """Return switch, attempt cap and transient count for voice-stage retry."""
         if self.voice_config.alignment_provider != "whisper-base-en-dtw-v1" or job.resume_state is not JobState.VOICE_GENERATION:
@@ -177,6 +198,8 @@ class PipelineOrchestrator:
         while True:
             self._ensure_ownership()
             job = self.jobs.get(job_id)
+            if job.request.clip_revision_id and job.state is JobState.FINAL_READY:
+                return job  # Preview-only revision; explicit selection belongs to the source job.
             if job.state in {JobState.CANCELLED, JobState.FAILED_EXHAUSTED, JobState.PUBLISHED} or (job.state is JobState.PUBLICATION_READY and not self.youtube_config.enabled):
                 return job
             if cancellation_requested is not None and cancellation_requested():
@@ -210,7 +233,7 @@ class PipelineOrchestrator:
                         )
             except PipelineOwnershipLost:
                 return self.jobs.get(job.id)
-            except (PipelineCancellation, ProviderCancellation, AssetAcquisitionCancelled, PreviewRenderCancelled):
+            except (PipelineCancellation, ProviderCancellation, AssetAcquisitionCancelled, PreviewRenderCancelled, RenderCancelled, LoudnessCancelled):
                 self._ensure_ownership(force=True)
                 cancelled = self.machine.transition(PipelineSnapshot(job.state, job.resume_state), JobState.CANCELLED)
                 self._update_state(job.id, cancelled.state, job.state if job.state in PAUSABLE_STATES else None)
@@ -239,8 +262,19 @@ class PipelineOrchestrator:
         if digest.hexdigest() != checksum:
             raise ProviderValidationError("the approved clip file changed after approval")
         manifest = self._required_json(parent_id, JobState.CLIP_RENDERING, "clip_manifest")
-        candidate = next((item["candidate"] for item in manifest["clips"] if item["name"] == name), {})
-        return {"path": artifact.path, "candidate": candidate, "source_metadata": self._required_json(parent_id, JobState.SOURCE_INSPECTING, "source_metadata")}
+        entry = next((item for item in manifest["clips"] if item["name"] == name), None)
+        if entry is None or entry.get("checksum_sha256") != checksum:
+            raise ProviderValidationError("the approved clip manifest changed")
+        source = self._required_json(parent_id, JobState.SOURCE_INSPECTING, "source_metadata")
+        try:
+            stable = inherited_identity(entry, source)
+        except ValueError as error:
+            # Old approved clips with no source timings remain deliverable. The
+            # editor must require explicit adoption before accepting an edit.
+            if any(key in entry for key in IDENTITY_FIELDS):
+                raise ProviderValidationError(str(error)) from error
+            stable = {}
+        return {"path": artifact.path, "candidate": entry["candidate"], "source_metadata": source, "identity": stable}
 
     def _clip_limits(self) -> tuple[int, int]:
         """(longest source in seconds, largest download in bytes): the operator's Settings value, else the config default."""
@@ -275,6 +309,20 @@ class PipelineOrchestrator:
         found = sorted((models / "models--Systran--faster-whisper-small.en" / "snapshots").glob("*/model.bin"))
         return str(found[-1].parent) if found else None
 
+    def _clip_speech_model(self, language: object, *, accurate: bool) -> str | None:
+        """Known non-English speech must not be sent to an English-only model."""
+        hint = language.lower().split('-')[0].split('_')[0] if isinstance(language, str) else None
+        if not hint or hint == 'en':
+            return self._accurate_whisper_model() if accurate else None
+        standard = Path(str(getattr(getattr(self, 'clip_runner', None), 'whisper_model', None) or ''))
+        if len(standard.parents) >= 3:
+            models = standard.parents[2]
+            for name in ('small', 'base') if accurate else ('base', 'small'):
+                found = sorted((models / ('models--Systran--faster-whisper-' + name) / 'snapshots').glob('*/model.bin'))
+                if found:
+                    return str(found[-1].parent)
+        raise ProviderValidationError('This source contains non-English speech. Install a multilingual Whisper model next to the configured speech model before clipping it.')
+
     def _clip_params(self, job: PipelineJob) -> dict[str, object]:
         limit, download_bytes = self._clip_limits()
         metadata = self._load_json_artifact(job.id, JobState.SOURCE_INSPECTING, "source_metadata") or {}
@@ -282,18 +330,23 @@ class PipelineOrchestrator:
         window, trimmed = self._clip_window(job, float(duration) if duration else None, limit)
         from tubeforge.core import runtime_settings
         value = runtime_settings.shared().value
+        from tubeforge.pipeline.clip_runs import selection_call_forecast
         return {"source_url": str(job.request.source_url), "clip_count": job.request.clip_count, "captions": bool(job.request.captions_enabled),
                 "engaging_only": bool(value("clips.engaging_only", self.source_clips.engaging_only)),
                 "max_clip_seconds": min(float(job.request.target_duration_seconds), float(value("clips.max_clip_seconds", self.source_clips.max_clip_seconds))),
                 "signal_windows": value("clips.signal_windows", 8), "signal_window_before": value("clips.signal_window_before", 60),
+                "signal_fetch_timeout_seconds": value("clips.signal_fetch_timeout_seconds", 90),
                 "signal_window_after": value("clips.signal_window_after", 90), "whisper_threads": value("clips.whisper_threads", 4),
                 "max_height": value("clips.max_height", 1080), "cache_days": value("clips.cache_days", 7),
                 "direct_sections": bool(value("clips.direct_sections", True)), "download_connections": value("clips.download_connections", 1),
                 "analysis_window_max_chars": value("clips.analysis_window_max_chars", 24_000),
-                "whisper_model": self._accurate_whisper_model() if bool(value("clips.accurate_transcription", True)) else None,
+                "early_previews": bool(value("clips.early_previews", False)),
+                "early_preview_seconds": int(value("clips.early_preview_seconds", 15)),
+                "whisper_model": self._clip_speech_model(metadata.get("language"), accurate=bool(value("clips.accurate_transcription", True))),
                 "max_source_seconds": limit, "max_download_bytes": download_bytes, "cookies_file": str(artifacts_cookies(self.artifact_root)),
                 "instructions": " ".join(note.strip() for note in job.request.notes if note.strip())[:1000] or None,
-                "source_window": window, "source_trimmed": trimmed, "cache_dir": str(self.artifact_root.parent / "cache" / "clips-source"), "source_duration_seconds": duration}
+                "source_window": window, "source_trimmed": trimmed, "cache_dir": str(self.artifact_root.parent / "cache" / "clips-source"), "source_duration_seconds": duration,
+                "selection_call_forecast": selection_call_forecast(duration, window)}
 
     def _clip_call(self, call, job: PipelineJob, cancellation_requested: Callable[[], bool] | None):
         params = self._required_json(job.id, JobState.SOURCE_ACQUIRING, "clip_plan")
@@ -322,7 +375,22 @@ class PipelineOrchestrator:
         return ProviderValidationError(f"Clip processing failed ({kind}): {text}")
 
     def _run_stage(self, job: PipelineJob, cancellation_requested: Callable[[], bool] | None = None) -> None:
-        if job.request.prompt_version == "m6-content-long-v1":
+        if job.request.clip_revision_id:
+            from tubeforge.pipeline.clip_revision_runs import run_stage
+            check = _ownership_check.get()
+            if check is None:
+                raise ProviderValidationError("revision execution requires a worker lease")
+            worker_id, clock = self._ownership_context(check)
+            if worker_id is None:
+                raise ProviderValidationError("revision worker identity is missing")
+            try:
+                run_stage(self,job,worker_id,clock,cancellation_requested)
+            except (ProviderValidationError,RetryableProviderError,PipelineCancellation,PipelineOwnershipLost):
+                raise
+            except Exception as error:
+                raise self._clip_failure(error) from error
+            return
+        if pipeline_registry.key_for(prompt_version=job.request.prompt_version) == "long-form":
             raise ProviderValidationError("Use the long-form script preparation workflow. Landscape rendering is a separate phase.")
         if job.state is JobState.TOPIC_CREATED:
             if job.request.production_mode != "source_clip" and job.request.prompt_version in self.retired_prompt_versions:
@@ -369,16 +437,22 @@ class PipelineOrchestrator:
                 work = self._artifact_path(job.id, "clip-work/approved.mp4"); work.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(parent["path"], work)
                 artifact = self._save_file(job.id, JobState.CLIP_RENDERING, "clip_001", work, {"clip": parent["candidate"], "approved_from": job.request.clip_of})
-                manifest = {"clips": [{"name": "clip_001", "path": artifact.path, "checksum_sha256": artifact.checksum_sha256, "candidate": parent["candidate"]}]}
+                manifest = {"clips": [{"name": "clip_001", "path": artifact.path, "checksum_sha256": artifact.checksum_sha256, "candidate": parent["candidate"], **parent["identity"]}]}
                 self._replace_json(job.id, JobState.CLIP_RENDERING, "clip_manifest", manifest)
             if manifest is None:
                 if cancellation_requested and cancellation_requested(): raise PipelineCancellation("cancelled before clip render")
                 clips = self._clip_call(self.clip_runner.render, job, cancellation_requested)
                 entries = []
+                source = self._required_json(job.id, JobState.SOURCE_INSPECTING, "source_metadata")
+                anchors = self._required_json(job.id, JobState.SOURCE_ANALYZING, "highlight_candidates")["candidates"]
                 for index, clip in enumerate(clips, 1):
                     name = f"clip_{index:03d}"
                     artifact = self._save_file(job.id, JobState.CLIP_RENDERING, name, Path(clip["path"]), {"clip": {key: clip.get(key) for key in CLIP_PUBLIC_FIELDS}})
-                    entries.append({"name": name, "path": artifact.path, "checksum_sha256": artifact.checksum_sha256, "candidate": {key: clip.get(key) for key in CLIP_PUBLIC_FIELDS}})
+                    try:
+                        stable = clip_identity(source, anchors[index - 1])
+                    except (ValueError, IndexError) as error:
+                        raise ProviderValidationError("clip source identity is unavailable") from error
+                    entries.append({"name": name, "path": artifact.path, "checksum_sha256": artifact.checksum_sha256, "candidate": {key: clip.get(key) for key in CLIP_PUBLIC_FIELDS}, **stable})
                 if not entries: raise ProviderValidationError("source clip render produced no clips")
                 self._replace_json(job.id, JobState.CLIP_RENDERING, "clip_manifest", {"clips": entries})
                 manifest = {"clips": entries}
@@ -386,10 +460,58 @@ class PipelineOrchestrator:
             final_path = self._artifact_path(job.id, "final.mp4")
             if not final_path.exists():
                 final_path.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(str(first["path"]), final_path)
-            final = self._save_file(job.id, JobState.FINAL_RENDERING, "final", final_path, {"source_clip": True, "primary_clip": first["name"], "candidate": first["candidate"]})
-            self._replace_json(job.id, JobState.FINAL_RENDERING, "final_manifest", {"render_identity": final.checksum_sha256, "source_clip": True, "primary_clip": first["name"]})
-            self._quality_gate(job)
+            final = self._save_file(job.id, JobState.FINAL_RENDERING, "final", final_path, {"source_clip": True, "primary_clip": first["name"], "candidate": first["candidate"], **{key: first[key] for key in IDENTITY_FIELDS if key in first}})
+            self._replace_json(job.id, JobState.FINAL_RENDERING, "final_manifest", {"render_identity": final.checksum_sha256, "source_clip": True, "primary_clip": first["name"], **{key: first[key] for key in IDENTITY_FIELDS if key in first}})
+            self._quality_gate(job, cancellation_requested)
             self._transition(job, JobState.FINAL_READY); return
+        if job.state is JobState.KAHANI_RENDERING:
+            if not pipeline_registry.is_kahani(job.request) or self.kahani_producer is None:
+                raise ProviderValidationError("Kahani rendering is not yet connected to this worker")
+            check = _ownership_check.get()
+            if check is None:
+                raise ProviderValidationError("Kahani rendering requires a worker lease")
+            worker_id, clock = self._ownership_context(check)
+            if worker_id is None:
+                raise ProviderValidationError("Kahani worker identity is missing")
+            package = self._required_artifact(job.id, JobState.CONTENT_GENERATING, "content_package")
+            if job.request.review_mode == "manual" and self.approvals.approved(job.id, ApprovalGate.SCRIPT, reviewed_identity=package.checksum_sha256) is None:
+                raise ProviderValidationError("Kahani script approval is missing or stale")
+            plan = self._kahani_plan_checkpoint(job, cancellation_requested)
+            effective = self._effective_content_request(job)
+            sources = [source.model_dump(mode="json") for source in effective.sources]
+            from tubeforge.pipeline.kahani_staging import stage_and_register
+            cancelled = cancellation_requested or (lambda: False)
+            with self.clip_runner._keepalive(cancelled):
+                stage_and_register(self, job, worker_id=worker_id, clock=clock, cancelled=cancelled,
+                                   producer=lambda folder: self.kahani_producer(plan, sources, folder, cancelled))
+            self._ensure_ownership(force=True)
+            self.machine.transition(PipelineSnapshot(job.state, job.resume_state), JobState.FINAL_READY, kahani=True)
+            if not self.jobs.finish_kahani_if_claimed(job.id, worker_id, now=clock()):
+                self._ensure_ownership(force=True)
+                if self.jobs.get(job.id).cancellation_requested_at is not None:
+                    raise PipelineCancellation("cancelled before Kahani final readiness")
+                raise PipelineOwnershipLost("Kahani job changed before final readiness")
+            self.events.append(job.id, "state_transition", state=JobState.FINAL_READY.value, resume_state=None, failure_message=None)
+            return
+        if job.state is JobState.CONTENT_GENERATING and pipeline_registry.is_kahani(job.request):
+            from tubeforge.pipeline.kahani_short import build_content_package
+            if self.kahani_producer is None:
+                raise ProviderValidationError("Kahani rendering is not yet connected to this worker")
+            preflight = getattr(self.kahani_producer, "preflight", None)
+            if preflight is not None:
+                preflight()  # Fail before a writer call when the worker cannot render.
+            plan = self._kahani_plan_checkpoint(job, cancellation_requested)
+            effective = self._effective_content_request(job)
+            package = build_content_package(plan, [source.model_dump(mode="json") for source in effective.sources])
+            encoded = json.dumps(package, ensure_ascii=False, indent=2)
+            existing = self.artifacts.get(job.id, JobState.CONTENT_GENERATING, "content_package")
+            if existing is not None:
+                valid = self._valid_artifact(job.id, JobState.CONTENT_GENERATING, "content_package")
+                if valid is None or Path(valid.path).read_text(encoding="utf-8") != encoded:
+                    raise ProviderValidationError("saved Kahani review package is missing or changed")
+            else:
+                self._checkpoint_generated(job.id, JobState.CONTENT_GENERATING, "content_package", "content_package.json", encoded)
+            self._transition(job, JobState.CONTENT_READY); return
         if job.state is JobState.CONTENT_GENERATING:
             package = self._load_json_artifact(job.id, JobState.CONTENT_GENERATING, "content_package")
             if package is None:
@@ -418,11 +540,15 @@ class PipelineOrchestrator:
             # preserves pre-revision jobs created before identities were added.
             approval = self.approvals.approved(job.id, ApprovalGate.SCRIPT, reviewed_identity=package.checksum_sha256)
             revision = self._load_json_artifact(job.id, JobState.CONTENT_GENERATING, "script_revision")
-            if approval is None and revision is None:
+            if approval is None and revision is None and not pipeline_registry.is_kahani(job.request):
                 approval = self.approvals.approved(job.id, ApprovalGate.SCRIPT)
             if approval is None: return
             self._transition(job, JobState.ASSET_ACQUISITION, approvals=frozenset({ApprovalGate.SCRIPT})); return
         if job.state is JobState.ASSET_ACQUISITION:
+            if pipeline_registry.is_kahani(job.request):
+                if self.kahani_producer is None:
+                    raise ProviderValidationError("Kahani rendering is not yet connected to this worker")
+                self._transition(job, JobState.KAHANI_RENDERING, kahani=True); return
             package = ContentPackage.model_validate(self._required_json(job.id, JobState.CONTENT_GENERATING, "content_package"))
             if reference_short.is_reference(package):
                 self._reference_assets(job, package, cancellation_requested); return
@@ -700,10 +826,10 @@ class PipelineOrchestrator:
             if approval is None or approval.status != "approved":
                 raise ProviderValidationError("final render requires approval of this exact preview")
             self._render_checkpoint(job, self._final_renderer_for(job), JobState.FINAL_RENDERING, "final", "final.mp4", cancellation_requested, approval_identity=identity, approval_id=approval.id)
-            self._quality_gate(job)
+            self._quality_gate(job, cancellation_requested)
             self._transition(job, JobState.FINAL_READY); return
         if job.state is JobState.FINAL_READY:
-            self._quality_gate(job)
+            self._quality_gate(job, cancellation_requested)
             self._transition(job, JobState.PUBLICATION_PREPARING); return
         if job.state is JobState.PUBLICATION_PREPARING:
             self._publication_checkpoints(job, cancellation_requested)
@@ -711,6 +837,9 @@ class PipelineOrchestrator:
         if job.state is JobState.PUBLICATION_APPROVAL_REQUIRED:
             package = self._publication_package(job)
             effective_identity = str(package["publication_identity"])
+            saved = self._load_json_artifact(job.id, JobState.PUBLICATION_PREPARING, "publication_package")
+            if saved is None or saved.get("publication_identity") != effective_identity:
+                self._replace_json(job.id, JobState.PUBLICATION_PREPARING, "publication_package", package)
             decision = self.approvals.decision(job.id, ApprovalGate.PUBLICATION_PREPARATION, reviewed_identity=effective_identity)
             if decision is not None and decision.status == "rejected":
                 raise ProviderValidationError("publication preparation was explicitly rejected")
@@ -735,6 +864,21 @@ class PipelineOrchestrator:
         package = self._required_json(job.id, JobState.PUBLICATION_PREPARING, "publication_package")
         config = self.youtube_config
         if not config.enabled or config.dry_run: return
+        if job.request.production_mode == "source_clip":
+            from types import SimpleNamespace
+            from tubeforge.pipeline.clip_review import reviewed_clip_disclosure
+            try:
+                with self.artifacts._session_factory() as session:
+                    review = reviewed_clip_disclosure(
+                        session, SimpleNamespace(source_job_id=job.id, sha256=package["final_video"]["checksum_sha256"]),
+                        self.artifact_root,
+                    )
+                if review["thumbnail_sha256"] != package["thumbnail"]["checksum_sha256"]:
+                    raise ValueError("publication thumbnail differs from the reviewed Publishing thumbnail")
+                if package.get("provenance", {}).get("clip_review_record_sha256") != review["record_sha256"]:
+                    raise ValueError("clip review changed; prepare and approve the current publication package")
+            except (ValueError, OSError, KeyError, TypeError) as error:
+                raise ProviderValidationError("clip publication requires current rights/disclosure review: " + str(error)) from error
         provider = self.publisher
         if not all(hasattr(provider, name) for name in ("authenticated_channel_id", "create_or_resume_video", "apply_metadata", "set_thumbnail", "fetch_video")):
             raise ProviderValidationError("configured publisher does not implement the YouTube publishing boundary")
@@ -749,7 +893,7 @@ class PipelineOrchestrator:
             raise ProviderValidationError("upload outcome is ambiguous; reconcile manually before a new upload")
         if cancellation_requested and cancellation_requested(): raise PipelineCancellation("cancelled before YouTube mutation")
         metadata = VideoMetadata(title_options=(str(package["metadata"]["title"]),), description=str(package["metadata"]["description"]), tags=tuple(package["metadata"]["tags"]))
-        request = PublishRequest(platform="youtube", artifact_path=str(package["final_video"]["path"]), metadata=metadata, privacy=PublishPrivacy(config.privacy), idempotency_key=identity)
+        request = PublishRequest(platform="youtube", artifact_path=str(package["final_video"]["path"]), metadata=metadata, privacy=PublishPrivacy(config.privacy), idempotency_key=identity, contains_synthetic_media=review["contains_synthetic_media"] if job.request.production_mode == "source_clip" else None)
         if record.remote_video_id is None:
             if provider.authenticated_channel_id() != channel:
                 raise ProviderAuthenticationError("authenticated YouTube channel changed before upload")
@@ -834,10 +978,21 @@ class PipelineOrchestrator:
         if drift: return "drift_detected", drift, "remote publication differs from approved package"
         return "healthy", {"thumbnail": "verification_limited" if snapshot.thumbnail_present is None else "present"}, None
 
-    def _quality_gate(self, job: PipelineJob) -> None:
+    def _quality_gate(self, job: PipelineJob, cancellation_requested=None) -> None:
         """Persist an independent final-media validation before publication work."""
         existing = self._load_json_artifact(job.id, JobState.FINAL_READY, "quality_report")
         final = self._required_artifact(job.id, JobState.FINAL_RENDERING, "final")
+        clip_options = None
+        if job.request.production_mode == "source_clip":
+            from tubeforge.pipeline import clip_quality
+            plan = self._load_json_artifact(job.id, JobState.SOURCE_ACQUIRING, "clip_plan") or {}
+            final_manifest=self._load_json_artifact(job.id,JobState.FINAL_RENDERING,"final_manifest") or {}
+            if final_manifest.get("selected_revision_id"):
+                from tubeforge.core import runtime_settings
+                plan={**plan,"max_clip_seconds":runtime_settings.shared().value("clips.edit_max_seconds",180)}
+            clip_options = clip_quality.options(plan)
+            if existing and (existing.get("profile") != clip_quality.PROFILE or existing.get("quality_inputs") != clip_options):
+                existing = None
         if existing is not None and existing.get("final_checksum_sha256") == final.checksum_sha256:
             if not existing.get("passed"):
                 raise ProviderValidationError("final quality gate has unresolved hard failures")
@@ -845,8 +1000,15 @@ class PipelineOrchestrator:
         if self._reference_package(job) is not None:
             report = self._reference_quality(job, final)
         elif job.request.production_mode == "source_clip":
-            # `render_vertical` independently ffprobes the source-derived output.
-            report = {"passed": Path(final.path).is_file() and Path(final.path).stat().st_size > 0, "findings": [{"code": "source_clip_probe", "severity": "warning", "message": "source clip render was validated during clip rendering"}], "media": {}}
+            from tubeforge.rendering.loudness import LoudnessCancelled
+            try:
+                report = clip_quality.validate(
+                    Path(final.path), ffmpeg=str(self.voice_config.ffmpeg_executable),
+                    ffprobe=str(self.voice_config.ffprobe_executable),
+                    cancelled=cancellation_requested, **clip_options,
+                )
+            except LoudnessCancelled as error:
+                raise PipelineCancellation("cancelled during clip quality review") from error
         else:
             timing = self._required_json(job.id, JobState.VOICE_GENERATION, "timing_map")
             phrases = timing.get("phrases", [])
@@ -893,10 +1055,16 @@ class PipelineOrchestrator:
                 report["findings"] = findings
                 report["passed"] = not any(item["severity"] == "error" for item in findings)
                 report["shorts"] = {"aspect_ratio": "9:16", "maximum_visual_hold_seconds": maximum_hold, "motion_variants": list(motion_variants), "visual_quality": asset_quality, "word_alignment": alignment, "caption_safe_area": {"margin_horizontal": renderer.config.caption_margin_horizontal, "margin_vertical": renderer.config.caption_margin_vertical}}
+        if clip_options is not None and report.get("final_checksum_sha256") != final.checksum_sha256:
+            report["findings"].append({"code": "clip_checksum", "severity": "error", "message": "Final changed after its checkpoint"})
+            report["passed"] = False
         report["final_checksum_sha256"] = final.checksum_sha256
-        self._checkpoint_json(job.id, JobState.FINAL_READY, "quality_report", report)
+        self._replace_json(job.id, JobState.FINAL_READY, "quality_report", report)
         self.events.append(job.id, "quality_gate_completed", passed=report["passed"], findings=report["findings"])
         if not report["passed"]:
+            if clip_options is not None:
+                errors = [item["message"] for item in report["findings"] if item["severity"] == "error"]
+                raise ProviderValidationError("Clip quality failed. " + " ".join(errors))
             raise ProviderValidationError("final quality gate failed")
 
     # ---- reference-short-v1 path (shared rendering/shorts library) ----------
@@ -1157,18 +1325,20 @@ class PipelineOrchestrator:
         final = self._required_artifact(job.id, JobState.FINAL_RENDERING, "final")
         final_manifest = self._required_json(job.id, JobState.FINAL_RENDERING, "final_manifest")
         source = self._required_json(job.id, JobState.SOURCE_INSPECTING, "source_metadata")
-        candidate = self._required_json(job.id, JobState.CLIP_RENDERING, "clip_manifest")["clips"][0]["candidate"]
-        title = str(source.get("title") or job.request.topic)[:self.publication_config.title_max_length]
-        metadata_inputs = {"source_external_id": source.get("id"), "final_checksum": final.checksum_sha256, "candidate": candidate, "template_version": "source-clip-metadata-v1"}
+        candidate = final_manifest.get("selected_candidate") or self._required_json(job.id, JobState.CLIP_RENDERING, "clip_manifest")["clips"][0]["candidate"]
+        title = str((candidate.get("hook_title") if final_manifest.get("selection_id") else None) or source.get("title") or job.request.topic)[:self.publication_config.title_max_length]
+        metadata_inputs = {"source_external_id": source.get("id"), "final_checksum": final.checksum_sha256, "candidate": candidate, "template_version": "source-clip-metadata-v1", **({"selection_id":final_manifest["selection_id"]} if final_manifest.get("selection_id") else {})}
         metadata = {"title": title, "description": f"Short highlight from {source.get('webpage_url') or job.request.source_url}\n\nSelected by TubeForge transcript analysis.", "tags": ["shorts", "highlight"], "chapters": [], "metadata_identity": publication_identity(metadata_inputs), "provenance": metadata_inputs, "validation": "accepted"}
         self._replace_json(job.id, JobState.PUBLICATION_PREPARING, "metadata", metadata)
         thumbnail_inputs = {"final_checksum": final.checksum_sha256, "title": title, "template_version": "source-clip-thumbnail-v1", "dimensions": [self.publication_config.thumbnail_width, self.publication_config.thumbnail_height]}
+        if final_manifest.get("selection_id"):
+            thumbnail_inputs["selection_id"] = final_manifest["selection_id"]
         thumbnail_identity = publication_identity(thumbnail_inputs)
         thumbnail = self._valid_artifact(job.id, JobState.PUBLICATION_PREPARING, "thumbnail")
         manifest = self._load_json_artifact(job.id, JobState.PUBLICATION_PREPARING, "thumbnail_provenance")
         if thumbnail is None or manifest is None or manifest.get("thumbnail_identity") != thumbnail_identity:
             if cancellation_requested and cancellation_requested(): raise PipelineCancellation("cancelled before source clip thumbnail generation")
-            output = self._artifact_path(job.id, "thumbnail.png")
+            output = (Path(final.path).parent/"thumbnail.png") if final_manifest.get("selection_id") else self._artifact_path(job.id,"thumbnail.png")
             temporary = output.with_suffix(".png.tmp")
             try:
                 render_thumbnail(temporary, thumbnail_identity=thumbnail_identity, title=title, width=self.publication_config.thumbnail_width, height=self.publication_config.thumbnail_height)
@@ -1178,9 +1348,7 @@ class PipelineOrchestrator:
                 self._replace_json(job.id, JobState.PUBLICATION_PREPARING, "thumbnail_provenance", {"thumbnail_identity": thumbnail_identity, "artifact_checksum": thumbnail.checksum_sha256, **thumbnail_inputs, **validation})
             finally:
                 temporary.unlink(missing_ok=True)
-        thumbnail_manifest = self._required_json(job.id, JobState.PUBLICATION_PREPARING, "thumbnail_provenance")
-        value = {"final_video": {"path": final.path, "checksum_sha256": final.checksum_sha256, "render_identity": final_manifest.get("render_identity")}, "metadata": {key: metadata[key] for key in ("title", "description", "tags", "chapters", "metadata_identity")}, "thumbnail": {"path": thumbnail.path, "checksum_sha256": thumbnail.checksum_sha256, "thumbnail_identity": thumbnail_manifest["thumbnail_identity"]}, "provenance": {"metadata": metadata["provenance"], "thumbnail": thumbnail_manifest, "source_clip": {"source_external_id": source.get("id"), "candidate": candidate}}}
-        self._replace_json(job.id, JobState.PUBLICATION_PREPARING, "publication_package", {**value, "publication_identity": publication_identity(value), "effective_approval_id": None})
+        self._replace_json(job.id, JobState.PUBLICATION_PREPARING, "publication_package", self._publication_package(job, final=final, metadata=metadata))
 
     def _publication_package(self, job: PipelineJob, *, final: Artifact | None = None, metadata: dict[str, object] | None = None) -> dict[str, object]:
         final = final or self._required_artifact(job.id, JobState.FINAL_RENDERING, "final")
@@ -1190,6 +1358,21 @@ class PipelineOrchestrator:
         thumbnail_provenance = self._required_json(job.id, JobState.PUBLICATION_PREPARING, "thumbnail_provenance")
         variants = plan_variants(master_path=final.path, title=str(metadata["title"]), description=str(metadata["description"]), tags=tuple(str(tag) for tag in metadata["tags"]))
         value = {"final_video": {"path": final.path, "checksum_sha256": final.checksum_sha256, "render_identity": final_manifest.get("render_identity")}, "metadata": {key: metadata[key] for key in ("title", "description", "tags", "chapters", "metadata_identity", "engagement_comment") if key in metadata}, "variants": [item.model_dump(mode="json") for item in variants], "thumbnail": {"path": thumbnail.path, "checksum_sha256": thumbnail.checksum_sha256, "thumbnail_identity": thumbnail_provenance["thumbnail_identity"]}, "provenance": {"metadata": metadata["provenance"], "thumbnail": thumbnail_provenance}}
+        if job.request.production_mode == "source_clip":
+            source = self._required_json(job.id, JobState.SOURCE_INSPECTING, "source_metadata")
+            candidate = final_manifest.get("selected_candidate") or self._required_json(job.id, JobState.CLIP_RENDERING, "clip_manifest")["clips"][0]["candidate"]
+            value.pop("variants")
+            value["provenance"]["source_clip"] = {"source_external_id": source.get("id"), "candidate": candidate}
+            review_record = self._valid_artifact(job.id, JobState.FINAL_RENDERING, "clip_disclosure_record")
+            if review_record is not None:
+                value["provenance"]["clip_review_record_sha256"] = review_record.checksum_sha256
+            if (Path(final.path).parent / "publishing" / "thumbnail.json").exists():
+                from tubeforge.pipeline.clip_review import current_clip_thumbnail
+                selected_thumbnail = current_clip_thumbnail(Path(final.path), self.artifact_root)
+                value["thumbnail"] = selected_thumbnail
+                value["provenance"]["thumbnail"] = {
+                    **selected_thumbnail, "template_version": "publishing-jpeg-v1",
+                }
         return {**value, "publication_identity": publication_identity(value), "effective_approval_id": None}
 
     def _render_checkpoint(self, job: PipelineJob, renderer: PreviewRenderer, stage: JobState, name: str, filename: str, cancellation_requested: Callable[[], bool] | None, *, approval_identity: str | None = None, approval_id: str | None = None) -> tuple[Artifact, str]:
@@ -1391,6 +1574,79 @@ class PipelineOrchestrator:
         clock = getattr(check, "clock", None) or getattr(owner, "clock", None) or (lambda: datetime.now(UTC))
         return worker_id, clock
 
+    def _kahani_verified_sources_required(self, job: PipelineJob) -> bool:
+        """Freeze the operator's source policy before research or narration starts.
+
+        A missing or tampered checkpoint after source work began fails closed;
+        a changed Settings value applies only to later jobs, not this retry.
+        """
+        from tubeforge.core import runtime_settings
+        stage = JobState.CONTENT_GENERATING
+        name = "kahani_source_policy"
+        artifact = self.artifacts.get(job.id, stage, name)
+        try:
+            saved = self._load_json_artifact(job.id, stage, name)
+        except (OSError, ValueError) as error:
+            raise ProviderValidationError("saved Kahani source policy is invalid") from error
+        if artifact is not None and saved is None:
+            raise ProviderValidationError("saved Kahani source policy is missing or changed")
+        if saved is None:
+            if any(self.artifacts.get(job.id, stage, item) is not None
+                   for item in ("source_research", "source_packet", "effective_content_request")):
+                raise ProviderValidationError("Kahani source policy is missing after source work began")
+            required = runtime_settings.shared().value("script.require_verified_sources", True)
+            if type(required) is not bool:
+                raise ProviderValidationError("Kahani source policy must be a boolean")
+            saved = {"schema_version": 1, "verified_sources_required": required}
+            self._checkpoint_json(job.id, stage, name, saved)
+        if (not isinstance(saved, dict) or set(saved) != {"schema_version", "verified_sources_required"}
+                or type(saved.get("schema_version")) is not int or saved.get("schema_version") != 1
+                or type(saved.get("verified_sources_required")) is not bool):
+            raise ProviderValidationError("saved Kahani source policy is invalid")
+        return saved["verified_sources_required"]
+
+    def _kahani_plan_checkpoint(self, job: PipelineJob, cancellation_requested: Callable[[], bool] | None = None):
+        """Recover or generate the trusted plan, using the job's frozen source policy."""
+        from tubeforge.providers.content.kahani_binding import bind_kahani_output
+        from tubeforge.providers.content.youtube_skills import KAHANI_PROFILE
+        if job.request.prompt_version != KAHANI_PROFILE:
+            raise ProviderValidationError("Kahani plan requested for a different profile")
+        required = self._kahani_verified_sources_required(job)
+        request = self._effective_content_request(job)
+        name, stage = "kahani_plan", JobState.CONTENT_GENERATING
+        artifact = self.artifacts.get(job.id, stage, name)
+        try:
+            saved = self._load_json_artifact(job.id, stage, name)
+        except (OSError, ValueError) as error:
+            raise ProviderValidationError("saved Kahani plan is invalid") from error
+        if artifact is not None and saved is None:
+            raise ProviderValidationError("saved Kahani plan is missing or changed")
+        if saved is None:
+            if cancellation_requested and cancellation_requested():
+                raise PipelineCancellation("cancelled before Kahani plan generation")
+            self._ensure_ownership(force=True)
+            generate = getattr(self.content, "generate_kahani", None)
+            if generate is None:
+                raise ProviderValidationError("selected content provider does not support Kahani")
+            plan = generate(request, verified_sources_required=required, next_part_queued=False)
+            if cancellation_requested and cancellation_requested():
+                raise PipelineCancellation("cancelled after Kahani plan generation")
+            plan = bind_kahani_output(plan.model_dump(mode="json"), request, verified_sources_required=required)
+            saved = {"schema_version": 1, "verified_sources_required": required,
+                     "plan": plan.model_dump(mode="json"),
+                     "provenance": getattr(self.content, "last_provenance", None) or {},
+                     "usage": getattr(self.content, "last_usage", None) or {}}
+            self._checkpoint_json(job.id, stage, name, saved)
+        if (not isinstance(saved, dict) or set(saved) != {"schema_version", "verified_sources_required", "plan", "provenance", "usage"}
+                or type(saved.get("schema_version")) is not int or saved["schema_version"] != 1
+                or type(saved.get("verified_sources_required")) is not bool or saved["verified_sources_required"] != required
+                or not isinstance(saved.get("provenance"), dict) or not isinstance(saved.get("usage"), dict)):
+            raise ProviderValidationError("saved Kahani plan receipt is invalid")
+        try:
+            return bind_kahani_output(saved["plan"], request, verified_sources_required=required)
+        except (ValueError, TypeError, KeyError) as error:
+            raise ProviderValidationError("saved Kahani plan no longer matches its request") from error
+
     def _effective_content_request(self, job: PipelineJob) -> ContentRequest:
         """Checkpoint the exact, provenance-bearing request used for generation.
 
@@ -1400,7 +1656,11 @@ class PipelineOrchestrator:
         """
         from tubeforge.reference.short_prepare import CONTEXT_PREFIX
         from tubeforge.core import runtime_settings
-        relaxed = not runtime_settings.shared().value("script.require_verified_sources", True)
+        from tubeforge.providers.content.youtube_skills import KAHANI_PROFILE
+        source_aware_profiles = {CONTENT_TEMPLATE_VERSION, "m6-content-v8", KAHANI_PROFILE}
+        required = (self._kahani_verified_sources_required(job) if job.request.prompt_version == KAHANI_PROFILE
+                    else runtime_settings.shared().value("script.require_verified_sources", True))
+        relaxed = not required
         if any(note.startswith(CONTEXT_PREFIX) for note in job.request.notes) and not self.research_enabled and not relaxed:
             raise ProviderValidationError("Reference Shorts require independent source research before writing")
         existing = self._load_json_artifact(job.id, JobState.CONTENT_GENERATING, "effective_content_request")
@@ -1415,12 +1675,12 @@ class PipelineOrchestrator:
             from tubeforge.providers.content.research import needs_research, ResearchResult, fetch_research_packet
             # Reference Shorts (m6-content-v8) research the same way: a notes-only brief has no evidence, and the
             # writer correctly refuses "insufficient_sources" rather than inventing facts for it.
-            if relaxed and job.request.prompt_version in (CONTENT_TEMPLATE_VERSION, "m6-content-v8"):
+            if relaxed and job.request.prompt_version in source_aware_profiles:
                 # The operator accepted unverified facts: their notes are the evidence, so no web research runs.
                 packet = resolve_source_packet(job.request.sources, channel_approved=self.channel_approved_sources.get(job.request.channel_identity, ()),
                                                ingestor=None, captured_at=job.created_at or datetime.now(UTC))
                 self.events.append(job.id, "sources_unverified_accepted", source_count=len(packet["sources"]), setting="script.require_verified_sources")
-            elif self.research_enabled and job.request.prompt_version in (CONTENT_TEMPLATE_VERSION, "m6-content-v8") and needs_research(job.request):
+            elif self.research_enabled and job.request.prompt_version in source_aware_profiles and needs_research(job.request):
                 research = self._load_json_artifact(job.id, JobState.CONTENT_GENERATING, "source_research")
                 if research is None:
                     if self.artifacts.get(job.id, JobState.CONTENT_GENERATING, "source_research") is not None:
@@ -1434,7 +1694,19 @@ class PipelineOrchestrator:
                 packet = fetch_research_packet(ResearchResult.model_validate(research["package"]))
                 self.events.append(job.id, "source_research_completed", source_count=len(packet["sources"]),
                                    assessment=packet["research_assessment"])
-            elif job.request.prompt_version == CONTENT_TEMPLATE_VERSION:
+            elif job.request.prompt_version == KAHANI_PROFILE and needs_research(job.request):
+                # With verification on, unverified local notes are not a source
+                # merely because independent research is disabled in config.
+                from urllib.parse import urlparse
+                from tubeforge.core.errors import InsufficientSourcesError
+                approved = tuple(source for source in self.channel_approved_sources.get(job.request.channel_identity, ())
+                                 if source.excerpt and source.excerpt.strip()
+                                 and urlparse(str(source.url)).hostname != "local.invalid")
+                if not approved:
+                    raise InsufficientSourcesError("Enable independent research or provide approved source excerpts before generating a Kahani.")
+                packet = resolve_source_packet((), channel_approved=approved, ingestor=None,
+                                               captured_at=job.created_at or datetime.now(UTC))
+            elif job.request.prompt_version in {CONTENT_TEMPLATE_VERSION, KAHANI_PROFILE}:
                 packet = resolve_source_packet(
                     job.request.sources,
                     channel_approved=self.channel_approved_sources.get(job.request.channel_identity, ()),

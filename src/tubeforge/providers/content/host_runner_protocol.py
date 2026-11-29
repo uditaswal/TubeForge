@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from tubeforge.domain.contracts import ContentRequest
 from tubeforge.domain.long_form_writing import LongFormHostRequest
+from tubeforge.domain.clip_captions import ClipCaptionRequest, InspectClipCaptionRequest
 
 
 CLIP_PROMPT_MAX_CHARS = 48_000  # keeps the whole request inside the runner's 64 KiB socket read
@@ -20,6 +21,33 @@ class GenerateShortsScriptRequest(BaseModel):
 
     operation: str = Field(default="GenerateShortsScriptV1", pattern=r"^(GenerateShortsScriptV1|PreflightContentV1|ResearchSourcesV1)$")
     request: ContentRequest
+
+
+class GenerateKahaniPlanRequest(BaseModel):
+    """Path-free, bounded Kahani request; it cannot fall through to the standard writer."""
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    operation: Literal["GenerateKahaniPlanV1", "PreflightKahaniPlanV1"] = "GenerateKahaniPlanV1"
+    request: ContentRequest
+    verified_sources_required: bool = True
+    next_part_queued: bool = False
+
+    @model_validator(mode="after")
+    def validate_profile(self):
+        if self.request.prompt_version != "m6-content-kahani-v1":
+            raise ValueError("Kahani requests require the Kahani prompt profile")
+        if self.request.aspect_ratio != "9:16" or not 30 <= self.request.target_duration_seconds <= 60:
+            raise ValueError("Kahani requests require a 30–60 second vertical format")
+        if self.request.language.lower().split("-")[0] != "hi":
+            raise ValueError("Kahani requests require Hindi narration")
+        if self.request.voice_id not in {None, "hf_alpha", "hf_beta"}:
+            raise ValueError("Kahani voice must be hf_alpha or hf_beta")
+        return self
+
+
+class KahaniBeforeInvocation(ValueError):
+    """A Kahani request was refused before consuming or launching a call."""
+    invocation_started = False
 
 
 class ClipCompletionRequest(BaseModel):
@@ -37,6 +65,14 @@ class ClipCompletionRequest(BaseModel):
     system: str = Field(default="", max_length=20_000)
     prompt: str = Field(min_length=1, max_length=CLIP_PROMPT_MAX_CHARS)
     output_schema: dict[str, Any] | None = None
+
+
+class InspectClipBudgetRequest(BaseModel):
+    """Read-only forecast against the runner's authoritative rolling ledger."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    operation: str = Field(default="InspectClipBudgetV1", pattern=r"^InspectClipBudgetV1$")
+    planned_calls: int = Field(default=1, ge=1, le=1000)
 
 
 class HostRunnerFailure(BaseModel):
@@ -72,7 +108,7 @@ MAX_REQUEST_BYTES = 65_536
 REQUEST_READ_SECONDS = 30.0
 
 
-def encode_request(message: GenerateShortsScriptRequest | LongFormHostRequest) -> bytes:
+def encode_request(message: GenerateShortsScriptRequest | GenerateKahaniPlanRequest | LongFormHostRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest | InspectClipCaptionRequest) -> bytes:
     """Reject oversized evidence before transport or invocation reservation."""
     from tubeforge.core.errors import ProviderValidationError
 
@@ -90,7 +126,7 @@ def encode_request(message: GenerateShortsScriptRequest | LongFormHostRequest) -
 
 
 def receive_message(connection, *, maximum_bytes: int = MAX_REQUEST_BYTES,
-                    timeout_seconds: float = REQUEST_READ_SECONDS) -> GenerateShortsScriptRequest | LongFormHostRequest | ClipCompletionRequest:
+                    timeout_seconds: float = REQUEST_READ_SECONDS) -> GenerateShortsScriptRequest | GenerateKahaniPlanRequest | LongFormHostRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest | InspectClipCaptionRequest:
     """Read fragmented JSON with bounded bytes/time, including legacy clients.
 
     New clients half-close their write side; older clients wait for a response
@@ -102,8 +138,22 @@ def receive_message(connection, *, maximum_bytes: int = MAX_REQUEST_BYTES,
 
     def decode(payload):
         value=json.loads(payload)
+        if isinstance(value, dict) and value.get('operation') in {'GenerateKahaniPlanV1', 'PreflightKahaniPlanV1'}:
+            return GenerateKahaniPlanRequest.model_validate(value)
         if isinstance(value,dict) and value.get('operation')=='CompleteClipPromptV1':
             return ClipCompletionRequest.model_validate(value)
+        if isinstance(value,dict) and value.get('operation')=='InspectClipBudgetV1':
+            return InspectClipBudgetRequest.model_validate(value)
+        if isinstance(value,dict) and value.get('operation')=='TransformClipCaptionsV1':
+            try:
+                return ClipCaptionRequest.model_validate(value)
+            except ValueError as error:
+                raise ValueError('caption request does not match the supported contract') from error
+        if isinstance(value,dict) and value.get('operation')=='InspectClipCaptionV1':
+            try:
+                return InspectClipCaptionRequest.model_validate(value)
+            except ValueError as error:
+                raise ValueError('caption inspection does not match the supported contract') from error
         if isinstance(value,dict) and value.get('operation') in {'PreflightLongFormV1','PrepareLongFormCallV1','LongFormStageV1','InspectLongFormCallV1'}:
             return LongFormHostRequest.model_validate(value)
         return GenerateShortsScriptRequest.model_validate(value)

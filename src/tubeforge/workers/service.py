@@ -15,6 +15,7 @@ from tubeforge.domain.states import JobState
 from tubeforge.pipeline.orchestrator import PipelineInterrupted, PipelineOrchestrator
 
 
+STALE_APPROVAL_BACKOFF_SECONDS = 60  # a stale approval is re-checked this often; a fresh approval clears the wait at once
 logger = logging.getLogger(__name__)
 
 
@@ -61,6 +62,13 @@ class WorkerService:
             return None
         return job_id
 
+    def _event_stale_approval(self, result: PipelineJob) -> None:
+        """Release a job whose recorded approval no longer matches its current script or preview, and re-check later."""
+        now = self._now()
+        self.jobs.defer_verification(result.id, self.worker_id, now=now, next_retry_at=now + timedelta(seconds=STALE_APPROVAL_BACKOFF_SECONDS))
+        _event("approval_stale", job_id=result.id, state=result.state.value, retry_in_seconds=STALE_APPROVAL_BACKOFF_SECONDS)
+        self._record(result.id, "approval_stale", state=result.state.value, retry_in_seconds=STALE_APPROVAL_BACKOFF_SECONDS)
+
     def run_once(self, *, interrupt_after: JobState | None = None) -> PipelineJob | None:
         """Lease one eligible job then execute without a database transaction open."""
         now = self._now()
@@ -101,7 +109,11 @@ class WorkerService:
                 return self._schedule_retry(result)
             if result.state is JobState.PUBLICATION_VERIFICATION_PENDING:
                 return self.jobs.defer_verification(result.id, self.worker_id, now=self._now(), next_retry_at=self._now() + timedelta(seconds=self.orchestrator.verification_config.pending_poll_seconds))
-            if result.state in {JobState.SCRIPT_APPROVAL_REQUIRED, JobState.PREVIEW_READY, JobState.PUBLICATION_APPROVAL_REQUIRED}:
+            if result.state in {JobState.SCRIPT_APPROVAL_REQUIRED, JobState.PREVIEW_READY} and result.state is job.state:
+                # Claimed because an approval exists, yet still waiting: that approval is for an older script or
+                # preview. Back off instead of re-claiming in a tight loop; a fresh approval clears the back-off.
+                self._event_stale_approval(result)
+            elif result.state in {JobState.SCRIPT_APPROVAL_REQUIRED, JobState.PREVIEW_READY, JobState.PUBLICATION_APPROVAL_REQUIRED}:
                 _event("waiting_for_approval", job_id=result.id, state=result.state.value)
                 self._record(result.id, "waiting_for_approval", state=result.state.value)
             elif result.failure_message:
@@ -126,7 +138,12 @@ class WorkerService:
                     return failed
             raise
         finally:
-            guard.release()
+            try:
+                settle=getattr(self.orchestrator,"settle_clip_revision",None)
+                if settle is not None and guard.check(force=True):
+                    settle(job.id,self.worker_id,self._now())
+            finally:
+                guard.release()
             latest = self.jobs.get(job.id)
             if latest.claim_owner == self.worker_id and latest.state is not JobState.FAILED_RETRYABLE:
                 self.jobs.release_claim(job.id, self.worker_id)
@@ -155,9 +172,23 @@ class WorkerService:
             if root is None:
                 raise ValueError("artifact root unavailable")
             from tubeforge.db.batch_review import file_checksum
-            final_path = Path(root) / job.id / 'final.mp4'
+            qa_folder = Path(root) / job.id
+            final_path = qa_folder / 'final.mp4'
+            if job.request.prompt_version == 'm6-content-kahani-v1':
+                from tubeforge.db.repositories import ArtifactRepository
+                final = ArtifactRepository(self.jobs._session_factory).get(job.id, JobState.FINAL_RENDERING, 'final')
+                if final is None:
+                    raise ValueError('Kahani final checkpoint is missing')
+                final_path = Path(final.path).resolve()
+                try:
+                    final_path.relative_to((Path(root) / job.id / 'kahani-renders').resolve())
+                except ValueError as error:
+                    raise ValueError('Kahani final is outside its staging root') from error
+                if not final_path.is_file() or file_checksum(str(final_path)) != final.checksum_sha256:
+                    raise ValueError('Kahani final checkpoint changed before QA')
+                qa_folder = final_path.parent
             before = file_checksum(str(final_path)) if final_path.is_file() else None
-            with subprocess.Popen([sys.executable, str(REPOSITORY_ROOT / ".agents/skills/om-video-quality/qa_check.py"), str(Path(root) / job.id), "--json"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
+            with subprocess.Popen([sys.executable, str(REPOSITORY_ROOT / ".agents/skills/om-video-quality/qa_check.py"), str(qa_folder), "--json"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
                 deadline = time.monotonic() + 120
                 while True:
                     try:
@@ -188,7 +219,12 @@ class WorkerService:
         exhausted = attempt >= cap
         base, longest = self._retry_waits()
         delay = 0 if immediate else min(base * (2 ** (max(1, transient_count) - 1)), longest)
-        result = self.jobs.schedule_retry(job.id, self.worker_id, now=self._now(), next_retry_at=self._now() + timedelta(seconds=delay), exhausted=exhausted)
+        next_retry=self._now()+timedelta(seconds=delay)
+        revision_retry=getattr(self.orchestrator,'retry_clip_revision',None)
+        if job.request.clip_revision_id and callable(revision_retry):
+            result=revision_retry(job,self.worker_id,self._now(),next_retry,exhausted)
+        else:
+            result = self.jobs.schedule_retry(job.id, self.worker_id, now=self._now(), next_retry_at=next_retry, exhausted=exhausted)
         _event("job_retry_scheduled", job_id=job.id, attempt=attempt, delay_seconds=delay, exhausted=exhausted)
         self._record(job.id, "job_retry_scheduled", attempt=attempt, delay_seconds=delay, exhausted=exhausted)
         return result

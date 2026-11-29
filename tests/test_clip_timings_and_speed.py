@@ -64,7 +64,7 @@ class _TalkingEngine:
 @pytest.mark.parametrize("fail", [False, True])
 def test_the_runner_records_every_stage_and_closes_the_last_one_even_when_the_stage_fails(tmp_path, monkeypatch, fail):
     runner = EngineClipRunner(SourceClipConfig(enabled=True))
-    monkeypatch.setattr(runner, "_engine", lambda work_dir: _TalkingEngine(fail))
+    monkeypatch.setattr(runner, "_engine", lambda work_dir, params=None: _TalkingEngine(fail))
     monkeypatch.setattr(EngineClipRunner, "request", staticmethod(lambda work_dir, params: object()))
     if fail:
         with pytest.raises(RuntimeError):

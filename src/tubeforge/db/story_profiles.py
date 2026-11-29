@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 from typing import Literal
 from pydantic import ConfigDict, Field, model_validator
 from sqlalchemy import select, text
-from tubeforge.db.models import SocialAccountRecord, StoryProfileRevisionRecord
+from tubeforge.db.models import AccountGroupRecord, SocialAccountRecord, StoryProfileRevisionRecord
 
 
 from tubeforge.domain.studio_options import StudioCreativeOptions, CREATIVE_OPTION_KEYS
@@ -13,6 +13,8 @@ from tubeforge.domain.studio_options import StudioCreativeOptions, CREATIVE_OPTI
 
 class StoryProfile(StudioCreativeOptions):
     model_config = ConfigDict(extra='forbid')
+    profile: Literal['standard', 'kahani'] = 'standard'
+    account_group_id: str | None = Field(default=None, max_length=64)
     name: str = Field(min_length=1, max_length=200)
     destination_account_ids: list[str] = Field(default_factory=list, max_length=2)
     music_track: str | None = Field(default=None, max_length=200)
@@ -30,6 +32,10 @@ class StoryProfile(StudioCreativeOptions):
     @model_validator(mode='after')
     def validate_calendar(self):
         import re
+        from tubeforge.pipeline.registry import for_batch_profile
+        for_batch_profile(self.profile)
+        if self.profile == 'kahani':
+            self.language = 'hi'
         try:
             ZoneInfo(self.timezone)
         except (KeyError, ValueError) as error:
@@ -70,9 +76,16 @@ class StoryProfileRepository:
             latest = self._latest(session, profile_id)
             if (latest.revision if latest else 0) != expected_revision:
                 raise ValueError('profile changed; reload before saving')
+            account_ids = settings.destination_account_ids
+            if settings.account_group_id:
+                if session.get(AccountGroupRecord, settings.account_group_id) is None:
+                    raise ValueError('account group not found')
+                account_ids = list(session.scalars(select(SocialAccountRecord.id).where(SocialAccountRecord.group_id == settings.account_group_id, SocialAccountRecord.disabled.is_(False), SocialAccountRecord.platform.in_({'youtube','instagram'})).order_by(SocialAccountRecord.platform)))
+                if settings.destination_account_ids and set(settings.destination_account_ids) != set(account_ids):
+                    raise ValueError('destination accounts differ from the selected account group')
             platforms = set()
             identities = {}
-            for account_id in settings.destination_account_ids:
+            for account_id in account_ids:
                 account = session.get(SocialAccountRecord, account_id)
                 if account is None or account.disabled or account.platform not in {'youtube', 'instagram'}:
                     raise ValueError('choose available YouTube or Instagram accounts')
@@ -81,6 +94,7 @@ class StoryProfileRepository:
                 platforms.add(account.platform)
                 identities[account_id] = account.external_account_id
             payload = settings.model_dump(mode='json')
+            payload['destination_account_ids'] = account_ids
             payload['destination_identities'] = identities
             row = StoryProfileRevisionRecord(profile_id=profile_id, revision=expected_revision + 1,
                 settings_json=json.dumps(payload, sort_keys=True), actor=actor, created_at=datetime.now(UTC))
@@ -104,6 +118,10 @@ class StoryProfileRepository:
         for key in CREATIVE_OPTION_KEYS:
             if key not in short.model_fields_set and key in settings:
                 values[key] = settings[key]
+        values['profile'] = settings.get('profile', 'standard')
+        values['account_group_id'] = settings.get('account_group_id')
+        if values['profile'] == 'kahani':
+            values['language'] = 'hi'
         values['profile_id'] = profile['profile_id']
         values['profile_revision'] = profile['revision']
         values['destination_identities'] = settings['destination_identities']

@@ -1,0 +1,59 @@
+{
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 31461,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 4509,
+    "output_tokens_details": {
+      "thinking_tokens": 1756
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 31461,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 4509,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 31461,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 31461
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null,
+    "total_cost_usd": 0.170938,
+    "web_search_requests": 0
+  },
+  "provenance": {
+    "provider": "host-claude-runner",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "elapsed_seconds": 44.524,
+    "attempts": 1,
+    "resource_hashes": {
+      "yt-script/SKILL.md": "463a41ba60b0d2936c56e64d130e0c6aa48ce16e7c97867534d75396786d46d2",
+      "yt-script/automation.md": "636038bd69acdcf76aa06aa85250938d13ecaec39dc394bb53f71a2712e5a6d0",
+      "yt-script/hooks.json": "76c47b4ad410a8856c9d27aa489d7c447b3ebe30a9024f03e2d59fefe267f5cb",
+      "yt-script/hookscore.py": "8205dca03de1d5d8e25614e7c0d8d40fd756a99b838320462195b342d5eb0545",
+      "yt-script/kahani-v1.md": "8a38da6bec062cb6ce52628233e48a2460408b6bf26d17eb200a40ae4050decb",
+      "yt-package/SKILL.md": "d622af0d4b5afbd97d3083efa89b04d463fbdadbf45cce774fe15ff5cf5989fd",
+      "yt-package/title.py": "e5f2ba4e205cc5d4bca9c8c0dd92890ea964158ee8266759e2c75c3958cef723",
+      "yt-seo/SKILL.md": "d56c2b9fcf4059654d1dfa32c27dfc80d3099194061669e3819a4a67905a085b"
+    },
+    "prompt_sha256": "af33ecc81d827c587396ef11031cf4e3dc78045e1eaea63805a10eb3dee4531a",
+    "schema_sha256": "d53823d0f4502aa69a039a06cb7fda84372f3c2964d82796ad49210c6c2847ba",
+    "prompt_version": "m6-content-kahani-v1"
+  },
+  "note": "cache_key (a request hash) removed from this committed copy: it tripped the secret scanner as a false positive"
+}

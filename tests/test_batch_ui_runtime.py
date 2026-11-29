@@ -12,6 +12,7 @@ DOM = r'''
 class Element {
  constructor(tag='div'){this.tagName=tag;this.children=[];this.dataset={};this.value='';this.textContent='';this.disabled=false;this._html='';this.files=[];}
  setAttribute(name,value){this[name]=value;}
+ addEventListener(name,callback){this['on'+name]=callback;}
  focus(){}
  append(...items){for(const it of items){if(it instanceof Element)it.parentNode=this;this.children.push(it);}}
  replaceChildren(...items){this.children=[];this.append(...items);}
@@ -74,6 +75,10 @@ def test_upload_validate_commit_with_real_authenticated_api(tmp_path):
         assert context.eval('commit.disabled') is False
         assert context.eval('rows.innerHTML.includes("One")')
         assert client.get('/api/batch-plans').json() == []
+        context.eval('document.querySelector("#kahaniVoice").value="hf_alpha";document.querySelector("#kahaniVoice").onchange()')
+        assert context.eval('commit.disabled') is True
+        run('submit(false)')
+        assert context.eval('commit.disabled') is False
         run('commit.onclick()')
         assert len(client.get('/api/batch-plans').json()) == 1
         assert context.eval('result.textContent.includes("Import saved")')

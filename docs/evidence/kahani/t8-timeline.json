@@ -1,0 +1,972 @@
+{
+ "fps": 30,
+ "duration": 50.427,
+ "alignment": {
+  "method": "whisper-forced",
+  "model": "small",
+  "fallback_reasons": []
+ },
+ "scenes": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 5.004,
+   "voiceStart": 0.5,
+   "voiceEnd": 4.904
+  },
+  {
+   "id": 2,
+   "start": 5.004,
+   "end": 11.902,
+   "voiceStart": 5.454,
+   "voiceEnd": 11.802
+  },
+  {
+   "id": 3,
+   "start": 11.902,
+   "end": 19.161,
+   "voiceStart": 12.352,
+   "voiceEnd": 19.061
+  },
+  {
+   "id": 4,
+   "start": 19.161,
+   "end": 25.34,
+   "voiceStart": 19.611,
+   "voiceEnd": 25.24
+  },
+  {
+   "id": 5,
+   "start": 25.34,
+   "end": 32.849,
+   "voiceStart": 25.79,
+   "voiceEnd": 32.749
+  },
+  {
+   "id": 6,
+   "start": 32.849,
+   "end": 41.538,
+   "voiceStart": 33.299,
+   "voiceEnd": 41.438
+  },
+  {
+   "id": 7,
+   "start": 41.538,
+   "end": 50.427,
+   "voiceStart": 41.988,
+   "voiceEnd": 49.627
+  }
+ ],
+ "words": [
+  {
+   "word": "एक",
+   "start": 0.5,
+   "end": 0.71,
+   "hl": false,
+   "scene": 1
+  },
+  {
+   "word": "रानी",
+   "start": 0.71,
+   "end": 1.03,
+   "hl": true,
+   "scene": 1
+  },
+  {
+   "word": "ने",
+   "start": 1.03,
+   "end": 1.23,
+   "hl": false,
+   "scene": 1
+  },
+  {
+   "word": "पूरी",
+   "start": 1.23,
+   "end": 1.55,
+   "hl": false,
+   "scene": 1
+  },
+  {
+   "word": "अंग्रेज़ी",
+   "start": 1.55,
+   "end": 2.13,
+   "hl": true,
+   "scene": 1
+  },
+  {
+   "word": "फ़ौज",
+   "start": 2.13,
+   "end": 2.45,
+   "hl": true,
+   "scene": 1
+  },
+  {
+   "word": "से",
+   "start": 2.45,
+   "end": 2.63,
+   "hl": false,
+   "scene": 1
+  },
+  {
+   "word": "टक्कर",
+   "start": 2.63,
+   "end": 2.97,
+   "hl": false,
+   "scene": 1
+  },
+  {
+   "word": "क्यों",
+   "start": 2.97,
+   "end": 3.25,
+   "hl": false,
+   "scene": 1
+  },
+  {
+   "word": "ली?",
+   "start": 3.25,
+   "end": 3.31,
+   "hl": false,
+   "scene": 1
+  },
+  {
+   "word": "नाम",
+   "start": 3.651,
+   "end": 4.001,
+   "hl": false,
+   "scene": 1
+  },
+  {
+   "word": "था,",
+   "start": 4.001,
+   "end": 4.181,
+   "hl": false,
+   "scene": 1
+  },
+  {
+   "word": "लक्ष्मीबाई।",
+   "start": 4.261,
+   "end": 4.904,
+   "hl": true,
+   "scene": 1
+  },
+  {
+   "word": "काशी",
+   "start": 5.454,
+   "end": 5.784,
+   "hl": false,
+   "scene": 2
+  },
+  {
+   "word": "की",
+   "start": 5.784,
+   "end": 5.964,
+   "hl": false,
+   "scene": 2
+  },
+  {
+   "word": "मनु,",
+   "start": 5.964,
+   "end": 6.384,
+   "hl": true,
+   "scene": 2
+  },
+  {
+   "word": "झाँसी",
+   "start": 6.524,
+   "end": 6.884,
+   "hl": false,
+   "scene": 2
+  },
+  {
+   "word": "की",
+   "start": 6.884,
+   "end": 7.044,
+   "hl": false,
+   "scene": 2
+  },
+  {
+   "word": "महारानी",
+   "start": 7.044,
+   "end": 7.604,
+   "hl": true,
+   "scene": 2
+  },
+  {
+   "word": "बनी।",
+   "start": 7.604,
+   "end": 7.921,
+   "hl": false,
+   "scene": 2
+  },
+  {
+   "word": "तलवार,",
+   "start": 8.221,
+   "end": 8.631,
+   "hl": true,
+   "scene": 2
+  },
+  {
+   "word": "घुड़सवारी,",
+   "start": 8.731,
+   "end": 9.351,
+   "hl": true,
+   "scene": 2
+  },
+  {
+   "word": "और",
+   "start": 9.531,
+   "end": 9.631,
+   "hl": false,
+   "scene": 2
+  },
+  {
+   "word": "प्रजा",
+   "start": 9.631,
+   "end": 9.931,
+   "hl": false,
+   "scene": 2
+  },
+  {
+   "word": "का",
+   "start": 9.931,
+   "end": 10.091,
+   "hl": false,
+   "scene": 2
+  },
+  {
+   "word": "प्यार,",
+   "start": 10.091,
+   "end": 10.431,
+   "hl": true,
+   "scene": 2
+  },
+  {
+   "word": "यही",
+   "start": 10.611,
+   "end": 10.811,
+   "hl": false,
+   "scene": 2
+  },
+  {
+   "word": "उसकी",
+   "start": 10.811,
+   "end": 11.071,
+   "hl": false,
+   "scene": 2
+  },
+  {
+   "word": "पहचान",
+   "start": 11.071,
+   "end": 11.531,
+   "hl": false,
+   "scene": 2
+  },
+  {
+   "word": "थी।",
+   "start": 11.531,
+   "end": 11.802,
+   "hl": false,
+   "scene": 2
+  },
+  {
+   "word": "फिर",
+   "start": 12.352,
+   "end": 12.542,
+   "hl": false,
+   "scene": 3
+  },
+  {
+   "word": "अठारह",
+   "start": 12.542,
+   "end": 12.982,
+   "hl": false,
+   "scene": 3
+  },
+  {
+   "word": "सौ",
+   "start": 12.982,
+   "end": 13.162,
+   "hl": false,
+   "scene": 3
+  },
+  {
+   "word": "तिरपन",
+   "start": 13.162,
+   "end": 13.622,
+   "hl": true,
+   "scene": 3
+  },
+  {
+   "word": "में,",
+   "start": 13.622,
+   "end": 14.022,
+   "hl": false,
+   "scene": 3
+  },
+  {
+   "word": "महाराज",
+   "start": 14.022,
+   "end": 14.542,
+   "hl": false,
+   "scene": 3
+  },
+  {
+   "word": "गंगाधर",
+   "start": 14.542,
+   "end": 15.082,
+   "hl": true,
+   "scene": 3
+  },
+  {
+   "word": "राव",
+   "start": 15.082,
+   "end": 15.402,
+   "hl": true,
+   "scene": 3
+  },
+  {
+   "word": "चल",
+   "start": 15.402,
+   "end": 15.642,
+   "hl": false,
+   "scene": 3
+  },
+  {
+   "word": "बसे।",
+   "start": 15.642,
+   "end": 16.056,
+   "hl": false,
+   "scene": 3
+  },
+  {
+   "word": "गोद",
+   "start": 16.356,
+   "end": 16.646,
+   "hl": false,
+   "scene": 3
+  },
+  {
+   "word": "लिया",
+   "start": 16.646,
+   "end": 16.946,
+   "hl": false,
+   "scene": 3
+  },
+  {
+   "word": "बेटा",
+   "start": 16.946,
+   "end": 17.246,
+   "hl": false,
+   "scene": 3
+  },
+  {
+   "word": "दामोदर,",
+   "start": 17.246,
+   "end": 17.786,
+   "hl": true,
+   "scene": 3
+  },
+  {
+   "word": "और",
+   "start": 18.046,
+   "end": 18.186,
+   "hl": false,
+   "scene": 3
+  },
+  {
+   "word": "सिर",
+   "start": 18.186,
+   "end": 18.426,
+   "hl": false,
+   "scene": 3
+  },
+  {
+   "word": "पर",
+   "start": 18.426,
+   "end": 18.626,
+   "hl": false,
+   "scene": 3
+  },
+  {
+   "word": "संकट।",
+   "start": 18.626,
+   "end": 19.061,
+   "hl": true,
+   "scene": 3
+  },
+  {
+   "word": "अंग्रेज़ों",
+   "start": 19.611,
+   "end": 20.161,
+   "hl": true,
+   "scene": 4
+  },
+  {
+   "word": "ने",
+   "start": 20.161,
+   "end": 20.281,
+   "hl": false,
+   "scene": 4
+  },
+  {
+   "word": "कहा,",
+   "start": 20.281,
+   "end": 20.521,
+   "hl": false,
+   "scene": 4
+  },
+  {
+   "word": "वारिस",
+   "start": 20.641,
+   "end": 21.021,
+   "hl": true,
+   "scene": 4
+  },
+  {
+   "word": "नहीं,",
+   "start": 21.021,
+   "end": 21.381,
+   "hl": false,
+   "scene": 4
+  },
+  {
+   "word": "तो",
+   "start": 21.381,
+   "end": 21.501,
+   "hl": false,
+   "scene": 4
+  },
+  {
+   "word": "झाँसी",
+   "start": 21.501,
+   "end": 21.921,
+   "hl": true,
+   "scene": 4
+  },
+  {
+   "word": "हमारी।",
+   "start": 21.921,
+   "end": 22.396,
+   "hl": true,
+   "scene": 4
+  },
+  {
+   "word": "रानी",
+   "start": 22.696,
+   "end": 23.026,
+   "hl": false,
+   "scene": 4
+  },
+  {
+   "word": "गरजी,",
+   "start": 23.026,
+   "end": 23.446,
+   "hl": false,
+   "scene": 4
+  },
+  {
+   "word": "मैं",
+   "start": 23.606,
+   "end": 23.766,
+   "hl": false,
+   "scene": 4
+  },
+  {
+   "word": "अपनी",
+   "start": 23.766,
+   "end": 24.086,
+   "hl": false,
+   "scene": 4
+  },
+  {
+   "word": "झाँसी",
+   "start": 24.086,
+   "end": 24.546,
+   "hl": true,
+   "scene": 4
+  },
+  {
+   "word": "नहीं",
+   "start": 24.546,
+   "end": 24.826,
+   "hl": false,
+   "scene": 4
+  },
+  {
+   "word": "दूँगी!",
+   "start": 24.826,
+   "end": 25.186,
+   "hl": true,
+   "scene": 4
+  },
+  {
+   "word": "सत्तावन",
+   "start": 25.79,
+   "end": 26.32,
+   "hl": true,
+   "scene": 5
+  },
+  {
+   "word": "की",
+   "start": 26.32,
+   "end": 26.5,
+   "hl": false,
+   "scene": 5
+  },
+  {
+   "word": "क्रांति",
+   "start": 26.5,
+   "end": 26.88,
+   "hl": true,
+   "scene": 5
+  },
+  {
+   "word": "में,",
+   "start": 26.88,
+   "end": 27.28,
+   "hl": false,
+   "scene": 5
+  },
+  {
+   "word": "रानी",
+   "start": 27.3,
+   "end": 27.64,
+   "hl": false,
+   "scene": 5
+  },
+  {
+   "word": "ने",
+   "start": 27.64,
+   "end": 27.8,
+   "hl": false,
+   "scene": 5
+  },
+  {
+   "word": "सैनिक",
+   "start": 27.8,
+   "end": 28.14,
+   "hl": true,
+   "scene": 5
+  },
+  {
+   "word": "जुटाए।",
+   "start": 28.14,
+   "end": 28.586,
+   "hl": false,
+   "scene": 5
+  },
+  {
+   "word": "औरतों",
+   "start": 28.886,
+   "end": 29.316,
+   "hl": false,
+   "scene": 5
+  },
+  {
+   "word": "के",
+   "start": 29.316,
+   "end": 29.456,
+   "hl": false,
+   "scene": 5
+  },
+  {
+   "word": "हाथ",
+   "start": 29.456,
+   "end": 29.696,
+   "hl": false,
+   "scene": 5
+  },
+  {
+   "word": "में",
+   "start": 29.696,
+   "end": 29.956,
+   "hl": false,
+   "scene": 5
+  },
+  {
+   "word": "भी",
+   "start": 29.956,
+   "end": 30.116,
+   "hl": false,
+   "scene": 5
+  },
+  {
+   "word": "तलवार",
+   "start": 30.116,
+   "end": 30.496,
+   "hl": true,
+   "scene": 5
+  },
+  {
+   "word": "थमाई,",
+   "start": 30.496,
+   "end": 30.936,
+   "hl": false,
+   "scene": 5
+  },
+  {
+   "word": "और",
+   "start": 31.056,
+   "end": 31.356,
+   "hl": false,
+   "scene": 5
+  },
+  {
+   "word": "दीवारों",
+   "start": 31.356,
+   "end": 31.836,
+   "hl": false,
+   "scene": 5
+  },
+  {
+   "word": "पर",
+   "start": 31.836,
+   "end": 32.016,
+   "hl": false,
+   "scene": 5
+  },
+  {
+   "word": "तोपें",
+   "start": 32.016,
+   "end": 32.336,
+   "hl": true,
+   "scene": 5
+  },
+  {
+   "word": "सजाईं।",
+   "start": 32.336,
+   "end": 32.749,
+   "hl": false,
+   "scene": 5
+  },
+  {
+   "word": "अंग्रेज़ी",
+   "start": 33.299,
+   "end": 33.849,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "फ़ौज",
+   "start": 33.849,
+   "end": 34.209,
+   "hl": true,
+   "scene": 6
+  },
+  {
+   "word": "ने",
+   "start": 34.209,
+   "end": 34.369,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "किले",
+   "start": 34.369,
+   "end": 34.609,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "को",
+   "start": 34.609,
+   "end": 34.789,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "घेर",
+   "start": 34.789,
+   "end": 35.069,
+   "hl": true,
+   "scene": 6
+  },
+  {
+   "word": "लिया।",
+   "start": 35.069,
+   "end": 35.369,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "रानी",
+   "start": 35.669,
+   "end": 36.039,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "बेटे",
+   "start": 36.039,
+   "end": 36.319,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "को",
+   "start": 36.319,
+   "end": 36.519,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "पीठ",
+   "start": 36.519,
+   "end": 36.779,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "पर",
+   "start": 36.779,
+   "end": 36.979,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "बाँधकर",
+   "start": 36.979,
+   "end": 37.439,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "निकलीं,",
+   "start": 37.439,
+   "end": 37.819,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "कालपी",
+   "start": 38.019,
+   "end": 38.419,
+   "hl": true,
+   "scene": 6
+  },
+  {
+   "word": "पहुँचीं,",
+   "start": 38.419,
+   "end": 39.139,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "और",
+   "start": 39.199,
+   "end": 39.319,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "फिर",
+   "start": 39.319,
+   "end": 39.539,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "ग्वालियर",
+   "start": 39.539,
+   "end": 39.959,
+   "hl": true,
+   "scene": 6
+  },
+  {
+   "word": "की",
+   "start": 39.959,
+   "end": 40.199,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "आख़िरी",
+   "start": 40.199,
+   "end": 40.619,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "जंग",
+   "start": 40.619,
+   "end": 40.899,
+   "hl": true,
+   "scene": 6
+  },
+  {
+   "word": "में",
+   "start": 40.899,
+   "end": 41.119,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "उतरीं।",
+   "start": 41.119,
+   "end": 41.438,
+   "hl": false,
+   "scene": 6
+  },
+  {
+   "word": "अठारह",
+   "start": 41.988,
+   "end": 42.398,
+   "hl": false,
+   "scene": 7
+  },
+  {
+   "word": "जून,",
+   "start": 42.398,
+   "end": 42.738,
+   "hl": true,
+   "scene": 7
+  },
+  {
+   "word": "अठारह",
+   "start": 42.858,
+   "end": 43.258,
+   "hl": false,
+   "scene": 7
+  },
+  {
+   "word": "सौ",
+   "start": 43.258,
+   "end": 43.458,
+   "hl": false,
+   "scene": 7
+  },
+  {
+   "word": "अट्ठावन,",
+   "start": 43.458,
+   "end": 44.098,
+   "hl": true,
+   "scene": 7
+  },
+  {
+   "word": "वो",
+   "start": 44.338,
+   "end": 44.458,
+   "hl": false,
+   "scene": 7
+  },
+  {
+   "word": "वीरगति",
+   "start": 44.458,
+   "end": 44.918,
+   "hl": true,
+   "scene": 7
+  },
+  {
+   "word": "को",
+   "start": 44.918,
+   "end": 45.078,
+   "hl": false,
+   "scene": 7
+  },
+  {
+   "word": "प्राप्त",
+   "start": 45.078,
+   "end": 45.478,
+   "hl": false,
+   "scene": 7
+  },
+  {
+   "word": "हुईं।",
+   "start": 45.478,
+   "end": 45.758,
+   "hl": false,
+   "scene": 7
+  },
+  {
+   "word": "पर",
+   "start": 46.058,
+   "end": 46.208,
+   "hl": false,
+   "scene": 7
+  },
+  {
+   "word": "झाँसी",
+   "start": 46.208,
+   "end": 46.628,
+   "hl": false,
+   "scene": 7
+  },
+  {
+   "word": "की",
+   "start": 46.628,
+   "end": 46.808,
+   "hl": false,
+   "scene": 7
+  },
+  {
+   "word": "रानी",
+   "start": 46.808,
+   "end": 47.148,
+   "hl": false,
+   "scene": 7
+  },
+  {
+   "word": "आज",
+   "start": 47.148,
+   "end": 47.428,
+   "hl": false,
+   "scene": 7
+  },
+  {
+   "word": "भी,",
+   "start": 47.428,
+   "end": 47.848,
+   "hl": false,
+   "scene": 7
+  },
+  {
+   "word": "हर",
+   "start": 47.928,
+   "end": 48.048,
+   "hl": false,
+   "scene": 7
+  },
+  {
+   "word": "भारतीय",
+   "start": 48.048,
+   "end": 48.568,
+   "hl": false,
+   "scene": 7
+  },
+  {
+   "word": "के",
+   "start": 48.568,
+   "end": 48.728,
+   "hl": false,
+   "scene": 7
+  },
+  {
+   "word": "दिल",
+   "start": 48.728,
+   "end": 48.908,
+   "hl": true,
+   "scene": 7
+  },
+  {
+   "word": "में",
+   "start": 48.908,
+   "end": 49.148,
+   "hl": false,
+   "scene": 7
+  },
+  {
+   "word": "ज़िंदा",
+   "start": 49.148,
+   "end": 49.468,
+   "hl": true,
+   "scene": 7
+  },
+  {
+   "word": "है।",
+   "start": 49.468,
+   "end": 49.627,
+   "hl": false,
+   "scene": 7
+  }
+ ]
+}

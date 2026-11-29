@@ -16,19 +16,69 @@ shared by the web server and the worker. API: `GET /api/runtime-settings`, `PUT`
 | `script.require_verified_sources` | on | Off: your notes/script/reference are the evidence; no web research, no source-card checks, and the writer is told not to refuse for thin sources. You vouch for the facts. |
 | `script.exact_by_default` | off | Treat every script you provide as exact (see "Exact script" in `docs/batch-plans.md`): wording forced in, writing checks skipped, scenes re-cut and length fitted around your wording. |
 | `generation.auto_retry_rejected` | on | A script that fails validation is retried by the worker while the source packet still has an attempt left. |
-| `clips.max_source_minutes` | `pipeline.source_clips.max_source_duration_seconds` (240 min) | Longest video a clip job reads; a longer video is trimmed to its first stretch instead of refused. |
-| `clips.claude_calls_per_day` | `TUBEFORGE_CLAUDE_CLIP_CALLS_PER_DAY` on the runner (12) | Claude calls per day for clip selection, inside the shared limit; the runner reads it on every request. |
+| `clips.max_source_minutes` | `pipeline.source_clips.max_source_duration_seconds` (720 min) | Longest video a clip job reads; a longer video is trimmed to its first stretch instead of refused. |
+| `clips.claude_calls_per_day` | `TUBEFORGE_CLAUDE_CLIP_CALLS_PER_DAY` on the runner (12) | Claude calls per day for clip selection and caption-language transformations, inside the shared limit; the runner reads it on every completion and read-only clip budget inspection. Raising it does not reset usage or raise the shared call/spend caps. |
 | `clips.max_download_gb` | `pipeline.source_clips.max_download_bytes` (6 GB) | Largest download for one clip job. |
 | `reference.use_transcript_as_script` | off | Preparing a Short from a reference starts with the transcript used exactly as the script (otherwise fresh AI narration); changeable per Short. |
 | `clips.max_clip_seconds` | `pipeline.source_clips.max_clip_seconds` (60) | No clip is cut longer than this. |
 | `clips.engaging_only` | `pipeline.source_clips.engaging_only` (on) | Transcribe only the busiest parts of a long video. |
-| `clips.signal_windows` / `clips.signal_window_before` / `clips.signal_window_after` | 8 parts, 60 s before, 90 s after | How many busy parts are transcribed and how much is kept around each. |
+| `live_clips.buffer_minutes` | built-in 10 | Rolling buffer per live recording. |
+| `live_clips.max_buffer_gb` | built-in 4 | Hard disk cap for one recording's buffer. |
+| `live_clips.segment_seconds` | built-in 4 | Segment length of a new recording. |
+| `live_clips.max_capture_seconds` | built-in 60 | Longest "Save last N seconds" (never above `clips.max_clip_seconds`). |
+| `live_clips.max_recordings` | built-in 1 | Recordings running at once. |
+| `live_clips.retention_minutes` | built-in 60 | How long a stopped recording's buffer stays available. |
+| `live_clips.min_free_gb` | built-in 5 | Free disk a recording must leave. |
+| `live_clips.reconnect_attempts` | built-in 5 | Attempts before a recording is marked failed. |
+| `live_clips.lease_seconds` | built-in 15 | How long a dead recorder's recording waits before another takes over. |
+| `live_clips.resolve_timeout_seconds` | built-in 60 | Deadline for YouTube/Twitch/Kick media-link extraction; applies to the next resolution without a restart. |
+| `live_clips.read_timeout_seconds` | built-in 15 | YouTube HLS read deadline before reconnect; applies to the next connection. |
+| `live_clips.poll_seconds` | built-in 60 | How often a monitored channel is checked (seconds) |
+| `live_clips.offline_stop_minutes` | built-in 5 | Stop a recording after the stream has been gone for (minutes) |
+| `live_clips.auto_min_gap_seconds` | built-in 90 | Automatic moments: minimum gap (seconds) |
+| `live_clips.auto_max_per_hour` | built-in 6 | Automatic moments: most per recording per hour |
+| `live_clips.moment_before_seconds` | built-in 20 | Automatic moment: seconds before the trigger |
+| `live_clips.moment_after_seconds` | built-in 10 | Automatic moment: seconds after the trigger |
+| `live_clips.loudness_hold_ms` | built-in 400 | Loudness trigger: how long it must stay loud (ms) |
+| `live_clips.analysis_backlog_seconds` | built-in 30 | Analysis counts as delayed after (seconds behind) |
+| `live_clips.analysis_budget_seconds` | built-in 20 | Analysis work per check (seconds of media) |
+| `live_clips.phrase_window_seconds` | built-in 20 | Spoken phrases: length of audio transcribed at once (seconds) |
+| `live_clips.phrase_max_minutes_per_hour` | built-in 20 | Spoken phrases: most audio transcribed per hour (minutes) |
+| `live_clips.chat_baseline_seconds` | built-in 120 | Chat trigger: how much earlier chat counts as the baseline (seconds) |
+| `live_clips.db_retry_seconds` | built-in 10 | How long a locked database is retried before analysis is reported as delayed. |
+| `live_clips.captions` | built-in off | Caption saved moments (local transcription). |
+| `clip_uploads.max_gb` | built-in 6 | Largest recording you can upload. |
+| `clip_uploads.max_minutes` | `pipeline.source_clips.max_source_duration_seconds` / 60 | Longest recording accepted after upload. |
+| `clip_uploads.chunk_mb` | built-in 8 | Size of each uploaded part (smaller resumes sooner). |
+| `clip_uploads.session_hours` | built-in 24 | How long an unfinished upload can be resumed before its parts are deleted. |
+| `clip_uploads.keep_days` | built-in 7 | How long a stored recording is kept after its clip job is deleted. |
+| `clip_uploads.min_free_gb` | built-in 5 | Free disk space an upload must leave. |
+| `clip_uploads.finalize_lease_seconds` | built-in 600 | How long one finalizing attempt may run before another request can take over (the first can then no longer change the upload). |
+| `clip_exports.max_clips` | built-in 20 | Most clips in one ZIP. |
+| `clip_exports.max_mb` | built-in 1000 | Largest ZIP (total MB of the selected clips). |
+| `clip_exports.max_concurrent` | built-in 1 | ZIPs prepared at the same time. |
+| `clip_exports.keep_minutes` | built-in 30 | How long an unfetched or failed ZIP is kept before it is deleted. |
+| `clip_exports.min_free_gb` | built-in 2 | Free scratch disk a ZIP must leave. |
+| `clips.signal_windows` / `clips.signal_window_before` / `clips.signal_window_after` | 16 parts, 60 s before, 90 s after | How many busy parts are transcribed and how much is kept around each. |
 | `clips.whisper_threads` | 4 | CPU threads for transcription. |
 | `clips.max_height` | 1080 | Highest video quality downloaded. |
 | `clips.cache_days` | 7 | Days downloaded videos are kept. |
 | `clips.analysis_window_max_chars` | 24,000 | Transcript per AI call before neighbouring parts stop sharing a call. |
+| `clips.signal_fetch_timeout_seconds` | 90 | Total optional YouTube engagement lookup deadline (10–600 seconds). Expiry stops the lookup and uses audio/spread windows. New jobs snapshot the setting. |
 | `clips.inspect_timeout_seconds` | `pipeline.source_clips.timeout_seconds` (45) | Time allowed for the first look-up of a link. |
+| `clips.qa_min_seconds` | 3 | Minimum clip duration for delivery QA. Applies at the next quality check. |
+| `clips.edit_min_seconds` | 3 | Minimum total edited duration; checked at admission and execution preflight. |
+| `clips.edit_max_seconds` | 180 | Maximum total duration across the retained source ranges. |
+| `clips.edit_cooldown_seconds` | 60 | Shared cooldown for a stable source moment, including its copies in other jobs. Repeated identical requests return the existing revision. |
+| `clips.qa_timeout_seconds` | 180 | Total probing, full decoding and loudness measurement budget; also bounds each clip’s measured delivery-audio correction. Applies at the next check. |
+| `clips.qa_sync_tolerance_ms` | 250 | Allowed difference between audio/video stream start or end times, in milliseconds. |
 | `worker.retry_base_seconds` / `worker.retry_max_seconds` | `worker.*` (30 / 900) | First and longest wait between retries. |
+| `kahani.alignment_medium_model` | off | Hindi word timing with Whisper medium instead of small (about 1.5 GB RAM, about 3x slower). Applies to the next Short. |
+| `kahani.alignment_threads` | 2 | CPU threads for Hindi word timing (1-4). |
+| `kahani.alignment_timeout_seconds` | 600 | Whole-Short budget for Hindi word timing; lines left over use the estimate and the notes say so. |
+| `kahani.render_timeout_seconds` | 1800 | Time one kahani Short's HyperFrames render may run before it is stopped and retried (120-7200). |
+| `google_tts.enabled` | off | Kahani Shorts ask Google Cloud Text-to-Speech first (paid, optional) and fall back to Kokoro with a note. Needs `GOOGLE_TTS_API_KEY` in `.env`. The voice choice (language, model, voice, speaking style, rate) and the sample button are in the "Voice: Google (preview)" section at the bottom of the page. |
+| `google_tts.monthly_char_cap` | 20,000 | Most characters sent to Google per calendar month (text plus style line, cached repeats free). Over the limit the call is refused and Kokoro is used. |
 | `worker.max_attempts` | `worker.max_attempts` in config (3) | Worker retries for temporary failures (runner down, timeout) before a job fails. |
 
 **Not a setting:** the two-attempt limit per exact source packet is part of the safety contract (`AGENTS.md`). The
@@ -38,6 +88,12 @@ automatic retry uses the remaining attempt and never goes past it; a revised bri
 pages could push the assembled prompt over the ceiling, and the job used to fail after it was queued. The check
 now runs when the request is built (Studio, Batch plans, and "retry as new job"), trims excerpts before they are
 hashed into the source packet, and logs what it cut (`tubeforge.prompt_budget`).
+
+## Video pipelines (read-only)
+
+A panel lists every video pipeline (Story, Kahani, Docu, Long-form script, Clips, Live clips and the retired 16:9 boxes):
+what it makes, how a job picks it, whether new jobs can choose it, its renderer and the shared stages it uses. It reads
+`GET /api/pipelines`, built from `src/tubeforge/pipeline/registry.py`. Nothing on it is editable. See `docs/render-spine.md`.
 
 ## Everything else (read-only)
 
@@ -51,3 +107,11 @@ variables that change how runs behave. Secrets show only "set" or "not set". Add
 Batch plans exposes per-profile timezone, daily release slots, dispatch mode and upload lead time (1–10080 minutes). These are versioned content-profile settings stored with the episode at import, not process-global limits. They prefill publishing draft scheduling; editing a profile does not rewrite imported episodes or grant approval to new videos. Draft automatic deadlines are separately armed/cancelled in Publishing and consumed by the existing publisher without a restart. See [series profile workflow](storyline-profiles.md). Signed-in acceptance is pending.
 
 `script.ai_revision_limit` controls operator-requested AI revision rounds along one script's chain (default 2, editable 1–10). It is checked transactionally when queuing the next revision, so changes need no restart. It does not reset a writer's exhausted generation allowance. Revision requests are accepted only from an unclaimed script-review job; failures/exhausted jobs cannot use this action as a retry bypass.
+
+The bounded editor is implemented on the migration branch. These settings govern durable admission and worker execution; the shared dashboard still needs the reviewed branch deployed. The maximum editable duration can be set between 3 and 180 seconds. Invalid minimum/maximum combinations refuse edits with a Settings error. The worker persists the actual render start time and rechecks bounds and admission before rendering.
+
+### Early clip previews
+
+`clips.early_previews` (default false) opts clip analyses whose plan is created after enabling into one provisional preview during transcript analysis. `clips.early_preview_seconds` (default 15, range 3–60) bounds that excerpt without changing final clip length. Both values are read when building clip_plan and remain frozen across job restarts. Completed windows and the final ranking are reused; unresolved dispatches stop for inspection. These settings never raise or reset the existing clip/shared allowance. Provisional media uses a separate source-clip-preview-v1 QA profile and cannot satisfy final selection or rights review.
+
+Known non-English clip sources require an installed multilingual Whisper small/base snapshot beside the configured speech-model cache. **Use the larger speech-to-text model** prefers small when enabled and base when disabled, with the other installed multilingual model as fallback. Missing models stop before paid clip selection. Unknown-language recordings retain the configured model behavior.

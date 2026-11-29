@@ -25,6 +25,7 @@ from .media.ffmpeg import ffprobe_video_size
 from .youtube_proxy import (
     YOUTUBE_DOWNLOAD_PROVIDER_YTDLP_PROXY,
     ByteBudget,
+    budget_progress_hook,
     DownloadBudgetExceeded,
     base_proxy_params,
     download_full_with_proxy,
@@ -231,12 +232,13 @@ def _get_local_video_dimensions(path: Path) -> tuple[int, int]:
         return (0, 0)
 
 
-def _remove_cached_downloads(temp_dir: Path, video_id: str) -> None:
+def _remove_cached_downloads(temp_dir: Path, video_id: str, *, include_partials: bool = False) -> None:
     cached_files = [
         file_path
         for file_path in temp_dir.glob(f"{video_id}.*")
         if file_path.is_file()
-        and file_path.suffix.lower() in [".mp4", ".mkv", ".webm", ".mov", ".m4v"]
+        and (file_path.suffix.lower() in [".mp4", ".mkv", ".webm", ".mov", ".m4v"]
+             or include_partials and file_path.suffix.lower() in {".part", ".ytdl"})
     ]
     if not cached_files:
         return
@@ -570,6 +572,8 @@ def _download_youtube_video_with_ytdlp(
     max_retries: int = 3,
     task_id: Optional[str] = None,
     quality: Optional[str] = None,
+    *,
+    budget: Optional[ByteBudget] = None,
 ) -> Optional[Path]:
     """
     Download YouTube video with optimized settings and retry logic.
@@ -587,17 +591,32 @@ def _download_youtube_video_with_ytdlp(
     # during download; a separate proxied lookup must not gate this route.
 
     last_error: Optional[str] = None
+    job_budget = budget or ByteBudget(getattr(get_config(), "youtube_download_max_bytes", 2_000_000_000))
 
     for attempt in range(max_retries):
+        budget_failure = None
         try:
             logger.info("Download attempt %s/%s", attempt + 1, max_retries)
 
             ydl_opts = downloader.get_optimal_download_options(
                 video_id, int(quality) if quality else None
             )
+            count_bytes = budget_progress_hook(job_budget, {})
+
+            def bounded_progress(status):
+                nonlocal budget_failure
+                try:
+                    count_bytes(status)
+                except DownloadBudgetExceeded as error:
+                    budget_failure = error
+                    raise
+
+            ydl_opts["progress_hooks"] = [*ydl_opts.get("progress_hooks", []), bounded_progress]
 
             with yt_dlp.YoutubeDL({**ydl_opts, **cookie_options(), **speed_options()}) as ydl:
                 ydl.download([url])
+            if budget_failure is not None:
+                raise budget_failure
 
             logger.info(f"Searching for downloaded file: {video_id}.*")
             downloaded_files = [
@@ -630,6 +649,9 @@ def _download_youtube_video_with_ytdlp(
             logger.warning("No video file found after download attempt %s", attempt + 1)
 
         except yt_dlp.utils.DownloadError as e:
+            if budget_failure is not None:
+                _remove_cached_downloads(downloader.temp_dir, video_id, include_partials=True)
+                raise budget_failure from e
             # Retrying the same datacenter cannot change a country restriction.
             # Let independent download providers try their own regions instead.
             if is_geo_restricted_error(e):
@@ -644,6 +666,9 @@ def _download_youtube_video_with_ytdlp(
                 logger.error("All download attempts failed")
 
         except Exception as e:
+            if budget_failure is not None:
+                _remove_cached_downloads(downloader.temp_dir, video_id, include_partials=True)
+                raise budget_failure from e
             if is_geo_restricted_error(e):
                 raise YouTubeGeoRestrictedError() from e
             last_error = str(e)
@@ -734,7 +759,7 @@ def download_youtube_video(
                     url, video_id, downloader.temp_dir, task_id=task_id, budget=job_budget, quality=quality,
                 )
             else:
-                downloaded_path = _download_youtube_video_with_ytdlp(url, max_retries, task_id, quality)
+                downloaded_path = _download_youtube_video_with_ytdlp(url, max_retries, task_id, quality, budget=job_budget)
         except DownloadBudgetExceeded as exc:
             _note_attempt(provider, video_id, task_id, job_budget, before, outcome="failure", error=str(exc))
             raise

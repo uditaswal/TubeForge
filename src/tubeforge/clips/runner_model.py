@@ -44,6 +44,26 @@ class RunnerError(ModelAPIError):
         super().__init__(model_name, message)
 
 
+class RunnerBudgetError(RunnerError):
+    """No complete selection is available when the host refuses its allowance."""
+
+
+def budget_failure(error: BaseException) -> RunnerBudgetError | None:
+    seen = set()
+    while error is not None and id(error) not in seen:
+        if isinstance(error, RunnerBudgetError):
+            return error
+        seen.add(id(error))
+        error = error.__cause__ or error.__context__
+    return None
+
+
+async def inspect_budget(planned_calls: int) -> dict | None:
+    """Host adapters can inspect their allowance; plain standalone transports need not."""
+    inspect = getattr(_transport, "inspect_budget", None)
+    return await inspect(planned_calls) if inspect else None
+
+
 def set_transport(transport: Optional[Transport]) -> None:
     global _transport
     _transport = transport

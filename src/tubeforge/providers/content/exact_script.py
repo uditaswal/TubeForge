@@ -30,4 +30,33 @@ def apply_exact_script(package: dict, request) -> dict:
         topic = {**topic, "scenes": [{key: value for key, value in scene.items() if key != "vo"} if isinstance(scene, dict) else scene
                                      for scene in topic["scenes"]]}
         package = {**package, "reference_short": topic}
-    return {**package, "script_sections": [{**section, "narration": text} for section, text in zip(sections, expected)]}
+    package = {**package, "script_sections": [{**section, "narration": text} for section, text in zip(sections, expected)]}
+    return _fit_closing_headline(package, expected[-1])
+
+
+def closing_ask(narration: str, limit: int = 48) -> str | None:
+    """The follow/comment ask inside a closing block: from its first call-to-action verb to the end of that sentence, at most ``limit`` characters."""
+    import re
+    from tubeforge.rendering.shorts.schema import CTA_VERBS
+    for match in re.finditer(r"[\w'’-]+", narration):
+        if match.group(0).casefold() not in CTA_VERBS:
+            continue
+        phrase = re.split(r"(?<=[.!?…])\s", narration[match.start():], maxsplit=1)[0].rstrip(" .!?…,;:")
+        while len(phrase) > limit and " " in phrase:
+            phrase = phrase.rsplit(" ", 1)[0].rstrip(" ,;:-")
+        return phrase if phrase and len(phrase) <= limit else None
+    return None
+
+
+def _fit_closing_headline(package: dict, closing: str) -> dict:
+    """A cta scene's headline must be the follow/comment ask spoken in its narration. The wording is the operator's, so the
+    headline is taken from it rather than left to the writer, whose own headline (a rejected run used 'Install one this week') failed validation."""
+    topic = package.get("reference_short")
+    scenes = topic.get("scenes") if isinstance(topic, dict) else None
+    if not isinstance(scenes, list) or not scenes or not isinstance(scenes[-1], dict) or scenes[-1].get("template") != "cta":
+        return package
+    ask = closing_ask(closing)
+    if ask is None:
+        return package
+    last = {**scenes[-1], "headline": ask}
+    return {**package, "reference_short": {**topic, "scenes": [*scenes[:-1], last]}}

@@ -23,6 +23,7 @@ class PipelineStage(StrEnum):
     SOURCE_ACQUIRING = "source_acquiring"
     SOURCE_ANALYZING = "source_analyzing"
     CLIP_RENDERING = "clip_rendering"
+    KAHANI_RENDERING = "kahani_rendering"
     CONTENT_GENERATING = "content_generating"
     CONTENT_READY = "content_ready"
     SCRIPT_APPROVAL_REQUIRED = "script_approval_required"
@@ -59,6 +60,7 @@ class JobState(StrEnum):
     SOURCE_ACQUIRING = PipelineStage.SOURCE_ACQUIRING
     SOURCE_ANALYZING = PipelineStage.SOURCE_ANALYZING
     CLIP_RENDERING = PipelineStage.CLIP_RENDERING
+    KAHANI_RENDERING = PipelineStage.KAHANI_RENDERING
     CONTENT_GENERATING = PipelineStage.CONTENT_GENERATING
     CONTENT_READY = PipelineStage.CONTENT_READY
     SCRIPT_APPROVAL_REQUIRED = PipelineStage.SCRIPT_APPROVAL_REQUIRED
@@ -95,6 +97,7 @@ class ApprovalGate(StrEnum):
 
     SCRIPT = "script"
     PREVIEW = "preview"
+    CLIP_REVIEW = "clip_review"
     PUBLICATION_PREPARATION = "publication_preparation"
     PUBLISH = "publish"
     PUBLIC_PUBLISH = "public_publish"

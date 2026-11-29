@@ -52,6 +52,8 @@ class YouTubeDataApiPublisher:
         try:
             from googleapiclient.http import MediaFileUpload
             body = {"snippet": {"title": request.metadata.title_options[0], "description": request.metadata.description, "tags": list(request.metadata.tags)}, "status": {"privacyStatus": request.privacy.value}}
+            if request.contains_synthetic_media is not None:
+                body["status"]["containsSyntheticMedia"] = request.contains_synthetic_media
             media = MediaFileUpload(request.artifact_path, resumable=True, chunksize=self.config.chunk_size_bytes)
             operation = self._client().videos().insert(part="snippet,status", body=body, media_body=media)
             response = None

@@ -202,7 +202,7 @@ def test_diagnostics_survive_worker_restart_and_cancel_without_lease_leak(pipeli
     assert content.calls == 1
 
 
-def test_source_clip_pipeline_runs_the_engine_once_and_prepares_publication(pipeline, tmp_path: Path) -> None:
+def test_source_clip_pipeline_runs_the_engine_once_and_prepares_publication(pipeline, tmp_path: Path, fake_clip_quality) -> None:
     runner, *_ = pipeline
 
     class Source:
@@ -235,11 +235,27 @@ def test_source_clip_pipeline_runs_the_engine_once_and_prepares_publication(pipe
     runner.jobs.create("source-clip", source_request)
     assert runner.run("source-clip").state is JobState.FINAL_READY
     assert runner.artifacts.get("source-clip", JobState.CLIP_RENDERING, "clip_001") and runner.artifacts.get("source-clip", JobState.CLIP_RENDERING, "clip_002")
+    from tubeforge.pipeline.clip_identity import identity
+    manifest = runner._required_json("source-clip", JobState.CLIP_RENDERING, "clip_manifest")
+    source_metadata = runner._required_json("source-clip", JobState.SOURCE_INSPECTING, "source_metadata")
+    assert manifest["clips"][0]["clip_id"] == identity(source_metadata, {"start_time": "00:00", "end_time": "00:20"})["clip_id"]
+    assert manifest["clips"][1]["clip_id"] == identity(source_metadata, {"start_time": "00:30", "end_time": "00:50"})["clip_id"]
+    assert runner._required_json("source-clip", JobState.FINAL_RENDERING, "final_manifest")["clip_id"] == manifest["clips"][0]["clip_id"]
     assert runner.run("source-clip").state is JobState.PUBLICATION_APPROVAL_REQUIRED
     saved_source = runner.source_media.get("source-clip")
     assert saved_source and saved_source.external_id == "video-1"
     assert runner.run("source-clip").state is JobState.PUBLICATION_APPROVAL_REQUIRED
     assert source.inspect_calls == clips.analyze_calls == clips.render_calls == 1
+    prepared = runner._required_json("source-clip", JobState.PUBLICATION_PREPARING, "publication_package")
+    runner.approvals.record(
+        "clip-preparation", "source-clip", ApprovalGate.PUBLICATION_PREPARATION,
+        reviewed_identity=prepared["publication_identity"],
+    )
+    runner._run_stage(runner.jobs.get("source-clip"))
+    assert runner.jobs.get("source-clip").state is JobState.PUBLICATION_READY
+    checked = runner._required_json("source-clip", JobState.PUBLICATION_PREPARING, "publication_package")
+    assert checked["publication_identity"] == prepared["publication_identity"]
+    assert checked["provenance"]["source_clip"] == prepared["provenance"]["source_clip"]
 
 
 def test_successful_orchestration_persists_every_checkpoint(pipeline) -> None:
@@ -1228,7 +1244,7 @@ def test_notes_only_reference_short_researches_sources_before_writing(pipeline, 
     runner, content, *_ = pipeline
     runner.research_enabled = True
     request = ContentRequest(topic="Why windows cannot beat mac", angle="Fewer configurations are easier to test",
-        target_duration_seconds=60, language="en", audience="general", aspect_ratio="9:16", prompt_version="m6-content-v8",
+        target_duration_seconds=60, language="hi" if profile.endswith("kahani-v1") else "en", audience="general", aspect_ratio="9:16", prompt_version=profile,
         script_owner="claude", sources=(SourceReference(source_id="operator-notes", url="https://local.invalid/operator-notes",
                                                          title="Brief", excerpt="Hypothesis"),))
     job = runner.jobs.create("research-reference-short", request)
@@ -1256,7 +1272,8 @@ def test_retired_format_stops_before_any_script_call(pipeline) -> None:
     assert content.calls == 0
 
 
-def test_an_approved_clip_becomes_its_own_job_bound_to_the_approved_file(pipeline, tmp_path: Path) -> None:
+@pytest.mark.parametrize("stable_parent", [False, True])
+def test_an_approved_clip_becomes_its_own_job_bound_to_the_approved_file(pipeline, tmp_path: Path, fake_clip_quality, stable_parent) -> None:
     runner, *_ = pipeline
     from tubeforge.db.repositories import Artifact
     import hashlib, json as _json
@@ -1271,6 +1288,12 @@ def test_an_approved_clip_becomes_its_own_job_bound_to_the_approved_file(pipelin
     clip = files / "clip2.mp4"; clip.write_bytes(b"approved clip bytes")
     digest = save(JobState.CLIP_RENDERING, "clip_002", clip)
     manifest = files / "manifest.json"; manifest.write_text(_json.dumps({"clips": [{"name": "clip_001", "path": "x", "checksum_sha256": "0" * 64, "candidate": {}}, {"name": "clip_002", "path": str(clip), "checksum_sha256": digest, "candidate": {"hook_title": "Second", "duration": 20.0}}]}))
+    if stable_parent:
+        from tubeforge.pipeline.clip_identity import identity
+        contents = _json.loads(manifest.read_text())
+        anchored = identity(_json.loads(meta.read_text()), {"start_time": 10, "end_time": 30})
+        contents["clips"][1].update(anchored)
+        manifest.write_text(_json.dumps(contents))
     save(JobState.CLIP_RENDERING, "clip_manifest", manifest)
 
     class Refuse:
@@ -1282,6 +1305,12 @@ def test_an_approved_clip_becomes_its_own_job_bound_to_the_approved_file(pipelin
     assert runner.run("child").state is JobState.FINAL_READY
     final = runner.artifacts.get("child", JobState.FINAL_RENDERING, "final")
     assert final.checksum_sha256 == digest and Path(final.path).read_bytes() == b"approved clip bytes"
+    child_entry = runner._required_json("child", JobState.CLIP_RENDERING, "clip_manifest")["clips"][0]
+    if stable_parent:
+        assert child_entry["name"] == "clip_001" and child_entry["clip_id"] == anchored["clip_id"]
+        assert runner._required_json("child", JobState.FINAL_RENDERING, "final_manifest")["clip_id"] == anchored["clip_id"]
+    else:
+        assert "clip_id" not in child_entry  # old manifests without timing remain viewable
     assert runner.run("child").state is JobState.PUBLICATION_APPROVAL_REQUIRED
 
     clip.write_bytes(b"edited later")  # a file that no longer matches the approval must never ride on it
@@ -1318,7 +1347,8 @@ def test_clip_engine_failures_become_job_outcomes_instead_of_crashing_the_worker
     assert job.state is expected and message[:30] in (job.failure_message or "")
 
 
-def test_turning_off_verified_sources_skips_research_and_tells_the_writer(pipeline, monkeypatch, tmp_path):
+@pytest.mark.parametrize("profile", ["m6-content-v8", "m6-content-kahani-v1"])
+def test_turning_off_verified_sources_skips_research_and_tells_the_writer(pipeline, monkeypatch, tmp_path, profile):
     """The operator can accept their own notes as the evidence: no web research, no refusal for thin sources."""
     from tubeforge.core import runtime_settings
     from tubeforge.core.config import AppConfig, DatabaseConfig, Settings
@@ -1328,7 +1358,7 @@ def test_turning_off_verified_sources_skips_research_and_tells_the_writer(pipeli
     store = runtime_settings.RuntimeSettings(tmp_path / "runtime-settings.json")
     monkeypatch.setattr(runtime_settings, "shared", lambda: store)
     request = ContentRequest(topic="Why windows cannot beat mac", angle="Fewer configurations are easier to test",
-        target_duration_seconds=60, language="en", audience="general", aspect_ratio="9:16", prompt_version="m6-content-v8",
+        target_duration_seconds=60, language="en", audience="general", aspect_ratio="9:16", prompt_version=profile,
         script_owner="claude", sources=(SourceReference(source_id="operator-notes", url="https://local.invalid/operator-notes",
                                                          title="Brief", excerpt="Hypothesis written by the operator"),))
     calls = []
@@ -1345,3 +1375,404 @@ def test_turning_off_verified_sources_skips_research_and_tells_the_writer(pipeli
     assert calls == [] and [s.source_id for s in effective.sources] == ["operator-notes"]
     assert RELAXED_ACCURACY_NOTE in effective.notes
     assert any(event.event_type == "sources_unverified_accepted" for event in runner.events.list_for_job("relaxed-research"))
+
+
+@pytest.fixture
+def fake_clip_quality(monkeypatch):
+    """Workflow fakes write arbitrary bytes; real media QA has its own test module."""
+    from tubeforge.pipeline import clip_quality
+
+    def validate(path, **kwargs):
+        return {
+            "profile": clip_quality.PROFILE, "passed": True, "findings": [], "media": {},
+            "final_checksum_sha256": checksum(path),
+            "quality_inputs": {key: kwargs[key] for key in (
+                "min_seconds", "max_seconds", "timeout_seconds", "sync_tolerance_ms")},
+        }
+
+    monkeypatch.setattr(clip_quality, "validate", validate)
+
+
+def test_kahani_verified_research_is_checkpointed_once(pipeline, monkeypatch, tmp_path):
+    from tubeforge.core import runtime_settings
+    from tubeforge.providers.content import research
+    runner, content, *_ = pipeline
+    runner.research_enabled = True
+    store = runtime_settings.RuntimeSettings(tmp_path / 'settings.json')
+    monkeypatch.setattr(runtime_settings, 'shared', lambda: store)
+    calls = []
+    result = {'status': 'ready', 'assessment': 'Sources support the brief.', 'sources': [
+        {'source_id': 's1', 'url': 'https://example.org/one', 'title': 'One'},
+        {'source_id': 's2', 'url': 'https://example.org/two', 'title': 'Two'},
+    ]}
+    monkeypatch.setattr(content, 'research_sources', lambda request: calls.append(request) or {'package': result}, raising=False)
+    packet = {'retrieval_mode': 'codex_researched', 'research_assessment': result['assessment'], 'sources': [
+        {**source, 'excerpt': f"Approved excerpt for {source['source_id']}"} for source in result['sources']]}
+    monkeypatch.setattr(research, 'fetch_research_packet', lambda _: packet)
+    brief = ContentRequest(topic='Rani', angle='Story', target_duration_seconds=55, language='hi', aspect_ratio='9:16',
+                           audience='general', prompt_version='m6-content-kahani-v1',
+                           sources=(SourceReference(source_id='operator-notes', url='https://local.invalid/notes', title='Notes', excerpt='Operator hypothesis'),))
+    job = runner.jobs.create('kahani-research', brief)
+    first = runner._effective_content_request(job)
+    second = runner._effective_content_request(job)
+    assert len(calls) == 1 and first == second
+    assert [source.source_id for source in first.sources] == ['s1', 's2']
+    assert all(source.excerpt for source in first.sources)
+    assert any(event.event_type == 'source_research_completed' for event in runner.events.list_for_job(job.id))
+
+
+def test_kahani_strict_mode_never_treats_local_notes_as_verified_when_research_disabled(pipeline, monkeypatch, tmp_path):
+    from tubeforge.core import runtime_settings
+    from tubeforge.core.errors import InsufficientSourcesError
+    runner, content, *_ = pipeline
+    runner.research_enabled = False
+    store = runtime_settings.RuntimeSettings(tmp_path / 'settings.json')
+    monkeypatch.setattr(runtime_settings, 'shared', lambda: store)
+    brief = ContentRequest(topic='Rani', angle='Story', target_duration_seconds=55, language='hi', aspect_ratio='9:16',
+                           audience='general', prompt_version='m6-content-kahani-v1',
+                           sources=(SourceReference(source_id='operator-notes', url='https://local.invalid/notes', title='Notes', excerpt='Unverified hypothesis'),))
+    job = runner.jobs.create('kahani-no-research', brief)
+    with pytest.raises(InsufficientSourcesError):
+        runner._effective_content_request(job)
+    runner.channel_approved_sources['default'] = (SourceReference(source_id='approved', url='https://example.org/history',
+                                                                    title='Approved', excerpt='Approved historical evidence'),)
+    effective = runner._effective_content_request(job)
+    assert [source.source_id for source in effective.sources] == ['approved']
+    assert runner._required_json(job.id, JobState.CONTENT_GENERATING, 'source_packet')['retrieval_mode'] == 'channel_approved'
+
+
+def test_kahani_source_policy_survives_retry_and_setting_changes(pipeline, monkeypatch, tmp_path):
+    from tubeforge.core import runtime_settings
+    from tubeforge.core.config import AppConfig, DatabaseConfig, Settings
+    from tubeforge.providers.content import research
+    runner, content, *_ = pipeline
+    runner.research_enabled = True
+    store = runtime_settings.RuntimeSettings(tmp_path / "settings.json")
+    monkeypatch.setattr(runtime_settings, "shared", lambda: store)
+    settings = Settings(app=AppConfig(name="t", environment="test"), database=DatabaseConfig(url=f"sqlite:///{tmp_path / 's.db'}"))
+    sources = [{'source_id': 's1', 'url': 'https://example.org/one', 'title': 'One'},
+               {'source_id': 's2', 'url': 'https://example.org/two', 'title': 'Two'}]
+    calls = []
+    def researcher(request):
+        calls.append(request)
+        if len(calls) == 1:
+            raise RuntimeError("temporary research failure")
+        return {'package': {'status': 'ready', 'assessment': 'Supported.', 'sources': sources}}
+    monkeypatch.setattr(content, 'research_sources', researcher, raising=False)
+    monkeypatch.setattr(research, 'fetch_research_packet', lambda _: {
+        'retrieval_mode': 'codex_researched', 'research_assessment': 'Supported.',
+        'sources': [{**source, 'excerpt': 'Verified excerpt'} for source in sources]})
+    brief = ContentRequest(topic='Rani', angle='Story', target_duration_seconds=55, language='hi',
+        aspect_ratio='9:16', audience='general', prompt_version='m6-content-kahani-v1',
+        sources=(SourceReference(source_id='notes', url='https://local.invalid/notes', title='Notes', excerpt='Operator notes'),))
+    job = runner.jobs.create('policy-retry', brief)
+    with pytest.raises(RuntimeError, match='temporary research failure'):
+        runner._effective_content_request(job)
+    store.update('script.require_verified_sources', False, 'test', settings)
+    effective = runner._effective_content_request(job)
+    assert runner._kahani_verified_sources_required(job) is True
+    assert [source.source_id for source in effective.sources] == ['s1', 's2']
+    assert runner._effective_content_request(job) == effective and len(calls) == 2
+    assert not any(event.event_type == 'sources_unverified_accepted' for event in runner.events.list_for_job(job.id))
+
+
+def test_kahani_source_policy_rejects_tampering_and_missing_checkpoint(pipeline, monkeypatch, tmp_path):
+    from tubeforge.core import runtime_settings
+    from tubeforge.core.errors import ProviderValidationError
+    runner, *_ = pipeline
+    monkeypatch.setattr(runtime_settings, 'shared', lambda: runtime_settings.RuntimeSettings(tmp_path / 'settings.json'))
+    brief = ContentRequest(topic='Rani', angle='Story', target_duration_seconds=55, language='hi',
+        aspect_ratio='9:16', audience='general', prompt_version='m6-content-kahani-v1', sources=(SourceReference(source_id='notes', url='https://local.invalid/notes', title='Notes'),))
+    job = runner.jobs.create('policy-tamper', brief)
+    assert runner._kahani_verified_sources_required(job) is True
+    artifact = runner.artifacts.get(job.id, JobState.CONTENT_GENERATING, 'kahani_source_policy')
+    Path(artifact.path).write_text('{"schema_version": 1, "verified_sources_required": false}')
+    with pytest.raises(ProviderValidationError, match='missing or changed'):
+        runner._kahani_verified_sources_required(job)
+    other = runner.jobs.create('policy-missing', brief)
+    runner._checkpoint_json(other.id, JobState.CONTENT_GENERATING, 'source_packet', {'sources': []})
+    with pytest.raises(ProviderValidationError, match='missing after source work began'):
+        runner._kahani_verified_sources_required(other)
+
+
+def test_kahani_plan_checkpoint_reuses_plan_and_frozen_policy(pipeline, monkeypatch, tmp_path):
+    import json
+    from tubeforge.core import runtime_settings
+    from tubeforge.core.config import AppConfig, DatabaseConfig, Settings
+    from tubeforge.rendering.kahani.schema import KahaniPlan
+    runner, content, *_ = pipeline
+    store = runtime_settings.RuntimeSettings(tmp_path / 'settings.json')
+    monkeypatch.setattr(runtime_settings, 'shared', lambda: store)
+    settings = Settings(app=AppConfig(name='t', environment='test'), database=DatabaseConfig(url=f"sqlite:///{tmp_path / 's.db'}"))
+    store.update('script.require_verified_sources', False, 'test', settings)
+    data = json.loads((Path(__file__).parent / 'fixtures/scripts/kahani_good.json').read_text())
+    for scene in data['scenes']:
+        scene['source_ids'] = []
+    plan = KahaniPlan.model_validate(data)
+    calls = []
+    monkeypatch.setattr(content, 'generate_kahani', lambda request, **options: calls.append(options) or plan, raising=False)
+    brief = ContentRequest(topic='Rani', angle='Story', target_duration_seconds=55, language='hi',
+        aspect_ratio='9:16', audience='general', prompt_version='m6-content-kahani-v1',
+        sources=(SourceReference(source_id='notes', url='https://local.invalid/notes', title='Notes', excerpt='Operator notes'),))
+    job = runner.jobs.create('plan-checkpoint', brief)
+    first = runner._kahani_plan_checkpoint(job)
+    store.update('script.require_verified_sources', True, 'test', settings)
+    assert runner._kahani_plan_checkpoint(job) == first
+    assert calls == [{'verified_sources_required': False, 'next_part_queued': False}]
+    artifact = runner.artifacts.get(job.id, JobState.CONTENT_GENERATING, 'kahani_plan')
+    Path(artifact.path).write_text('{}')
+    with pytest.raises(ProviderValidationError, match='missing or changed'):
+        runner._kahani_plan_checkpoint(job)
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("cancel_kind", ["render", "loudness"])
+def test_renderer_cancellation_is_recorded_as_job_cancellation(pipeline, monkeypatch, cancel_kind):
+    from tubeforge.rendering.shorts.encode import RenderCancelled
+    from tubeforge.rendering.loudness import LoudnessCancelled
+    runner, *_ = pipeline
+    runner.jobs.create('render-cancelled', request())
+    def stop(*args):
+        raise (RenderCancelled if cancel_kind == 'render' else LoudnessCancelled)('render cancelled')
+    monkeypatch.setattr(runner, '_run_stage', stop)
+    assert runner.run('render-cancelled').state is JobState.CANCELLED
+
+
+def test_artifact_bundle_registration_is_atomic_and_lease_fenced(pipeline, monkeypatch):
+    from tubeforge.db.repositories import Artifact
+    runner, *_ = pipeline
+    runner.jobs.create('bundle-job', request())
+    now = datetime.now(UTC)
+    assert runner.jobs.claim_oldest_eligible('worker-a', now=now, lease_seconds=60, only_job_id='bundle-job')
+    bundle = [Artifact('bundle-job', JobState.FINAL_RENDERING, name, f'/stage/{name}', name * 64, {})
+              for name in ('final', 'thumbnail')]
+    assert not runner.artifacts.save_bundle_if_claimed(bundle, 'worker-b', now=now)
+    assert not runner.artifacts.save_bundle_if_claimed(bundle, 'worker-a', now=now + timedelta(seconds=61))
+    assert runner.artifacts.list_for_job('bundle-job') == []
+    save = runner.artifacts.save
+    def fail_second(item, **kwargs):
+        if item.name == 'thumbnail':
+            raise RuntimeError('simulated interrupted registration')
+        return save(item, **kwargs)
+    monkeypatch.setattr(runner.artifacts, 'save', fail_second)
+    with pytest.raises(RuntimeError, match='interrupted registration'):
+        runner.artifacts.save_bundle_if_claimed(bundle, 'worker-a', now=now)
+    assert runner.artifacts.list_for_job('bundle-job') == []
+    monkeypatch.setattr(runner.artifacts, 'save', save)
+    assert runner.artifacts.save_bundle_if_claimed(bundle, 'worker-a', now=now)
+    assert {item.name for item in runner.artifacts.list_for_job('bundle-job')} == {'final', 'thumbnail'}
+    runner.jobs.request_cancellation('bundle-job', now=now)
+    changed = [Artifact('bundle-job', JobState.FINAL_RENDERING, 'final', '/other', 'x' * 64, {})]
+    assert not runner.artifacts.save_bundle_if_claimed(changed, 'worker-a', now=now)
+    assert runner.artifacts.get('bundle-job', JobState.FINAL_RENDERING, 'final').path == '/stage/final'
+
+
+def test_kahani_staging_registers_once_and_rejects_changed_bundle(pipeline):
+    import json
+    from tubeforge.pipeline.kahani_staging import stage_and_register
+    runner, *_ = pipeline
+    job = runner.jobs.create('staged-kahani', request())
+    now = datetime.now(UTC)
+    assert runner.jobs.claim_oldest_eligible('worker-a', now=now, lease_seconds=60, only_job_id=job.id)
+    runner._checkpoint_json(job.id, JobState.CONTENT_GENERATING, 'kahani_plan', {'plan': {'title': 'trusted'}})
+    runner._checkpoint_json(job.id, JobState.CONTENT_GENERATING, 'effective_content_request', {'sources': [{'source_id': 's1'}]})
+    calls = []
+    def produce(folder):
+        calls.append(folder)
+        (folder / 'reference/mix').mkdir(parents=True)
+        (folder / 'final.mp4').write_bytes(b'video')
+        (folder / 'thumbnail.jpg').write_bytes(b'image')
+        (folder / 'timeline.json').write_text('{}')
+        (folder / 'quality_report.json').write_text('{}')
+        (folder / 'content_package.json').write_text(json.dumps({'kahani_plan': {'title': 'trusted'}, 'request': {'sources': [{'source_id': 's1'}]}}))
+        (folder / 'reference/mix/audio-provenance.json').write_text(json.dumps({'audio_licenses': [{'asset': 'voice'}, {'asset': 'music'}]}))
+    reviewed = json.dumps({'kahani_plan': {'title': 'trusted'}, 'request': {'sources': [{'source_id': 's1'}]}})
+    approved = runner._checkpoint_generated(job.id, JobState.CONTENT_GENERATING, 'content_package', 'reviewed.json', reviewed)
+    kwargs = dict(worker_id='worker-a', clock=lambda: now, producer=produce, cancelled=lambda: False)
+    folder = stage_and_register(runner, job, **kwargs)
+    assert runner.artifacts.get(job.id, JobState.CONTENT_GENERATING, 'content_package').checksum_sha256 == approved.checksum_sha256
+    assert stage_and_register(runner, job, **kwargs) == folder and len(calls) == 1
+    assert runner.artifacts.get(job.id, JobState.FINAL_RENDERING, 'final').path == str(folder / 'final.mp4')
+    (folder / 'thumbnail.jpg').write_bytes(b'tampered')
+    with pytest.raises(ProviderValidationError, match='required checkpoint missing or invalid'):
+        stage_and_register(runner, job, **kwargs)
+    assert len(calls) == 1
+
+
+def test_kahani_staging_cleans_unregistered_output_when_lease_is_lost(pipeline):
+    import json
+    from tubeforge.pipeline.kahani_staging import stage_and_register
+    from tubeforge.pipeline.orchestrator import PipelineOwnershipLost
+    runner, *_ = pipeline
+    job = runner.jobs.create('lost-kahani', request())
+    now = datetime.now(UTC)
+    assert runner.jobs.claim_oldest_eligible('worker-a', now=now, lease_seconds=60, only_job_id=job.id)
+    runner._checkpoint_json(job.id, JobState.CONTENT_GENERATING, 'kahani_plan', {'plan': {'title': 'trusted'}})
+    runner._checkpoint_json(job.id, JobState.CONTENT_GENERATING, 'effective_content_request', {'sources': [{'source_id': 's1'}]})
+    def produce(folder):
+        (folder / 'reference/mix').mkdir(parents=True)
+        for name in ('final.mp4', 'thumbnail.jpg', 'timeline.json', 'quality_report.json'):
+            (folder / name).write_text('fixture')
+        (folder / 'content_package.json').write_text(json.dumps({'kahani_plan': {'title': 'trusted'}, 'request': {'sources': [{'source_id': 's1'}]}}))
+        (folder / 'reference/mix/audio-provenance.json').write_text(json.dumps({'audio_licenses': [{'asset': 'voice'}, {'asset': 'music'}]}))
+        runner.jobs.release_claim(job.id, 'worker-a')
+    with pytest.raises(PipelineOwnershipLost):
+        stage_and_register(runner, job, worker_id='worker-a', clock=lambda: now, producer=produce, cancelled=lambda: False)
+    assert runner.artifacts.get(job.id, JobState.FINAL_RENDERING, 'final') is None
+    assert list((runner.artifact_root / job.id / 'kahani-renders').iterdir()) == []
+
+
+@pytest.mark.parametrize('bad_sources,bad_licenses,bad_review', [(True, False, False), (False, True, False), (False, False, True)])
+def test_kahani_staging_refuses_untrusted_provenance(pipeline, bad_sources, bad_licenses, bad_review):
+    import json
+    from tubeforge.pipeline.kahani_staging import stage_and_register
+    runner, *_ = pipeline
+    job = runner.jobs.create('bad-provenance', request())
+    now = datetime.now(UTC)
+    assert runner.jobs.claim_oldest_eligible('worker-a', now=now, lease_seconds=60, only_job_id=job.id)
+    runner._checkpoint_json(job.id, JobState.CONTENT_GENERATING, 'kahani_plan', {'plan': {'title': 'trusted'}})
+    runner._checkpoint_json(job.id, JobState.CONTENT_GENERATING, 'effective_content_request', {'sources': [{'source_id': 's1'}]})
+    if bad_review:
+        runner._checkpoint_generated(job.id, JobState.CONTENT_GENERATING, 'content_package', 'reviewed.json', '{}')
+    def produce(folder):
+        (folder / 'reference/mix').mkdir(parents=True)
+        for name in ('final.mp4', 'thumbnail.jpg', 'timeline.json', 'quality_report.json'):
+            (folder / name).write_text('fixture')
+        sources = [{'source_id': 'wrong' if bad_sources else 's1'}]
+        licenses = [{'asset': 'voice'}] + ([] if bad_licenses else [{'asset': 'music'}])
+        (folder / 'content_package.json').write_text(json.dumps({'kahani_plan': {'title': 'trusted'}, 'request': {'sources': sources}}))
+        (folder / 'reference/mix/audio-provenance.json').write_text(json.dumps({'audio_licenses': licenses}))
+    with pytest.raises(ProviderValidationError, match='differs from the reviewed script' if bad_review else 'provenance is invalid'):
+        stage_and_register(runner, job, worker_id='worker-a', clock=lambda: now, producer=produce, cancelled=lambda: False)
+    assert runner.artifacts.get(job.id, JobState.FINAL_RENDERING, 'final') is None
+
+
+def test_kahani_worker_generates_review_package_once_and_waits_for_exact_approval(pipeline, monkeypatch, tmp_path):
+    import json
+    from tubeforge.core import runtime_settings
+    from tubeforge.core.config import AppConfig, DatabaseConfig, Settings
+    from tubeforge.domain.states import ApprovalStatus
+    from tubeforge.rendering.kahani.schema import KahaniPlan
+    runner, content, *_ = pipeline
+    store = runtime_settings.RuntimeSettings(tmp_path / 'settings.json')
+    monkeypatch.setattr(runtime_settings, 'shared', lambda: store)
+    settings = Settings(app=AppConfig(name='t', environment='test'), database=DatabaseConfig(url=f"sqlite:///{tmp_path / 's.db'}"))
+    store.update('script.require_verified_sources', False, 'test', settings)
+    data = json.loads((Path(__file__).parent / 'fixtures/scripts/kahani_good.json').read_text())
+    for scene in data['scenes']:
+        scene['source_ids'] = []
+    plan = KahaniPlan.model_validate(data)
+    calls = []
+    monkeypatch.setattr(content, 'generate_kahani', lambda request, **options: calls.append(options) or plan, raising=False)
+    brief = ContentRequest(topic='Rani', angle='Story', target_duration_seconds=55, language='hi', audience='general',
+        prompt_version='m6-content-kahani-v1', review_mode='manual',
+        sources=(SourceReference(source_id='notes', url='https://local.invalid/notes', title='Notes', excerpt='Operator notes'),))
+    job = runner.jobs.create('kahani-worker-review', brief)
+    runner.kahani_producer = lambda *args: None
+    assert runner.run(job.id).state is JobState.SCRIPT_APPROVAL_REQUIRED
+    artifact = runner.artifacts.get(job.id, JobState.CONTENT_GENERATING, 'content_package')
+    package = json.loads(Path(artifact.path).read_text())
+    assert package['kahani_plan']['title'] == plan.title
+    assert runner.run(job.id).state is JobState.SCRIPT_APPROVAL_REQUIRED and len(calls) == 1
+    runner.approvals.record('legacy', job.id, ApprovalGate.SCRIPT, ApprovalStatus.APPROVED, actor='test')
+    assert runner.run(job.id).state is JobState.SCRIPT_APPROVAL_REQUIRED
+    runner.approvals.record('exact', job.id, ApprovalGate.SCRIPT, ApprovalStatus.APPROVED, actor='test', reviewed_identity=artifact.checksum_sha256)
+    runner.kahani_producer = None
+    result = runner.run(job.id)
+    assert result.state is JobState.FAILED_VALIDATION and 'not yet connected' in result.failure_message
+    assert len(calls) == 1
+
+
+def test_kahani_worker_resumes_render_with_lease_and_preserves_reviewed_script(pipeline, monkeypatch, tmp_path):
+    import json
+    from tubeforge.core import runtime_settings
+    from tubeforge.core.config import AppConfig, DatabaseConfig, Settings
+    from tubeforge.domain.states import ApprovalStatus
+    from tubeforge.pipeline.kahani_short import build_content_package
+    from tubeforge.rendering.kahani.schema import KahaniPlan
+    runner, content, *_ = pipeline
+    store = runtime_settings.RuntimeSettings(tmp_path / 'settings.json')
+    monkeypatch.setattr(runtime_settings, 'shared', lambda: store)
+    settings = Settings(app=AppConfig(name='t', environment='test'), database=DatabaseConfig(url=f"sqlite:///{tmp_path / 's.db'}"))
+    store.update('script.require_verified_sources', False, 'test', settings)
+    data = json.loads((Path(__file__).parent / 'fixtures/scripts/kahani_good.json').read_text())
+    for scene in data['scenes']:
+        scene['source_ids'] = []
+    plan = KahaniPlan.model_validate(data)
+    monkeypatch.setattr(content, 'generate_kahani', lambda request, **options: plan, raising=False)
+    brief = ContentRequest(topic='Rani', angle='Story', target_duration_seconds=55, language='hi', audience='general',
+        prompt_version='m6-content-kahani-v1', review_mode='manual',
+        sources=(SourceReference(source_id='notes', url='https://local.invalid/notes', title='Notes', excerpt='Operator notes'),))
+    job = runner.jobs.create('kahani-worker-render', brief)
+    now = datetime.now(UTC)
+    assert runner.jobs.claim_oldest_eligible('kahani-worker', now=now, lease_seconds=60, only_job_id=job.id)
+    class Guard:
+        worker_id = 'kahani-worker'
+        clock = staticmethod(lambda: now)
+        def __call__(self, **kwargs): return True
+    calls = []
+    def produce(saved_plan, sources, folder, cancelled):
+        calls.append(folder)
+        (folder / 'reference/mix').mkdir(parents=True)
+        for name in ('final.mp4', 'thumbnail.jpg', 'timeline.json', 'quality_report.json'):
+            (folder / name).write_text('fixture')
+        (folder / 'content_package.json').write_text(json.dumps(build_content_package(saved_plan, sources), ensure_ascii=False, indent=2))
+        (folder / 'reference/mix/audio-provenance.json').write_text(json.dumps({'audio_licenses': [{'asset': 'voice'}, {'asset': 'music'}]}))
+    runner.kahani_producer = produce
+    assert runner.run(job.id, ownership_check=Guard()).state is JobState.SCRIPT_APPROVAL_REQUIRED
+    reviewed = runner.artifacts.get(job.id, JobState.CONTENT_GENERATING, 'content_package')
+    runner.approvals.record('exact-render', job.id, ApprovalGate.SCRIPT, ApprovalStatus.APPROVED, actor='test', reviewed_identity=reviewed.checksum_sha256)
+    with pytest.raises(PipelineInterrupted):
+        runner.run(job.id, ownership_check=Guard(), interrupt_after=JobState.KAHANI_RENDERING)
+    assert not calls
+    finish = runner.jobs.finish_kahani_if_claimed
+    interrupted = []
+    def crash_after_bundle(*args, **kwargs):
+        if not interrupted:
+            interrupted.append(True)
+            raise PipelineInterrupted('process died after bundle registration')
+        return finish(*args, **kwargs)
+    monkeypatch.setattr(runner.jobs, 'finish_kahani_if_claimed', crash_after_bundle)
+    with pytest.raises(PipelineInterrupted):
+        runner.run(job.id, ownership_check=Guard())
+    assert runner.jobs.get(job.id).state is JobState.KAHANI_RENDERING and len(calls) == 1
+    assert runner.artifacts.get(job.id, JobState.FINAL_RENDERING, 'kahani_render_receipt') is not None
+    result = runner.run(job.id, ownership_check=Guard())
+    assert result.state is JobState.FINAL_READY and len(calls) == 1
+    assert runner.artifacts.get(job.id, JobState.CONTENT_GENERATING, 'content_package').checksum_sha256 == reviewed.checksum_sha256
+    assert runner.artifacts.get(job.id, JobState.FINAL_RENDERING, 'final') is not None
+
+
+def test_kahani_render_fork_cannot_skip_script_review_by_default():
+    from tubeforge.core.state_machine import InvalidTransitionError, PipelineSnapshot, PipelineStateMachine
+    machine = PipelineStateMachine()
+    with pytest.raises(InvalidTransitionError):
+        machine.transition(PipelineSnapshot(JobState.ASSET_ACQUISITION), JobState.KAHANI_RENDERING)
+    with pytest.raises(InvalidTransitionError):
+        machine.transition(PipelineSnapshot(JobState.SCRIPT_APPROVAL_REQUIRED), JobState.KAHANI_RENDERING, kahani=True)
+    assert machine.transition(PipelineSnapshot(JobState.ASSET_ACQUISITION), JobState.KAHANI_RENDERING, kahani=True).state is JobState.KAHANI_RENDERING
+
+
+def test_kahani_worker_checks_render_dependencies_before_writer(pipeline, monkeypatch):
+    runner, content, *_ = pipeline
+    class Unavailable:
+        def preflight(self): raise ProviderValidationError('renderer dependencies missing')
+    runner.kahani_producer = Unavailable()
+    calls = []
+    monkeypatch.setattr(content, 'generate_kahani', lambda *a, **kw: calls.append(True), raising=False)
+    brief = request().model_copy(update={'prompt_version': 'm6-content-kahani-v1'})
+    job = runner.jobs.create('kahani-missing-deps', brief)
+    result = runner.run(job.id)
+    assert result.state is JobState.FAILED_VALIDATION
+    assert 'renderer dependencies missing' in result.failure_message and not calls
+
+
+def test_kahani_final_transition_refuses_pending_cancellation(pipeline):
+    runner, *_ = pipeline
+    job = runner.jobs.create('cancel-before-ready', request())
+    now = datetime.now(UTC)
+    assert runner.jobs.claim_oldest_eligible('worker-a', now=now, lease_seconds=60, only_job_id=job.id)
+    runner.jobs.update_state(job.id, JobState.KAHANI_RENDERING)
+    runner.jobs.request_cancellation(job.id, now=now)
+    assert not runner.jobs.finish_kahani_if_claimed(job.id, 'worker-a', now=now)
+    assert runner.jobs.get(job.id).state is JobState.KAHANI_RENDERING
