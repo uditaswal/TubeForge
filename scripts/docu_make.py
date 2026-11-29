@@ -42,7 +42,7 @@ def cmd_plan(args) -> int:
     reply = args.out / "writer-reply.json"
     print("calling Codex CLI once for the plan ...", flush=True)
     done = subprocess.run([args.codex, "exec", "--skip-git-repo-check", "-s", "read-only", "--ephemeral", "-C", str(args.out),
-                           "--output-schema", str(args.out / "plan.schema.json"), "-o", str(reply), prompt],
+                           *(["--output-schema", str(args.out / "plan.schema.json")] if args.strict_schema else []), "-o", str(reply), prompt],
                           capture_output=True, text=True, timeout=1500, check=False)
     if done.returncode != 0 or not reply.exists():
         print(f"codex failed ({done.returncode}): {done.stderr[-400:]}")
@@ -125,7 +125,7 @@ def main() -> int:
     common.add_argument("--out", type=Path, required=True)
     common.add_argument("--codex", default="codex")
     p = sub.add_parser("prompt", parents=[common]); p.add_argument("--topic", required=True); p.add_argument("--minutes", type=float, default=10.0); p.add_argument("--notes", type=Path); p.set_defaults(fn=cmd_prompt)
-    p = sub.add_parser("plan", parents=[common]); p.set_defaults(fn=cmd_plan)
+    p = sub.add_parser("plan", parents=[common]); p.add_argument("--strict-schema", action="store_true", help="pass --output-schema (Codex may reject a Pydantic schema)"); p.set_defaults(fn=cmd_plan)
     p = sub.add_parser("check"); p.add_argument("--plan", type=Path, required=True); p.set_defaults(fn=cmd_check)
     for name, fn in (("images", cmd_images), ("render", cmd_render)):
         p = sub.add_parser(name, parents=[common]); p.add_argument("--plan", type=Path, required=True)
