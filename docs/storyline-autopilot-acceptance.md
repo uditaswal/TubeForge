@@ -1,3 +1,38 @@
+# 30 November 2026: dev/spine reconciliation
+
+## Done
+
+- Work continues only on `codex/test-resource-review` in `/home/uditaswal/docker/tubeforge/Youtube_Video_Producer`. Snapshot branch `feat/storyline-series-snapshot` was not used or changed.
+- Committed the previous series layer as `2498d55`; resolved the merge of dev's spine code as `9448793`, then merged the requested `94bec84` as `4492fdc`. The branch no longer builds on the stale base alone.
+- Renamed migrations to `20261130_0043_story_profiles` (down `20261129_0042`) and `20261130_0044_delivery_visibility` (down `20261130_0043`); one Alembic head.
+- `StoryProfile.profile` is `Literal["standard", "kahani"]`. Profiles validate against `registry.for_batch_profile`, copy the selection onto every episode, and force Hindi for Kahani. No series builder hard-codes `video_style='story'`.
+- Series profiles link existing account groups via `account_group_id` / `social_accounts.group_id`; exact account identities remain immutable episode snapshots. No new account identity model.
+- Removed `api/audio_library_ui.py`. Batch links to the existing Studio media controls; metadata selection delegates to `music_library.catalog` (including its existing tier/ranking rules). No audio/timing/mixing/mastering/render implementation was added.
+- Preserved exact artifact/post approval. Instagram adapter and worker activation are unchanged and remain parked. Kahani's existing read-only script-review protection is retained.
+- Dev's branch-name guard now has one explicit exception for the operator-requested `codex/test-resource-review`; all commit hooks stay enabled.
+
+## Commands and results
+
+- `scripts/with_disk_tmp.sh .venv-benchmark/bin/python -m pytest -q tests/test_story_profiles.py tests/test_render_spine.py -k 'profile or registry'` — **13 passed, 15 deselected**, 7.25 s (includes Hindi Kahani routing and existing account-group binding).
+- `scripts/with_disk_tmp.sh .venv-benchmark/bin/python -m pytest -q tests/test_batch_fixes.py -k delegates_to_existing_library` — **1 passed, 10 deselected**, 1.52 s.
+- `PYTHONPATH=src .venv-benchmark/bin/python -m alembic heads` — **20261130_0044**, single head.
+- Temporary SQLite script: upgrade to 0042, seed sentinel, upgrade 0044, downgrade 0042, re-upgrade 0044 — **PASS**; sentinel preserved, expected columns/tables present, integrity `ok`, no foreign-key violations. Durable equivalent: `tests/test_story_profile_migrations.py`.
+- `scripts/with_disk_tmp.sh .venv-benchmark/bin/python -m pytest -q tests/test_story_profile_migrations.py` — **1 passed**, 2.02 s.
+- Python compile checks passed for reconciled API, models, request builder and import tests. Pre-commit secret/large-file/conflict/branch/message checks passed on merge completion.
+
+## Left
+
+- Revalidate the expanded profile/group/Kahani browser workflow and remaining series regression on the merged base. Previous stale-base browser results do not prove this integration.
+- Update old theme-selection tests to exercise the shared library semantics; validate any remaining series request options against registry capabilities. The generic standard-script AI revision action does not support Kahani's distinct script contract and remains disabled for that flow.
+- Finish the series-wide automatic preparation/reviewed dispatch orchestration; a preference is not authorization for unseen posts. Retain exact approvals.
+- Real Hindi Kahani/profile end-to-end artifact acceptance is outstanding. No live uploads, paid calls, deployment, merge to main or remote push occurred.
+
+## Preserved local files
+
+The initial merge was blocked by pre-existing untracked `reels/rani-lakshmibai/`. Its original contents were preserved intact at `data/tmp/pre-dev-merge-rani-lakshmibai/` before taking dev's tracked version. No user reel files were deleted. Keep this backup until compared/reviewed.
+
+---
+
 # Storyline autopilot acceptance audit
 
 Current objective remains active. This is an evidence checklist, not a replacement for the full requested scope. Overall status: **IMPLEMENTED** in part.

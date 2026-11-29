@@ -1,14 +1,9 @@
 """Shared normal Studio request expansion for manual and automatic batch intake."""
-import hashlib
 import json
 
 
 def rotated_music_track(short, settings):
-    """Choose a tagged track only when the brief explicitly asks for a matching mood.
-
-    Selection happens before the request is persisted, so retries retain the same track.
-    A topic or character alone is not evidence that a dramatic score fits.
-    """
+    """Delegate metadata ranking to the existing library and retain registered identities."""
     from pathlib import Path
     from tubeforge.music_library import catalog
     from tubeforge.pipeline.music import MusicCatalog

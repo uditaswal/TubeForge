@@ -2,8 +2,8 @@
 
 These controls are implemented in the review branch and await signed-in acceptance/deployment. Developer dashboard: `http://127.0.0.1:62065`.
 
-1. Open **Batch plans → Series profiles**. Create an ID such as `mahabharat-series`, name it, and select the existing YouTube/Instagram account entries. Account credentials stay in Accounts. Connect accounts there before delivery.
-2. Choose language (`hi` for Hindi), voice/music IDs (listen in Audio library), guidance and default description. Set timezone, daily slots and manual or deadline dispatch preference. Save the profile.
+1. Open **Batch plans → Series profiles**. Create an ID such as `mahabharat-series`, name it, and select the existing account group in Accounts. The series stores that group reference and snapshots its connections. Account credentials stay in Accounts. Connect accounts there before delivery.
+2. Choose production profile `kahani` for Mahabharat (Hindi `hi`), and voice/music defaults (listen in the existing Studio media library), guidance and default description. Set timezone, daily slots and manual or deadline dispatch preference. Save the profile.
 3. Select the profile and an optional calendar start date, validate a markdown batch, inspect the assigned episode numbers/times and commit. Explicit episode fields override defaults. Profile changes affect future imports.
 4. Edit pending episodes using **Edit episode**. After production starts, use the existing generation's script/preview revision tools. Exact-script mode preserves supplied words; assistance mode permits the configured writer to revise them.
 5. Use Day review to inspect/approve exact artifacts and prepare a publishing draft for one or both destinations. In Publishing, edit destination titles/descriptions/tags and inspect the video and account identities.
