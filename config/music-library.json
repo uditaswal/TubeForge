@@ -1,0 +1,3025 @@
+{
+ "schema_version": 1,
+ "root": "data/music",
+ "duplicates": [],
+ "tracks": [
+  {
+   "id": "10253f",
+   "file": "mahabharata-intake/ashamaluev_epic-motivational-motivation_epic_high_103bpm_0199s_10253f.mp3",
+   "original_name": "Epic Motivational Music _ Epic Motivation - by AShamaluevMusic [FM57HsyMMnc] (1).mp3",
+   "title": "Epic Motivational Music   Epic Motivation - by AShamaluevMusic [FM57HsyMMnc] (1)",
+   "source": "ashamaluev",
+   "tier": 2,
+   "rights_note": "AShamaluev free-with-credit track; credit the artist, terms not verified",
+   "kind": "music",
+   "duration": 198.949,
+   "sha256": "10253f0c6e48b7b7815fc9f87f6824ad5bb8e0e64bd0ba8b047fbdef1266ca31",
+   "moods": [
+    "epic",
+    "heroic",
+    "uplifting"
+   ],
+   "characters": [],
+   "instruments": [
+    "orchestral"
+   ],
+   "genres": [
+    "cinematic"
+   ],
+   "energy": "high",
+   "tempo_bpm": 103.4,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "builds",
+   "brightness": "dark",
+   "use": [
+    "intro",
+    "climax",
+    "outro"
+   ],
+   "source_url": "https://www.youtube.com/watch?v=FM57HsyMMnc",
+   "attribution_required": true,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 198.949,
+    "loudness_db": -17.189,
+    "dynamic_range_db": 18.002,
+    "arc": "builds",
+    "fade_in": true,
+    "fade_out": true,
+    "tempo_bpm": 103.359,
+    "tempo_confidence": 1.0,
+    "onsets_per_second": 2.729,
+    "centroid_hz": 407.288,
+    "brightness": "dark",
+    "low_ratio": 0.525,
+    "high_ratio": 0.009,
+    "flatness": 0.227,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.879,
+    "texture": "pulse",
+    "flux_ratio": 0.118
+   }
+  },
+  {
+   "id": "e8ca22",
+   "file": "mahabharata-intake/misc_emotional-sad-piano-touch-and_sad_low_136bpm_0207s_e8ca22.mp3",
+   "original_name": "Emotional Sad Piano Music _ Touch (Download and Royalty FREE) [_JYHk_D5A44].mp3",
+   "title": "Emotional Sad Piano Music   Touch (Download and Royalty FREE) [ JYHk D5A44]",
+   "source": "misc",
+   "tier": 2,
+   "rights_note": "supplied file; licence terms not verified",
+   "kind": "music",
+   "duration": 207.048,
+   "sha256": "e8ca22ef1358c3929668ea5e224e0173d6352cdeb47cdcf7efc5593afe786fbb",
+   "moods": [
+    "sad"
+   ],
+   "characters": [],
+   "instruments": [
+    "piano"
+   ],
+   "genres": [],
+   "energy": "low",
+   "tempo_bpm": 136.0,
+   "key": "G major",
+   "mode": "major",
+   "texture": "pulse",
+   "arc": "fades",
+   "brightness": "dark",
+   "use": [
+    "intro",
+    "outro"
+   ],
+   "source_url": "https://www.youtube.com/watch?v=_JYHk_D5A44",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 207.048,
+    "loudness_db": -26.495,
+    "dynamic_range_db": 23.935,
+    "arc": "fades",
+    "fade_in": true,
+    "fade_out": true,
+    "tempo_bpm": 135.999,
+    "tempo_confidence": 1.0,
+    "onsets_per_second": 2.193,
+    "centroid_hz": 454.02,
+    "brightness": "dark",
+    "low_ratio": 0.236,
+    "high_ratio": 0.0,
+    "flatness": 0.016,
+    "key": "G major",
+    "mode": "major",
+    "key_strength": 0.773,
+    "texture": "pulse",
+    "flux_ratio": 0.096
+   }
+  },
+  {
+   "id": "f43200",
+   "file": "mahabharata-intake/misc_indian-classical_calm_medium_136bpm_0252s_f43200.mp3",
+   "original_name": "Royalty Free Music - Indian Instrumental Classical background Sound Tracks [mfk8DjJ4GdQ].mp3",
+   "title": "Royalty Free Music - Indian Instrumental Classical background Sound Tracks [mfk8DjJ4GdQ]",
+   "source": "misc",
+   "tier": 2,
+   "rights_note": "supplied file; licence terms not verified",
+   "kind": "music",
+   "duration": 252.401,
+   "sha256": "f432005cecd88ea73692c409e75db173028cb92bdc07586b432030f53358913a",
+   "moods": [
+    "calm"
+   ],
+   "characters": [],
+   "instruments": [],
+   "genres": [
+    "indian-classical"
+   ],
+   "energy": "medium",
+   "tempo_bpm": 136.0,
+   "key": "A minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed",
+    "outro"
+   ],
+   "source_url": "https://www.youtube.com/watch?v=mfk8DjJ4GdQ",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 252.401,
+    "loudness_db": -8.399,
+    "dynamic_range_db": 2.62,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": true,
+    "tempo_bpm": 135.999,
+    "tempo_confidence": 0.861,
+    "onsets_per_second": 2.409,
+    "centroid_hz": 51.118,
+    "brightness": "dark",
+    "low_ratio": 0.965,
+    "high_ratio": 0.001,
+    "flatness": 0.106,
+    "key": "A minor",
+    "mode": "minor",
+    "key_strength": 0.49,
+    "texture": "pulse",
+    "flux_ratio": 0.133
+   }
+  },
+  {
+   "id": "07c16d",
+   "file": "mahabharata-intake/misc_running-on-grass-sound-effect_sfx_high_092bpm_0021s_07c16d.mp3",
+   "original_name": "Running On Grass Sound Effect [afR6TAeX_oA].mp3",
+   "title": "Running On Grass Sound Effect [afR6TAeX oA]",
+   "source": "misc",
+   "tier": 2,
+   "rights_note": "supplied file; licence terms not verified",
+   "kind": "sfx",
+   "duration": 21.339,
+   "sha256": "07c16d2fe3610d2728b9406f9d71b0295be6e71cefad813941770dffb6c16c08",
+   "moods": [],
+   "characters": [],
+   "instruments": [],
+   "genres": [],
+   "energy": "high",
+   "tempo_bpm": 92.3,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed"
+   ],
+   "source_url": "https://www.youtube.com/watch?v=afR6TAeX_oA",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 21.339,
+    "loudness_db": -25.595,
+    "dynamic_range_db": 6.791,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 92.285,
+    "tempo_confidence": 1.0,
+    "onsets_per_second": 2.765,
+    "centroid_hz": 700.827,
+    "brightness": "dark",
+    "low_ratio": 0.907,
+    "high_ratio": 0.007,
+    "flatness": 0.551,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.876,
+    "texture": "pulse",
+    "flux_ratio": 0.236
+   }
+  },
+  {
+   "id": "d1f783",
+   "file": "mahabharata-intake/pixabay_poorartistt-963hz-frequency-ambient_devotional_low_000bpm_0278s_d1f783.mp3",
+   "original_name": "poorartistt-963hz-frequency-ambient-music-meditationcalmingzenspiritual-music-311563.mp3",
+   "title": "poorartistt-963hz-frequency-ambient-music-meditationcalmingzenspiritual-music-311563",
+   "source": "pixabay",
+   "tier": 1,
+   "rights_note": "Pixabay Content License (PoorArtistt)",
+   "kind": "music",
+   "duration": 278.439,
+   "sha256": "d1f78388af4aa33724011bf20b972028f78e4deb88e170091fd4d362880cd57f",
+   "moods": [
+    "devotional",
+    "calm"
+   ],
+   "characters": [],
+   "instruments": [],
+   "genres": [
+    "ambient"
+   ],
+   "energy": "low",
+   "tempo_bpm": 0.0,
+   "key": "G major",
+   "mode": "major",
+   "texture": "sparse",
+   "arc": "fades",
+   "brightness": "dark",
+   "use": [
+    "intro",
+    "bed",
+    "outro"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 278.439,
+    "loudness_db": -20.0,
+    "dynamic_range_db": 9.493,
+    "arc": "fades",
+    "fade_in": true,
+    "fade_out": true,
+    "tempo_bpm": 0.0,
+    "tempo_confidence": 0.176,
+    "onsets_per_second": 2.101,
+    "centroid_hz": 501.318,
+    "brightness": "dark",
+    "low_ratio": 0.231,
+    "high_ratio": 0.002,
+    "flatness": 0.105,
+    "key": "G major",
+    "mode": "major",
+    "key_strength": 0.885,
+    "texture": "sparse",
+    "flux_ratio": 0.122
+   }
+  },
+  {
+   "id": "12c03a",
+   "file": "mahabharata-intake/pixabay_poorartistt-ambient-house-no-copyright_uplifting_high_123bpm_0240s_12c03a.mp3",
+   "original_name": "poorartistt-ambient-house-music-no-copyright-307619.mp3",
+   "title": "poorartistt-ambient-house-music-no-copyright-307619",
+   "source": "pixabay",
+   "tier": 1,
+   "rights_note": "Pixabay Content License (PoorArtistt)",
+   "kind": "music",
+   "duration": 240.024,
+   "sha256": "12c03ab673fbb711ce242d76b9c96f94dd880706fee458e26c55407bdd59fcd1",
+   "moods": [
+    "uplifting",
+    "calm"
+   ],
+   "characters": [],
+   "instruments": [],
+   "genres": [
+    "electronic",
+    "ambient"
+   ],
+   "energy": "high",
+   "tempo_bpm": 123.0,
+   "key": "C major",
+   "mode": "major",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed",
+    "loop",
+    "climax"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 240.024,
+    "loudness_db": -11.425,
+    "dynamic_range_db": 8.297,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 123.047,
+    "tempo_confidence": 1.0,
+    "onsets_per_second": 3.016,
+    "centroid_hz": 191.622,
+    "brightness": "dark",
+    "low_ratio": 0.887,
+    "high_ratio": 0.002,
+    "flatness": 0.16,
+    "key": "C major",
+    "mode": "major",
+    "key_strength": 0.769,
+    "texture": "pulse",
+    "flux_ratio": 0.156
+   }
+  },
+  {
+   "id": "c1c363",
+   "file": "mahabharata-intake/pixabay_poorartistt-heartland-rock-no-copyright_uplifting_high_070bpm_0202s_c1c363.mp3",
+   "original_name": "poorartistt-heartland-rock-no-copyright-music-307616.mp3",
+   "title": "poorartistt-heartland-rock-no-copyright-music-307616",
+   "source": "pixabay",
+   "tier": 1,
+   "rights_note": "Pixabay Content License (PoorArtistt)",
+   "kind": "music",
+   "duration": 202.272,
+   "sha256": "c1c363286a07ef5c8054cd96b9bcf3befec93cecf9d0643b180c64b88173a110",
+   "moods": [
+    "uplifting"
+   ],
+   "characters": [],
+   "instruments": [
+    "percussion"
+   ],
+   "genres": [
+    "rock"
+   ],
+   "energy": "high",
+   "tempo_bpm": 69.8,
+   "key": "E major",
+   "mode": "major",
+   "texture": "pulse",
+   "arc": "swells",
+   "brightness": "dark",
+   "use": [
+    "outro",
+    "climax"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 202.272,
+    "loudness_db": -15.411,
+    "dynamic_range_db": 15.026,
+    "arc": "swells",
+    "fade_in": false,
+    "fade_out": true,
+    "tempo_bpm": 69.837,
+    "tempo_confidence": 1.0,
+    "onsets_per_second": 2.264,
+    "centroid_hz": 339.868,
+    "brightness": "dark",
+    "low_ratio": 0.805,
+    "high_ratio": 0.004,
+    "flatness": 0.186,
+    "key": "E major",
+    "mode": "major",
+    "key_strength": 0.684,
+    "texture": "pulse",
+    "flux_ratio": 0.118
+   }
+  },
+  {
+   "id": "9c31ab",
+   "file": "mahabharata-intake/pixabay_poorartistt-rap-metal-no-copyright_tense_high_092bpm_0142s_9c31ab.mp3",
+   "original_name": "poorartistt-rap-metal-no-copyright-music-307617.mp3",
+   "title": "poorartistt-rap-metal-no-copyright-music-307617",
+   "source": "pixabay",
+   "tier": 1,
+   "rights_note": "Pixabay Content License (PoorArtistt)",
+   "kind": "music",
+   "duration": 142.032,
+   "sha256": "9c31ab2c02de36cc4544e6340bb1fd08268e4f40e0ddc2426813ae9d9e1dc3c4",
+   "moods": [
+    "tense"
+   ],
+   "characters": [],
+   "instruments": [
+    "percussion"
+   ],
+   "genres": [
+    "metal",
+    "hiphop"
+   ],
+   "energy": "high",
+   "tempo_bpm": 92.3,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "intro",
+    "bed",
+    "outro",
+    "climax"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 142.032,
+    "loudness_db": -15.156,
+    "dynamic_range_db": 12.787,
+    "arc": "steady",
+    "fade_in": true,
+    "fade_out": true,
+    "tempo_bpm": 92.285,
+    "tempo_confidence": 1.0,
+    "onsets_per_second": 3.077,
+    "centroid_hz": 466.845,
+    "brightness": "dark",
+    "low_ratio": 0.907,
+    "high_ratio": 0.014,
+    "flatness": 0.386,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.848,
+    "texture": "pulse",
+    "flux_ratio": 0.112
+   }
+  },
+  {
+   "id": "2bfae3",
+   "file": "mahabharata-intake/pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3",
+   "original_name": "poorartistt-relaxing-music-for-background-no-copyright-ambient-instrumental-332187.mp3",
+   "title": "poorartistt-relaxing-music-for-background-no-copyright-ambient-instrumental-332187",
+   "source": "pixabay",
+   "tier": 1,
+   "rights_note": "Pixabay Content License (PoorArtistt)",
+   "kind": "music",
+   "duration": 240.024,
+   "sha256": "2bfae38cc327a9a73244528627ee5e045037b4921ff2254487a8e29bc7a82f23",
+   "moods": [
+    "calm"
+   ],
+   "characters": [],
+   "instruments": [],
+   "genres": [
+    "ambient"
+   ],
+   "energy": "low",
+   "tempo_bpm": 0.0,
+   "key": "G major",
+   "mode": "major",
+   "texture": "sparse",
+   "arc": "fades",
+   "brightness": "dark",
+   "use": [
+    "bed",
+    "loop"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 240.024,
+    "loudness_db": -15.733,
+    "dynamic_range_db": 16.994,
+    "arc": "fades",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 0.0,
+    "tempo_confidence": 0.23,
+    "onsets_per_second": 1.237,
+    "centroid_hz": 260.705,
+    "brightness": "dark",
+    "low_ratio": 0.917,
+    "high_ratio": 0.0,
+    "flatness": 0.073,
+    "key": "G major",
+    "mode": "major",
+    "key_strength": 0.746,
+    "texture": "sparse",
+    "flux_ratio": 0.127
+   }
+  },
+  {
+   "id": "04a246",
+   "file": "mahabharata-intake/pixabay_poorartistt-relaxing-for-no-copyright_calm_low_074bpm_0232s_04a246.mp3",
+   "original_name": "poorartistt-relaxing-music-for-background-no-copyright-ambient-instrumental-332181.mp3",
+   "title": "poorartistt-relaxing-music-for-background-no-copyright-ambient-instrumental-332181",
+   "source": "pixabay",
+   "tier": 1,
+   "rights_note": "Pixabay Content License (PoorArtistt)",
+   "kind": "music",
+   "duration": 232.272,
+   "sha256": "04a246489716c8678c8941a855747d88ca91024f2b1a9efc38cca42910998b66",
+   "moods": [
+    "calm"
+   ],
+   "characters": [],
+   "instruments": [],
+   "genres": [
+    "ambient"
+   ],
+   "energy": "low",
+   "tempo_bpm": 73.8,
+   "key": "A minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed",
+    "outro"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 232.272,
+    "loudness_db": -16.504,
+    "dynamic_range_db": 12.304,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": true,
+    "tempo_bpm": 73.828,
+    "tempo_confidence": 1.0,
+    "onsets_per_second": 1.838,
+    "centroid_hz": 257.2,
+    "brightness": "dark",
+    "low_ratio": 0.741,
+    "high_ratio": 0.0,
+    "flatness": 0.072,
+    "key": "A minor",
+    "mode": "minor",
+    "key_strength": 0.914,
+    "texture": "pulse",
+    "flux_ratio": 0.133
+   }
+  },
+  {
+   "id": "e2f423",
+   "file": "mahabharata-intake/pixabay_poorartistt-trap-drums-loop-sound-effect_sfx_high_144bpm_0027s_e2f423.mp3",
+   "original_name": "poorartistt-trap-drums-loop-sound-effect-311578.mp3",
+   "title": "poorartistt-trap-drums-loop-sound-effect-311578",
+   "source": "pixabay",
+   "tier": 1,
+   "rights_note": "Pixabay Content License (PoorArtistt)",
+   "kind": "sfx",
+   "duration": 26.514,
+   "sha256": "e2f423844822c8644ec822a90e29ced8676861711bbb3c90d36a4bb2fee3c7c8",
+   "moods": [],
+   "characters": [],
+   "instruments": [
+    "percussion"
+   ],
+   "genres": [
+    "electronic",
+    "hiphop"
+   ],
+   "energy": "high",
+   "tempo_bpm": 143.6,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 26.514,
+    "loudness_db": -11.475,
+    "dynamic_range_db": 5.479,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 143.555,
+    "tempo_confidence": 1.0,
+    "onsets_per_second": 4.752,
+    "centroid_hz": 857.332,
+    "brightness": "dark",
+    "low_ratio": 0.949,
+    "high_ratio": 0.013,
+    "flatness": 0.228,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.845,
+    "texture": "pulse",
+    "flux_ratio": 0.231
+   }
+  },
+  {
+   "id": "5c36dd",
+   "file": "mahabharata-intake/starplus_abhimanyu-and-uttara-love_romantic_low_086bpm_0061s_5c36dd.mp3",
+   "original_name": "Abhimanyu_And_Uttara_Love_BGM_Mahabharata.mp3",
+   "title": "Abhimanyu And Uttara Love BGM Mahabharata",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 61.452,
+   "sha256": "5c36dd3691a1327fb921a7632fdf411142835a1b20cd845f7cb46ac30c5f07fd",
+   "moods": [
+    "romantic"
+   ],
+   "characters": [
+    "abhimanyu",
+    "uttara"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 86.1,
+   "key": "E major",
+   "mode": "major",
+   "texture": "pulse",
+   "arc": "builds",
+   "brightness": "dark",
+   "use": [
+    "intro",
+    "climax"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 61.452,
+    "loudness_db": -16.474,
+    "dynamic_range_db": 7.215,
+    "arc": "builds",
+    "fade_in": true,
+    "fade_out": false,
+    "tempo_bpm": 86.133,
+    "tempo_confidence": 0.855,
+    "onsets_per_second": 2.197,
+    "centroid_hz": 600.08,
+    "brightness": "dark",
+    "low_ratio": 0.372,
+    "high_ratio": 0.011,
+    "flatness": 0.122,
+    "key": "E major",
+    "mode": "major",
+    "key_strength": 0.681,
+    "texture": "pulse",
+    "flux_ratio": 0.125
+   }
+  },
+  {
+   "id": "f9648a",
+   "file": "mahabharata-intake/starplus_arjun-and-draupadi-first-meet-love_romantic_low_129bpm_0203s_f9648a.mp3",
+   "original_name": "Arjun_And_Draupadi_First_Meet_Love_BGM_Mahabharata.mp3",
+   "title": "Arjun And Draupadi First Meet Love BGM Mahabharata",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 203.372,
+   "sha256": "f9648a6d6c41142f8d771763067117a0bdecadd5d1fade0356689f804826650b",
+   "moods": [
+    "romantic"
+   ],
+   "characters": [
+    "arjuna",
+    "draupadi"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 129.2,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed",
+    "loop"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 203.372,
+    "loudness_db": -15.994,
+    "dynamic_range_db": 10.251,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 129.199,
+    "tempo_confidence": 0.689,
+    "onsets_per_second": 2.1,
+    "centroid_hz": 677.104,
+    "brightness": "dark",
+    "low_ratio": 0.479,
+    "high_ratio": 0.034,
+    "flatness": 0.383,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.819,
+    "texture": "pulse",
+    "flux_ratio": 0.113
+   }
+  },
+  {
+   "id": "000bce",
+   "file": "mahabharata-intake/starplus_arjun-and-subhadra-first-meet-love_romantic_low_062bpm_0108s_000bce.mp3",
+   "original_name": "Arjun_And_Subhadra_First_Meet_Love_BGM_Mahabharat.mp3",
+   "title": "Arjun And Subhadra First Meet Love BGM Mahabharat",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 108.356,
+   "sha256": "000bcec58c1a57ca33d501cf96856954e92c58159eae8360929f16f84c7d8ed2",
+   "moods": [
+    "romantic"
+   ],
+   "characters": [
+    "arjuna",
+    "subhadra"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 61.5,
+   "key": "D major",
+   "mode": "major",
+   "texture": "pulse",
+   "arc": "fades",
+   "brightness": "dark",
+   "use": [
+    "loop"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 108.356,
+    "loudness_db": -12.003,
+    "dynamic_range_db": 11.716,
+    "arc": "fades",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 61.523,
+    "tempo_confidence": 0.49,
+    "onsets_per_second": 1.587,
+    "centroid_hz": 732.49,
+    "brightness": "dark",
+    "low_ratio": 0.232,
+    "high_ratio": 0.017,
+    "flatness": 0.122,
+    "key": "D major",
+    "mode": "major",
+    "key_strength": 0.946,
+    "texture": "pulse",
+    "flux_ratio": 0.109
+   }
+  },
+  {
+   "id": "02af34",
+   "file": "mahabharata-intake/starplus_arjun-playing-veena_romantic_low_129bpm_0096s_02af34.mp3",
+   "original_name": "Arjun_Playing_Veena_Mahabharata.mp3",
+   "title": "Arjun Playing Veena Mahabharata",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 95.562,
+   "sha256": "02af340fc37d25c0e3d23a3f3342dd632fffc75a8c16080c6013d2c3d9167b7d",
+   "moods": [
+    "romantic"
+   ],
+   "characters": [
+    "arjuna"
+   ],
+   "instruments": [
+    "veena"
+   ],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 129.2,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "builds",
+   "brightness": "dark",
+   "use": [
+    "climax",
+    "loop"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 95.562,
+    "loudness_db": -13.771,
+    "dynamic_range_db": 7.4,
+    "arc": "builds",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 129.199,
+    "tempo_confidence": 0.677,
+    "onsets_per_second": 3.118,
+    "centroid_hz": 667.203,
+    "brightness": "dark",
+    "low_ratio": 0.417,
+    "high_ratio": 0.02,
+    "flatness": 0.143,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.559,
+    "texture": "pulse",
+    "flux_ratio": 0.118
+   }
+  },
+  {
+   "id": "59dc7b",
+   "file": "mahabharata-intake/starplus_darupadi-sad_sad_low_081bpm_0062s_59dc7b.mp3",
+   "original_name": "Darupadi_Sad_BGM_Mahabharat.mp3",
+   "title": "Darupadi Sad BGM Mahabharat",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 61.707,
+   "sha256": "59dc7bfd734b18ea2a4965afa2a1853e09df297781276151f1f8623f0c30438e",
+   "moods": [
+    "sad"
+   ],
+   "characters": [
+    "draupadi"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 80.7,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 61.707,
+    "loudness_db": -9.58,
+    "dynamic_range_db": 5.629,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 80.75,
+    "tempo_confidence": 0.783,
+    "onsets_per_second": 1.54,
+    "centroid_hz": 617.62,
+    "brightness": "dark",
+    "low_ratio": 0.524,
+    "high_ratio": 0.009,
+    "flatness": 0.243,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.752,
+    "texture": "pulse",
+    "flux_ratio": 0.11
+   }
+  },
+  {
+   "id": "68799b",
+   "file": "mahabharata-intake/starplus_draupadi-emotional_sad_low_108bpm_0076s_68799b.mp3",
+   "original_name": "Draupadi_Emotional_BGM_Mahabharat.mp3",
+   "title": "Draupadi Emotional BGM Mahabharat",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 76.266,
+   "sha256": "68799bf5d5f73a168a1beb4b8d44dc10ae2f88dfb4afaa168acfe8d3179044fa",
+   "moods": [
+    "sad"
+   ],
+   "characters": [
+    "draupadi"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 107.7,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed",
+    "outro"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 76.266,
+    "loudness_db": -7.939,
+    "dynamic_range_db": 6.072,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": true,
+    "tempo_bpm": 107.666,
+    "tempo_confidence": 0.559,
+    "onsets_per_second": 1.967,
+    "centroid_hz": 676.692,
+    "brightness": "dark",
+    "low_ratio": 0.574,
+    "high_ratio": 0.01,
+    "flatness": 0.267,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.816,
+    "texture": "pulse",
+    "flux_ratio": 0.105
+   }
+  },
+  {
+   "id": "1f31da",
+   "file": "mahabharata-intake/starplus_draupadi-intro_heroic_medium_099bpm_0112s_1f31da.mp3",
+   "original_name": "Draupadi_Intro_BGM_Mahabharat.mp3",
+   "title": "Draupadi Intro BGM Mahabharat",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 112.013,
+   "sha256": "1f31dae749cae7284b2f545f8c2f2a411f3fb63b6334a681bdb98607cb33b59b",
+   "moods": [
+    "heroic"
+   ],
+   "characters": [
+    "draupadi"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "medium",
+   "tempo_bpm": 99.4,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "builds",
+   "brightness": "dark",
+   "use": [
+    "intro",
+    "climax"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 112.013,
+    "loudness_db": -11.564,
+    "dynamic_range_db": 8.748,
+    "arc": "builds",
+    "fade_in": true,
+    "fade_out": false,
+    "tempo_bpm": 99.384,
+    "tempo_confidence": 1.0,
+    "onsets_per_second": 3.0,
+    "centroid_hz": 646.885,
+    "brightness": "dark",
+    "low_ratio": 0.327,
+    "high_ratio": 0.005,
+    "flatness": 0.192,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.766,
+    "texture": "pulse",
+    "flux_ratio": 0.122
+   }
+  },
+  {
+   "id": "a5eef9",
+   "file": "mahabharata-intake/starplus_draupadi-was-searching-for-arjuna-in-the_sad_low_074bpm_0084s_a5eef9.mp3",
+   "original_name": "Draupadi_Was_Searching_For_Arjuna_In_The_Temple_BGM_Mahabharata.mp3",
+   "title": "Draupadi Was Searching For Arjuna In The Temple BGM Mahabharata",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 83.789,
+   "sha256": "a5eef9e53152b03662b3903ac072e06dc22c80f1b6d2df9c91d3176ecd21b99d",
+   "moods": [
+    "sad"
+   ],
+   "characters": [
+    "arjuna",
+    "draupadi"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 73.8,
+   "key": "C major",
+   "mode": "major",
+   "texture": "pulse",
+   "arc": "builds",
+   "brightness": "dark",
+   "use": [
+    "intro",
+    "climax"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 83.789,
+    "loudness_db": -13.364,
+    "dynamic_range_db": 13.684,
+    "arc": "builds",
+    "fade_in": true,
+    "fade_out": false,
+    "tempo_bpm": 73.828,
+    "tempo_confidence": 0.736,
+    "onsets_per_second": 2.291,
+    "centroid_hz": 693.399,
+    "brightness": "dark",
+    "low_ratio": 0.314,
+    "high_ratio": 0.008,
+    "flatness": 0.274,
+    "key": "C major",
+    "mode": "major",
+    "key_strength": 0.903,
+    "texture": "pulse",
+    "flux_ratio": 0.116
+   }
+  },
+  {
+   "id": "10b7a5",
+   "file": "mahabharata-intake/starplus_duryodhan-entry_heroic_medium_063bpm_0070s_10b7a5.mp3",
+   "original_name": "Duryodhan_Entry_BGM_Mahabharata.mp3",
+   "title": "Duryodhan Entry BGM Mahabharata",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 69.555,
+   "sha256": "10b7a5a6b6f239dccc145f44134636d3dcdd2a1300ac027cfb1061128769718b",
+   "moods": [
+    "heroic"
+   ],
+   "characters": [
+    "duryodhana"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "medium",
+   "tempo_bpm": 63.0,
+   "key": "G major",
+   "mode": "major",
+   "texture": "pulse",
+   "arc": "fades",
+   "brightness": "dark",
+   "use": [
+    "intro"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 69.555,
+    "loudness_db": -8.911,
+    "dynamic_range_db": 10.472,
+    "arc": "fades",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 63.024,
+    "tempo_confidence": 0.681,
+    "onsets_per_second": 1.74,
+    "centroid_hz": 366.454,
+    "brightness": "dark",
+    "low_ratio": 0.559,
+    "high_ratio": 0.003,
+    "flatness": 0.175,
+    "key": "G major",
+    "mode": "major",
+    "key_strength": 0.447,
+    "texture": "pulse",
+    "flux_ratio": 0.11
+   }
+  },
+  {
+   "id": "d73ad9",
+   "file": "mahabharata-intake/starplus_ekalavya-intro_heroic_medium_123bpm_0066s_d73ad9.mp3",
+   "original_name": "Ekalavya_Intro_BGM_Mahabharat.mp3",
+   "title": "Ekalavya Intro BGM Mahabharat",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 65.747,
+   "sha256": "d73ad9e0b82f62eafd7993cc0cc8cf0907b35f7346950b7b76a6e25b8ae494dc",
+   "moods": [
+    "heroic"
+   ],
+   "characters": [
+    "ekalavya"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "medium",
+   "tempo_bpm": 123.0,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "builds",
+   "brightness": "dark",
+   "use": [
+    "intro",
+    "climax",
+    "outro"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 65.747,
+    "loudness_db": -21.333,
+    "dynamic_range_db": 17.431,
+    "arc": "builds",
+    "fade_in": false,
+    "fade_out": true,
+    "tempo_bpm": 123.047,
+    "tempo_confidence": 0.549,
+    "onsets_per_second": 2.114,
+    "centroid_hz": 520.537,
+    "brightness": "dark",
+    "low_ratio": 0.745,
+    "high_ratio": 0.003,
+    "flatness": 0.22,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.626,
+    "texture": "pulse",
+    "flux_ratio": 0.142
+   }
+  },
+  {
+   "id": "4ece3c",
+   "file": "mahabharata-intake/starplus_flute-humming-version-sad_sad_low_136bpm_0104s_4ece3c.mp3",
+   "original_name": "Mahabharat_(Flute_&_Humming_Version)_Sad_BGM.mp3",
+   "title": "Mahabharat (Flute & Humming Version) Sad BGM",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 104.316,
+   "sha256": "4ece3cc2c540ee9d99bcaaf5cf712163ce1cd9452b9495cfe70f35eb303be981",
+   "moods": [
+    "sad"
+   ],
+   "characters": [],
+   "instruments": [
+    "flute",
+    "humming"
+   ],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 136.0,
+   "key": "B minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed",
+    "outro"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 104.316,
+    "loudness_db": -11.288,
+    "dynamic_range_db": 6.231,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": true,
+    "tempo_bpm": 135.999,
+    "tempo_confidence": 0.786,
+    "onsets_per_second": 1.812,
+    "centroid_hz": 669.264,
+    "brightness": "dark",
+    "low_ratio": 0.27,
+    "high_ratio": 0.006,
+    "flatness": 0.224,
+    "key": "B minor",
+    "mode": "minor",
+    "key_strength": 0.73,
+    "texture": "pulse",
+    "flux_ratio": 0.103
+   }
+  },
+  {
+   "id": "f1b462",
+   "file": "mahabharata-intake/starplus_gandhari-entry_heroic_medium_076bpm_0103s_f1b462.mp3",
+   "original_name": "Gandhari_Entry_BGM_Mahabharata.mp3",
+   "title": "Gandhari Entry BGM Mahabharata",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 103.131,
+   "sha256": "f1b4621d06db1903bda7cb4aab4401151f28d4f317ad8ce6f71b17943ba38674",
+   "moods": [
+    "heroic"
+   ],
+   "characters": [
+    "gandhari"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "medium",
+   "tempo_bpm": 76.0,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "intro",
+    "bed"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 103.131,
+    "loudness_db": -15.274,
+    "dynamic_range_db": 10.065,
+    "arc": "steady",
+    "fade_in": true,
+    "fade_out": false,
+    "tempo_bpm": 76.0,
+    "tempo_confidence": 0.497,
+    "onsets_per_second": 1.716,
+    "centroid_hz": 701.682,
+    "brightness": "dark",
+    "low_ratio": 0.566,
+    "high_ratio": 0.025,
+    "flatness": 0.298,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.906,
+    "texture": "pulse",
+    "flux_ratio": 0.122
+   }
+  },
+  {
+   "id": "cb35b4",
+   "file": "mahabharata-intake/starplus_gandharis-grief-sad_sad_low_089bpm_0065s_cb35b4.mp3",
+   "original_name": "Gandhari's_Grief_Sad_BGM_Mahabharat.mp3",
+   "title": "Gandhari's Grief Sad BGM Mahabharat",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 64.619,
+   "sha256": "cb35b4f02008a7584313d15bc7641c396181f3851b02d2d351b9db48024ac4b7",
+   "moods": [
+    "sad"
+   ],
+   "characters": [
+    "gandhari"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 89.1,
+   "key": "F minor",
+   "mode": "minor",
+   "texture": "sparse",
+   "arc": "builds",
+   "brightness": "dark",
+   "use": [
+    "bed",
+    "climax"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 64.619,
+    "loudness_db": -12.105,
+    "dynamic_range_db": 7.644,
+    "arc": "builds",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 89.103,
+    "tempo_confidence": 0.317,
+    "onsets_per_second": 1.192,
+    "centroid_hz": 838.247,
+    "brightness": "dark",
+    "low_ratio": 0.251,
+    "high_ratio": 0.018,
+    "flatness": 0.231,
+    "key": "F minor",
+    "mode": "minor",
+    "key_strength": 0.601,
+    "texture": "sparse",
+    "flux_ratio": 0.11
+   }
+  },
+  {
+   "id": "cac7d8",
+   "file": "mahabharata-intake/starplus_humming-version-01-sad_sad_low_068bpm_0123s_cac7d8.mp3",
+   "original_name": "Mahabharat_(Humming_Version_01)_Sad_BGM.mp3",
+   "title": "Mahabharat (Humming Version 01) Sad BGM",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 123.147,
+   "sha256": "cac7d851a94f3985b38075999477802f24e3f5c242f8fc98c428920e99562a94",
+   "moods": [
+    "sad"
+   ],
+   "characters": [],
+   "instruments": [
+    "humming"
+   ],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 68.0,
+   "key": "D major",
+   "mode": "major",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed",
+    "outro"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 123.147,
+    "loudness_db": -12.069,
+    "dynamic_range_db": 5.312,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": true,
+    "tempo_bpm": 68.0,
+    "tempo_confidence": 0.518,
+    "onsets_per_second": 1.925,
+    "centroid_hz": 677.777,
+    "brightness": "dark",
+    "low_ratio": 0.302,
+    "high_ratio": 0.008,
+    "flatness": 0.257,
+    "key": "D major",
+    "mode": "major",
+    "key_strength": 0.747,
+    "texture": "pulse",
+    "flux_ratio": 0.1
+   }
+  },
+  {
+   "id": "b2fc42",
+   "file": "mahabharata-intake/starplus_joyful-happy-movement_joyful_high_118bpm_0089s_b2fc42.mp3",
+   "original_name": "Joyful_Music_Mahabharat_Happy_Movement_BGM.mp3",
+   "title": "Joyful Music Mahabharat Happy Movement BGM",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 88.851,
+   "sha256": "b2fc42381d4708b37d3529bb0fccc5a8531635dfb99b9aa1fd06317a7579dd78",
+   "moods": [
+    "joyful"
+   ],
+   "characters": [],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "high",
+   "tempo_bpm": 117.5,
+   "key": "F# minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed",
+    "climax"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 88.851,
+    "loudness_db": -9.401,
+    "dynamic_range_db": 7.26,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 117.454,
+    "tempo_confidence": 1.0,
+    "onsets_per_second": 5.38,
+    "centroid_hz": 829.604,
+    "brightness": "dark",
+    "low_ratio": 0.382,
+    "high_ratio": 0.032,
+    "flatness": 0.334,
+    "key": "F# minor",
+    "mode": "minor",
+    "key_strength": 0.736,
+    "texture": "pulse",
+    "flux_ratio": 0.123
+   }
+  },
+  {
+   "id": "63079b",
+   "file": "mahabharata-intake/starplus_karna-and-kunthi-emotional-03_sad_low_074bpm_0080s_63079b.mp3",
+   "original_name": "Karna_And_Kunthi_Emotional_BGM-03_Mahabharat.mp3",
+   "title": "Karna And Kunthi Emotional BGM-03 Mahabharat",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 79.772,
+   "sha256": "63079b35011b081e2f466df7975b1b877acdedf0edc20fd0da32e80684ff9754",
+   "moods": [
+    "sad"
+   ],
+   "characters": [
+    "karna",
+    "kunti"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 73.8,
+   "key": "A major",
+   "mode": "major",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed",
+    "outro"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 79.772,
+    "loudness_db": -12.579,
+    "dynamic_range_db": 5.771,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": true,
+    "tempo_bpm": 73.828,
+    "tempo_confidence": 0.604,
+    "onsets_per_second": 2.344,
+    "centroid_hz": 450.827,
+    "brightness": "dark",
+    "low_ratio": 0.68,
+    "high_ratio": 0.019,
+    "flatness": 0.344,
+    "key": "A major",
+    "mode": "major",
+    "key_strength": 0.512,
+    "texture": "pulse",
+    "flux_ratio": 0.111
+   }
+  },
+  {
+   "id": "a99a7d",
+   "file": "mahabharata-intake/starplus_karna-and-radhamma-emotional-04-flute_sad_low_074bpm_0076s_a99a7d.mp3",
+   "original_name": "Karna_And_Radhamma_Emotional_BGM-04_(Flute_Version)_Mahabharat.mp3",
+   "title": "Karna And Radhamma Emotional BGM-04 (Flute Version) Mahabharat",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 75.987,
+   "sha256": "a99a7d2e79da59de57eac64372a566def1bb7fb23bda0ec20368115d1c29c476",
+   "moods": [
+    "sad"
+   ],
+   "characters": [
+    "karna",
+    "radha"
+   ],
+   "instruments": [
+    "flute"
+   ],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 73.8,
+   "key": "F# minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "builds",
+   "brightness": "dark",
+   "use": [
+    "climax"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 75.987,
+    "loudness_db": -15.987,
+    "dynamic_range_db": 11.349,
+    "arc": "builds",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 73.828,
+    "tempo_confidence": 0.55,
+    "onsets_per_second": 2.316,
+    "centroid_hz": 675.432,
+    "brightness": "dark",
+    "low_ratio": 0.404,
+    "high_ratio": 0.012,
+    "flatness": 0.277,
+    "key": "F# minor",
+    "mode": "minor",
+    "key_strength": 0.489,
+    "texture": "pulse",
+    "flux_ratio": 0.118
+   }
+  },
+  {
+   "id": "b425c3",
+   "file": "mahabharata-intake/starplus_karna-and-vrushali-love_romantic_low_092bpm_0077s_b425c3.mp3",
+   "original_name": "Karna_And_Vrushali_Love_BGM_Mahabharata.mp3",
+   "title": "Karna And Vrushali Love BGM Mahabharata",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 76.661,
+   "sha256": "b425c3850ceb83f63245d338f7ac2cdb5e063c1d6fd0409405a478c6ab4c9637",
+   "moods": [
+    "romantic"
+   ],
+   "characters": [
+    "karna",
+    "vrushali"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 92.3,
+   "key": "G major",
+   "mode": "major",
+   "texture": "pulse",
+   "arc": "fades",
+   "brightness": "dark",
+   "use": [
+    "bed"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 76.661,
+    "loudness_db": -17.781,
+    "dynamic_range_db": 11.255,
+    "arc": "fades",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 92.285,
+    "tempo_confidence": 0.737,
+    "onsets_per_second": 2.583,
+    "centroid_hz": 626.755,
+    "brightness": "dark",
+    "low_ratio": 0.591,
+    "high_ratio": 0.005,
+    "flatness": 0.117,
+    "key": "G major",
+    "mode": "major",
+    "key_strength": 0.716,
+    "texture": "pulse",
+    "flux_ratio": 0.129
+   }
+  },
+  {
+   "id": "2a3edd",
+   "file": "mahabharata-intake/starplus_karna-emotional-02-aa-male-version_sad_low_074bpm_0068s_2a3edd.mp3",
+   "original_name": "Karna_Emotional_BGM-02_Aa_Aa_Aa.._(Male_Version)_Mahabharat.mp3",
+   "title": "Karna Emotional BGM-02 Aa Aa Aa.. (Male Version) Mahabharat",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 67.675,
+   "sha256": "2a3eddc07ab3628b8b595a58d864b07e6e17e6ff5c923cc95fbdce99332445b7",
+   "moods": [
+    "sad"
+   ],
+   "characters": [
+    "karna"
+   ],
+   "instruments": [
+    "humming"
+   ],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 73.8,
+   "key": "C# minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 67.675,
+    "loudness_db": -10.383,
+    "dynamic_range_db": 7.212,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 73.828,
+    "tempo_confidence": 0.611,
+    "onsets_per_second": 2.054,
+    "centroid_hz": 729.825,
+    "brightness": "dark",
+    "low_ratio": 0.295,
+    "high_ratio": 0.012,
+    "flatness": 0.277,
+    "key": "C# minor",
+    "mode": "minor",
+    "key_strength": 0.556,
+    "texture": "pulse",
+    "flux_ratio": 0.103
+   }
+  },
+  {
+   "id": "33cab1",
+   "file": "mahabharata-intake/starplus_karna-intro_heroic_medium_081bpm_0122s_33cab1.mp3",
+   "original_name": "Karna_Intro_BGM_Full_HD_Mahabharat.mp3",
+   "title": "Karna Intro BGM Full HD Mahabharat",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 122.334,
+   "sha256": "33cab1567195e229f85bc13454e79b039f1de1b6c0fc03108763ccc7d5645793",
+   "moods": [
+    "heroic"
+   ],
+   "characters": [
+    "karna"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "medium",
+   "tempo_bpm": 80.7,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "intro",
+    "bed",
+    "outro"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 122.334,
+    "loudness_db": -13.279,
+    "dynamic_range_db": 7.427,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": true,
+    "tempo_bpm": 80.75,
+    "tempo_confidence": 0.549,
+    "onsets_per_second": 2.379,
+    "centroid_hz": 474.777,
+    "brightness": "dark",
+    "low_ratio": 0.651,
+    "high_ratio": 0.01,
+    "flatness": 0.29,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.785,
+    "texture": "pulse",
+    "flux_ratio": 0.11
+   }
+  },
+  {
+   "id": "548f95",
+   "file": "mahabharata-intake/starplus_karnas-loneliness_sad_low_123bpm_0126s_548f95.mp3",
+   "original_name": "Karna’s_Loneliness_BGM_Full_HD_Mahabharat.mp3",
+   "title": "Karna’s Loneliness BGM Full HD Mahabharat",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 125.806,
+   "sha256": "548f954af1d8c8e111166beae81f20f9c27904d31b81750d40123a46f89449ca",
+   "moods": [
+    "sad"
+   ],
+   "characters": [
+    "karna"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 123.0,
+   "key": "D major",
+   "mode": "major",
+   "texture": "pulse",
+   "arc": "fades",
+   "brightness": "dark",
+   "use": [
+    "loop"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 125.806,
+    "loudness_db": -14.104,
+    "dynamic_range_db": 7.863,
+    "arc": "fades",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 123.047,
+    "tempo_confidence": 0.547,
+    "onsets_per_second": 2.273,
+    "centroid_hz": 544.827,
+    "brightness": "dark",
+    "low_ratio": 0.499,
+    "high_ratio": 0.01,
+    "flatness": 0.25,
+    "key": "D major",
+    "mode": "major",
+    "key_strength": 0.668,
+    "texture": "pulse",
+    "flux_ratio": 0.121
+   }
+  },
+  {
+   "id": "e7654a",
+   "file": "mahabharata-intake/starplus_krishna-leela-humming-flute-version-01_playful_low_123bpm_0062s_e7654a.mp3",
+   "original_name": "Krishna_Leela_(Humming_&_Flute_Version)_BGM_01_Mahabharat.mp3",
+   "title": "Krishna Leela (Humming & Flute Version) BGM 01 Mahabharat",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 61.777,
+   "sha256": "e7654a6662e337371f0910173f71f2f0ab0f4bbce6dc310426dec16d36b2398c",
+   "moods": [
+    "playful",
+    "devotional"
+   ],
+   "characters": [
+    "krishna"
+   ],
+   "instruments": [
+    "flute",
+    "humming"
+   ],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 123.0,
+   "key": "E major",
+   "mode": "major",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 61.777,
+    "loudness_db": -14.577,
+    "dynamic_range_db": 5.601,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 123.047,
+    "tempo_confidence": 0.857,
+    "onsets_per_second": 2.978,
+    "centroid_hz": 660.119,
+    "brightness": "dark",
+    "low_ratio": 0.534,
+    "high_ratio": 0.016,
+    "flatness": 0.357,
+    "key": "E major",
+    "mode": "major",
+    "key_strength": 0.623,
+    "texture": "pulse",
+    "flux_ratio": 0.123
+   }
+  },
+  {
+   "id": "fce181",
+   "file": "mahabharata-intake/starplus_krishna-leela-version-02_playful_medium_099bpm_0393s_fce181.mp3",
+   "original_name": "Krishna_Leela_BGM_Version_02_Mahabharat.mp3",
+   "title": "Krishna Leela BGM Version 02 Mahabharat",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 392.58,
+   "sha256": "fce18111142b8933258f62ef4222a1b8859e523abc387c2360df000614c5ab37",
+   "moods": [
+    "playful",
+    "devotional"
+   ],
+   "characters": [
+    "krishna"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "medium",
+   "tempo_bpm": 99.4,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "intro",
+    "bed"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 392.58,
+    "loudness_db": -14.826,
+    "dynamic_range_db": 13.783,
+    "arc": "steady",
+    "fade_in": true,
+    "fade_out": false,
+    "tempo_bpm": 99.384,
+    "tempo_confidence": 0.5,
+    "onsets_per_second": 2.473,
+    "centroid_hz": 525.807,
+    "brightness": "dark",
+    "low_ratio": 0.415,
+    "high_ratio": 0.008,
+    "flatness": 0.224,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.603,
+    "texture": "pulse",
+    "flux_ratio": 0.137
+   }
+  },
+  {
+   "id": "ecbad9",
+   "file": "mahabharata-intake/starplus_kunthi-emotional-01-aa-female-version_sad_low_074bpm_0070s_ecbad9.mp3",
+   "original_name": "Kunthi_Emotional_BGM-01_Aa_Aa_Aa.._(Female_Version)_Mahabharat.mp3",
+   "title": "Kunthi Emotional BGM-01 Aa Aa Aa.. (Female Version) Mahabharat",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 70.206,
+   "sha256": "ecbad93e676d1833308a0efcc1d443f58f4e642813a7e465ee7c771de67309a6",
+   "moods": [
+    "sad"
+   ],
+   "characters": [
+    "kunti"
+   ],
+   "instruments": [
+    "humming"
+   ],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 73.8,
+   "key": "F# minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "builds",
+   "brightness": "dark",
+   "use": [
+    "climax"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 70.206,
+    "loudness_db": -7.616,
+    "dynamic_range_db": 10.687,
+    "arc": "builds",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 73.828,
+    "tempo_confidence": 0.432,
+    "onsets_per_second": 2.194,
+    "centroid_hz": 841.564,
+    "brightness": "dark",
+    "low_ratio": 0.331,
+    "high_ratio": 0.029,
+    "flatness": 0.293,
+    "key": "F# minor",
+    "mode": "minor",
+    "key_strength": 0.467,
+    "texture": "pulse",
+    "flux_ratio": 0.092
+   }
+  },
+  {
+   "id": "15e396",
+   "file": "mahabharata-intake/starplus_kunthi-entry_heroic_medium_099bpm_0053s_15e396.mp3",
+   "original_name": "Kunthi_Entry_BGM_Mahabharata.mp3",
+   "title": "Kunthi Entry BGM Mahabharata",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 52.907,
+   "sha256": "15e3962abf9d88b20d7f96a17f50b493c78ec16ab4e640852a2facf99ce0a2a2",
+   "moods": [
+    "heroic"
+   ],
+   "characters": [
+    "kunti"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "medium",
+   "tempo_bpm": 99.4,
+   "key": "A minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "intro",
+    "bed"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 52.907,
+    "loudness_db": -11.604,
+    "dynamic_range_db": 4.132,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 99.384,
+    "tempo_confidence": 0.72,
+    "onsets_per_second": 2.967,
+    "centroid_hz": 729.494,
+    "brightness": "dark",
+    "low_ratio": 0.386,
+    "high_ratio": 0.018,
+    "flatness": 0.167,
+    "key": "A minor",
+    "mode": "minor",
+    "key_strength": 0.808,
+    "texture": "pulse",
+    "flux_ratio": 0.101
+   }
+  },
+  {
+   "id": "1921e1",
+   "file": "mahabharata-intake/starplus_kurukshetra-war-theme-song-18-days-of_epic_high_118bpm_0233s_1921e1.mp3",
+   "original_name": "Mahabharat_Kurukshetra_War_Theme_Song_Full_HD_18_Days_Of_War_Theme_Song_Mahabharat_War.mp3",
+   "title": "Mahabharat Kurukshetra War Theme Song Full HD 18 Days Of War Theme Song Mahabharat War",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 233.21,
+   "sha256": "1921e116f094035abf31b63be9e6684c4ca8ab8d4fd9857defa06feed2078283",
+   "moods": [
+    "epic"
+   ],
+   "characters": [],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "high",
+   "tempo_bpm": 117.5,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "sparse",
+   "arc": "builds",
+   "brightness": "dark",
+   "use": [
+    "intro",
+    "bed",
+    "climax",
+    "outro"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 233.21,
+    "loudness_db": -10.795,
+    "dynamic_range_db": 9.623,
+    "arc": "builds",
+    "fade_in": true,
+    "fade_out": true,
+    "tempo_bpm": 117.454,
+    "tempo_confidence": 0.252,
+    "onsets_per_second": 1.561,
+    "centroid_hz": 384.808,
+    "brightness": "dark",
+    "low_ratio": 0.734,
+    "high_ratio": 0.007,
+    "flatness": 0.268,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.886,
+    "texture": "sparse",
+    "flux_ratio": 0.107
+   }
+  },
+  {
+   "id": "914179",
+   "file": "mahabharata-intake/starplus_lord-krishna-played-the-flute-for-his_romantic_low_081bpm_0064s_914179.mp3",
+   "original_name": "Lord_Krishna_Played_The_Flute_For_His_Beloved_Rukmini_Mahabharat.mp3",
+   "title": "Lord Krishna Played The Flute For His Beloved Rukmini Mahabharat",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 63.971,
+   "sha256": "914179d70b4bcb99bcfcbb4e5d5204a35f97db54dee688093a12cf8f63544ebd",
+   "moods": [
+    "romantic",
+    "devotional"
+   ],
+   "characters": [
+    "krishna",
+    "rukmini"
+   ],
+   "instruments": [
+    "flute"
+   ],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 80.7,
+   "key": "D major",
+   "mode": "major",
+   "texture": "pulse",
+   "arc": "swells",
+   "brightness": "dark",
+   "use": [
+    "outro"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 63.971,
+    "loudness_db": -8.711,
+    "dynamic_range_db": 15.527,
+    "arc": "swells",
+    "fade_in": false,
+    "fade_out": true,
+    "tempo_bpm": 80.75,
+    "tempo_confidence": 0.625,
+    "onsets_per_second": 2.36,
+    "centroid_hz": 867.111,
+    "brightness": "dark",
+    "low_ratio": 0.027,
+    "high_ratio": 0.008,
+    "flatness": 0.264,
+    "key": "D major",
+    "mode": "major",
+    "key_strength": 0.842,
+    "texture": "pulse",
+    "flux_ratio": 0.105
+   }
+  },
+  {
+   "id": "909984",
+   "file": "mahabharata-intake/starplus_pandavas-all-together-happy-movement_joyful_high_092bpm_0119s_909984.mp3",
+   "original_name": "Pandavas_All_Together_Happy_Movement_BGM_Mahabharata.mp3",
+   "title": "Pandavas All Together Happy Movement BGM Mahabharata",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 119.014,
+   "sha256": "909984cb68ccdd4c37e240c8910f013e1229c3982518e1be194f79a40913c14e",
+   "moods": [
+    "joyful"
+   ],
+   "characters": [
+    "pandavas"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "high",
+   "tempo_bpm": 92.3,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed",
+    "loop",
+    "climax"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 119.014,
+    "loudness_db": -13.129,
+    "dynamic_range_db": 9.794,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 92.285,
+    "tempo_confidence": 0.781,
+    "onsets_per_second": 2.815,
+    "centroid_hz": 598.07,
+    "brightness": "dark",
+    "low_ratio": 0.745,
+    "high_ratio": 0.031,
+    "flatness": 0.4,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.752,
+    "texture": "pulse",
+    "flux_ratio": 0.115
+   }
+  },
+  {
+   "id": "9f01b1",
+   "file": "mahabharata-intake/starplus_sad-humming-version-02_sad_low_136bpm_0120s_9f01b1.mp3",
+   "original_name": "Mahabharat_Sad_BGM_(Humming_Version_02).mp3",
+   "title": "Mahabharat Sad BGM (Humming Version 02)",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 120.152,
+   "sha256": "9f01b1f049332993bfb6ee633aefb8e6be1124123f7d5bc69b47eefda8c190d9",
+   "moods": [
+    "sad"
+   ],
+   "characters": [],
+   "instruments": [
+    "humming"
+   ],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 136.0,
+   "key": "D major",
+   "mode": "major",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed",
+    "outro"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 120.152,
+    "loudness_db": -11.625,
+    "dynamic_range_db": 4.68,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": true,
+    "tempo_bpm": 135.999,
+    "tempo_confidence": 0.505,
+    "onsets_per_second": 1.898,
+    "centroid_hz": 709.298,
+    "brightness": "dark",
+    "low_ratio": 0.301,
+    "high_ratio": 0.01,
+    "flatness": 0.281,
+    "key": "D major",
+    "mode": "major",
+    "key_strength": 0.739,
+    "texture": "pulse",
+    "flux_ratio": 0.098
+   }
+  },
+  {
+   "id": "778e0c",
+   "file": "mahabharata-intake/starplus_sad-piano-and-flute-version_sad_low_136bpm_0130s_778e0c.mp3",
+   "original_name": "Mahabharat_Sad_BGM_Full_HD_Piano_And_Flute_Version_Mahabharat.mp3",
+   "title": "Mahabharat Sad BGM Full HD Piano And Flute Version Mahabharat",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 129.741,
+   "sha256": "778e0cf310747fb71f4e57e4087d41e9ab7560f76e68c4ef0efcb1d5337ebafd",
+   "moods": [
+    "sad"
+   ],
+   "characters": [],
+   "instruments": [
+    "flute",
+    "piano"
+   ],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 136.0,
+   "key": "B minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "builds",
+   "brightness": "dark",
+   "use": [
+    "climax",
+    "outro"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 129.741,
+    "loudness_db": -16.327,
+    "dynamic_range_db": 8.072,
+    "arc": "builds",
+    "fade_in": false,
+    "fade_out": true,
+    "tempo_bpm": 135.999,
+    "tempo_confidence": 0.764,
+    "onsets_per_second": 1.202,
+    "centroid_hz": 580.911,
+    "brightness": "dark",
+    "low_ratio": 0.311,
+    "high_ratio": 0.004,
+    "flatness": 0.143,
+    "key": "B minor",
+    "mode": "minor",
+    "key_strength": 0.764,
+    "texture": "pulse",
+    "flux_ratio": 0.124
+   }
+  },
+  {
+   "id": "d22a99",
+   "file": "mahabharata-intake/starplus_sathyavathi-theme_calm_medium_092bpm_0072s_d22a99.mp3",
+   "original_name": "Sathyavathi_Theme_Mahabharata.mp3",
+   "title": "Sathyavathi Theme Mahabharata",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 72.179,
+   "sha256": "d22a9952febfb59a6ab4b05d26c704bdbbdc81222345181f938c88be490f4f86",
+   "moods": [
+    "calm",
+    "uplifting"
+   ],
+   "characters": [
+    "sathyavathi"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "medium",
+   "tempo_bpm": 92.3,
+   "key": "C major",
+   "mode": "major",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "intro",
+    "bed"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 72.179,
+    "loudness_db": -14.923,
+    "dynamic_range_db": 9.805,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 92.285,
+    "tempo_confidence": 0.353,
+    "onsets_per_second": 2.258,
+    "centroid_hz": 667.911,
+    "brightness": "dark",
+    "low_ratio": 0.61,
+    "high_ratio": 0.038,
+    "flatness": 0.294,
+    "key": "C major",
+    "mode": "major",
+    "key_strength": 0.668,
+    "texture": "pulse",
+    "flux_ratio": 0.128
+   }
+  },
+  {
+   "id": "60ae91",
+   "file": "mahabharata-intake/starplus_shri-krishna-govinda-hare-murari-saved_devotional_medium_076bpm_0122s_60ae91.mp3",
+   "original_name": "Shri_Krishna_Govinda_Hare_Murari_Full_HD_Shri_Krishna_Saved_Draupadi_Mahabharat.mp3",
+   "title": "Shri Krishna Govinda Hare Murari Full HD Shri Krishna Saved Draupadi Mahabharat",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 122.261,
+   "sha256": "60ae917b2e9cf4897a6e13025f6aff93a26a8a0866647dd53ee430f899dfd2c8",
+   "moods": [
+    "devotional"
+   ],
+   "characters": [
+    "draupadi",
+    "krishna"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "medium",
+   "tempo_bpm": 76.0,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed",
+    "loop"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 122.261,
+    "loudness_db": -13.056,
+    "dynamic_range_db": 5.891,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 76.0,
+    "tempo_confidence": 0.637,
+    "onsets_per_second": 3.378,
+    "centroid_hz": 653.782,
+    "brightness": "dark",
+    "low_ratio": 0.688,
+    "high_ratio": 0.026,
+    "flatness": 0.422,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.908,
+    "texture": "pulse",
+    "flux_ratio": 0.107
+   }
+  },
+  {
+   "id": "fdc35b",
+   "file": "mahabharata-intake/starplus_subhadra-entry_heroic_medium_070bpm_0035s_fdc35b.mp3",
+   "original_name": "Subhadra_Entry_BGM_Mahabharata.mp3",
+   "title": "Subhadra Entry BGM Mahabharata",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 35.353,
+   "sha256": "fdc35bdfd7282e6676fe47734dd57c4b940f0129c987f739159f51a5aa7b40d9",
+   "moods": [
+    "heroic"
+   ],
+   "characters": [
+    "subhadra"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "medium",
+   "tempo_bpm": 69.8,
+   "key": "C major",
+   "mode": "major",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "intro",
+    "bed"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 35.353,
+    "loudness_db": -8.445,
+    "dynamic_range_db": 4.701,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 69.837,
+    "tempo_confidence": 1.0,
+    "onsets_per_second": 3.621,
+    "centroid_hz": 569.932,
+    "brightness": "dark",
+    "low_ratio": 0.389,
+    "high_ratio": 0.016,
+    "flatness": 0.163,
+    "key": "C major",
+    "mode": "major",
+    "key_strength": 0.802,
+    "texture": "pulse",
+    "flux_ratio": 0.115
+   }
+  },
+  {
+   "id": "7748dd",
+   "file": "mahabharata-intake/starplus_the-epic-war_epic_high_099bpm_0102s_7748dd.mp3",
+   "original_name": "Mahabharat_Full_HD_The_Epic_War_BGM.mp3",
+   "title": "Mahabharat Full HD The Epic War BGM",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 101.947,
+   "sha256": "7748dd08da06242573d4bf1b6d011088ffbdc18b5ad15971e2d51795e381791a",
+   "moods": [
+    "epic"
+   ],
+   "characters": [],
+   "instruments": [],
+   "genres": [
+    "cinematic",
+    "film-score"
+   ],
+   "energy": "high",
+   "tempo_bpm": 99.4,
+   "key": "D major",
+   "mode": "major",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed",
+    "loop",
+    "climax"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 101.947,
+    "loudness_db": -9.739,
+    "dynamic_range_db": 4.468,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 99.384,
+    "tempo_confidence": 0.424,
+    "onsets_per_second": 2.168,
+    "centroid_hz": 468.307,
+    "brightness": "dark",
+    "low_ratio": 0.713,
+    "high_ratio": 0.018,
+    "flatness": 0.338,
+    "key": "D major",
+    "mode": "major",
+    "key_strength": 0.759,
+    "texture": "pulse",
+    "flux_ratio": 0.098
+   }
+  },
+  {
+   "id": "a30c85",
+   "file": "mahabharata-intake/starplus_the-name-of-this-trip-sad-version-da-ra_sad_low_081bpm_0041s_a30c85.mp3",
+   "original_name": "Mahabharat_The_Name_Of_This_Trip_Sad_Version_BGM_Da_Ra_Ra_Nee_Ra_Ra...mp3",
+   "title": "Mahabharat The Name Of This Trip Sad Version BGM Da Ra Ra Nee Ra Ra..",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 40.577,
+   "sha256": "a30c85b937789d4872c7f25e63d001ac0cf7064e2e3b4f0993ae96828e9867a6",
+   "moods": [
+    "sad"
+   ],
+   "characters": [],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "low",
+   "tempo_bpm": 80.7,
+   "key": "D major",
+   "mode": "major",
+   "texture": "pulse",
+   "arc": "builds",
+   "brightness": "dark",
+   "use": [
+    "climax"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 40.577,
+    "loudness_db": -13.042,
+    "dynamic_range_db": 10.495,
+    "arc": "builds",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 80.75,
+    "tempo_confidence": 0.532,
+    "onsets_per_second": 1.553,
+    "centroid_hz": 416.981,
+    "brightness": "dark",
+    "low_ratio": 0.53,
+    "high_ratio": 0.004,
+    "flatness": 0.229,
+    "key": "D major",
+    "mode": "major",
+    "key_strength": 0.689,
+    "texture": "pulse",
+    "flux_ratio": 0.113
+   }
+  },
+  {
+   "id": "c9fe9c",
+   "file": "mahabharata-intake/starplus_uttara-bharatanatya-dance-entry_heroic_high_099bpm_0071s_c9fe9c.mp3",
+   "original_name": "Uttara_Bharatanatya_Dance_Entry_BGM_Mahabharata.mp3",
+   "title": "Uttara Bharatanatya Dance Entry BGM Mahabharata",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 70.531,
+   "sha256": "c9fe9ca70132e2e18a40a8e8dc3eafe2025868b5789a4c08728cbc60467f7af9",
+   "moods": [
+    "heroic"
+   ],
+   "characters": [
+    "uttara"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "high",
+   "tempo_bpm": 99.4,
+   "key": "G# minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "intro",
+    "bed",
+    "climax"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 70.531,
+    "loudness_db": -12.354,
+    "dynamic_range_db": 9.904,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 99.384,
+    "tempo_confidence": 0.621,
+    "onsets_per_second": 3.318,
+    "centroid_hz": 892.866,
+    "brightness": "dark",
+    "low_ratio": 0.279,
+    "high_ratio": 0.03,
+    "flatness": 0.162,
+    "key": "G# minor",
+    "mode": "minor",
+    "key_strength": 0.561,
+    "texture": "pulse",
+    "flux_ratio": 0.108
+   }
+  },
+  {
+   "id": "915c41",
+   "file": "mahabharata-intake/starplus_vrushali-entry_heroic_medium_092bpm_0041s_915c41.mp3",
+   "original_name": "Vrushali_Entry_BGM_Mahabharata.mp3",
+   "title": "Vrushali Entry BGM Mahabharata",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 41.482,
+   "sha256": "915c41bb44abfa98e6662173eff030ff927f6868f79c114fdcc9cf0b700f5e7c",
+   "moods": [
+    "heroic"
+   ],
+   "characters": [
+    "vrushali"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "medium",
+   "tempo_bpm": 92.3,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "fades",
+   "brightness": "dark",
+   "use": [
+    "intro",
+    "outro"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 41.482,
+    "loudness_db": -15.517,
+    "dynamic_range_db": 10.366,
+    "arc": "fades",
+    "fade_in": false,
+    "fade_out": true,
+    "tempo_bpm": 92.285,
+    "tempo_confidence": 0.978,
+    "onsets_per_second": 2.218,
+    "centroid_hz": 523.369,
+    "brightness": "dark",
+    "low_ratio": 0.428,
+    "high_ratio": 0.004,
+    "flatness": 0.1,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.871,
+    "texture": "pulse",
+    "flux_ratio": 0.128
+   }
+  },
+  {
+   "id": "29cd23",
+   "file": "mahabharata-intake/starplus_yada-hi-dharmasya_devotional_medium_076bpm_0181s_29cd23.mp3",
+   "original_name": "Yada_Yada_Hi_Dharmasya_Full_HD_Mahabharat.mp3",
+   "title": "Yada Yada Hi Dharmasya Full HD Mahabharat",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 181.255,
+   "sha256": "29cd238e5937d672c9d28ef2c24cf2294fb543bfd1c9db06068c4178cd3db140",
+   "moods": [
+    "devotional"
+   ],
+   "characters": [],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "medium",
+   "tempo_bpm": 76.0,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed",
+    "loop"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 181.255,
+    "loudness_db": -12.131,
+    "dynamic_range_db": 4.838,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": false,
+    "tempo_bpm": 76.0,
+    "tempo_confidence": 0.388,
+    "onsets_per_second": 2.13,
+    "centroid_hz": 446.719,
+    "brightness": "dark",
+    "low_ratio": 0.671,
+    "high_ratio": 0.014,
+    "flatness": 0.339,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.905,
+    "texture": "pulse",
+    "flux_ratio": 0.104
+   }
+  },
+  {
+   "id": "1adf0d",
+   "file": "mahabharata-intake/starplus_yagyaseni-draupadi-entry_heroic_medium_099bpm_0079s_1adf0d.mp3",
+   "original_name": "Yagyaseni_Draupadi_Entry_BGM_Mahabharata.mp3",
+   "title": "Yagyaseni Draupadi Entry BGM Mahabharata",
+   "source": "starplus",
+   "tier": 3,
+   "rights_note": "operator reports permission from Star Plus; not independently verified",
+   "kind": "music",
+   "duration": 78.658,
+   "sha256": "1adf0db486be3388fb98c4ee57e9ea6046bfe4575de7e0db2b670ec57f2c5c22",
+   "moods": [
+    "heroic"
+   ],
+   "characters": [
+    "draupadi"
+   ],
+   "instruments": [],
+   "genres": [
+    "film-score"
+   ],
+   "energy": "medium",
+   "tempo_bpm": 99.4,
+   "key": "D minor",
+   "mode": "minor",
+   "texture": "pulse",
+   "arc": "builds",
+   "brightness": "dark",
+   "use": [
+    "intro",
+    "climax"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 78.658,
+    "loudness_db": -13.513,
+    "dynamic_range_db": 10.313,
+    "arc": "builds",
+    "fade_in": true,
+    "fade_out": false,
+    "tempo_bpm": 99.384,
+    "tempo_confidence": 1.0,
+    "onsets_per_second": 3.153,
+    "centroid_hz": 626.297,
+    "brightness": "dark",
+    "low_ratio": 0.611,
+    "high_ratio": 0.013,
+    "flatness": 0.348,
+    "key": "D minor",
+    "mode": "minor",
+    "key_strength": 0.814,
+    "texture": "pulse",
+    "flux_ratio": 0.115
+   }
+  },
+  {
+   "id": "5dd092",
+   "file": "mahabharata-intake/yellowtunes_bansuri-flute-indian_calm_low_000bpm_0546s_5dd092.mp3",
+   "original_name": "Bansuri flute Instrumental music - Royalty Free Indian Background Tracks - Yellow Tunes [RDUcN75oD-o].mp3",
+   "title": "Bansuri flute Instrumental music - Royalty Free Indian Background Tracks - Yellow Tunes [RDUcN75oD-o]",
+   "source": "yellowtunes",
+   "tier": 2,
+   "rights_note": "downloaded 'royalty free' video; licence terms not verified",
+   "kind": "music",
+   "duration": 546.133,
+   "sha256": "5dd092d767c421500a449f999a08b948c5fd31759b537ae41253f1c2f69b78c8",
+   "moods": [
+    "calm",
+    "uplifting"
+   ],
+   "characters": [],
+   "instruments": [
+    "flute"
+   ],
+   "genres": [
+    "indian-classical"
+   ],
+   "energy": "low",
+   "tempo_bpm": 0.0,
+   "key": "E major",
+   "mode": "major",
+   "texture": "sparse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed",
+    "outro"
+   ],
+   "source_url": "https://www.youtube.com/watch?v=RDUcN75oD-o",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 546.133,
+    "loudness_db": -12.294,
+    "dynamic_range_db": 8.477,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": true,
+    "tempo_bpm": 0.0,
+    "tempo_confidence": 0.235,
+    "onsets_per_second": 0.586,
+    "centroid_hz": 760.41,
+    "brightness": "dark",
+    "low_ratio": 0.008,
+    "high_ratio": 0.014,
+    "flatness": 0.379,
+    "key": "E major",
+    "mode": "major",
+    "key_strength": 0.93,
+    "texture": "sparse",
+    "flux_ratio": 0.114
+   }
+  },
+  {
+   "id": "0a9f40",
+   "file": "mahabharata-intake/yellowtunes_heart-touching-indian-emotional_sad_low_000bpm_0364s_0a9f40.mp3",
+   "original_name": "Heart Touching Indian Emotional Background Music - Royalty Free Instrumental Tracks - Yellow Tunes [LDa1PKljpQE].mp3",
+   "title": "Heart Touching Indian Emotional Background Music - Royalty Free Instrumental Tracks - Yellow Tunes [LDa1PKljpQE]",
+   "source": "yellowtunes",
+   "tier": 2,
+   "rights_note": "downloaded 'royalty free' video; licence terms not verified",
+   "kind": "music",
+   "duration": 364.251,
+   "sha256": "0a9f40c2b12782ee5bbccb84e48527fad163aea6919fbcf35b30965db311ce5c",
+   "moods": [
+    "sad"
+   ],
+   "characters": [],
+   "instruments": [],
+   "genres": [],
+   "energy": "low",
+   "tempo_bpm": 0.0,
+   "key": "D major",
+   "mode": "major",
+   "texture": "sparse",
+   "arc": "steady",
+   "brightness": "dark",
+   "use": [
+    "bed",
+    "outro"
+   ],
+   "source_url": "https://www.youtube.com/watch?v=LDa1PKljpQE",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "file name + signal analysis; not heard by a person",
+   "features": {
+    "duration": 364.251,
+    "loudness_db": -13.747,
+    "dynamic_range_db": 9.604,
+    "arc": "steady",
+    "fade_in": false,
+    "fade_out": true,
+    "tempo_bpm": 0.0,
+    "tempo_confidence": 0.067,
+    "onsets_per_second": 2.454,
+    "centroid_hz": 613.161,
+    "brightness": "dark",
+    "low_ratio": 0.03,
+    "high_ratio": 0.003,
+    "flatness": 0.096,
+    "key": "D major",
+    "mode": "major",
+    "key_strength": 0.816,
+    "texture": "sparse",
+    "flux_ratio": 0.128
+   }
+  }
+ ]
+}
