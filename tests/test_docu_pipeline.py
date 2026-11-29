@@ -212,3 +212,18 @@ def test_ffmpeg_commands_are_resumable_and_escape_subtitle_paths(tmp_path):
     command = render.final_command(tmp_path / "s.mp4", tmp_path / "m.wav", Path("/tmp/it's: odd/c.ass"), tmp_path / "f.mp4")
     assert "subtitles='/tmp/it\\'s\\: odd/c.ass'" in command[command.index("-vf") + 1]
     assert command[command.index("-s") + 1] == "1920x1080"
+
+
+def test_qa_probe_contract_and_sheet_command(tmp_path):
+    from tubeforge.docu import qa
+
+    good = {"streams": [{"codec_type": "video", "width": 1920, "height": 1080, "codec_name": "h264", "r_frame_rate": "25/1"},
+                        {"codec_type": "audio", "codec_name": "aac"}], "format": {"duration": "612.0"}}
+    assert qa.probe_problems(good, lufs=-14.0, true_peak=-2.0) == []
+    bad = {"streams": [{"codec_type": "video", "width": 1280, "height": 720, "codec_name": "hevc", "r_frame_rate": "30/1"}],
+           "format": {"duration": "100"}}
+    problems = qa.probe_problems(bad, lufs=-20.0, true_peak=0.0)
+    assert len(problems) == 7
+    assert qa.probe_problems({"streams": []}) == ["no video stream"]
+    command = qa.contact_sheet_command(tmp_path / "f.mp4", tmp_path / "s.png", seconds=600)
+    assert "tile=6x4" in command[command.index("-vf") + 1] and "fps=24/600.000" in command[command.index("-vf") + 1]
