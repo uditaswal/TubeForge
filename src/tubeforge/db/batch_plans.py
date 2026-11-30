@@ -38,6 +38,8 @@ class BatchPlanRepository:
                     del payload["profile"]
                 if payload["voice_id"] is None:
                     del payload["voice_id"]
+                if not payload['prepare_draft_after_review']:
+                    del payload['prepare_draft_after_review']
                 row = session.get(TopicRecord, key)
                 existing = json.loads(row.options_json).get("batch_plan") if row else None
                 if row and json.loads(row.options_json).get('batch_plan_id', 'default') != plan_id:

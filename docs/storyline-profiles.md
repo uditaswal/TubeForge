@@ -26,3 +26,9 @@ The **Music and voices** link opens the existing Media tools page, including tra
 ## Recover missed production dates
 
 In **Batch plans → Overnight production**, enable **Resume missed production days after downtime** to resume the oldest saved production date one scheduler cycle at a time. Changing this choice without changing the time/zone/offset preserves the existing due date. When off, the last submission reports which dates were skipped; review and reschedule those episodes explicitly. This controls generation submission only. Existing script, final-artifact and exact-post reviews remain required; already armed publishing is controlled separately in Publishing.
+
+## Prepare approved drafts automatically
+
+Select **Prepare a publishing draft after exact video approval** in the profile or pending episode editor. After exact Day-review approval and disclosure choice, the existing publisher worker prepares a local draft with the saved destinations and description. Day review shows pending, prepared or an attention reason. Open Publishing to edit the description, review the exact post and choose manual submission or an automatic deadline. A missed description edit uses the saved reviewed text at an armed deadline. Preparation itself never arms or submits a post.
+
+New profile forms visibly choose **YouTube only** from an existing account group; older saved profiles retain all their destinations until changed. For pending episodes, the editor can explicitly select a subset of their already saved connections. This can exclude parked Instagram without retargeting accounts or changing prior episode revisions.

@@ -93,3 +93,11 @@ The unfinished publisher group is running outside sandbox, with 19/31 passing at
 ### Missed-day recovery phase — 30 Nov
 
 Outcome: a dashboard-configurable choice to resume persisted missed production dates one scheduler cycle at a time, or retain skip behavior with an explicit skipped-date report. Saving only this choice must preserve the persisted due date. Acceptance: fake-clock multi-day restart, save/restart/hold/idempotency tests plus signed-in API/UI control propagation. Evidence: acceptance report. Out of scope: catch-up publishing, approval bypass, new generation/publishing services, paid calls.
+
+### Explicit account-group destinations — 30 Nov
+
+Outcome: choose the group's YouTube connection for new series while retaining legacy profiles' full saved destination set until an operator changes it. Acceptance: versioned filtered account snapshot, unchanged existing episodes, group identity fencing, and the signed-in profile form. Evidence: acceptance report. Out of scope: enabling Instagram, silently dropping a saved destination, new account models or live calls.
+
+### Approved-final draft handoff phase — 30 Nov
+
+Outcome: an opt-in series/episode preference queues ordinary local draft preparation only after exact Day-review approval. Existing publisher worker processes durable intents; restart/repeated ticks reuse one draft and retain operator text edits. Stale approvals/account identities or parked Instagram move to attention without a retry loop. Exact post review/arming remains mandatory. Acceptance: deterministic worker/SQLite tests (idempotency, stale/failure/frozen accounts, restart/settings override) and signed-in control/approval flow. Out of scope: automatic approval, live uploading, media code, a separate pipeline or renderer.

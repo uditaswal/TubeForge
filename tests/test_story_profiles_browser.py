@@ -36,6 +36,8 @@ def test_series_controls_audio_and_pending_editor_responsive(tmp_path, monkeypat
         session.add(SocialAccountRecord(id='browser-yt',group_id='browser-group',platform='youtube',display_name='Browser channel',external_account_id='UC-browser',
             auth_type='oauth',credential_ciphertext='fixture',scopes_json='[]',status='connected',capabilities_json='[]',is_default=False,
             disabled=False,last_validated_at=now,created_at=now,updated_at=now))
+        session.add(SocialAccountRecord(id='browser-ig',group_id='browser-group',platform='instagram',display_name='Parked Instagram',external_account_id='IG-browser',
+            auth_type='oauth',credential_ciphertext='fixture',status='connected',disabled=False,last_validated_at=now,created_at=now,updated_at=now))
     listener = socket.socket()
     listener.bind(('127.0.0.1', 0)); listener.listen()
     server = uvicorn.Server(uvicorn.Config(app, log_level='error'))
@@ -72,11 +74,16 @@ def test_series_controls_audio_and_pending_editor_responsive(tmp_path, monkeypat
                 form.locator('[name="name"]').fill('Mahabharat Series')
                 form.locator('[name="profile"]').select_option('kahani')
                 form.locator('[name="account_group_id"]').select_option('browser-group')
+                form.locator('[name="group_platforms"]').select_option('youtube')
                 form.locator('[name="dispatch_mode"]').select_option('deadline')
+                form.locator('[name="prepare_draft_after_review"]').check()
                 form.locator('[name="language"]').fill('hi')
                 form.locator('[name="description"]').fill('Series default description')
                 form.get_by_role('button',name='Save profile defaults').click()
                 page.get_by_text('Profile saved. Existing episodes retain their settings.',exact=False).wait_for()
+                saved_profiles = context.request.get(base+'/api/story-profiles').json()
+                assert saved_profiles[0]['settings']['destination_account_ids']==['browser-yt']
+                assert saved_profiles[0]['settings']['prepare_draft_after_review'] is True
                 page.locator('#storyStartDate').fill('2026-12-01')
                 page.locator('#batchText').fill(plan)
                 page.get_by_role('button',name='Validate and preview').click()
@@ -86,6 +93,12 @@ def test_series_controls_audio_and_pending_editor_responsive(tmp_path, monkeypat
                 page.get_by_text('Import saved. Conflicts were preserved.',exact=False).wait_for()
                 page.get_by_role('button',name='Edit episode',exact=True).click()
                 editor=page.locator('#episodeEditor')
+                editor.wait_for(state='visible')
+                assert editor.locator('[name="prepare_draft_after_review"]').is_checked()
+                assert editor.locator('[name="destination_account_ids"]').is_visible()
+                assert editor.locator('[name="destination_account_ids"] option[value="browser-yt"]').count()==1
+                assert editor.locator('[name="destination_account_ids"] option[value="browser-ig"]').count()==0
+                editor.locator('[name="destination_account_ids"]').select_option(['browser-yt'])
                 editor.locator('[name="ai_guidance"]').fill('Explain relationships clearly')
                 editor.locator('[name="description"]').fill('Selected episode description')
                 editor.get_by_role('button',name='Save episode',exact=True).click()

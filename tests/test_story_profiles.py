@@ -126,3 +126,25 @@ def test_voice_choices_respect_selected_pipeline():
         BatchShort(id='hi',title='Hindi',concept='Story',profile='kahani',voice_id='af_heart')
     with pytest.raises(ValueError,match='Kahani Hindi voice'):
         StoryProfile(name='Hindi',profile='kahani',voice_id='piper')
+
+
+def test_group_platform_choice_is_explicit_and_preserves_existing_episode_snapshots(profiles):
+    from datetime import UTC, datetime
+    from tubeforge.db.models import AccountGroupRecord, SocialAccountRecord
+    now = datetime.now(UTC)
+    with profiles.sessions.begin() as session:
+        session.add(AccountGroupRecord(id='both', name='Both', category='stories', default_description='', created_at=now, updated_at=now))
+        for platform in ['youtube', 'instagram']:
+            session.add(SocialAccountRecord(id=platform, group_id='both', platform=platform, display_name=platform,
+                external_account_id='external-' + platform, auth_type='manual', status='unconfigured', created_at=now, updated_at=now))
+    legacy = profiles.save('series', StoryProfile(name='Legacy', account_group_id='both'), expected_revision=0, actor='operator')
+    old_episode = profiles.apply(BatchShort(id='old', title='Old', concept='Story'), legacy)
+    assert set(old_episode.destination_account_ids) == {'youtube', 'instagram'}
+    selected = profiles.save('series', StoryProfile(name='YouTube series', account_group_id='both', group_platforms=['youtube']), expected_revision=1, actor='operator')
+    episode = profiles.apply(BatchShort(id='new', title='New', concept='Story'), selected)
+    assert episode.destination_account_ids == ['youtube']
+    assert episode.destination_identities == {'youtube': 'external-youtube'}
+    assert set(old_episode.destination_account_ids) == {'youtube', 'instagram'}
+    assert profiles.get('series', 1)['settings']['group_platforms'] is None
+    with pytest.raises(ValueError, match='distinct'):
+        StoryProfile(name='Invalid', group_platforms=['youtube', 'youtube'])

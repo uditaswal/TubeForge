@@ -61,6 +61,8 @@ DEFINITIONS: tuple[Definition, ...] = (
                "bool", lambda s: True),
     Definition("publishing.deadline_batch_limit", "Publishing", "Reviewed drafts armed in one action",
                "Maximum exact reviewed drafts that can be armed together. Applies to the next request without restart; never approves unseen videos.", "int", lambda s: 30, 1, 200),
+    Definition("publishing.draft_prepare_limit", "Publishing", "Approved videos prepared per worker cycle",
+               "Maximum opt-in exact-approved videos turned into local drafts in one publisher cycle. Applies on the next cycle without restart. Never submits or arms a post; errors need an operator decision.", "int", lambda s: 1, 1, 20),
     Definition("script.ai_revision_limit", "Your own scripts", "AI revision rounds per script",
                "Operator-requested revision rounds allowed along one script's revision chain. Applies to the next revision request without a restart. Each round keeps the writer's existing two-attempt allowance and still needs exact review.", "int", lambda s: 2, 1, 10),
     Definition("script.exact_by_default", "Your own scripts", "Use every script I provide word for word",

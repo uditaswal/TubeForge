@@ -44,6 +44,16 @@ def test_deadline_submits_once_at_due_time_using_existing_submit(deadline):
         assert session.get(PublishJobRecord, post.id).state == 'queued'
 
 
+def test_automatic_preparation_checks_frozen_account_identity_in_draft_transaction(deadline):
+    db, drafts, post, _, _ = deadline
+    with pytest.raises(ValueError, match='destination identity changed'):
+        drafts.create_draft('asset', {'yt': {'title':'Episode', 'caption':'Saved text', 'visibility':'private'}},
+            source_review_identity='review', expected_destination_identities={'yt':'old-channel'})
+    with db.session_factory() as session:
+        assert session.query(PublishJobRecord).count() == 1
+        assert session.get(PublishJobRecord, post.id).state == 'draft'
+
+
 def test_cancelled_deadline_cannot_dispatch_even_with_stale_worker_grant(deadline):
     db, drafts, post, service, now = deadline
     grant = arm(drafts, post, service, now)

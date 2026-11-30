@@ -58,6 +58,7 @@ class BatchShort(StudioCreativeOptions):
     series_id: str | None = Field(default=None, pattern=r'^[a-z0-9-]{1,80}$')
     episode_number: int | None = Field(default=None, ge=1)
     dispatch_mode: Literal['manual', 'deadline'] = 'manual'
+    prepare_draft_after_review: bool = False
     dispatch_lead_minutes: int = Field(default=30, ge=1, le=10080)
     account_group_id: str | None = Field(default=None, max_length=64)
     profile_id: str | None = Field(default=None, pattern=r'^[a-z0-9-]{1,80}$')

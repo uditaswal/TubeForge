@@ -22,7 +22,7 @@ class ManualPublishService:
         self.session_factory = session_factory
         self.review_repository = review_repository or BatchReviewRepository(session_factory)
 
-    def create_draft(self, asset_id: str, destination_metadata: dict[str, dict[str, object]], *, source_review_identity: str | None = None, dispatch_preferences: dict | None = None) -> PublishJobRecord:
+    def create_draft(self, asset_id: str, destination_metadata: dict[str, dict[str, object]], *, source_review_identity: str | None = None, dispatch_preferences: dict | None = None, expected_destination_identities: dict[str, str] | None = None) -> PublishJobRecord:
         if not destination_metadata:
             raise ValueError("select at least one destination")
         now = datetime.now(UTC)
@@ -51,6 +51,8 @@ class ManualPublishService:
                     account = session.get(SocialAccountRecord, account_id)
                     if account is None or account.disabled or account.status != "connected" or account.last_validated_at is None or not account.external_account_id or not account.credential_ciphertext:
                         raise ValueError(f"destination account is not verified: {account_id}")
+                    if expected_destination_identities is not None and expected_destination_identities.get(account_id) != account.external_account_id:
+                        raise ValueError('saved destination identity changed; review account selection again')
                     if account.platform not in {"youtube", "instagram"}:
                         raise ValueError("destination platform does not support publishing")
                     self._validate_metadata(account.platform, metadata)

@@ -15,6 +15,7 @@ class StoryProfile(StudioCreativeOptions):
     model_config = ConfigDict(extra='forbid')
     profile: Literal['standard', 'kahani'] = 'standard'
     account_group_id: str | None = Field(default=None, max_length=64)
+    group_platforms: list[Literal['youtube', 'instagram']] | None = Field(default=None, min_length=1, max_length=2)
     name: str = Field(min_length=1, max_length=200)
     destination_account_ids: list[str] = Field(default_factory=list, max_length=2)
     music_track: str | None = Field(default=None, max_length=200)
@@ -25,6 +26,7 @@ class StoryProfile(StudioCreativeOptions):
     language: str = Field(default="en", pattern=r"^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$")
     captions_enabled: bool = True
     dispatch_mode: Literal['manual', 'deadline'] = 'manual'
+    prepare_draft_after_review: bool = False
     dispatch_lead_minutes: int = Field(default=30, ge=1, le=10080)
     timezone: str = 'Asia/Kolkata'
     slots: list[str] = Field(default_factory=lambda: ['09:00', '13:00', '19:00'], min_length=1, max_length=24)
@@ -48,6 +50,8 @@ class StoryProfile(StudioCreativeOptions):
             raise ValueError('choose distinct HH:MM slots')
         if len(set(self.destination_account_ids)) != len(self.destination_account_ids):
             raise ValueError('destination accounts must be distinct')
+        if self.group_platforms is not None and len(set(self.group_platforms)) != len(self.group_platforms):
+            raise ValueError('group platforms must be distinct')
         return self
 
 
@@ -84,7 +88,9 @@ class StoryProfileRepository:
             if settings.account_group_id:
                 if session.get(AccountGroupRecord, settings.account_group_id) is None:
                     raise ValueError('account group not found')
-                account_ids = list(session.scalars(select(SocialAccountRecord.id).where(SocialAccountRecord.group_id == settings.account_group_id, SocialAccountRecord.disabled.is_(False), SocialAccountRecord.platform.in_({'youtube','instagram'})).order_by(SocialAccountRecord.platform)))
+                account_ids = list(session.scalars(select(SocialAccountRecord.id).where(SocialAccountRecord.group_id == settings.account_group_id, SocialAccountRecord.disabled.is_(False), SocialAccountRecord.platform.in_(settings.group_platforms or ['youtube','instagram'])).order_by(SocialAccountRecord.platform)))
+                if settings.group_platforms and not account_ids:
+                    raise ValueError('selected account group has no available connection for these platforms')
                 if settings.destination_account_ids and set(settings.destination_account_ids) != set(account_ids):
                     raise ValueError('destination accounts differ from the selected account group')
             platforms = set()
@@ -117,6 +123,8 @@ class StoryProfileRepository:
                 values[key] = settings[key]
         if 'dispatch_mode' not in short.model_fields_set:
             values['dispatch_mode'] = settings.get('dispatch_mode', 'manual')
+        if 'prepare_draft_after_review' not in short.model_fields_set:
+            values['prepare_draft_after_review'] = settings.get('prepare_draft_after_review', False)
         if 'dispatch_lead_minutes' not in short.model_fields_set:
             values['dispatch_lead_minutes'] = settings.get('dispatch_lead_minutes', 30)
         for key in CREATIVE_OPTION_KEYS:

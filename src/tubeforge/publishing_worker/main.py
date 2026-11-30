@@ -79,10 +79,20 @@ def main() -> None:
     from tubeforge.pipeline.manual_publish import ManualPublishService
     from tubeforge.db.batch_review import BatchReviewRepository
     reviews = BatchReviewRepository(database.session_factory, settings.pipeline.voice.artifact_root, None)
-    deadlines = PublicationDeadlineService(database.session_factory, ManualPublishService(database.session_factory, review_repository=reviews))
+    drafts = ManualPublishService(database.session_factory, review_repository=reviews)
+    deadlines = PublicationDeadlineService(database.session_factory, drafts)
+    from tubeforge.db.repositories import ArtifactRepository, JobRepository
+    from tubeforge.pipeline.publication_crosspost import DayReviewCrosspost
+    from tubeforge.pipeline.publishing_assets import PublishingAssetRegistry
+    from tubeforge.pipeline.reviewed_draft_preparation import ReviewedDraftPreparation
+    assets = PublishingAssetRegistry(database.session_factory, JobRepository(database.session_factory),
+        ArtifactRepository(database.session_factory), settings.pipeline.voice.artifact_root,
+        ffprobe=str(settings.pipeline.voice.ffprobe_executable), max_bytes=settings.pipeline.youtube.max_upload_bytes)
+    preparation = ReviewedDraftPreparation(database.session_factory, DayReviewCrosspost(database.session_factory, reviews, assets, drafts))
     try:
         while not stopping:
             try:
+                preparation.tick()
                 if executor is not None:
                     deadlines.tick(supported_platforms=active_platforms, safety_config=settings.channel_safety,
                         youtube_api_audited=settings.pipeline.youtube.youtube_api_audited)
