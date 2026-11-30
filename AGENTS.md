@@ -18,6 +18,7 @@ Inspect and edit repo files, add tests, install Python packages in the project e
 
 ## Before you start
 - `git status`, `git log -5 --oneline`, read `docs/HANDOFF.md`. Work only on the HANDOFF "Current focus" or what the operator asked; do not start frozen items.
+- **Code map (built 2026-11-30 from `dev` 94bec84):** read `docs/code-graph/CODE_MAP.md` before opening source: it names the file for each area and question. For one symbol run `scripts/code_graph.sh explain "Name"` (or `path "A" "B"`); the graph is `docs/code-graph/graph.json.gz`, structural only, no tokens. It goes stale as modules change: after adding or moving modules run `scripts/code_graph.sh build` and update this date.
 - Read only what the task needs. Files over ~50 KB (`readme.md`, `api/app.py`, `pipeline/orchestrator.py`, `db/repositories.py`, design docs): line ranges via `rg -n`. No `grep -r`/`find`/`ls -R` sweeps over `data/`, `artifacts/`, `autonomous_logs/`; never read `.venv*/`, `models/` or media as text.
 - Python with renderer deps: `.venv-benchmark/bin/python` with `PYTHONPATH=src`. Full suite ≈ 18 min: run it in the background.
 

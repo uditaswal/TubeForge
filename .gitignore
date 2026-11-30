@@ -120,3 +120,6 @@ doc-internal/
 
 # Dashboard build tooling (design/): node_modules is rebuilt by scripts/build_design_css.sh
 design/node_modules/
+
+# graphify working copy (unpacked from docs/code-graph/graph.json.gz by scripts/code_graph.sh)
+graphify-out/
