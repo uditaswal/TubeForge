@@ -6,6 +6,7 @@ from datetime import date
 import json
 from typing import Literal
 from tubeforge.batch_plans import BatchShort, parse_batch
+from tubeforge.rendering.kahani.schema import Voice as KahaniVoice
 from tubeforge.db.batch_plans import BatchPlanRepository
 
 
@@ -19,7 +20,7 @@ class BatchImportRequest(BaseModel):
     start_date: date | None = None
     script_mode: Literal["assist", "exact"] | None = None
     profile: Literal["standard", "kahani"] | None = None
-    kahani_voice: Literal["hf_alpha", "hf_beta"] | None = None
+    kahani_voice: KahaniVoice | None = None
 
 
 class BatchEditRequest(BaseModel):

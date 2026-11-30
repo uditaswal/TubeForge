@@ -5,11 +5,11 @@ This is a validation boundary only: it neither invokes a model nor starts a job.
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, get_args
 
 from tubeforge.domain.contracts import ContentRequest
 from tubeforge.providers.content import kahani
-from tubeforge.rendering.kahani.schema import KahaniPlan
+from tubeforge.rendering.kahani.schema import KahaniPlan, Voice
 
 
 def bind_kahani_output(raw: str | dict[str, Any], request: ContentRequest, *,
@@ -35,8 +35,8 @@ def bind_kahani_output(raw: str | dict[str, Any], request: ContentRequest, *,
         value = kahani.enforce_exact_narration(value, request.operator_script or '')
     plan = KahaniPlan.model_validate(value)
     selected_voice = request.voice_id or 'hf_beta'
-    if selected_voice not in {'hf_alpha', 'hf_beta'}:
-        raise ValueError('Kahani voice must be hf_alpha or hf_beta')
+    if selected_voice not in get_args(Voice):
+        raise ValueError('choose a supported Kahani voice for Hindi')
     plan = plan.model_copy(update={'voice': selected_voice})
     known_ids = {source.source_id for source in request.sources}
     supported_ids = {source.source_id for source in request.sources if source.excerpt and source.excerpt.strip()}

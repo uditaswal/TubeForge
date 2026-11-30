@@ -479,11 +479,13 @@ class PipelineOrchestrator:
             plan = self._kahani_plan_checkpoint(job, cancellation_requested)
             effective = self._effective_content_request(job)
             sources = [source.model_dump(mode="json") for source in effective.sources]
+            music_selection = self._kahani_music_checkpoint(job)
+            music_options = {'music_selection': music_selection} if music_selection.kind != 'synthesized' else {}
             from tubeforge.pipeline.kahani_staging import stage_and_register
             cancelled = cancellation_requested or (lambda: False)
             with self.clip_runner._keepalive(cancelled):
                 folder = stage_and_register(self, job, worker_id=worker_id, clock=clock, cancelled=cancelled,
-                                            producer=lambda folder: self.kahani_producer(plan, sources, folder, cancelled))
+                                            producer=lambda folder: self.kahani_producer(plan, sources, folder, cancelled, **music_options))
             # Publishing requires the same durable evidence checkpoint as Day
             # review. Keep the captured source policy; this is not an approval.
             from tubeforge.pipeline.channel_safety import disclosure_record, read_audio
@@ -509,6 +511,7 @@ class PipelineOrchestrator:
             preflight = getattr(self.kahani_producer, "preflight", None)
             if preflight is not None:
                 preflight()  # Fail before a writer call when the worker cannot render.
+            self._kahani_music_checkpoint(job)
             plan = self._kahani_plan_checkpoint(job, cancellation_requested)
             effective = self._effective_content_request(job)
             package = build_content_package(plan, [source.model_dump(mode="json") for source in effective.sources])
@@ -1582,6 +1585,24 @@ class PipelineOrchestrator:
         worker_id = getattr(check, "worker_id", None) or getattr(owner, "worker_id", None)
         clock = getattr(check, "clock", None) or getattr(owner, "clock", None) or (lambda: datetime.now(UTC))
         return worker_id, clock
+
+    def _kahani_music_checkpoint(self, job: PipelineJob):
+        """Freeze the existing catalogue selection before script generation."""
+        from tubeforge.pipeline.music import MusicSelection, MusicTrackRecord, resolve_bed
+        stage, name = JobState.CONTENT_GENERATING, 'kahani_music_selection'
+        if self.artifacts.get(job.id, stage, name) is None:
+            selected = resolve_bed(self.music_catalog, job.request.music_track)
+            saved = {'requested_music': job.request.music_track, 'kind': selected.kind,
+                     'record': selected.record.model_dump(mode='json') if selected.record else None}
+            self._checkpoint_json(job.id, stage, name, saved)
+        else:
+            saved = self._required_json(job.id, stage, name)
+        if saved.get('requested_music') != job.request.music_track or saved.get('kind') not in {'track', 'silence', 'synthesized'}:
+            raise ProviderValidationError('saved Kahani music selection changed')
+        record = MusicTrackRecord.model_validate(saved['record']) if saved['kind'] == 'track' else None
+        if record and (not Path(record.path).is_file() or self._checksum(Path(record.path)) != record.checksum_sha256):
+            raise ProviderValidationError('selected Kahani music changed or is unavailable')
+        return MusicSelection(saved['kind'], record)
 
     def _kahani_verified_sources_required(self, job: PipelineJob) -> bool:
         """Freeze the operator's source policy before research or narration starts.

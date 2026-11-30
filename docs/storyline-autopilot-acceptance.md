@@ -1,3 +1,20 @@
+# Current acceptance status — 30 November 2026
+
+**VERIFIED** for the local feature integration described here. Series orchestration and signed-in fixture workflows are **VERIFIED**; the real Hindi selected-music run reached `final_ready` and passed technical QA. Full audiovisual creative acceptance remains pending. Historical checkpoints follow this current summary.
+
+- Branch/worktree: `codex/test-resource-review`, `/home/uditaswal/docker/tubeforge/Youtube_Video_Producer`; orchestration committed through `9c6ad18`, followed by this approved adapter change. Dev `94bec84` is merged; snapshot branch untouched.
+- Profiles route through the registry; migrations 0043/0044 round-trip on temporary SQLite. Existing account groups and shared music library are reused. Ordered production, missed-day recovery, metadata/defaults, pending edits, exact-approved draft preparation and exact-post deadlines have scoped regression/browser evidence below.
+- The operator approved the narrow existing media adapter and Hindi preview changes on 30 Nov. Music/default/silence propagation, frozen checksums, shared decoding, Hindi language/cache behavior are implemented. No new mixing/mastering/timing algorithm or publication permission.
+- Focused media command: `scripts/with_disk_tmp.sh timeout 90s .venv-benchmark/bin/python -m pytest -q tests/test_kahani_music_selection.py tests/test_kokoro_identity.py tests/test_kahani_binding.py tests/test_kahani_batch_request.py` — **13 passed**, 4.00 s. `tests/test_kahani_local.py` — **2 passed**, 0.73 s.
+- `tests/test_hindi_voice_preview.py` — **1 passed**, 10.98 s, outside sandbox; synthesis is mocked. Hindi API language, canonical voices, cache reuse/invalidation and unavailable-model refusal covered.
+- `TUBEFORGE_SERIES_BROWSER=1 TUBEFORGE_SERIES_BROWSER_EVIDENCE=data/tmp/series-hindi-media-browser-review scripts/with_disk_tmp.sh timeout 180s .venv-benchmark/bin/python -m pytest -q tests/test_story_profiles_browser.py` — **1 passed**, 32.65 s, outside sandbox. Inspected Media tools screenshots at 1440/768/390 px: controls/player/upload success readable, no horizontal overflow. Hindi voice synthesis uses fixtures.
+- Isolated real acceptance reuses `docs/evidence/kahani/t11-plan.json` and its accepted sources, with local `hf_beta` and the supplied Bansuri catalogue track. Docker has networking disabled, one CPU and no live database/service writes; new writer/research calls are guarded against. Prior failures/evidence are retained under `data/tmp/series-local-media-acceptance/`.
+- Browser preflight alone did not prove capture: the first two full attempts exposed unwritable arbitrary-UID browser cache paths. Task-local XDG directories plus the supported `HYPERFRAMES_BROWSER_PATH=/usr/bin/chromium` override passed a real **1.000 s, 1080×1920** short capture. The full run then reached `final_ready` with that setting. Details and review limitations follow.
+
+Development validation is finished; this change is ready for branch review. Operator full video playback review is still needed before creative acceptance of the sample; the operator accepted the complete audio mix on 30 Nov. Live connection/uploads, paid calls and Instagram publication remain outside scope. Exact video approval and exact post permission remain separate operator actions.
+
+---
+
 # 30 November 2026: dev/spine reconciliation
 
 ## Done
@@ -177,3 +194,43 @@ Pending episode editing now permits an explicit subset of that episode's saved c
 ## Operator-approved remaining media scope (30 Nov)
 
 The operator explicitly approved the narrow existing-adapter/Hindi-preview changes and one local acceptance render proposed in `docs/storyline-media-boundary.md`. This reopens only that integration scope; no paid calls, live uploads, new audio/render algorithms, or permission bypass. Next: implement that approved wiring through existing shared media, then run the one real local Hindi Short acceptance. The full goal remains active and real music/Hindi playback remains unaccepted until proved.
+
+
+## Real selected-music Kahani acceptance (30 Nov)
+
+**VERIFIED** for local pipeline execution and encoded technical QA; **IMPLEMENTED** pending full audiovisual creative review. No paid calls, live service/database writes or uploads.
+
+Command: `scripts/with_disk_tmp.sh bash data/tmp/series-local-media-acceptance/run-container.sh` using the existing image, current source mounted read-only, `--network none --cpus 1 --memory 3g`, scratch SQLite/artifacts, local models and `HYPERFRAMES_BROWSER_PATH=/usr/bin/chromium`. The harness reuses the accepted T11 plan/source packet, refuses live writer/research calls, and exercises profile → Batch request → existing worker/registry → existing Kahani producer. State: `final_ready`; new writer/research calls **0**; no final-video or post permission granted.
+
+Exact artifact: `data/tmp/series-local-media-acceptance/artifacts/batch-dc672f23000c5e2dd524c78e54d4651f2bdf5099ee2043ad/kahani-renders/attempt-73wx3gos/final.mp4`.
+SHA-256: `5fdb38a01e7d54181b03e7d6e7f9497c822525d739c531fb18ff3c1ad1566569`.
+
+- `ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels -show_entries format=duration -of json <final.mp4>`: H.264 1080×1920, 30 fps; AAC mono 48 kHz; duration **54.512 s**.
+- `scripts/with_disk_tmp.sh ffmpeg -v error -i <final.mp4> -f null -`: exit **0**, full decode, empty error log (`full-decode.log`).
+- `scripts/with_disk_tmp.sh .venv-benchmark/bin/python .agents/skills/om-video-quality/qa_check.py <attempt-folder>`: no FAIL; 12 PASS / 6 WARN. Encoded **−14.32 LUFS**, **−1.94 dBTP**; no narration clipping, ≥1 s silence or scene-level jumps. Provenance identifies local `hf_beta` and the selected Bansuri file with frozen SHA `5dd092d767c421500a449f999a08b948c5fd31759b537ae41253f1c2f69b78c8`.
+- Inspected `overview.jpg` (one frame/second across the whole clip) and `boundaries.jpg` (32 indexed opening/midpoint/boundary/end frames; indices in `boundary-frames.json`). These are frame inspections, not a claim to have watched/listened to the full video.
+
+| Time / scene | Evidence / observed behavior | Outcome / next review |
+| --- | --- | --- |
+| 0–7.87 s / 1 | Hanuman/vanara rig and readable Hindi hook/caption highlights; opening fade | Technical frame pass; long hook is inherited from the accepted plan |
+| 7.87–21.70 s / 2–3 | Unconscious characters, then Jambavan addresses Hanuman; stable identities and captions | Scene relationship visible; no blank interior frame sampled |
+| 21.70–34.14 s / 4–5 | Flying vanara, mountain setting, herb reveal | Reveal/transition sampled; some small place labels need full-size playback |
+| 34.14–47.06 s / 6–7 | Mountain raised, then recovered characters | Captions readable in inspected frames; transitions retain short previous-scene captions |
+| 47.06–54.51 s / 8 | Hanuman closes, final fade | Legacy ending; this was an integration fixture, not a new viral-script acceptance |
+| Full mix | Measured loudness/true peak and narration-health pass; 33/546 music windows flagged (31 short stretches) | Advisory masking requires listening; no mix algorithm changed |
+| Caption alignment | Existing aligner uses proportional fallback on lines 0 and 5 after word-count mismatch | Recorded in timeline; no timing algorithm changed |
+
+QA's remaining warnings: inherited long hook/legacy non-loop ending; generic checker does not find Kahani's root `timeline.json` or root `thumbnail.jpg` at its reference-profile paths; music-under-speech advisory. The actual root thumbnail exists. Do not treat these compatibility warnings as proof of missing artifacts or creative acceptance. This session explicitly returned “you do not support audio input” when offered the complete extracted mix; listening was not performed. The full mix was presented to the operator for review. Full creative/video approval and exact post permission remain separate, ungranted actions.
+
+Operator listening result (30 Nov): **“Clear; accept this audio mix.”** Applies to the presented full mix extracted from SHA `5fdb38a0…`; clears the advisory masking/listening concern for this exact sample. It is not final-artifact publication approval or exact-post permission. Full-motion video review remains unclaimed.
+
+
+## Final changed-media regression and handoff (30 Nov)
+
+`scripts/with_disk_tmp.sh timeout -k 10s 300s .venv-benchmark/bin/python -m pytest -q tests/test_kahani_music_selection.py tests/test_kokoro_identity.py tests/test_kahani_binding.py tests/test_kahani_batch_request.py tests/test_kahani_local.py tests/test_render_spine.py tests/test_hindi_voice_preview.py` — **35 passed**, 28.53 s, outside sandbox. Log: `data/tmp/series-final-media-regression.log`. This covers the changed adapter, selection identity/defaults/silence, decoding timeout, Hindi/cache behavior, existing shared engine/registry and signed-in settings/API boundary.
+
+Broader end-stage attempts remain **incomplete**, not passed: the 108-test group timed out124 after104 results inside the sandbox at TestClient; the 109-test outside group timed out124 after47 results during high disk I/O pressure (some avg10 roughly39–60, memory pressure low). Logs: `data/tmp/series-final-regression.log` and `data/tmp/series-final-regression-outside.log`. No failing assertion was reported. The prior coherent 76-test series stage passed and remains recorded above; unchanged series code was not put through another repeated suite loop. Current changed-media validation and the prior signed-in Hindi browser acceptance pass.
+
+`git diff --check` passed; `.gitignore` already excludes `data/` evidence/media/test logs, confirmed with `git check-ignore -v`; `git ls-files -ci --exclude-standard` returned none. No task container, Chromium, capture or FFmpeg process remained after the render; no deployed service was modified. Keep local catalogue/media files with this worktree when reproducing acceptance.
+
+Review scope: profile/calendar/queue/revision/metadata/defaults/destination/preparation/deadline orchestration through existing services; checksum-frozen Kahani music adapter and local Hindi previews. Next operator actions: review this branch, merge/deploy through the normal process, inspect the full-motion sample before creative approval, then connect/authorize exact posts as desired. No remote push, main merge, deployment, live upload, paid call or Instagram publication was performed.

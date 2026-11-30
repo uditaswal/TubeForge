@@ -26,7 +26,9 @@ from tubeforge.media import word_timing as alignment
 from tubeforge.rendering.kahani import captions
 from tubeforge.rendering.shorts import audio_health
 from tubeforge.rendering.kahani.schema import KahaniPlan, narration_words, normalize
-from tubeforge.rendering.shorts.audio import synth_music
+from tubeforge.rendering.shorts.audio import load_track_bed, synth_music
+from tubeforge.rendering.shorts.encode import file_hash
+from tubeforge.pipeline.music import MusicSelection
 
 SR = 48_000
 LEAD_S = 0.5
@@ -195,6 +197,34 @@ def build_content_package(plan: KahaniPlan, sources: list[dict]) -> dict:
 
 
 # ───────────────────────────── the run ─────────────────────────────
+def _music_bed(selection: MusicSelection, count: int, title: str, *, ffmpeg: str, cancelled):
+    if selection.kind == 'track':
+        record = selection.record
+        if record is None:
+            raise KahaniError('selected music has no catalogue identity')
+        track_path = Path(record.path)
+        def require_selected_track():
+            if not track_path.is_file() or file_hash(track_path) != record.checksum_sha256:
+                raise KahaniError('selected music changed or is unavailable')
+        require_selected_track()
+        from tubeforge.core import runtime_settings
+        timeout = runtime_settings.shared().value('kahani.music_decode_timeout_seconds', 60)
+        bed = load_track_bed(track_path, count, ffmpeg=ffmpeg,
+                             deadline=time.monotonic() + timeout, cancelled=cancelled)
+        require_selected_track()
+        music = {'mode':'track', 'source_path':record.path, 'source_sha256':record.checksum_sha256}
+        music_license = {**record.model_dump(mode='json', exclude={'path'}), 'asset':'music', **music}
+    elif selection.kind == 'silence':
+        bed, music = np.zeros(count, dtype=np.float32), {'mode':'silence'}
+        music_license = {'asset':'music', 'mode':'silence', 'note':'no music bed was selected'}
+    elif selection.kind == 'synthesized':
+        bed, music = synth_music(count, title)
+        music_license = {'asset':'music', 'mode':'synthesized', 'note':'original synthesized signals, no sampled recording — no external licence applies'}
+    else:
+        raise KahaniError('unsupported music selection')
+    return bed, music, music_license
+
+
 def produce(
     plan: KahaniPlan,
     out: Path,
@@ -210,6 +240,7 @@ def produce(
     cancelled: Callable[[], bool] = lambda: False,
     alignment_budget_seconds: float = 600.0,
     voice_model_name: str = "kokoro-v1.0",
+    music_selection: MusicSelection | None = None,
 ) -> KahaniOutputs:
     from tubeforge.rendering.shorts.encode import RenderCancelled
 
@@ -239,7 +270,8 @@ def produce(
     timings = scene_timings(spans, duration, len(plan.scenes))
 
     check_cancelled()
-    bed, music = synth_music(len(voice), plan.title)
+    bed, music, music_license = _music_bed(music_selection or MusicSelection('synthesized'),
+                                             len(voice), plan.title, ffmpeg=ffmpeg, cancelled=cancelled)
     mixed = narration.narration_mix(voice, SR, bed, ffmpeg=ffmpeg, cancelled=cancelled)
     polished, placed, bed_info, mix = mixed.voice, mixed.bed, mixed.info, mixed.mix
     raw, mix_wav = mix_dir / "mix-raw.wav", mix_dir / "mix.wav"
@@ -289,7 +321,7 @@ def produce(
         "narration_health": health, "music_under_speech": audio_health.music_under_speech(polished, placed, SR),
         "sfx_enabled": False, "sound_effects": [],
         "audio_licenses": [
-            {"asset": "music", "mode": "synthesized", "note": "original synthesized signals, no sampled recording — no external licence applies"},
+            music_license,
             *voice_licenses,
         ],
         "music": music, "mix_chain": {"voice": mastering.VOICE_POLISH, "music_carve": mastering.MUSIC_CARVE, **bed_info},

@@ -78,7 +78,10 @@ def main() -> None:
     from tubeforge.pipeline.publication_deadline import PublicationDeadlineService
     from tubeforge.pipeline.manual_publish import ManualPublishService
     from tubeforge.db.batch_review import BatchReviewRepository
-    reviews = BatchReviewRepository(database.session_factory, settings.pipeline.voice.artifact_root, None)
+    from tubeforge.pipeline.music import MusicCatalog
+    music_catalog = MusicCatalog(settings.pipeline.voice.artifact_root.parent / 'music',
+        settings.pipeline.video_generation.music_catalog, ffprobe=str(settings.pipeline.voice.ffprobe_executable))
+    reviews = BatchReviewRepository(database.session_factory, settings.pipeline.voice.artifact_root, music_catalog)
     drafts = ManualPublishService(database.session_factory, review_repository=reviews)
     deadlines = PublicationDeadlineService(database.session_factory, drafts)
     from tubeforge.db.repositories import ArtifactRepository, JobRepository

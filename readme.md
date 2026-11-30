@@ -71,7 +71,7 @@ Then open the same dashboard address on your computer. Configure and start a hos
 
 Reference bundles can be imported with `tubeforge import-reference --folder <directory> --title <title>` after upgrading the selected database. They appear in Generations as read-only references; only files listed in the bundle’s `SHA256SUMS` are verified against the supplied manifest. The command uses the configured database and artifact root.
 
-1. Create a generation from a topic and brief, or queue work through a batch plan or schedule. Batch plans can retain a Kahani profile choice, but Kahani production remains unavailable until its worker is connected; see [batch plans](docs/batch-plans.md).
+1. Create a generation from a topic and brief, or queue work through a batch plan or schedule. Batch plans route the Hindi Kahani profile through the existing pipeline registry and require its local worker dependencies; see [batch plans](docs/batch-plans.md).
 2. Review the generated script and approve the exact version you want to render.
 3. Review the preview, approve it, and inspect the final video and quality checks.
 4. For a clip, review each selected moment and approve the exact clip before preparing a publishing draft.
@@ -82,7 +82,7 @@ Clipping, upload preparation and scheduling have different provider and account 
 Clip delivery requires a clip-specific rights/disclosure review and a verified clip QA report. On the migration branch, open the Clips job’s “Review clip rights and disclosure” section after creating its Publishing thumbnail. Check the evidence, then explicitly approve the video, thumbnail and declaration. The worker now measures clip QA, replacing legacy placeholder reports when it reaches quality review. Real three-clip Docker acceptance remains pending; see the migration plan. Identical video bytes registered to another job are rejected so that a job cannot inherit another job’s rights review. See the [migration plan](docs/peakcut-adoption-plan.md).
 
 Music catalogue uploads accept tracks without licence details; unknown rights are displayed as not recorded. Supplying details remains optional. The operator is responsible for use of supplied recordings.
-Batch music selection delegates mood/ranking metadata to the existing shared music library and uses only tracks registered in the publishing catalogue. Missing library metadata leaves the pipeline default. Standard requests retain selected tracks for retries; the existing Kahani builder currently clears music selection, so a selected library bed is not yet integrated into Kahani. The supplied tracks have filename-inferred tags that have not been listening-reviewed; the operator reports permission from Star Plus. The local music files and catalogue are specific to the checkout mounted by the running stack.
+Batch music selection delegates mood/ranking metadata to the existing shared music library and uses only tracks registered in the publishing catalogue. Missing library metadata leaves the pipeline default. Standard and Kahani requests retain explicit track choices for retries. Kahani freezes the selected catalogue checksum before script generation and refuses a changed or missing file; “no music” stays silent and the unset choice uses the existing synthesized default. This adapter is implemented; real local artifact acceptance is recorded in `docs/storyline-autopilot-acceptance.md`. The supplied tracks have filename-inferred tags that have not been listening-reviewed; the operator reports permission from Star Plus. The local music files and catalogue are specific to the checkout mounted by the running stack.
 
 ## Accounts and publishing
 
@@ -140,3 +140,5 @@ The application is organised under `src/tubeforge/`, with the dashboard in `api/
 In **Media tools**, browse the existing music catalogue, upload an audio file and preview tracks or configured narrator voices. The same selectors return to Studio with their selections retained. Series defaults are saved separately in Batch plans.
 
 See [series profile workflow](docs/storyline-profiles.md) for Studio-connected profiles, episode editing and reviewed publishing deadlines. Integration validation is recorded in [acceptance](docs/storyline-autopilot-acceptance.md).
+
+Media tools → Voice sample pipeline → **Hindi Kahani samples** previews the canonical local Hindi voices. Batch profiles and episode editors load voices for their selected pipeline. Hindi preview needs the local Kokoro models; missing models report an error rather than use an English or paid fallback. Samples are cached by voice, language, model identity and speed.

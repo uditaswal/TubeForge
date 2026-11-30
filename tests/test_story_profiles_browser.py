@@ -23,6 +23,10 @@ def test_series_controls_audio_and_pending_editor_responsive(tmp_path, monkeypat
     settings = Settings(app=AppConfig(name='Series browser', environment='test'),
         database=DatabaseConfig(url=f"sqlite:///{tmp_path / 'series.db'}"), auth=AuthConfig(enabled=True),
         pipeline={'voice':{'artifact_root':tmp_path / 'artifacts'}})
+    for name in ('model.onnx','voices.bin'):
+        (tmp_path/name).write_bytes(b'preview fixture')
+    settings.pipeline.kokoro.model_path=tmp_path/'model.onnx'
+    settings.pipeline.kokoro.voices_path=tmp_path/'voices.bin'
     db = create_database(settings.database)
     Base.metadata.create_all(db.engine)
     app = create_app(settings)
@@ -58,6 +62,8 @@ def test_series_controls_audio_and_pending_editor_responsive(tmp_path, monkeypat
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(payload.getvalue())
     monkeypatch.setattr(app.state.runtime.orchestrator.voice, 'synthesize', synthesize_preview)
+    from tubeforge.providers.voice.kokoro import KokoroVoiceProvider
+    monkeypatch.setattr(KokoroVoiceProvider,'synthesize',lambda self,request:synthesize_preview(request))
     plan = '## Episode\n```yaml\nid: browser-episode\ntitle: Episode one\nconcept: Explain the family\n```\n'
     try:
         with sync_playwright() as playwright:
@@ -126,12 +132,18 @@ def test_series_controls_audio_and_pending_editor_responsive(tmp_path, monkeypat
                 with page.expect_response(lambda response: '/api/voices/piper/preview' in response.url) as voice_sample:
                     page.get_by_role('button',name='Preview voice',exact=True).click()
                 assert voice_sample.value.ok
+                page.locator('#voicePreviewProfile').select_option('kahani')
+                page.locator('#voiceSelect').select_option('hf_beta')
+                with page.expect_response(lambda response: '/api/voices/hf_beta/preview' in response.url) as hindi_sample:
+                    page.get_by_role('button',name='Preview voice',exact=True).click()
+                assert hindi_sample.value.ok
                 for name,width,height in [('desktop',1440,1000),('tablet',768,1024),('phone',390,844)]:
                     page.set_viewport_size({'width':width,'height':height})
                     page.screenshot(path=str(evidence/f'media-{name}.png'),full_page=True)
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
                 page.evaluate("location.hash='studio'")
                 page.locator('#createForm #voiceSelect').wait_for(state='visible')
+                page.wait_for_function("document.querySelector('#voiceSelect').value==='piper'")
                 assert page.evaluate("new FormData(document.querySelector('#createForm')).get('voice_id')")=='piper'
                 assert page.evaluate("new FormData(document.querySelector('#createForm')).get('music_track')")=='Browser calm bed'
                 # Seed exact draft/review fixtures; browser actions still call real authenticated APIs.

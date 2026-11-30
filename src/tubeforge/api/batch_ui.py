@@ -17,7 +17,7 @@ _MAIN_HTML = '''<main>
 <label class="inline" for="batchPlan">Plan ID <input id="batchPlan" value="default" pattern="[a-z0-9\\-]{1,80}" required></label>
 <label class="inline" for="scriptMode">Scripts <select id="scriptMode"><option value="">As set in each short</option><option value="assist">Assist: the writer fits and checks my script</option><option value="exact">Exact: use my script word for word</option></select></label>
 <label class="inline" for="videoProfile">Video profile <select id="videoProfile"><option value="">As set in each short</option><option value="standard">Standard</option><option value="kahani">Kahani</option></select></label>
-<label class="inline" for="kahaniVoice">Kahani voice <select id="kahaniVoice"><option value="">As set in each short (default hf_beta)</option><option value="hf_alpha">hf_alpha</option><option value="hf_beta">hf_beta</option></select></label></div>
+<label class="inline" for="kahaniVoice">Kahani voice <select id="kahaniVoice"><option value="">As set in each short (default hf_beta)</option><option value="hf_alpha">hf_alpha</option><option value="hf_beta">hf_beta</option><option value="hm_omega">hm_omega</option><option value="hm_psi">hm_psi</option></select></label></div>
 </div>
 <ol id="importErrors" class="import-errors" role="alert" hidden></ol>
 <details id="importNotes" class="import-notes" hidden><summary id="importNotesSummary"></summary><ul id="importNotesList"></ul></details>

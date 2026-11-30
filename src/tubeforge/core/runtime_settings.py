@@ -63,6 +63,8 @@ DEFINITIONS: tuple[Definition, ...] = (
                "Maximum exact reviewed drafts that can be armed together. Applies to the next request without restart; never approves unseen videos.", "int", lambda s: 30, 1, 200),
     Definition("publishing.draft_prepare_limit", "Publishing", "Approved videos prepared per worker cycle",
                "Maximum opt-in exact-approved videos turned into local drafts in one publisher cycle. Applies on the next cycle without restart. Never submits or arms a post; errors need an operator decision.", "int", lambda s: 1, 1, 20),
+    Definition("kahani.music_decode_timeout_seconds", "Kahani Shorts", "Time allowed to read selected music (seconds)",
+               "Time to decode a selected local catalogue track using the existing audio reader. Applies at the next music stage without restart; a missing or changed explicit selection fails instead of substituting music.", "int", lambda s: 60, 5, 600),
     Definition("script.ai_revision_limit", "Your own scripts", "AI revision rounds per script",
                "Operator-requested revision rounds allowed along one script's revision chain. Applies to the next revision request without a restart. Each round keeps the writer's existing two-attempt allowance and still needs exact review.", "int", lambda s: 2, 1, 10),
     Definition("script.exact_by_default", "Your own scripts", "Use every script I provide word for word",

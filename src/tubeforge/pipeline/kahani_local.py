@@ -4,11 +4,23 @@ from __future__ import annotations
 import importlib.util
 import os
 import shutil
+import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 from tubeforge.core.errors import ProviderValidationError
 from tubeforge.media import word_timing as alignment
 from tubeforge.rendering.kahani import hyperframes_renderer
+
+
+@contextmanager
+def browser_environment():
+    """Writable child-process cache for arbitrary container UIDs; no HOME mutation."""
+    with tempfile.TemporaryDirectory(prefix='kahani-browser-') as temporary:
+        root = Path(temporary)
+        for name in ('config', 'cache'):
+            (root / name).mkdir()
+        yield {'TMPDIR':str(root), 'XDG_CONFIG_HOME':str(root/'config'), 'XDG_CACHE_HOME':str(root/'cache')}
 
 
 class KahaniLocalProducer:
@@ -43,7 +55,7 @@ class KahaniLocalProducer:
             raise ProviderValidationError('Kahani reel templates are missing')
         return candidates[-1], threads, budget, binary, node_path
 
-    def __call__(self, plan, sources, folder, cancelled):
+    def __call__(self, plan, sources, folder, cancelled, *, music_selection=None):
         from tubeforge.pipeline import kahani_short
         model, threads, budget, binary, node_path = self.preflight()
         if cancelled():
@@ -51,6 +63,9 @@ class KahaniLocalProducer:
             raise RenderCancelled('cancelled before Kahani models load')
         tts = kahani_short.kokoro_hindi_tts(Path(self.kokoro.model_path), Path(self.kokoro.voices_path))
         aligner = alignment.WhisperLineAligner(str(model), threads=threads)
-        renderer = hyperframes_renderer.HyperFramesRenderer(hyperframes_bin=binary, node_path=node_path, cancelled=cancelled)
-        kahani_short.produce(plan, folder, sources=sources, tts=tts, aligner=aligner, renderer=renderer,
-                             ffmpeg=self.ffmpeg, cancelled=cancelled, alignment_budget_seconds=budget)
+        with browser_environment() as env:
+            renderer = hyperframes_renderer.HyperFramesRenderer(hyperframes_bin=binary, node_path=node_path,
+                cancelled=cancelled, env=env)
+            kahani_short.produce(plan, folder, sources=sources, tts=tts, aligner=aligner, renderer=renderer,
+                                 ffmpeg=self.ffmpeg, cancelled=cancelled, alignment_budget_seconds=budget,
+                                 music_selection=music_selection)

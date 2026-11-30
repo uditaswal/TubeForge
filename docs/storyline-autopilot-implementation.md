@@ -1,6 +1,6 @@
 # Studio-connected storyline implementation
 
-Status: **IMPLEMENTED** in part; full integration **NOT STARTED**. Scope follows `storyline-autopilot-review.md`, extended by the operator's requested Studio controls.
+Status: **VERIFIED** for local feature integration and signed-in fixture workflows. The real selected-music run reached final_ready and passed technical QA; the operator accepted its full audio mix. Full-motion creative approval and live rollout remain separate. Scope follows `storyline-autopilot-review.md`, extended by the operator's requested Studio controls.
 
 ## Acceptance phases
 
@@ -10,15 +10,15 @@ Status: **IMPLEMENTED** in part; full integration **NOT STARTED**. Scope follows
 4. Publishing policies: manual/automatic dispatch, editable descriptions and deadline behavior, including operator-requested fallback to scheduled publication when metadata editing is missed. Explicit configuration must record authorization and immutable effective metadata; retain platform readiness checks. Evidence: fake-clock deadline/partial failure/reconciliation cases and UI. Live publication remains separately authorized.
 5. Final integration: broader relevant regression once coding settles; inspect real artifacts and signed-in dashboard. Record runtime/Instagram gaps truthfully.
 
-## Requirement evidence tracker
+## Current requirement evidence (30 Nov)
 
-- Audio selection/upload/library/playback: existing `/api/music` and preview endpoints; integration pending.
-- Voice selection/playback: existing `/api/voices` and preview endpoints; integration pending.
-- Scripts and AI edit guidance: existing Studio script revision/prompt tools; batch configuration in progress.
-- Existing Kahani/Story pipeline: use `build_batch_request` → Studio `_video_request`; no competing pipeline.
-- Named profile/accounts/ordered autopilot: pending.
-- Manual/automatic upload and configurable deadline metadata fallback: pending.
-- Final regression and signed-in inspection: pending.
+- **VERIFIED** with scoped tests and signed-in fixture workflows: registry-backed Hindi profiles, existing account groups, ordered episode snapshots, profile/episode editing, descriptions/tags, missed-day production recovery, exact-artifact review, opt-in draft preparation, exact-post deadline authorization and cancellation. Commands/results are in `storyline-autopilot-acceptance.md`.
+- **VERIFIED** with local fixtures: shared Media tools music upload/streaming, narrator playback, responsive controls and selection retention; Hindi preview language/cache/failure behavior. These checks do not prove real synthesis or the resulting final mix.
+- **IMPLEMENTED**: explicit Kahani music/default/silence selection through existing shared media calls, checksum binding and provenance; canonical four Hindi voice previews. Operator approved this narrow media adapter scope on 30 Nov.
+- **VERIFIED** for real local technical integration: production voice/music/render path. The isolated reused-script run reached final_ready after using supported installed-Chromium configuration. Encoded technical QA passed; the operator accepted the complete mix. Full-motion creative video review remains unclaimed.
+- Live account connection, upload, remote push, Instagram publication and paid calls remain outside this acceptance.
+
+The following checkpoints retain stage history; use this section and `storyline-autopilot-acceptance.md` for current status.
 
 ## Current checkpoint
 

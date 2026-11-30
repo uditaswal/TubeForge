@@ -62,7 +62,7 @@ def build_kahani_request(short, settings):
     return ContentRequest.model_validate({**base.model_dump(mode='json'), 'prompt_version': KAHANI_PROFILE,
                                           'language': 'hi', 'voice_id': short.voice_id or 'hf_beta',
                                           'exact_script': bool(exact), 'script_fit_notes': (),
-                                          'target_duration_seconds': short.length_s, 'music_track': None})
+                                          'target_duration_seconds': short.length_s})
 
 
 def _build_base_request(short, settings, *, preserve_exact=False):

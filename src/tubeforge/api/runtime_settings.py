@@ -127,6 +127,7 @@ _ON_PAGE = {
 _SECRET_WORDS = ("key", "token", "secret", "password", "encryption", "cookie")
 # Environment variables that change how runs behave. Values are never shown: they live in the process that reads them.
 _ENVIRONMENT = (
+    ("HYPERFRAMES_BROWSER_PATH", "worker", "Existing Chrome/Chromium executable for local capture. Set this when the container user cannot use HyperFrames managed browser cache. Restart the worker after a change.", True),
     ("TUBEFORGE_CONFIG", "web, worker", "Which config file to load.", True),
     ("TUBEFORGE_WORKER_MODES", "worker", "all, clips or shorts: which kind of job this worker takes (scripts/stackctl.sh sets it).", True),
     ("TUBEFORGE_RUNTIME_SETTINGS", "web, worker, runner", "Where this page's values are stored.", True),

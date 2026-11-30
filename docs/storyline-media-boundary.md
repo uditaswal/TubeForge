@@ -1,10 +1,10 @@
-# Kahani media selection: remaining integration decision
+# Approved Kahani media selection integration
 
-Status: **NOT STARTED** for implementation. On 30 November the operator explicitly approved the narrow adapter/preview changes below and one local acceptance render, with no paid calls or uploads. The earlier boundary is reopened only for this integration.
+Status: **IMPLEMENTED**; the real local selected-music run reached final_ready and passed encoded technical QA; full audiovisual creative review remains pending. On 30 November the operator explicitly approved the narrow adapter/preview changes below and one local acceptance render, with no paid calls or uploads. The earlier boundary is reopened only for this integration.
 
 The operator's 30 November instruction says: **“Add no audio, word-timing, mixing, mastering or render code. Use tubeforge.media and the registry.”** The binding series contract repeats this in `docs/render-spine.md`, “Series layer integration,” item 6. The series layer currently complies.
 
-## Current evidence
+## Evidence before the approved change
 
 - `scheduling/batch_requests.py`, `build_kahani_request`: explicitly overwrites `music_track` with `None`. An operator's selected catalogue track and “no music” choice therefore do not reach Kahani.
 - `pipeline/kahani_local.py`, `KahaniLocalProducer.__call__`: accepts plan, sources, output folder and cancellation; it has no selected-music input.
@@ -12,7 +12,7 @@ The operator's 30 November instruction says: **“Add no audio, word-timing, mix
 - `api/app.py`, `list_voices` / `preview_voice`: lists configured generic narrator voices, uses an English sample and passes `language="en"`. The checked-in configurations list English voices only. A successful generic voice sample does not verify Kahani's `hf_alpha` / `hf_beta` samples.
 - `media.voice` already has `language_for` and `kokoro_tts`; `media.mix.narration_mix` already supports a bed or `None`. No competing synthesis/mix implementation is needed.
 
-## Proposed narrow change for approval
+## Approved narrow change
 
 1. Retain the explicit music choice in the Kahani request, preserving the default synthesized behavior when no choice is made.
 2. Resolve and freeze the existing catalogue identity/checksum at the ordinary request/adapter boundary. Pass it through the existing Kahani producer call. Refuse a missing/changed explicitly selected file rather than silently substituting music.
@@ -27,4 +27,10 @@ Files expected to change: `scheduling/batch_requests.py`, `pipeline/orchestrator
 - One local Hindi Short using an already accepted script/plan, an explicit local catalogue track and the existing shared production spine. No new writer/model API call, live upload or publication.
 - Inspect frames, listen to the real voice/music result, and run the existing video QA including loudness/true-peak gates. One heavy job at a time after checking memory pressure; no software-GL/3D path.
 
-If the boundary stays closed, hand these integration requirements to the media owner. Keep the full audio-selection requirement unaccepted until the producer and Hindi previews support it; do not label the UI controls alone complete.
+The operator reopened this narrow integration boundary on 30 Nov. The completed local producer/preview evidence is in `storyline-autopilot-acceptance.md`; publication and full-motion creative approval remain separate.
+
+## Approved implementation checkpoint
+
+The selected music now reaches Kahani through a checksum-frozen catalogue record and the existing decoder/shared mix/master functions; silence and synthesized defaults are retained. Canonical Hindi preview voices use the existing local Kokoro adapter and language-aware cache. Focused tests and the signed-in fixture browser workflow pass; real selected-music production reached final_ready and passed technical QA; listening/full playback review remains pending. The isolated container needed task-local XDG directories and the supported `HYPERFRAMES_BROWSER_PATH` override; a real short capture passed before the full retry. See `storyline-autopilot-acceptance.md` for commands and current status.
+
+Final changed-media regression: **35 passed**, 28.53 s, outside sandbox. The operator accepted the full presented audio mix as clear; full-motion creative review is unclaimed. Local feature integration is VERIFIED, ready for branch review.

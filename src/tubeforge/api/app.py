@@ -18,6 +18,7 @@ import threading
 import time
 import wave
 from uuid import uuid4
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Request, status
@@ -624,10 +625,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # duplicate work when two browser tabs request the same new sample at once.
     voice_preview_lock = threading.Lock()
     voice_preview_text = "Welcome to TubeForge Studio. This is a local voice preview."
+    hindi_preview_text = "यह हिंदी कहानी की आवाज़ का नमूना है। धर्म और साहस की यह कहानी सुनिए।"
+    from typing import get_args
+    from tubeforge.rendering.kahani.schema import Voice as KahaniVoice
+    from tubeforge.providers.voice.kokoro import KokoroVoiceProvider
+    hindi_voice_ids = get_args(KahaniVoice)
+    kokoro_config = application_settings.pipeline.kokoro
+    hindi_preview_provider = (KokoroVoiceProvider(kokoro_config.model_copy(update={
+        'voices': tuple(dict.fromkeys((*kokoro_config.voices, *hindi_voice_ids)))}))
+        if kokoro_config.enabled and kokoro_config.model_path and kokoro_config.voices_path else None)
 
     def cached_voice_preview_path(voice_id: str) -> Path:
+        hindi = voice_id in hindi_voice_ids
+        sample = hindi_preview_text if hindi else voice_preview_text
+        voice_config = kokoro_config if hindi or voice_id != 'piper' else application_settings.pipeline.piper
+        models = []
+        for key in ('model_path', 'voices_path'):
+            configured = getattr(voice_config, key, None)
+            if configured is not None:
+                path = KokoroVoiceProvider._path(configured)
+                stamp = path.stat() if path.is_file() else None
+                models.append((str(path), stamp.st_size if stamp else None, stamp.st_mtime_ns if stamp else None))
         key = hashlib.sha256(
-            f"voice-preview-v1\\0{voice_id}\\0{voice_preview_text}".encode("utf-8")
+            json.dumps({'version':2, 'voice':voice_id, 'language':'hi' if hindi else 'en',
+                        'sample':sample, 'provider':'kokoro' if hindi else application_settings.pipeline.voice_provider,
+                        'models':models, 'speed':getattr(voice_config, 'speed', None)}, sort_keys=True).encode('utf-8')
         ).hexdigest()
         return Path(runtime.orchestrator.artifact_root) / "voice-previews" / f"{key}.wav"
 
@@ -1471,7 +1493,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
           const previewStatus=document.createElement('span'); previewStatus.className='sub'; previewStatus.style.marginLeft='8px'; previewStatus.setAttribute('aria-live','polite');
           voiceSelect.append(Object.assign(document.createElement('option'),{value:'',textContent:'Default local voice'})); voiceLabel.append(voiceSelect,voicePreview,previewStatus);
           form.querySelector('button[type="submit"]').before(voiceLabel);
-          fetch('/api/voices').then(response=>response.ok?response.json():[]).then(voices=>voices.forEach(voice=>voiceSelect.append(Object.assign(document.createElement('option'),{value:voice.id,textContent:voice.label+(voice.provider==='kokoro'?' — natural':'')}))));
+          const voiceScope=document.createElement('select');voiceScope.id='voicePreviewProfile';voiceScope.setAttribute('aria-label','Voice sample pipeline');voiceScope.append(new Option('Configured Studio voices','standard'),new Option('Hindi Kahani samples','kahani'));voiceScope.hidden=location.hash!=='#media';voiceLabel.prepend(voiceScope);let standardVoice='',voiceLoad=0;
+          async function loadVoiceChoices(scope,selected=''){const version=++voiceLoad;const response=await fetch('/api/voices?profile='+encodeURIComponent(scope));if(!response.ok){previewStatus.textContent='Could not load local voice choices.';return;}const voices=await response.json();if(version!==voiceLoad)return;voiceSelect.replaceChildren(new Option(scope==='kahani'?'Choose a Hindi voice sample':'Default local voice',''));for(const voice of voices)voiceSelect.append(new Option(voice.label+(voice.provider==='kokoro'?' — natural':''),voice.id));voiceSelect.value=selected;if(!voices.length)previewStatus.textContent='No local voices configured for this pipeline.';}
+          voiceSelect.addEventListener('change',()=>{if(voiceScope.value==='standard')standardVoice=voiceSelect.value;});
+          voiceScope.onchange=()=>{previewStatus.textContent=voiceScope.value==='kahani'?'Hindi samples are for the Kahani profile in Batch plans.':'';loadVoiceChoices(voiceScope.value,voiceScope.value==='standard'?standardVoice:'');};
+          window.addEventListener('hashchange',()=>{voiceScope.hidden=location.hash!=='#media';if(voiceScope.hidden&&voiceScope.value!=='standard'){voiceScope.value='standard';previewStatus.textContent='';loadVoiceChoices('standard',standardVoice);}});
+          loadVoiceChoices('standard');
           const musicLabel=document.createElement('label');musicLabel.textContent='Background music';const musicSelect=document.createElement('select');musicSelect.name='music_track';musicSelect.id='musicSelect';musicLabel.append(musicSelect);
           const musicPreviewRow=document.createElement('div');musicPreviewRow.style.marginTop='8px';musicPreviewRow.style.display='flex';musicPreviewRow.style.flexWrap='wrap';musicPreviewRow.style.gap='8px';const musicPreviewButton=Object.assign(document.createElement('button'),{type:'button',id:'musicPreviewButton',className:'secondary',textContent:'▶ Preview'});const musicPreviewAudio=Object.assign(document.createElement('audio'),{id:'musicPreviewAudio',controls:true});musicPreviewAudio.style.display='none';musicPreviewAudio.style.verticalAlign='middle';musicPreviewAudio.style.maxWidth='100%';musicPreviewRow.append(musicPreviewButton,musicPreviewAudio);musicLabel.append(musicPreviewRow);
           form.querySelector('button[type="submit"]').before(musicLabel);
@@ -2009,9 +2036,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"default_identity": config.default_channel_identity, "script_models": models, "all_script_models": all_models, "default_script_model": default_model, "profiles": [{"identity": name, "uses_default": name not in config.voice_profiles} for name in identities]}
 
     @app.get("/api/voices", tags=["voices"])
-    def list_voices() -> list[dict[str, str]]:
+    def list_voices(profile: Literal['standard', 'kahani'] = 'standard') -> list[dict[str, str]]:
         """Expose only configured local voices; no remote voice service is used."""
         pipeline = application_settings.pipeline
+        if profile == 'kahani':
+            return ([{'id':voice, 'label':'Hindi · '+voice, 'provider':'kokoro', 'language':'hi'}
+                     for voice in hindi_voice_ids] if hindi_preview_provider is not None else [])
         options = [
             {"id": voice, "label": voice.replace("_", " ").title(), "provider": "kokoro"}
             for voice in pipeline.kokoro.voices
@@ -2111,17 +2141,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/voices/{voice_id}/preview", tags=["voices"])
     def preview_voice(voice_id: str) -> FileResponse:
         """Return one persistent local sample for the selected configured voice."""
-        available = {item["id"] for item in list_voices()}
+        available = {item["id"] for item in [*list_voices(), *list_voices('kahani')]}
         if voice_id not in available:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="voice is not available")
         path = cached_voice_preview_path(voice_id)
         with voice_preview_lock:
             if not valid_voice_preview(path):
                 try:
-                    runtime.orchestrator.voice.synthesize(
+                    provider = hindi_preview_provider if voice_id in hindi_voice_ids else runtime.orchestrator.voice
+                    provider.synthesize(
                         VoiceRequest(
-                            text=voice_preview_text,
-                            language="en",
+                            text=hindi_preview_text if voice_id in hindi_voice_ids else voice_preview_text,
+                            language="hi" if voice_id in hindi_voice_ids else "en",
                             voice_id=voice_id,
                             section_id="dashboard-preview",
                             phrase_id="dashboard-preview-v1",
