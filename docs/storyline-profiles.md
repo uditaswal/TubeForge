@@ -22,3 +22,7 @@ Prepare exact reviewed publishing drafts through the existing Day review flow. I
 
 
 The **Music and voices** link opens the existing Media tools page, including track selection/playback, audio upload and configured voice previews. These are shared with Studio; returning to Studio retains selections. Save a series or episode default explicitly in Batch plans after listening. Voice samples use the configured narrator endpoint; this is not proof of every Kahani Hindi voice being configured. Kahani currently uses its own existing music path and clears the request's library track selection.
+
+## Recover missed production dates
+
+In **Batch plans → Overnight production**, enable **Resume missed production days after downtime** to resume the oldest saved production date one scheduler cycle at a time. Changing this choice without changing the time/zone/offset preserves the existing due date. When off, the last submission reports which dates were skipped; review and reschedule those episodes explicitly. This controls generation submission only. Existing script, final-artifact and exact-post reviews remain required; already armed publishing is controlled separately in Publishing.

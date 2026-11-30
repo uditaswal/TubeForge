@@ -209,3 +209,34 @@ def test_history_does_not_occupy_series_number_and_pending_edit_checks_active_id
     saved = plans.edit_pending('current', expected=current, replacement=one.model_copy(update={'series_id': 'other'}))
     changed = plans.edit_pending('next', expected=original, replacement=two.model_copy(update={'episode_number': 1}))
     assert changed['episode_number'] == 1 and saved['series_id'] == 'other'
+
+
+def test_missed_production_recovery_uses_persisted_dates_one_cycle_at_a_time(automation):
+    db, plans, control, scheduler, now = automation
+    for day in (3, 4):
+        plans.import_shorts([BatchShort(id=f'day-{day}', title=f'Day {day}', concept='Story',
+            publish_at=f'2026-11-0{day}T09:00:00+05:30')], commit=True, plan_id='week')
+    due = control.get('week')['next_run_at']
+    after_downtime = now + timedelta(days=2, hours=1)
+    # Changing recovery policy alone must not erase the persisted old due date.
+    control.configure('week', enabled=True, start_time='22:00', timezone='Asia/Kolkata', day_offset=1,
+                      catch_up_missed=True, now=after_downtime)
+    assert control.get('week')['next_run_at'] == due
+    targets = []
+    for _ in range(3):
+        result = scheduler.tick(now=after_downtime)[0]
+        targets.append(result['target_day'])
+        assert result['state'] == 'done'
+    assert targets == ['2026-11-02', '2026-11-03', '2026-11-04']
+    assert result['recovery_pending'] is False
+    assert scheduler.tick(now=after_downtime) == []
+    jobs = JobRepository(db.session_factory).list_recent()
+    assert len(jobs) == 5 and all(job.request.review_mode == 'manual' for job in jobs)
+
+
+def test_skip_policy_records_missed_dates_instead_of_silently_losing_them(automation):
+    _, _, control, scheduler, now = automation
+    result = scheduler.tick(now=now + timedelta(days=2, hours=1))[0]
+    assert result['target_day'] == '2026-11-02'
+    assert result['skipped_production_days'] == {'from': '2026-11-03', 'through': '2026-11-04'}
+    assert control.get('week')['last_run']['result']['skipped_production_days'] == result['skipped_production_days']

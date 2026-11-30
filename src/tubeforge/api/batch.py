@@ -52,6 +52,7 @@ class BatchAutomationRequest(BaseModel):
     start_time: str = Field(default='22:00', pattern=r'^([01][0-9]|2[0-3]):[0-5][0-9]$')
     timezone: str = 'Asia/Kolkata'
     day_offset: int = Field(default=1, ge=0, le=7)
+    catch_up_missed: bool = False
 
 
 class BatchHoldRequest(BaseModel):

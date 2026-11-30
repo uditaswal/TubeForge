@@ -47,7 +47,8 @@ def run_batch_schedule(sessions, schedule_id, build_request, *, now, run_key=Non
                 if planned.date() == day:
                     ids.append((planned.isoformat(), item['short'].get('episode_number') or 0, item['short']['id']))
             ids = [short_id for _, _, short_id in sorted(ids)]
-            details = {'ids': ids, 'target_day': day.isoformat()}
+            details = {'ids': ids, 'target_day': day.isoformat(),
+                       'scheduled_for': utc(schedule.next_run_at).isoformat()}
             run = ScheduleRunRecord(id=uuid4().hex, schedule_id=schedule_id, run_key=key, state='running', details_json='{}', started_at=now)
             session.add(run)
         details.update(owner=token, lease_until=(utc(now) + timedelta(minutes=5)).isoformat())
@@ -76,12 +77,28 @@ def run_batch_schedule(sessions, schedule_id, build_request, *, now, run_key=Non
         latest = json.loads(run.details_json)
         if latest.get('owner') != token:
             return {'state': 'running', 'reason': 'ownership changed'}
-        latest['result'] = result
-        run.details_json, run.state = json.dumps(latest), state
+        run.state = state
         if state != 'pending':
             run.finished_at = now
             schedule = session.get(ScheduleRecord, schedule_id)
             schedule.last_run_at = now
-            schedule.next_run_at = next_run(schedule.cron, schedule.timezone, now)
+            persisted_due = datetime.fromisoformat(details.get('scheduled_for', utc(schedule.next_run_at).isoformat()))
+            next_due = next_run(schedule.cron, schedule.timezone, persisted_due)
+            future = next_run(schedule.cron, schedule.timezone, now)
+            if options.get('catch_up_missed', False):
+                # One persisted target per scheduler cycle; publication and all
+                # script/artifact/post approval gates remain separate.
+                schedule.next_run_at = next_due
+                result['recovery_pending'] = utc(next_due) <= utc(now)
+            else:
+                schedule.next_run_at = future
+                if utc(next_due) <= utc(now):
+                    zone = ZoneInfo(schedule.timezone)
+                    result['skipped_production_days'] = {
+                        'from': (utc(next_due).astimezone(zone) + timedelta(days=options['day_offset'])).date().isoformat(),
+                        'through': (utc(future).astimezone(zone) + timedelta(days=options['day_offset'] - 1)).date().isoformat(),
+                    }
+        latest['result'] = result
+        run.details_json = json.dumps(latest)
         session.commit()
     return {'state': state, **result}

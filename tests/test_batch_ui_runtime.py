@@ -103,10 +103,10 @@ def test_automatic_production_settings_and_hold_use_signed_in_api(tmp_path):
         assert client.put('/api/batch-plans/hold', json={'hold':True}).status_code == 403
         context, run = runtime(client, client.get('/batch').text)
         assert context.eval('setting("autoEnabled").checked') is False
-        context.eval('setting("autoEnabled").checked=true;setting("autoTime").value="22:00";setting("autoZone").value="Asia/Kolkata";setting("autoOffset").value="1"')
+        context.eval('setting("autoEnabled").checked=true;setting("autoTime").value="22:00";setting("autoZone").value="Asia/Kolkata";setting("autoOffset").value="1";setting("autoCatchUp").checked=true')
         run('setting("saveAutomation").onclick()')
         saved = client.get('/api/batch-plans/automation/default').json()
-        assert saved['enabled'] and saved['next_run_at']
+        assert saved['enabled'] and saved['next_run_at'] and saved['catch_up_missed']
         assert context.eval('setting("automationState").textContent.includes("Enabled")')
         context.eval('setting("batchHold").checked=true')
         run('setting("saveHold").onclick()')
