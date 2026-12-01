@@ -1,0 +1,353 @@
+{
+  "path": "agent-kit/skills/design-reference-library",
+  "files": [
+    {
+      "path": "LICENSE.txt",
+      "sha256": "6d4bdc9a9cf30e7beb593475fdcdbf29f981ea6bd7923f202866145409f87b44"
+    },
+    {
+      "path": "SKILL.md",
+      "sha256": "e23aaaedfdc757320a4acdfbbf65348cc9fc2e31428d1062b63c9cc182b0c7f2"
+    },
+    {
+      "path": "references/INDEX.md",
+      "sha256": "7f9c4a3bc11ac76b5ae828541fbd9172b6a0a4f90b0390f33fb527ad8fc89a82"
+    },
+    {
+      "path": "references/design-md/1win/DESIGN.md",
+      "sha256": "64d02d344cb16d68b6882054f35e3bfb7241ad60dc8b7f84f6636a7d1379496a"
+    },
+    {
+      "path": "references/design-md/airbnb/DESIGN.md",
+      "sha256": "add34130d67209ad105346d60fe2b290728b9711683969db4b7760e29477a5fe"
+    },
+    {
+      "path": "references/design-md/airtable/DESIGN.md",
+      "sha256": "c66a91e44b120611437a44acfdbca05b4bcc04053f181d535c62a4fcd3f34630"
+    },
+    {
+      "path": "references/design-md/aljazeera/DESIGN.md",
+      "sha256": "37614fc72658ffa30faca01049bd1efa8a9baafa4750501405eeea66f149466a"
+    },
+    {
+      "path": "references/design-md/apple/DESIGN.md",
+      "sha256": "1abc5d2c0952e87064b685a0c788160f3b1e07b13e7ee06971120c87b95c38eb"
+    },
+    {
+      "path": "references/design-md/binance/DESIGN.md",
+      "sha256": "0576ea411400e0da759e892007ec9d9e42a722986391ecdd0a5901e62abba4d9"
+    },
+    {
+      "path": "references/design-md/bmw/DESIGN.md",
+      "sha256": "5c5a8d85587609821a3435ffd9284ea885ab27f7a16ead4651cae0827a4ddd72"
+    },
+    {
+      "path": "references/design-md/bmw-m/DESIGN.md",
+      "sha256": "83881ccd9429c283292c52208bb0dc9fc90cb57691bbce0eabca27ae7da667b3"
+    },
+    {
+      "path": "references/design-md/bugatti/DESIGN.md",
+      "sha256": "fef543ef9c7a09fd9442785daf405ef87eb81d8708d661a2fc4b0e49ca70b646"
+    },
+    {
+      "path": "references/design-md/cal/DESIGN.md",
+      "sha256": "6c707d56651b3e90c29e82ea2b12a20273f2231becf08c68d7415e14cdea8901"
+    },
+    {
+      "path": "references/design-md/claude/DESIGN.md",
+      "sha256": "197948bf330db8f776a1f2356e9bdc44f8e0f4ae903f1302667ad06d7dfc685b"
+    },
+    {
+      "path": "references/design-md/clay/DESIGN.md",
+      "sha256": "adf62679df08f2308bcf6e5e7e5f06bf82122b598d360d3bab910c3a168dff78"
+    },
+    {
+      "path": "references/design-md/clickhouse/DESIGN.md",
+      "sha256": "e92e991a13092cd9b8b504d0ef223f39d5d332eac1c2dcd29a613ac30ab8e964"
+    },
+    {
+      "path": "references/design-md/cohere/DESIGN.md",
+      "sha256": "a8cbc4ae8d8925c3624cf15d4edb817fe240b804d363385d8320d7a1f27c6b12"
+    },
+    {
+      "path": "references/design-md/coinbase/DESIGN.md",
+      "sha256": "9d24b8a85a932e002c9fdecec2469bd0a8bcfb941e24ff65640a9a5be64455cd"
+    },
+    {
+      "path": "references/design-md/composio/DESIGN.md",
+      "sha256": "fbb8a5a7f532477b0ebb9db75229f24da793cef71a458576d71cbc5b035e0882"
+    },
+    {
+      "path": "references/design-md/cursor/DESIGN.md",
+      "sha256": "58b020ce4bcb3fbc8e16db50de2fc6dd7f96893491ebeab7ae5921757e86167d"
+    },
+    {
+      "path": "references/design-md/dell-1996/DESIGN.md",
+      "sha256": "e186c614b1223fe7015670472ac6bc84b5b3fdd5de5325b3ce5bfb7fbe9c8d6e"
+    },
+    {
+      "path": "references/design-md/dji/DESIGN.md",
+      "sha256": "c8a57520b87286869a88cdd2c07f21080ebda9fb3eee315b11d95c752582c1a9"
+    },
+    {
+      "path": "references/design-md/elevenlabs/DESIGN.md",
+      "sha256": "1b81538ee0f786d09596597ce810bcb2ce0db45b02def5a74dffabca00131779"
+    },
+    {
+      "path": "references/design-md/expo/DESIGN.md",
+      "sha256": "ae7f72d21266bbf9a71a499d428b342dfe02ae65a4502565e4aa1c14e928110a"
+    },
+    {
+      "path": "references/design-md/ferrari/DESIGN.md",
+      "sha256": "f2f5674eaf695a038655687ffff9f5a1dc221d7435e82beb3711565fcfb7eaf4"
+    },
+    {
+      "path": "references/design-md/figma/DESIGN.md",
+      "sha256": "5f4c3c01d21b2258403dd2abed06a09aa0707e5f89ecd30b9e64eb1b8f4ed4f3"
+    },
+    {
+      "path": "references/design-md/framer/DESIGN.md",
+      "sha256": "26768051ea19dbfdfdb302d21da0c2b952060ea2e2f5b039d0b8130a138882c4"
+    },
+    {
+      "path": "references/design-md/hashicorp/DESIGN.md",
+      "sha256": "c07f8a7693fe17d19201770efc602974b88f73381f1b47426b54905d77fa3926"
+    },
+    {
+      "path": "references/design-md/hp/DESIGN.md",
+      "sha256": "fed82ac10e7faa3bee6fe0b2845069368cdb1dc61118a66e2dfc8a31078265e5"
+    },
+    {
+      "path": "references/design-md/ibm/DESIGN.md",
+      "sha256": "f64c19e7d31a39ef90a82348a7ab408a238143c4785430e123c5b33356c9803c"
+    },
+    {
+      "path": "references/design-md/intercom/DESIGN.md",
+      "sha256": "4f8c229917e95fe510324012516d7fe5d3ae6ddb599405b6bed77a71e6a9cc0b"
+    },
+    {
+      "path": "references/design-md/jobright/DESIGN.md",
+      "sha256": "9e682194e3f846915164189538741133ab1e2779730677e92d28f873f782999b"
+    },
+    {
+      "path": "references/design-md/kraken/DESIGN.md",
+      "sha256": "41bcbd5642c926a549f0d50f1151484c5776b4536233240c8415cfb79bcf1f38"
+    },
+    {
+      "path": "references/design-md/lamborghini/DESIGN.md",
+      "sha256": "9aa68c53b481a0befdf72859db5625f85454122294509989aa58414aaee04b34"
+    },
+    {
+      "path": "references/design-md/linear.app/DESIGN.md",
+      "sha256": "e15393588735e5a2ec22b5384f61ba6d5022efd6ad7dec23f3db96c125a071b2"
+    },
+    {
+      "path": "references/design-md/lovable/DESIGN.md",
+      "sha256": "92790895c833104072643929ba56ebbf42c8f88ffb7bff1926462545d0ace6c7"
+    },
+    {
+      "path": "references/design-md/mastercard/DESIGN.md",
+      "sha256": "e76ceaa187f43bd24b8338d2b2314e71e9225b36492e40f32a55782281a10437"
+    },
+    {
+      "path": "references/design-md/mercury/DESIGN.md",
+      "sha256": "dabb3683422a9841369b0db53ff13ed375b0b6f019157a5c90e9fca165cc111f"
+    },
+    {
+      "path": "references/design-md/meta/DESIGN.md",
+      "sha256": "095df1a0790f00f3a76efccfc8adffc2681b93befa8a0821fed91ce87f36ba73"
+    },
+    {
+      "path": "references/design-md/minimax/DESIGN.md",
+      "sha256": "599b4809476b8dd41d9476514770919d0c9f078470445358ef4df22be9eacad7"
+    },
+    {
+      "path": "references/design-md/mintlify/DESIGN.md",
+      "sha256": "587132b27ecd2de42cac7ef1c66f0f079c3b343334ca1cc4c802a36040766002"
+    },
+    {
+      "path": "references/design-md/miro/DESIGN.md",
+      "sha256": "984730c846c620e5b6e29bd142fadb763f4e6ce00f4aae72b0ffe7a08833a29c"
+    },
+    {
+      "path": "references/design-md/mistral.ai/DESIGN.md",
+      "sha256": "b7727a8eb8e3b801eb76048daf185266401115f637f302b7f8cb233dd876b4b7"
+    },
+    {
+      "path": "references/design-md/mongodb/DESIGN.md",
+      "sha256": "7c06bfd14111618d725e35328c90aafebe1126256f2b28fb362effa97e397c0e"
+    },
+    {
+      "path": "references/design-md/mydealz/DESIGN.md",
+      "sha256": "598698a1bd0824260d57eb21f728b79cd702916f918de2b6f39b3720ba727872"
+    },
+    {
+      "path": "references/design-md/nerdwallet/DESIGN.md",
+      "sha256": "478475273beb642f0661fb1aef7107bac5cde69250794bc148b28ee2c61960c7"
+    },
+    {
+      "path": "references/design-md/nike/DESIGN.md",
+      "sha256": "e9b313ba7b85c9555fae4a5f55c8d0830ac1337345a67e743e838a2281c34fb0"
+    },
+    {
+      "path": "references/design-md/nintendo-2001/DESIGN.md",
+      "sha256": "9630af17090d5c39ba9d8b5915a597a96c7552efe1422b3b8c3f31fb3e636716"
+    },
+    {
+      "path": "references/design-md/notion/DESIGN.md",
+      "sha256": "fc4bad0a07b772d75d9acb16057796c02abd6a11d998ba840ebc0028e8bce228"
+    },
+    {
+      "path": "references/design-md/nvidia/DESIGN.md",
+      "sha256": "77a412357200227eff73784c7cb38068632ef0d8b38c635e7b889f08b7117352"
+    },
+    {
+      "path": "references/design-md/ollama/DESIGN.md",
+      "sha256": "e8a22ce98523e282dda5896a977fafaa1bd70a3c2419e812632e4e81f2e61f44"
+    },
+    {
+      "path": "references/design-md/opencode.ai/DESIGN.md",
+      "sha256": "7c5abe2161c9b388824da0686ffb49d61a87b0ab9083ae4aa788e1a0dea552dc"
+    },
+    {
+      "path": "references/design-md/oracle/DESIGN.md",
+      "sha256": "23f03014c1654ff72e9a2185f1c3d1f3b51eabc8124c14f6ddd51b17a36a85a6"
+    },
+    {
+      "path": "references/design-md/oura/DESIGN.md",
+      "sha256": "8674dbeb48bf7e3ff5271e79a6222084118ba1630db4a2199d1492568850fa08"
+    },
+    {
+      "path": "references/design-md/pinterest/DESIGN.md",
+      "sha256": "40af289cbf9c5da2efbf924f256df6972fc541606ad2a555dee5c8cf13ad7066"
+    },
+    {
+      "path": "references/design-md/playstation/DESIGN.md",
+      "sha256": "70b51bb35c794e65154734d5fadc18df66c8fe82c4682b34651095a6bf24be25"
+    },
+    {
+      "path": "references/design-md/posthog/DESIGN.md",
+      "sha256": "2dfbd722f41f891a486d36654fd85448cc33b37f70861449f64475f661140319"
+    },
+    {
+      "path": "references/design-md/raycast/DESIGN.md",
+      "sha256": "7421eb597fe9be98725abc0c4bcfb11e504472717f2f0713d669d8e3ea099ce0"
+    },
+    {
+      "path": "references/design-md/renault/DESIGN.md",
+      "sha256": "2e24d055f05c76f02f82a73224c9e0c9d66edcc08b298e8ccc1c978552e95485"
+    },
+    {
+      "path": "references/design-md/replicate/DESIGN.md",
+      "sha256": "c42209ab40a7a6022e375b0f8d1c459a6cd6a049d2f6f707141aa3f3fc375777"
+    },
+    {
+      "path": "references/design-md/resend/DESIGN.md",
+      "sha256": "b91eb35345b57f4e1b118f03246fc2db3b8a7ac3bb3d166d382da8d710dc1358"
+    },
+    {
+      "path": "references/design-md/revolut/DESIGN.md",
+      "sha256": "15eb0a88b3bad3185474ad600704881dbc54e58f8ca788aa3c81c15f91f1f443"
+    },
+    {
+      "path": "references/design-md/runwayml/DESIGN.md",
+      "sha256": "b0e69bf643f89bb57ac0b82a3bf025e59ff1478c244cb0528ad1e38b3f80dac9"
+    },
+    {
+      "path": "references/design-md/sanity/DESIGN.md",
+      "sha256": "ea1c442de2b23443f79af46524a81f33951606c8ff043ea9c25ba886264fbdd8"
+    },
+    {
+      "path": "references/design-md/sap/DESIGN.md",
+      "sha256": "f14c951d6112efce488f56d189b9bcdf58f5b9f87ae1e2ee68f062e6a6967d97"
+    },
+    {
+      "path": "references/design-md/sentry/DESIGN.md",
+      "sha256": "1a7fc688250e19257792980316d80fe80f7525963f9100a792b06ca56b48e7b6"
+    },
+    {
+      "path": "references/design-md/shopify/DESIGN.md",
+      "sha256": "d504708a67baf97f25391ae161d8b0f5e98566e348fddfe49225b49eabcc7b7b"
+    },
+    {
+      "path": "references/design-md/slack/DESIGN.md",
+      "sha256": "6adfe0c98214528d3687d5eba37a66551ef35f4346d3fec9a0586eed03277b17"
+    },
+    {
+      "path": "references/design-md/spacex/DESIGN.md",
+      "sha256": "a1e8a3845c056215c6d41caea6251bd0476cdfd012ce2437c4b7b8907861702b"
+    },
+    {
+      "path": "references/design-md/spotify/DESIGN.md",
+      "sha256": "72e964a6cf551d0603f9854f2f42ee08e97ad4d9e17e037f50f6233508288295"
+    },
+    {
+      "path": "references/design-md/starbucks/DESIGN.md",
+      "sha256": "e20338ee10226c63cf2588207288c08e12d60754a53f681657adaf364dfe8fa7"
+    },
+    {
+      "path": "references/design-md/stripe/DESIGN.md",
+      "sha256": "706c95c92eed815f00b2d73b85da0be269878c4dd115dcf64d8106e01a2b997a"
+    },
+    {
+      "path": "references/design-md/supabase/DESIGN.md",
+      "sha256": "dc1ee1cc94f2412966835d4ed5d7657f403f2923a00f0d04052379e47fb1f4ac"
+    },
+    {
+      "path": "references/design-md/superhuman/DESIGN.md",
+      "sha256": "aea3bd646c6e8439bbc16eebb6cf14f02cdd70c7a7b16a39dd53fc2a6cf12ad8"
+    },
+    {
+      "path": "references/design-md/tesla/DESIGN.md",
+      "sha256": "19f2f7e6073d708f46d2512e6bab3c7c417cf2b4d9f57ff6ec6f2e056ea942b0"
+    },
+    {
+      "path": "references/design-md/theverge/DESIGN.md",
+      "sha256": "5da2c3116e6845826b043ac115a80896a399efda2cebc0188981fba2ef9bb526"
+    },
+    {
+      "path": "references/design-md/together.ai/DESIGN.md",
+      "sha256": "aee472c583f55a2f2c7ee1c403a96dddadb3ff6dc518335451f431e313bf43cf"
+    },
+    {
+      "path": "references/design-md/uber/DESIGN.md",
+      "sha256": "f30d2257d2d090790332d00ccb16cd2516c3c6008be61ad2ce83c4e991bcc803"
+    },
+    {
+      "path": "references/design-md/vercel/DESIGN.md",
+      "sha256": "d0951b93c2b4ce9840c715c9f9b3e58a386c6c58ae5cc0f804dec3b116b95bd8"
+    },
+    {
+      "path": "references/design-md/vodafone/DESIGN.md",
+      "sha256": "293a40951e654283978fa744b24177a159d8f2a60f402bc735bf081618af0ef6"
+    },
+    {
+      "path": "references/design-md/voltagent/DESIGN.md",
+      "sha256": "a94ce7a0b77e8c4c63e3cd97423fcee141e19ef15d285069c459c2bcb97cb977"
+    },
+    {
+      "path": "references/design-md/warp/DESIGN.md",
+      "sha256": "5b1201f7b1b4e72570d148d1f980fd1cb35e6e4122d48dd271787aa3538a25ad"
+    },
+    {
+      "path": "references/design-md/webflow/DESIGN.md",
+      "sha256": "9230c7b3951371fc2edc04958962e32bb7ec9a9b703aa6b72eaf5c7991b7c984"
+    },
+    {
+      "path": "references/design-md/wired/DESIGN.md",
+      "sha256": "eb439dcc573401dc30583f40e7eef8a60b769232da59e524de6dce56d5c3593e"
+    },
+    {
+      "path": "references/design-md/wise/DESIGN.md",
+      "sha256": "442df0ad7380efd8712f5574bdca34a73cfb41a2a43454ff459863a6258af547"
+    },
+    {
+      "path": "references/design-md/x.ai/DESIGN.md",
+      "sha256": "9c9ef45d8c0c3b9a7622833cdff8bd125ed6bf296a82cc7274215276706e52eb"
+    },
+    {
+      "path": "references/design-md/zapier/DESIGN.md",
+      "sha256": "9aee43ba8ece1b4fd0753b4cad0a29f3497331882fa376f0dd4fea8a018c32fc"
+    }
+  ]
+}

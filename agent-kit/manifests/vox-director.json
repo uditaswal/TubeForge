@@ -1,0 +1,193 @@
+{
+  "path": "agent-kit/skills/vox-director",
+  "files": [
+    {
+      "path": ".gitignore",
+      "sha256": "4dca63f17af3ab691ca63dbae1e32f9ad8e199104234af0430ae8ac762da2db8"
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "a9915c2109b9693c3685c9f5238c38caad85aee48ad02b2b3ca2bc6d0ee60375"
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "5adab6ad9cdc7f1a3b972704cfbd751bafef6fb36f08f9739c9c7a4005666e3b"
+    },
+    {
+      "path": "README.md",
+      "sha256": "0de60ae3b9126d650be88a7d6f03a56ca0717c0c799e537f197d3f5bbe65872c"
+    },
+    {
+      "path": "README.zh.md",
+      "sha256": "6a2637a87141ecbf1ca741c6ff40db11b36dad003ef6f07664593a9e33b30339"
+    },
+    {
+      "path": "SKILL.md",
+      "sha256": "ece06bfc996bd929b681c26a9359c37f05de96bde2f660b8d23afce72d9405eb"
+    },
+    {
+      "path": "SKILL.zh.md",
+      "sha256": "0a79705e08da898748cfaf1ee66c9e2f5a7b9cfd2085c32b8c254061653e30dc"
+    },
+    {
+      "path": "assets/thumbs/football.jpg",
+      "sha256": "359da5a27adf82647d998d110da90ac51092263f5d1d8bbe3e5b4a5235504934"
+    },
+    {
+      "path": "assets/thumbs/mexican.jpg",
+      "sha256": "6090cb34587d4456c8a859f66db172ebe1ebbc7812006eb518f9c326b0c2f573"
+    },
+    {
+      "path": "assets/thumbs/money.jpg",
+      "sha256": "ecdbda98d06ebe0ca4492dc76ddc7d8522d796d39738eef35e925587ddeff679"
+    },
+    {
+      "path": "assets/thumbs/silicon-valley.jpg",
+      "sha256": "8fda1a656c550af0bb411d207bd940912a9f638db4e3c3f58432eb97aa4ac298"
+    },
+    {
+      "path": "assets/thumbs/tang.jpg",
+      "sha256": "a7444be91c2564dee29d151e3812d2793a2e2000272edc0d72aa9ef1be0bdaae"
+    },
+    {
+      "path": "examples/cr7-act.elements_spec.json",
+      "sha256": "49eb3b9b5170bb9ac4beeb26f8a9cb1ff93ab24f8889a957dc4506ec98e78a61"
+    },
+    {
+      "path": "examples/money-15s.beats.json",
+      "sha256": "e319b265b48c6eee77bb60c89fe9c2ceb9c4df44d99fddc5173e7d5507cb754e"
+    },
+    {
+      "path": "examples/money-60s-9x16-english.beats.json",
+      "sha256": "c5c897453c258b754f1281e84f22171a1e947036bff6d6fd6976fabafc46b6eb"
+    },
+    {
+      "path": "examples/ronaldo-9x16-kling.beats.json",
+      "sha256": "5166276097085b128b4162bbe79b7315064b515d51615ae2627cf9efb32d1797"
+    },
+    {
+      "path": "examples/tang-30s.beats.json",
+      "sha256": "a78c70137c99e66cde9f7a3f91965ae5847192580b6106a10ae3984a0bade8a4"
+    },
+    {
+      "path": "llms.txt",
+      "sha256": "b81721f9976d3c02529939ab757a39fbc1a273020d623d05e7378a83f4123afa"
+    },
+    {
+      "path": "package.json",
+      "sha256": "a1c42d600f6393b34d8ece8bba555fd93986538e72795249511e8c0463d03760"
+    },
+    {
+      "path": "references/beat-layer.md",
+      "sha256": "dc73a2ca8b43a02003673e7aa4871530e13f182ff6b6824fba20f1c31700bbc8"
+    },
+    {
+      "path": "references/host-mode.md",
+      "sha256": "dec872d25eb7c6d18c1d32386758325b1169dbe3a223d78813b867c9311b2d66"
+    },
+    {
+      "path": "references/local-engine.md",
+      "sha256": "9b256bcdaf8cbd58f63b9410cff6ffdf6d0f71cb739edb6fbab4cd18398b94f7"
+    },
+    {
+      "path": "references/models-and-gotchas.md",
+      "sha256": "66c07273c557b052cee5c041c49bf8a292a781aa89129d373e12b6cab49b91dd"
+    },
+    {
+      "path": "references/prompt-guide.md",
+      "sha256": "3767a53cf32c7676c5d81a232b971ec9f6495286485eed756f4693c72f5f6186"
+    },
+    {
+      "path": "references/voices.md",
+      "sha256": "d4adbeb9aa3fb13b59ee9430b6aedac0fff4426b663426e34b5efed6de7759aa"
+    },
+    {
+      "path": "scripts/aroll_assemble.py",
+      "sha256": "340d4e5937199cca28c06de969e855e020d46b13749ea35978687d40c55e92d3"
+    },
+    {
+      "path": "scripts/aroll_clips.py",
+      "sha256": "1aa1daea939f12e64d31c4bcdc1ba261ec00d33d6489fc17bed20d2015cd4587"
+    },
+    {
+      "path": "scripts/asr_beats.py",
+      "sha256": "0d28e5ac284d5957666561839ed931718f661d85998d671a045f40ea33fc3b27"
+    },
+    {
+      "path": "scripts/assemble.py",
+      "sha256": "dad12281e69edfa75bf28625cd8f412df01b9963acef4a4ab5ee167571e41d9d"
+    },
+    {
+      "path": "scripts/atlas_cloud.py",
+      "sha256": "0f36fe023b1e5626c8d27d8e83b7158270867f698f85d7fbbf6179ee52a6b225"
+    },
+    {
+      "path": "scripts/audio.py",
+      "sha256": "7378f19f5cbd37e8c197d3905907a8a1548bd943bff0ff00d7c19a771e393fd6"
+    },
+    {
+      "path": "scripts/clips.py",
+      "sha256": "fe948595595bb7218a5adbce53e7208ec3e804767d5337e929c9ebc94741428e"
+    },
+    {
+      "path": "scripts/confetti.py",
+      "sha256": "13866761df06173d21f566b81121ae6f14c4b5fed88826d3594b0496e3fd43b0"
+    },
+    {
+      "path": "scripts/croll_keyframes.py",
+      "sha256": "b11d17148cec16f5a1888440217402dce6d26cdacbc09126cf1495698e1bd0d2"
+    },
+    {
+      "path": "scripts/extract_elements.py",
+      "sha256": "2b9d33529b48c87bb97b16645d2af7b6a73ab7111bdf10b62459fd58984b0029"
+    },
+    {
+      "path": "scripts/host.py",
+      "sha256": "393b7635639840db89d7755cd02d4f6201f6da0034029b0fc49a527361326154"
+    },
+    {
+      "path": "scripts/host_clips.py",
+      "sha256": "541bc83b57825a57f3273b8a2cd04d17bf1b54dd8bbaaa590467026a753402b3"
+    },
+    {
+      "path": "scripts/host_plates.py",
+      "sha256": "4b2ac8baf4a7b2c09242419be7643813383bf89ab145feef38d3f7462aa46e2b"
+    },
+    {
+      "path": "scripts/kenburns.py",
+      "sha256": "1d96a3663a302270907f9d17f9e73395dcafe72ce01f66954cd0bc4f4cd25ace"
+    },
+    {
+      "path": "scripts/keyframes.py",
+      "sha256": "afa78ffa3fa42a5cb2551a0cf9e967f165c5b7bbf2abe7cf5f4d1a5850cd73b7"
+    },
+    {
+      "path": "scripts/lipsync_score.py",
+      "sha256": "4f697e7e6c48da198da79205d0716314db652de311812e092c2859f57c60c22c"
+    },
+    {
+      "path": "scripts/mg_scrapbook.py",
+      "sha256": "035493e5978d5559aedfa6bfdafc00a987a36b54db5a6ac082b40e7921aa8198"
+    },
+    {
+      "path": "scripts/motion.py",
+      "sha256": "b8094136d273ec944a549313ab7c92cf762eaf87a7bde162f6a729795343d8e8"
+    },
+    {
+      "path": "scripts/provider.py",
+      "sha256": "3b4108710745b9f12ff980d2a8e369f6ea0165f62b49a97641f87a2e8bad787b"
+    },
+    {
+      "path": "scripts/style_bakeoff.py",
+      "sha256": "0e773d664d62aba842d4022f9eebb428a5d5ea07802c962893a171c64d5bb59c"
+    },
+    {
+      "path": "scripts/styles.py",
+      "sha256": "5dc4c560dc9433486281e18d6144359d2569eb3047bd4918d4eb6dd7fe51b17e"
+    },
+    {
+      "path": "scripts/text_overlay.py",
+      "sha256": "ce43794f9d8d04ba89ae906cbdd57f5aebeb4de356d2882145fe0054e74a5b8d"
+    }
+  ]
+}

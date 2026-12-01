@@ -1,0 +1,17 @@
+{
+  "path": "agent-kit/skills/expo-overview",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "780632b03f3a857433027b632a3c85319eb91205650226c6a1806c0ec60f6973"
+    },
+    {
+      "path": "agents/openai.yaml",
+      "sha256": "a488fa6e5659f702b5e27d4bcc1ab601cc64c0fc001404d64fcdef1627f81494"
+    },
+    {
+      "path": "references/launch-without-dev-menu.md",
+      "sha256": "d0cdc82285d136f9264fb28d8ce21690d2d12ba83591104109c9cdcb9989af26"
+    }
+  ]
+}

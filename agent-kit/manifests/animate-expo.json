@@ -1,0 +1,13 @@
+{
+  "path": "agent-kit/skills/animate-expo",
+  "files": [
+    {
+      "path": "RECIPES.md",
+      "sha256": "1193cb71334da2e2341778dd92bec9ac79d989cb07fd55d661f324ed5871e718"
+    },
+    {
+      "path": "SKILL.md",
+      "sha256": "4fdccfc8f1642442ded3d7db6d87eba68048c7660fa17b3b3c7be2fd8972f397"
+    }
+  ]
+}

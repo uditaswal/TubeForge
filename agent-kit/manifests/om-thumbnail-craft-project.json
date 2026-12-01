@@ -1,0 +1,9 @@
+{
+  "path": ".agents/skills/om-thumbnail-craft",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "f274ecb1d7f98d6debbf8b260cb513603ffd4fcc9108683f7eaa229aeb29d20f"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "path": "agent-kit/skills/vercel-cli-with-tokens",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "6129a95d21ae82fabef9ab107d61cb38a16d99f7b574dad5e1671695af223f04"
+    }
+  ]
+}

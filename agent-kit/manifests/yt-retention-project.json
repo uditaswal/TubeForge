@@ -1,0 +1,13 @@
+{
+  "path": ".agents/skills/yt-retention",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "ba991633d74602a604b4d3e7a3e49937f7d2ecc9cfb8dfb3ae759ca57cc5149e"
+    },
+    {
+      "path": "retention.py",
+      "sha256": "2ed29f0bc24e7b65e9661a879692fe954b4f29e486ebf19f3c2c672e21b0a906"
+    }
+  ]
+}

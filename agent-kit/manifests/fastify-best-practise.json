@@ -1,0 +1,145 @@
+{
+  "path": "agent-kit/skills/fastify-best-practise",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "4b5267d312af84026a4399e1b43a886463a8b7123e0fb83d9092551ca5004078"
+    },
+    {
+      "path": "rules/_template.md",
+      "sha256": "fee4f1bc27a105bd82662c259018e6a2d115b01d355ca04b8ee72ccaf6c7e434"
+    },
+    {
+      "path": "rules/authentication.md",
+      "sha256": "3b9c40fa713f93818cdf8091388cad46ef2659b26b93526b5c8c65c25d9a6b85"
+    },
+    {
+      "path": "rules/autoload.md",
+      "sha256": "1411166d08858713098e21493862947788ae00f12432006a4efff0154f195ab7"
+    },
+    {
+      "path": "rules/clean-architecture.md",
+      "sha256": "cc479e595fafb5ec86165c1f5c763475405730bd5aca71a722b1b3cc23e80519"
+    },
+    {
+      "path": "rules/configuration.md",
+      "sha256": "afcd5748f84fe27e4c21883a033eedbbe3dd94603e4fc54968fc1ae87ef86eab"
+    },
+    {
+      "path": "rules/content-type-parser.md",
+      "sha256": "e6060e3ed65710aef6bd670117074dceff55edb430924f1c7a351b47cfa3d3c1"
+    },
+    {
+      "path": "rules/cors-security.md",
+      "sha256": "7675ab177fb60997727149113314dc7dc12a1950f6d415546113465f937b0050"
+    },
+    {
+      "path": "rules/create-plugin.md",
+      "sha256": "e849e7d4af68f3358be4203202942e8abc5aaef875d4b968542c6c96ccb71eb4"
+    },
+    {
+      "path": "rules/create-server.md",
+      "sha256": "f21295e604d3d6af000817d2ae68749f07d85170547413e8e27669977dbea8e3"
+    },
+    {
+      "path": "rules/database-integration.md",
+      "sha256": "31ee2f74e515dc82af6b85ecb547d6310dfd8b87acf5ce3829c6f3d662ab3c6d"
+    },
+    {
+      "path": "rules/database-migrations.md",
+      "sha256": "4c18708344715ba5d678e8e6e8d253ea7a584797a01c5a502b909cffb339e048"
+    },
+    {
+      "path": "rules/decorators.md",
+      "sha256": "3700151920fa0adf4c65e950130773ce5a11b062cebbb1dc840d8dafaad6ef04"
+    },
+    {
+      "path": "rules/delay-accepting-requests.md",
+      "sha256": "fd22dcf833aa076cceecdb8d66980040dea74df44400ad11b092caa82deb0dd6"
+    },
+    {
+      "path": "rules/deployment.md",
+      "sha256": "c96578874d6d58daeb11cd42d8da2b4918608e5d1ef6fc2b920a4b028802ddb8"
+    },
+    {
+      "path": "rules/encapsulation.md",
+      "sha256": "92c7ecd732e6d12ef9bd38f109ca92704cafd3265d4e04ade058be52d11cb0c4"
+    },
+    {
+      "path": "rules/error-handling.md",
+      "sha256": "d220df4fd5d1565208b0ecbf1a34f8fc0ffbc9de03f2e04b8789edee01c4eba5"
+    },
+    {
+      "path": "rules/hooks-lifecycle.md",
+      "sha256": "74e02de3bdd17a84e226a0c330f41b8c5b75fc180f91bea201bc04d90c57612e"
+    },
+    {
+      "path": "rules/http-proxy.md",
+      "sha256": "23494b2e06e756673399af6fccb6681b7cd5c3e923682a68f9214cf6cc9bfb82"
+    },
+    {
+      "path": "rules/http-query.md",
+      "sha256": "08f32fbec4530077110745c558a086f0579d8077e04b06fbdf1f4524119fcf99"
+    },
+    {
+      "path": "rules/http2.md",
+      "sha256": "1d73ea2786eb560187bc5765d5671580a2ef245c88486e3dc571463a87538f10"
+    },
+    {
+      "path": "rules/logging.md",
+      "sha256": "50d5affc25845ec415953335d77d27c1a78311a6146baad9f644c767703ff389"
+    },
+    {
+      "path": "rules/multipart.md",
+      "sha256": "e00c9ec4338732d7289d46b9700811319b40a00d0031c5251af273fc17a17f62"
+    },
+    {
+      "path": "rules/performance.md",
+      "sha256": "ab1ed2a46aef7f9043f97c42c8ff704e08b672d8e828abdcf538b9bc0b2efa48"
+    },
+    {
+      "path": "rules/rate-limiting.md",
+      "sha256": "8088e3340bf2f5a618fd93214b90dd55ceece75266c1aea339cf7a0e806e90f1"
+    },
+    {
+      "path": "rules/route-best-practices.md",
+      "sha256": "cb3db8fc91dada5623e6f7732aadf3856f630b1d2dbc412f19e2d6c1b3ae7534"
+    },
+    {
+      "path": "rules/schema-validation-zod.md",
+      "sha256": "923cf10b32b91de8648621006ee1493ba6d401d4df241018fd82aed688ee85ff"
+    },
+    {
+      "path": "rules/serialization-zod.md",
+      "sha256": "ebd45daec8a831095a30d7815f4be556bd2d003a735844ce32b0d4a44988952b"
+    },
+    {
+      "path": "rules/serialization.md",
+      "sha256": "ceb097b8a02bc83213bd49f8fa052ec9834826c784fc2c0c07d4c84dd32d2a17"
+    },
+    {
+      "path": "rules/test-containers.md",
+      "sha256": "8254000aaffebcb459d81fc8ed9518737c158a75c5bfceef00716fbae485a3a9"
+    },
+    {
+      "path": "rules/testing.md",
+      "sha256": "6e185c9117b9b8d4c06080143ae00319424eba6a4b0a91e4e1a7f047dc87debc"
+    },
+    {
+      "path": "rules/type-providers.md",
+      "sha256": "c6e88d286a86174963d9ab5452a0263552e817511a3c3ec1be9841e62d38b529"
+    },
+    {
+      "path": "rules/typescript-integration.md",
+      "sha256": "6cdc37bc479b80d52f86f868c70e55ee7fdd684c97af44236737df49700c931a"
+    },
+    {
+      "path": "rules/unit-testing.md",
+      "sha256": "5b50308d07378dfe06f79f6cc273dd19c0a3fe3e05a464fe59f474e55be9caa1"
+    },
+    {
+      "path": "rules/websockets.md",
+      "sha256": "52ef1035493806023f595a2b96722a05bbda3fef3cafeb2bd61816d6db1f9576"
+    }
+  ]
+}

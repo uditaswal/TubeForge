@@ -1,0 +1,149 @@
+{
+  "path": "agent-kit/skills/design",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "f40e7e55a4d6806eca795df713d4e5ad7f68298ae79498c93cc911d32147c5f5"
+    },
+    {
+      "path": "data/cip/deliverables.csv",
+      "sha256": "229912f35c2f5a790508ddd62270cc7a92a84694027025ea5a30f1fb5ba84b70"
+    },
+    {
+      "path": "data/cip/industries.csv",
+      "sha256": "729b1dea6d6f39b0bc22a1e659584e7ca5cead75841146d599c9f8dc00d4da46"
+    },
+    {
+      "path": "data/cip/mockup-contexts.csv",
+      "sha256": "15d61cef16e6746d5aa665976f4de8074fedb64bfc5c7313a40eec1112a1d499"
+    },
+    {
+      "path": "data/cip/styles.csv",
+      "sha256": "4e7f9e209bc90b60df62fd9843a1a73b365e54161dbd820b82817a8e512af4c4"
+    },
+    {
+      "path": "data/icon/styles.csv",
+      "sha256": "a4aa7d326ffe1e50961eb70e25a6351f45c0247cd245461fa1a27cdc72f903b4"
+    },
+    {
+      "path": "data/logo/colors.csv",
+      "sha256": "d60218f0705bb0f0b892a10468a5c8d9a44eef3d0262ef8df8970ba3fbab567a"
+    },
+    {
+      "path": "data/logo/industries.csv",
+      "sha256": "e58dda4b9d28851f70914f82c1d2a2cff626a991ca41076f64122f33cc8a6525"
+    },
+    {
+      "path": "data/logo/styles.csv",
+      "sha256": "ea08bdfb7aa557f08d1b6299222423f948700f8e4029321acb58c8f83197bdf2"
+    },
+    {
+      "path": "references/banner-sizes-and-styles.md",
+      "sha256": "c8906fb1073a576ee8c680d9bc8586249cbc4ed36690da960d65a1c9c37143b7"
+    },
+    {
+      "path": "references/cip-deliverable-guide.md",
+      "sha256": "1424e120b967288e2334f24fcfa5cdc7f238420326a7444f4c5597efecfabc41"
+    },
+    {
+      "path": "references/cip-design.md",
+      "sha256": "0c32212d2a5ca6ab57aef5b5b90d9e3a91c7bf4addd5e345cb9477eb15ecd11b"
+    },
+    {
+      "path": "references/cip-prompt-engineering.md",
+      "sha256": "4bf3a0c858f38c230e43e872857b72d9eb692e066e8de5920da75aac733e753c"
+    },
+    {
+      "path": "references/cip-style-guide.md",
+      "sha256": "f3e15408cd981e93804440c1159c12e02d001bc37a3945f455b3fc13729ed4e1"
+    },
+    {
+      "path": "references/design-routing.md",
+      "sha256": "bc099a1fc0d7b0a6580f214b9166376b711aed61978c56d0666edb27dea160d8"
+    },
+    {
+      "path": "references/icon-design.md",
+      "sha256": "ba1a1ccaa1e427c75ec9808dc4d2057628977188953773a641d49651de2d64e2"
+    },
+    {
+      "path": "references/logo-color-psychology.md",
+      "sha256": "3fd0e93e24c3b2ea7f3be778e8f2d03b1c62c7c6eab3ade478c8fca332bff287"
+    },
+    {
+      "path": "references/logo-design.md",
+      "sha256": "8f335b0e7e8538069bfd5af2c1ee4a9f281f14b2854e8a49bfa14253324abb7d"
+    },
+    {
+      "path": "references/logo-prompt-engineering.md",
+      "sha256": "e50f55bf323263eb27b4cd4c5172383a787fb894581d5d2befb3f6e0180b253e"
+    },
+    {
+      "path": "references/logo-style-guide.md",
+      "sha256": "611baa841eedab101f45c113c6bfbd4d7e16e859c9d6ebd2cf941827a6e8dd15"
+    },
+    {
+      "path": "references/slides-copywriting-formulas.md",
+      "sha256": "2df4d83d7a6d4e578dd78911348357b45dfaedbcc948ffbac0e31579c5fb692a"
+    },
+    {
+      "path": "references/slides-create.md",
+      "sha256": "792d647a5d4f87d765cf417f7ac54dd0b2fc4d229cc23ea9df56282d4c1ee086"
+    },
+    {
+      "path": "references/slides-html-template.md",
+      "sha256": "fd5b051a37365fc6059c75bb388ec6f64daf1bd9ae938b287b6d762dc83c0c35"
+    },
+    {
+      "path": "references/slides-layout-patterns.md",
+      "sha256": "0de6208dcb32f896ad24df1bfa0c88a6abfe13c6a1ce43df06014810ab98314b"
+    },
+    {
+      "path": "references/slides-strategies.md",
+      "sha256": "cc97651ae1b404bde4df6ad0f7b5ef0c3f91506c9c5cb67748489a96fd155a0f"
+    },
+    {
+      "path": "references/slides.md",
+      "sha256": "5630d5daec947ff58ab1ac97c7a1ee77a21cf6f5dce5155535b65d291691979f"
+    },
+    {
+      "path": "references/social-photos-design.md",
+      "sha256": "5ea9aec209d089a01eb9f689b11f9707ef80443e0ab7602e5c63022afe42d082"
+    },
+    {
+      "path": "scripts/cip/core.py",
+      "sha256": "78a78a51f12d2382b2854414df395dc62b68532626ef724ddd5de713507911e4"
+    },
+    {
+      "path": "scripts/cip/generate.py",
+      "sha256": "2fc67921af517f803d503f9f2244560de1f3187074d3947a596c598024e4de70"
+    },
+    {
+      "path": "scripts/cip/render-html.py",
+      "sha256": "a49a89a017ea4a2c492438055f05dfba3dfb4f91563f5f913359939beeaeccab"
+    },
+    {
+      "path": "scripts/cip/search.py",
+      "sha256": "6619fbbe71983003a858c5eb79bc59c607b342610a1178b6976c687c2932161b"
+    },
+    {
+      "path": "scripts/icon/generate.py",
+      "sha256": "c75f1d63858e8f062c811e8e60f4abcf14388bf4378f1dc34c7d91f7cb49305f"
+    },
+    {
+      "path": "scripts/logo/core.py",
+      "sha256": "4f8b36ffe538e5995d0e0b740053a0899a1adf445ffdf484bd47f94e71ade8d0"
+    },
+    {
+      "path": "scripts/logo/generate.py",
+      "sha256": "5dbd4e4641b55c13096f6c29d577960dc6ca0386096d90c90f76598976367d01"
+    },
+    {
+      "path": "scripts/logo/search.py",
+      "sha256": "693b3a1824831f120d4c60ed72477847604da1f6b654343381f8e9d3800a28f2"
+    },
+    {
+      "path": "scripts/logo/tests/test_generate.py",
+      "sha256": "79ccfc21db057c0820d1688331b657951ef54b8d87e240a0ae069d99e72349f8"
+    }
+  ]
+}

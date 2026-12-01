@@ -1,0 +1,13 @@
+{
+  "path": "agent-kit/skills/prototype",
+  "files": [
+    {
+      "path": "PICKER.md",
+      "sha256": "31a55eec94715cc79942e91e172e539e3031dcd5e2e5ee7c1446cf2caee960a6"
+    },
+    {
+      "path": "SKILL.md",
+      "sha256": "de17a88835c86b70f279fe67ad5015da079cf65deb537c1d8c318c494acb48e4"
+    }
+  ]
+}

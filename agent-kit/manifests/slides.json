@@ -1,0 +1,29 @@
+{
+  "path": "agent-kit/skills/slides",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "3df01d3ec757ae80cf32b314d8e3923e510e9a2c7f3f73bd8368ac983b76b1df"
+    },
+    {
+      "path": "references/copywriting-formulas.md",
+      "sha256": "2df4d83d7a6d4e578dd78911348357b45dfaedbcc948ffbac0e31579c5fb692a"
+    },
+    {
+      "path": "references/create.md",
+      "sha256": "792d647a5d4f87d765cf417f7ac54dd0b2fc4d229cc23ea9df56282d4c1ee086"
+    },
+    {
+      "path": "references/html-template.md",
+      "sha256": "fd5b051a37365fc6059c75bb388ec6f64daf1bd9ae938b287b6d762dc83c0c35"
+    },
+    {
+      "path": "references/layout-patterns.md",
+      "sha256": "0de6208dcb32f896ad24df1bfa0c88a6abfe13c6a1ce43df06014810ab98314b"
+    },
+    {
+      "path": "references/slide-strategies.md",
+      "sha256": "cc97651ae1b404bde4df6ad0f7b5ef0c3f91506c9c5cb67748489a96fd155a0f"
+    }
+  ]
+}

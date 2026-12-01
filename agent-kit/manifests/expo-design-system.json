@@ -1,0 +1,21 @@
+{
+  "path": "agent-kit/skills/expo-design-system",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "3fe34e19024058efaeb1451f1e7729d714eef6e279ffd2a377c440fc55f7f1fc"
+    },
+    {
+      "path": "agents/openai.yaml",
+      "sha256": "16d7f7f1bb47bc02fa2a816280403bfaccd24e436672cd1503670fcc2a42fd26"
+    },
+    {
+      "path": "references/audit.md",
+      "sha256": "a0ead76ab904c119a1353d8d91b9138144a97da43fdff683f291f2d45d868915"
+    },
+    {
+      "path": "references/native-slop.md",
+      "sha256": "5662bd04ac2d6367fc4ca3ae355ec1b970752dcd8693a099a5e0792227eb09c1"
+    }
+  ]
+}

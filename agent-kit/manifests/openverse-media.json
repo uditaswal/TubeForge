@@ -1,0 +1,9 @@
+{
+  "path": "agent-kit/skills/openverse-media",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "4a0cf25e7accad6c1b1278270e38bce2d5f4947d870aa25aec50fe36b4df0c8f"
+    }
+  ]
+}

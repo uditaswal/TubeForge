@@ -1,0 +1,75 @@
+[
+  {
+    "repo": "Leonxlnx/earshot",
+    "sha": "7a7f7c5c70d4a763a1eca4b3666af7c77e313f97",
+    "paths": [
+      "skills/earshot",
+      "skills/real-sound"
+    ]
+  },
+  {
+    "repo": "Clipwing/skills",
+    "sha": "edbefcbc3474869e6cc1e8a7ca583b0efd0dab7e",
+    "paths": [
+      "skills/hyperframes-to-after-effects",
+      "skills/real-sfx"
+    ]
+  },
+  {
+    "repo": "AThevon/genjutsu",
+    "sha": "a22540b623590505879d6489dd03d7f3072bce05",
+    "paths": [
+      "skills/_jutsu",
+      "skills/bunshin",
+      "skills/cast",
+      "skills/paint"
+    ]
+  },
+  {
+    "repo": "greensock/gsap-skills",
+    "sha": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+    "paths": [
+      "skills/gsap-core",
+      "skills/gsap-frameworks",
+      "skills/gsap-performance",
+      "skills/gsap-plugins",
+      "skills/gsap-react",
+      "skills/gsap-scrolltrigger",
+      "skills/gsap-timeline",
+      "skills/gsap-utils"
+    ]
+  },
+  {
+    "repo": "cloudai-x/threejs-skills",
+    "sha": "0e181866f095b5f06d005133876e926515390d95",
+    "paths": [
+      "skills/threejs-animation",
+      "skills/threejs-asset-pipeline",
+      "skills/threejs-fundamentals",
+      "skills/threejs-geometry",
+      "skills/threejs-interaction",
+      "skills/threejs-lighting",
+      "skills/threejs-loaders",
+      "skills/threejs-materials",
+      "skills/threejs-performance",
+      "skills/threejs-postprocessing",
+      "skills/threejs-react-three-fiber",
+      "skills/threejs-shaders",
+      "skills/threejs-textures"
+    ]
+  },
+  {
+    "repo": "zanwei/design-dna",
+    "sha": "593e39bc9e3652734653bd75544a333d7d43615e",
+    "paths": [
+      "."
+    ]
+  },
+  {
+    "repo": "leobbaroni/maestro",
+    "sha": "64e1d6ba443dc477547ad646c8b090afd15a0c04",
+    "paths": [
+      "skills/maestro"
+    ]
+  }
+]

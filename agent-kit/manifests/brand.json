@@ -1,0 +1,77 @@
+{
+  "path": "agent-kit/skills/brand",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "042f50b7cc95918779147c9e1f06ea92e2b0ae8c1cf9fddee933929a46bfbae4"
+    },
+    {
+      "path": "references/approval-checklist.md",
+      "sha256": "1cbf5f0fb3aa780c1a1406f56afe16f6af8e2e59165b8efc40038c7c0847f5b6"
+    },
+    {
+      "path": "references/asset-organization.md",
+      "sha256": "de98123417e9c5a1cc71a78131bba979c4c8ed2e5289e6c7a7f166576e488101"
+    },
+    {
+      "path": "references/brand-guideline-template.md",
+      "sha256": "392db8cf10fef492221c15a86e68590074bf5716de1f2982f41c01fbe30567cc"
+    },
+    {
+      "path": "references/color-palette-management.md",
+      "sha256": "c429298ffe3955edb8b22c9f51426fef75e83d02848cd4300e89c0d3fc34b44a"
+    },
+    {
+      "path": "references/consistency-checklist.md",
+      "sha256": "56d8b2d4852cda11e600adec4b9dd68fc89a1b8265382359953bec5c5e5e2c36"
+    },
+    {
+      "path": "references/logo-usage-rules.md",
+      "sha256": "044c5ddf30cfe0eea047451cfce6ea654939198ffdd8968a19161c97066a5a26"
+    },
+    {
+      "path": "references/messaging-framework.md",
+      "sha256": "24b2500a72867b55dd10f4bf359178b0eb347fddd852659ce47b69d9f597d4e6"
+    },
+    {
+      "path": "references/typography-specifications.md",
+      "sha256": "921c3d9e6ddfde2677b9a3e32eee94c7922f54f22c1f380c5ed2eb25a7d5bfa9"
+    },
+    {
+      "path": "references/update.md",
+      "sha256": "26c23af628869bbbc0ec55929e7f087374606218cff32ecaa864a772e477d28e"
+    },
+    {
+      "path": "references/visual-identity.md",
+      "sha256": "63f0cfc5d95403d8e12aca4d839cc28471515574d9a431334bfbb96c15407c31"
+    },
+    {
+      "path": "references/voice-framework.md",
+      "sha256": "08c15ac79f81cd964c5efbe593131b61a093c7e1b060d5dd28b17f3cc5b331fb"
+    },
+    {
+      "path": "scripts/extract-colors.cjs",
+      "sha256": "f09e049d24f26aeb1daccc552e24de4bb112d12a45da4eeb14f55a72554c93ef"
+    },
+    {
+      "path": "scripts/generate-tokens.cjs",
+      "sha256": "aac8a0f4ec4dccf0d371f9ee5a9111e44977bb0cad7e40a3754aba5571aa1231"
+    },
+    {
+      "path": "scripts/inject-brand-context.cjs",
+      "sha256": "5b98abdeb5c636f247102cd235f1d3421db7a4de53fd853360feaa0c471b5c96"
+    },
+    {
+      "path": "scripts/sync-brand-to-tokens.cjs",
+      "sha256": "7fb7b779fb1f3bf76a8cfb6f5eefb3ade50c401e42154dcce2cc14648f17752b"
+    },
+    {
+      "path": "scripts/validate-asset.cjs",
+      "sha256": "4546c9109fb0f4f767426508cb29e60d02b301f8897cf16d8e378b7ce9d997fc"
+    },
+    {
+      "path": "templates/brand-guidelines-starter.md",
+      "sha256": "d157a57b15f0b458c79636d11de42f3c89f03d8c0bbea1bdd3cf1c3542b2140d"
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "path": "agent-kit/skills/design-dna",
+  "files": [
+    {
+      "path": ".gitignore",
+      "sha256": "8c419f1e69885cf00709aeaf8ca597f20ffd3d0557da9e2f3aab7204ac6e5cf3"
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "2de108bcd0d904f8756e1135ca77ce1e3e9ca0edb1ae6abecb97dea76d27d174"
+    },
+    {
+      "path": "README.es.md",
+      "sha256": "8297bcf528422814d4c9e5ca19c1a84df8c7acf5694c15f8bce0270a55ad84dc"
+    },
+    {
+      "path": "README.ja.md",
+      "sha256": "915b040f6094c22170b8aa0eaa5f9a7cb53dd96fc4db7b2d9f2649cc60a6e9e5"
+    },
+    {
+      "path": "README.ko.md",
+      "sha256": "aa7d72314940ccd126908177a6ff17ef5c643e086024ea60341749e559cd3c07"
+    },
+    {
+      "path": "README.md",
+      "sha256": "90577d37583bcad256ab5d108aca6abbd8940d832e53b7e2460653b70d5721b7"
+    },
+    {
+      "path": "README.zh-CN.md",
+      "sha256": "f2357042004a5fee1cdd683435e5326fc85227d825cce09664295522a047c1ee"
+    },
+    {
+      "path": "README.zh-TW.md",
+      "sha256": "3fa9ccd61923c4f068dd7dda1e8a06ff2e1077cfdbe5b8a528dc4d8458659b17"
+    },
+    {
+      "path": "SKILL.md",
+      "sha256": "e3f85b80b964bf0e124f14df9ce0369eaabca85b10cfd7c42f136686eb522d2f"
+    },
+    {
+      "path": "docs/example-deterministic-measurement.png",
+      "sha256": "11afd41f71ccc67af0636dbbd897a9a3ac7c5a5383540544d96fe0c5ea9ae8c3"
+    },
+    {
+      "path": "docs/example-style-transfer.png",
+      "sha256": "8a893e0caa96e20b91c1c6fca297505aab97e3b09e9a220803295887863d1bee"
+    },
+    {
+      "path": "references/generation-guide.md",
+      "sha256": "7073c2b297854daa49c2f2474a678a438fa65db59a2cf07bd71ca373174b4ef8"
+    },
+    {
+      "path": "references/schema.md",
+      "sha256": "082b8d1a0e8ec9b50dbdfe9f34e6e4120d48e8ad9a812839d8772224fcde2ecf"
+    },
+    {
+      "path": "scripts/color-math.mjs",
+      "sha256": "2e4794745355a36371ba6b57fd7a43a55fdb1308c5dcbbe6a999417ae07c4e9d"
+    },
+    {
+      "path": "scripts/measure-colors.mjs",
+      "sha256": "2cc55c0081cb7ddcbc052983bb2fc092fcb81e7b08989237f84a11934e472ae0"
+    },
+    {
+      "path": "scripts/package.json",
+      "sha256": "f3474891d9fd3a755f9f8a818c129504b8abd78c33c11c56e58750ada908f458"
+    },
+    {
+      "path": "scripts/test/color-measurement.test.mjs",
+      "sha256": "c5886e032c66b164fcf22e253012d8c94752a24d7fb4cf4be0bb4ffe7f25d856"
+    },
+    {
+      "path": "scripts/verify.mjs",
+      "sha256": "eb4fc85ea7fae4cb0bcde38abff9ef374d57bb3a7d2b8e69849fd1b4b8f4035e"
+    }
+  ]
+}

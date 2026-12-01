@@ -1,0 +1,13 @@
+{
+  "path": ".agents/skills/yt-package",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "d622af0d4b5afbd97d3083efa89b04d463fbdadbf45cce774fe15ff5cf5989fd"
+    },
+    {
+      "path": "title.py",
+      "sha256": "e5f2ba4e205cc5d4bca9c8c0dd92890ea964158ee8266759e2c75c3958cef723"
+    }
+  ]
+}

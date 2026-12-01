@@ -1,0 +1,3053 @@
+{
+  "path": "agent-kit/skills/maestro",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "71d82fbeb16ba82b5a31c24e8794b1cde4852294de025fdd0f65bd3b8fabd810"
+    },
+    {
+      "path": "library/README.md",
+      "sha256": "9e6bcdecb92875038e392f641c41a1d1a437f45a9f9035e125381e4a6135d09f"
+    },
+    {
+      "path": "library/comfy-skills/LICENSE",
+      "sha256": "229f88298042ea4f030d33807d901872ca14072559e9720a548d36936bd08625"
+    },
+    {
+      "path": "library/comfy-skills/README.md",
+      "sha256": "798cdc9d0be4a0ed8b1520f7b24253bbf6a0797446601ebf2fbccb99b54d80aa"
+    },
+    {
+      "path": "library/comfy-skills/claude-code/commands/combine-people.md",
+      "sha256": "3244d9f2d34a1c1f40d4b289ef1b9ef16f29d8031f9e9abce9b5fc0ee0ad2ff1"
+    },
+    {
+      "path": "library/comfy-skills/claude-code/commands/generate-3d.md",
+      "sha256": "3e053ef7f976b92cda793d329a7f4b3efd815150220686a0921815c418839819"
+    },
+    {
+      "path": "library/comfy-skills/claude-code/commands/generate-audio.md",
+      "sha256": "9ee6c630929a7f62bc8576eac4102936c19aeb3dcd2bc1dff0089382496ed721"
+    },
+    {
+      "path": "library/comfy-skills/claude-code/commands/generate-image.md",
+      "sha256": "8de640fbe7c03ca44293e2b51c99d5b5d9d4b915213bbc464818761d6d2e8e09"
+    },
+    {
+      "path": "library/comfy-skills/claude-code/commands/generate-video.md",
+      "sha256": "b1e776db0af529f422793bdef2e2feb4a8ce8e927ae0509bc9dd86c15245ed19"
+    },
+    {
+      "path": "library/comfy-skills/claude-code/commands/help.md",
+      "sha256": "2afe59c7d77204c65196d7297295a6583522414979a8af7118b310d088887ca5"
+    },
+    {
+      "path": "library/comfy-skills/claude-code/commands/remove-background.md",
+      "sha256": "2bc27f32ce20c77723a45d8e349463037265d2a8642fbf929f88db3cf0d231df"
+    },
+    {
+      "path": "library/comfy-skills/claude-code/commands/rickroll.md",
+      "sha256": "73482427cd203e309ec72bb5fff5b458d0db34396abdbd958efea4ce0c768546"
+    },
+    {
+      "path": "library/comfy-skills/claude-code/commands/search-models.md",
+      "sha256": "17d91e7a2d03edfc2783a598a26ff09ca8f16a4d02d28695485baa4941b54a36"
+    },
+    {
+      "path": "library/comfy-skills/claude-code/commands/search-nodes.md",
+      "sha256": "0605af3f54d15e03d03b44baeb46af81dda8958b7fb3863ace3518d60537085f"
+    },
+    {
+      "path": "library/comfy-skills/claude-code/commands/search-templates.md",
+      "sha256": "c063b0afbf8c5922f674ff140b81f9d17ee40181b690cd5c35b96665da54ba52"
+    },
+    {
+      "path": "library/comfy-skills/claude-code/commands/upscale-image.md",
+      "sha256": "eeb3cc54f8629502efd60ba493d201f2cbc3c49562c151be340ff60e22b5f60a"
+    },
+    {
+      "path": "library/comfy-skills/openclaw/comfy/SKILL.md",
+      "sha256": "6ce4e8b3b98787a8edad610510088e374ff21fdb810487982f135ce26d149102"
+    },
+    {
+      "path": "library/comfy-skills/skills/comfy-generate-3d.md",
+      "sha256": "998d0d8039345a76081c23021bd5b5030c792cc2c714b085001fd1c6188d46ee"
+    },
+    {
+      "path": "library/comfy-skills/skills/comfy-generate-audio.md",
+      "sha256": "c4f20cfe814d70fec00f88dde25518e457574c197112bae7b5ee656ab521227a"
+    },
+    {
+      "path": "library/comfy-skills/skills/comfy-generate-image.md",
+      "sha256": "339c81c244a18b23fec50fbb09eca4c9a932fda1641c5d8d3e05fbd2575609e5"
+    },
+    {
+      "path": "library/comfy-skills/skills/comfy-generate-video.md",
+      "sha256": "bc75557b3b5bb49c2783bfb33203b06fd0a0ed67c9a0bcdab5308f071443b325"
+    },
+    {
+      "path": "library/comfy-skills/skills/comfy-help.md",
+      "sha256": "7efd83ae62e4d0f601eeed98038cb9930b42340570a73e8c5f825cec18fcc71e"
+    },
+    {
+      "path": "library/comfy-skills/skills/comfy-remove-background.md",
+      "sha256": "27120de1693b58aebbab3a0ee9dd730bb9343f14ce219c33535a756eb798458b"
+    },
+    {
+      "path": "library/comfy-skills/skills/comfy-rickroll.md",
+      "sha256": "4e0a039c1bfed011a1dae779457895008c4cfc7c1c73016ea626875e578e7296"
+    },
+    {
+      "path": "library/comfy-skills/skills/comfy-search-models.md",
+      "sha256": "c29daa5587531e224c3b039898206d98b115dc11bd683eb0806025988c2646a7"
+    },
+    {
+      "path": "library/comfy-skills/skills/comfy-search-nodes.md",
+      "sha256": "1351d89f059c6ef40b4b3f672c818b97857df7be944ef8e0fe69a98a789bf2e6"
+    },
+    {
+      "path": "library/comfy-skills/skills/comfy-search-templates.md",
+      "sha256": "98423dd9de570bd67346d2297da75731767165e6d49671d7be64a0412313e57f"
+    },
+    {
+      "path": "library/comfy-skills/skills/comfy-upscale-image.md",
+      "sha256": "7a54bc6c64ac97410ed3698720d9a36925a4a87093bec40739e476ff6e01e495"
+    },
+    {
+      "path": "library/comfy-skills/skills/technique-combine-people.md",
+      "sha256": "974e81c9efddf39ea1d8ddca42c5620e66a809335557f8624c32dda11c002cd8"
+    },
+    {
+      "path": "library/design-dna/LICENSE",
+      "sha256": "2de108bcd0d904f8756e1135ca77ce1e3e9ca0edb1ae6abecb97dea76d27d174"
+    },
+    {
+      "path": "library/design-dna/SKILL.md",
+      "sha256": "e3f85b80b964bf0e124f14df9ce0369eaabca85b10cfd7c42f136686eb522d2f"
+    },
+    {
+      "path": "library/design-dna/VENDOR-NOTES.md",
+      "sha256": "71c1d595b0c0a7b0b96ebe345d78b17be8df82f3353248f634c78322e9a1ff64"
+    },
+    {
+      "path": "library/design-dna/references/generation-guide.md",
+      "sha256": "7073c2b297854daa49c2f2474a678a438fa65db59a2cf07bd71ca373174b4ef8"
+    },
+    {
+      "path": "library/design-dna/references/schema.md",
+      "sha256": "082b8d1a0e8ec9b50dbdfe9f34e6e4120d48e8ad9a812839d8772224fcde2ecf"
+    },
+    {
+      "path": "library/design-dna/scripts/color-math.mjs",
+      "sha256": "2e4794745355a36371ba6b57fd7a43a55fdb1308c5dcbbe6a999417ae07c4e9d"
+    },
+    {
+      "path": "library/design-dna/scripts/measure-colors.mjs",
+      "sha256": "2cc55c0081cb7ddcbc052983bb2fc092fcb81e7b08989237f84a11934e472ae0"
+    },
+    {
+      "path": "library/design-dna/scripts/package.json",
+      "sha256": "f3474891d9fd3a755f9f8a818c129504b8abd78c33c11c56e58750ada908f458"
+    },
+    {
+      "path": "library/design-dna/scripts/verify.mjs",
+      "sha256": "eb4fc85ea7fae4cb0bcde38abff9ef374d57bb3a7d2b8e69849fd1b4b8f4035e"
+    },
+    {
+      "path": "library/genjutsu/LICENSE",
+      "sha256": "b37092034fa60870302c3ed67c29fb355ed87ee233c17d11076f0b3e8be970ac"
+    },
+    {
+      "path": "library/genjutsu/VENDOR-NOTES.md",
+      "sha256": "685face35442a6948fa7db540c5858aaf792d560a88e431acd83614b46f54864"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/canvas-generative/SKILL.md",
+      "sha256": "9f6747e5e7c308e8cdeebca7a4ddab1d9e994d65e2645dcc5b4b8c092db9c558"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/canvas-generative/references/algorithms.md",
+      "sha256": "0de2b469554f796ca8a4220625d0a24d7e9fcc670bbaebe9df41e41871a4eb55"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/compose-graphics/SKILL.md",
+      "sha256": "7b3889e783a28b66b72c762fcd014fddabde181c88dc97ddd71b89378e097f35"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/compose-graphics/references/agsl-recipes.md",
+      "sha256": "74b91463f08149f112925345a46ee32909d7d53b219e8152d75ec36383ac0d2f"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/compose-graphics/references/canvas-generative.md",
+      "sha256": "4436203dc5c93c0a80b28c6a8cb71c5104188030301883fd66dcc5d3a9bc6cda"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/compose-graphics/references/m3-expressive-deep.md",
+      "sha256": "f2c6a5fee383c7a6b7b6f55bbe3dc908fa9a57cc6ef843cdc9ded34728918269"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/compose-motion/SKILL.md",
+      "sha256": "e20a68002e3c53be62d968f6f45d8dcc49cef0def54872e6827aa97c96a161bf"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/compose-motion/references/gestures-compose.md",
+      "sha256": "1c02940cbaad75203ca1d0700637fd8336a85b0f62356656592c108589df77ed"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/compose-motion/references/recomposition-and-anim.md",
+      "sha256": "21395e1df29165589998f9a76c5ed1ac3b8d10566409059a3629bf1deb6f5adf"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/compose-motion/references/shared-transitions.md",
+      "sha256": "f75d35b63c153d5e69cb6dabda12c61b5ea7d7e1edc6d0c12dd91b759bd61d93"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/compose-multiplatform/SKILL.md",
+      "sha256": "0df67d53bfa6541894f979dad5a0432abd8cd09e08939a7dbfcc6a98ee202cad"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/compose-multiplatform/references/cmp-interop.md",
+      "sha256": "23cdb3fb37a12e88db535b7ec508b818c38c0d4d7009490b529301fc5836bb69"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/compose-multiplatform/references/cmp-platform-quirks.md",
+      "sha256": "f13d0eeca3653f7ebd8e0f99c375f2931c211618a7974d31994686e0bf04cd62"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/css-native/SKILL.md",
+      "sha256": "016569d40213e4a6a529d576acd7c3c1bbf97e6fbc235024eb3eeb4581b53bbc"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/css-native/references/modern-css.md",
+      "sha256": "db824e7046ffaca1c67393d3acdfc15ea6729eb71bab2988761b60506087aeb9"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/design-audit/SKILL.md",
+      "sha256": "1be0fb363fa57a6df0c24f764354db8f04dad267725ceb2cd28bc53f3ea8b9bf"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/desktop-principles/SKILL.md",
+      "sha256": "1c52aeca8760a89b6597fc3a3fa4d3b908a490f461fe0c51cd5063c565508763"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/desktop-principles/references/keyboard-patterns.md",
+      "sha256": "3acfb1a2342668dbaddf6ef9c42c6d99b562de50a7b8aca6c674206601873d9b"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/desktop-principles/references/multi-window.md",
+      "sha256": "5c069e2780f16bc8462e9d35d31b92c7e4e183119d62b7117afaf133534e4fe1"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/framer-motion/SKILL.md",
+      "sha256": "198701316fbfa03b54007d24f1015f4e58c33a2e1a5cde18e20a44a1c5a131b0"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/framer-motion/references/api.md",
+      "sha256": "0c94ed64d454fbb63722e5c75370730871173a15899f43282aa52ace72d9c7eb"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/gsap/SKILL.md",
+      "sha256": "08df3ec0c89bede6e899e67d275b85336413efb0d7ed430273310e05ae83dc7e"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/gsap/references/core.md",
+      "sha256": "5df9a414fc47a2f567d460809f1665367a659882cb593ab8d297006244c15249"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/gsap/references/plugins.md",
+      "sha256": "1fa16be1836ef82c99db1ad1afb5cd751353743033287816ee350ea4b9b46ba7"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/gsap/references/scrolltrigger.md",
+      "sha256": "d490ac65ce4ac013c119757f44d18aa2ef1b655656af508da64b6ed78e6c2487"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/gsap/references/timeline.md",
+      "sha256": "394a7e3a6a39f912cbebe518061a7eae8ef703880958a5e9660991ab27724c0f"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/mobile-principles/SKILL.md",
+      "sha256": "fb86d940dacceeec5003136ddc5617753d84c8442c29211fce907d8568480534"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/mobile-principles/references/accessibility-mobile.md",
+      "sha256": "d61d14438739de9430a6df3e0e3c4cbf986f62821145a89b9174441a85a479ed"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/mobile-principles/references/gestures-deep.md",
+      "sha256": "6b0af70e95c852df6ab24dfce4836c660b2f2794e956c322909bd1cbcabb12e4"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/motion-principles/SKILL.md",
+      "sha256": "e186d6beca74ce90008d7a96d06c4ba79e4dd4de2a315e7d1614d53a1a6931d7"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/motion-principles/references/designers.md",
+      "sha256": "e7df9e53bd3e9d9dc17ef3a2510d00f1ad3a6ba6bf5b4b75a8e5abcc456cffaa"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/motion-principles/references/easing-guide.md",
+      "sha256": "5f737257f870667a453b83837d86933959d88c76936f34f7f5208951eb54bc12"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/motion-principles/references/enter-exit-recipes.md",
+      "sha256": "6c8dd941ff589b78002d47521739fc8c9cf5a228af62a7163ca17a7e649b1e9c"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/swiftui-graphics/SKILL.md",
+      "sha256": "73afab1cd83a540e34ddf03bf01975202e869568da142a368c4cbcd442140edb"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/swiftui-graphics/references/canvas-swiftui.md",
+      "sha256": "e507b315a7fd5d4b73df80555f818f47af44dcdcf2f834f4d826a44bccd9a2ae"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/swiftui-graphics/references/liquid-glass-deep.md",
+      "sha256": "df276d83d6000c4702d50bf1ecaaa3847392748218ef14b5b92132a15879f769"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/swiftui-graphics/references/metal-recipes.md",
+      "sha256": "a356efd287406857645d1a857cb5ccd991a6d4a63fe24b376ce3080ef68767f2"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/swiftui-motion/SKILL.md",
+      "sha256": "7ace689f09373bdefbfb8998a7a25d297c44d2ecd155a9290d963cbe392740be"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/swiftui-motion/references/gestures-swiftui.md",
+      "sha256": "06e29f10ab71a005a26a07b1b010b850b004c3d883ef31ae8108529586032362"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/swiftui-motion/references/phase-keyframe-deep.md",
+      "sha256": "75238fd988243eb91273cf40e749fe007f5a3d74febb1d1a4611bce0ba374f32"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/swiftui-motion/references/springs-cheatsheet.md",
+      "sha256": "3a4208d5c1abc1ac5ee69b75fb6a7e3ad29f5cdfcf0d44bcd728f6586f0d5891"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/threejs-r3f/SKILL.md",
+      "sha256": "aeee54f83cd7f449918c84b3a4d91b2a628efbe4dd2a218248c08e8fa46e607e"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/threejs-r3f/references/scene-setup.md",
+      "sha256": "7e6708c58bde3015cc2a4d086cb3997b0ccf5695d8d315a60f3fe3bea305d2a4"
+    },
+    {
+      "path": "library/genjutsu/_jutsu/threejs-r3f/references/shaders.md",
+      "sha256": "af2d49b52244c457b7cae09d0f9257394c7687bb9aadb78991f9f704670cf270"
+    },
+    {
+      "path": "library/genjutsu/cast/SKILL.md",
+      "sha256": "d8379ae158b0d24ea912539827b5430911025fd9b7c23da882e4fcaeb89e0250"
+    },
+    {
+      "path": "library/genjutsu/paint/SKILL.md",
+      "sha256": "9f5904f776cfbb58b428cb7d3bb7c0b96bc1866af948da53777d200e0295cd9c"
+    },
+    {
+      "path": "library/gsap-skills/LICENSE",
+      "sha256": "51b04b06556662dd817e8f4aa6d06bc7139dc73739e1319a7233cfde3e147b90"
+    },
+    {
+      "path": "library/gsap-skills/VENDOR-NOTES.md",
+      "sha256": "28aa52cbbeeb6282ee5dceb9247b8184c69615dec7702402921ccb744d852fb3"
+    },
+    {
+      "path": "library/gsap-skills/skills/gsap-core/SKILL.md",
+      "sha256": "3887b47e050ab5afbe2a9a820f23d39fa02ab785e06a343be44c6f91d84d12b3"
+    },
+    {
+      "path": "library/gsap-skills/skills/gsap-frameworks/SKILL.md",
+      "sha256": "842d9d3659ec3ddc8abbdc524708f8facf81f468ac25d0577f48c759c4fa31e6"
+    },
+    {
+      "path": "library/gsap-skills/skills/gsap-performance/SKILL.md",
+      "sha256": "cb5408d6fba707aabcbfe3320317a14c1f8fca6070074e5261047930f50d441e"
+    },
+    {
+      "path": "library/gsap-skills/skills/gsap-plugins/SKILL.md",
+      "sha256": "5838b856c74c07fbc9fa99b6dfd1eee34ea554c3e530c30e0d58014b707d70a4"
+    },
+    {
+      "path": "library/gsap-skills/skills/gsap-react/SKILL.md",
+      "sha256": "88e2a5312b45e8cc7b3c496637ff5bc9af2ae9c925b555c8b235b34cbc989d74"
+    },
+    {
+      "path": "library/gsap-skills/skills/gsap-scrolltrigger/SKILL.md",
+      "sha256": "9351b6666a4749c0740406ea363aaccb99a087ff45cc5e8b99a0f367facf3ef4"
+    },
+    {
+      "path": "library/gsap-skills/skills/gsap-timeline/SKILL.md",
+      "sha256": "1a8b0f39cc4be3ed3d834b89672e4ae2f151b901dc3450bebf10bbc45379fe02"
+    },
+    {
+      "path": "library/gsap-skills/skills/gsap-utils/SKILL.md",
+      "sha256": "1927bcc4ea95b38203404ad5ea1d060b15c4a886c65ae53e885ff1793aabe0ba"
+    },
+    {
+      "path": "library/gsap-skills/skills/llms.txt",
+      "sha256": "32dab4bde09bc822ac17ebc49ee2ff87ca8c304a1c6e0509aadde7223f78b42f"
+    },
+    {
+      "path": "library/higgsfield-directors/VENDOR-NOTES.md",
+      "sha256": "637bc8fdad695642cbcaaa6272b1a9bd71e1e524f4a882a77840660013f191ad"
+    },
+    {
+      "path": "library/higgsfield-directors/banana-pro-director.md",
+      "sha256": "0c10aa598b1c7a697fc9cc96304cfa11b1a284dd8964d55d321b86b5669be365"
+    },
+    {
+      "path": "library/higgsfield-directors/cinema-worldbuilder.md",
+      "sha256": "f821f1182b76a41dcf8c2a5bc0b17627f59625aea08cba160c5c294cfa7ea500"
+    },
+    {
+      "path": "library/higgsfield-skills/CLAUDE.md",
+      "sha256": "219790997f1daf3afba73851e90abb62faa99cb63213a772b9e05ee68f2d8c10"
+    },
+    {
+      "path": "library/higgsfield-skills/CONTRIBUTING.md",
+      "sha256": "bf6b928a036ec5fab5bf4e54584dcc2cf4669e322fae3826490b57f20ca36588"
+    },
+    {
+      "path": "library/higgsfield-skills/COOKBOOK.md",
+      "sha256": "992798e1a4a6c6f5126e312d2a84be05ffd72e5cea90ac7f115b1dc998ab50b3"
+    },
+    {
+      "path": "library/higgsfield-skills/INSTALL.md",
+      "sha256": "c7b4915fe5c3a7aa54672ba3130a94ede8fcdedd7fbb5a62baf151de4353ec95"
+    },
+    {
+      "path": "library/higgsfield-skills/INSTALL_FOR_AGENTS.md",
+      "sha256": "22ccef0bdf42ef0117e2208e3db58c9e0775d5a854f35e4b7a82c36552f2ea96"
+    },
+    {
+      "path": "library/higgsfield-skills/LICENSE",
+      "sha256": "9da656d6226936542be59478dbf775057dfdeade2629d35e0832108c2b7aecc0"
+    },
+    {
+      "path": "library/higgsfield-skills/README.md",
+      "sha256": "fdc2c01142b5284a401c37e984cd39f76a3b62b739474b41a53c6bb9bae87d4b"
+    },
+    {
+      "path": "library/higgsfield-skills/VERSION",
+      "sha256": "8a932413d42f95082f8323447652379a4885e328329efca3a67ec9c793c09940"
+    },
+    {
+      "path": "library/higgsfield-skills/evals/README.md",
+      "sha256": "203e9c5c9696cf96f420e413e5b9090811eefba2f43344dd003feeb5cb104e76"
+    },
+    {
+      "path": "library/higgsfield-skills/evals/scenarios.md",
+      "sha256": "754f81e1da63861351692b1acc8a7d3a805263e9fe551d4f74910d09fba6cb5a"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/SKILL.md",
+      "sha256": "614a3abe1a0ea52f16d04d191959ab1823a8bf4712f67e2ea77ad53a750d4c4b"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/agents/openai.yaml",
+      "sha256": "f932b588c1a907a11ecbeb1cbae72aded4a30b29025c1b2749bf75d4e0bb1d4f"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/asset-analysis.md",
+      "sha256": "187cdb5c3f758f08c0e8fc264674032b2db034d5cefad7a89d5a764a5a3e24ea"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/brand-lock.md",
+      "sha256": "143c269a278eeac88814f851f600c59a9b9eb0ce8842432b6b618043db05e924"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/brandbook.md",
+      "sha256": "7ffc004e83a26aec51c15a76270b22a3ba1bb7e5993d8f5d7e38f68148fcac06"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/brandkit-design-brain.md",
+      "sha256": "8f44aaaf56dbbc4557be5bdcbf54c793246e0e650e2df53629ddabc42957bda1"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/concept-boards.md",
+      "sha256": "7e0f307cb47593e34ccea800f485cf79bf9a2f08042e435c9a445f8d5cc0bf01"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/handoff.md",
+      "sha256": "a3cfb4e23e94954d21659e07a335acecc490accf0ab3e9426584d3c4b41fba31"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/inline-widgets.md",
+      "sha256": "273cf25b5c4f4f4c4395eb942c6b7b57876a06dbb91ac891c28d8cab161b232e"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/intake.md",
+      "sha256": "b6486ba21a9e7dd304d9ca202f00d9e31c531fb7ae2159cba3c9002097428de1"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/logo-export-payloads.md",
+      "sha256": "0dde5091f8bb015fac012ddadc632178c004afa9fd83634da99beae07363cc25"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/logo-prompt-enhancer.md",
+      "sha256": "36e2c69342b4147d74d630efb42650ce5a011a4382b90a62334aefecabb64c24"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/logo.md",
+      "sha256": "cf98ac911ded4b9318d9c9a88a7e3f590def47253e1e0753f035037a59002f76"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/merchandise.md",
+      "sha256": "2ea7529381411bb4de4f2d34e58121776f5a3dfddb5015476b26135f6687f4c6"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/mockups.md",
+      "sha256": "b4733990ae79f9cf48375e6f712a4fbe904ea0ef62aabdb2cbc2e0f502b251df"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/packaging.md",
+      "sha256": "829f41907200308997d7a14f9ba23a01804d6bad1e0cc3aaab03542c6f960ade"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/palette.md",
+      "sha256": "5b0bcd85031bdd69b965b1dd5fabb65d00b1ef64693a371d2ab9350c662062c7"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/posters-banners.md",
+      "sha256": "c762054cf5b41a27a071aaaabed38bac85a99851febbc24de2c8e81e41bde2cd"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/prerequisites.md",
+      "sha256": "cec03829bc1a41429bc7952c9f41d204705071d6eab6204f4f8629957a1b7101"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/presentation-deck.md",
+      "sha256": "e21c3a227671b405ee5bac145e02742b52a4679a83402b3c2bd2fb98602cd103"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/preview-payloads.md",
+      "sha256": "d134a0ef463b34a8b9f0621c3b5b75e8d93cb4cfe25378e5c3d42e5c33285265"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/qa-and-iteration.md",
+      "sha256": "e6305a9c66a594735a6f113e4406ed2959bd9d0a58b96716f93058a02408f3c1"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/signage.md",
+      "sha256": "0cdc7b42d6c099dcb0c9db0cb74f1b22b32ea329ca482711c741ceedbbfac408"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/social-templates.md",
+      "sha256": "dd9b804c4f1a40fa3a80cd2ef2906d68024a35e861a769a7e592ba97ac76364c"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/state-payloads.md",
+      "sha256": "9f727270dd9a668292b13cbf1dafc681ad3206960e8e87dedb9e7c69b38fda2e"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/references/typography.md",
+      "sha256": "2718bdc5fe5baf189a3b3cf058c6a9469d2d9a9325f7069e38aeaf160ce44531"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/scripts/brandkit.py",
+      "sha256": "e643f465a7f3d78129e1f24591226f31210a0076d276e8d059879487cc43bd54"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/scripts/build_brandbook.py",
+      "sha256": "17c36a877d24d4a96c6ec7de114e96ac114d9c324bb6414b92ce06fc68a5e9d8"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-brandkit/scripts/render_brandbook_pdf.py",
+      "sha256": "474ae06c2d43443b4d05d92d71c79ca2a8048ba3b1ea2a31f1677fdb908a45f0"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-generate/SKILL.md",
+      "sha256": "7c3c48de04a4fac65f54a1be85b218db96262b0d02a4d8559192ee55602dd2c7"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-generate/references/marketing-ad-references.md",
+      "sha256": "7bbf52b4bd6bfc5e94fb8e881521a2a841262f8afaf1f51f43e410e906de1973"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-generate/references/marketing-avatars.md",
+      "sha256": "b28c7cf1df62173d3cfa386c8cd90b8bab145e6ea001a9b078eedaccb1df0f62"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-generate/references/marketing-brand-kits.md",
+      "sha256": "f00b261752dd349032ebb5104789a997d32186f0284cf8982f4f47ec5ff66ea7"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-generate/references/marketing-dtc-ads.md",
+      "sha256": "4d12a3b5eef151f5dbb6a307256a847dd3882c6374168493bc6fcb88a92c0f06"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-generate/references/marketing-modes.md",
+      "sha256": "2ac9021f73ae0d0595b8a2c270e4f42e36ca77bd7a26167917a30ee29b2cf2b8"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-generate/references/marketing-products.md",
+      "sha256": "fb50159ca600195623f3894cb547ced54b47b6deb31b800467c02a040360ae6a"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-generate/references/marketing-setup-items.md",
+      "sha256": "1f2170abc4fbca87ab306d6de563e37c9ad3daea4a03f5a8d8b50f51e5f4a740"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-generate/references/media-inputs.md",
+      "sha256": "38526a611ad89a3908ed61088537cb615ae03e53af099e7cea5b36e07e7c3446"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-generate/references/model-catalog.md",
+      "sha256": "df4fdc9a568efcc24dff3db0dd80d00683fa6dfe1f4747dc7f56534d5835f92c"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-generate/references/prompt-engineering.md",
+      "sha256": "26e4d828d985ae21a450c5eb5f824ec2db70a2a2aa4feef8fc135f784cc41c44"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-generate/references/troubleshooting.md",
+      "sha256": "29971319a86df2e68cc3bb7b20ca2012f4e7b880732ea8d154e17b83586714af"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-generate/references/workflows.md",
+      "sha256": "d26e0d6d5379ccbc646182bd37b078e21ad027e3fa862e1c491421003d61e76e"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-marketplace-cards/SKILL.md",
+      "sha256": "16107629e9e4bcede3bda9a49f8260f02314c8f9f2010e6eaab1a6e0f857f1a2"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-product-photoshoot/SKILL.md",
+      "sha256": "139c38f3b8a33a4ef37a1066850e4bcddc0976b4143cc6ea0c3b7ad9de3b3b9e"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-soul-id/SKILL.md",
+      "sha256": "1ce57e956e412a4dc9134683bd53a084643c5339a532899a8de5f944e76ef8ef"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-soul-id/references/photo-guide.md",
+      "sha256": "c3c00f24b10b64ead0149b29f7c9d765d58e3f12e4be3a3c9c008d2278a0787e"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-soul-id/references/troubleshooting.md",
+      "sha256": "e2e7159fbd002cbd8d402325a846575a745910a35f3c0158a22daa8626cf545e"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-video-explainer/SKILL.md",
+      "sha256": "aef0cd18d919818996cd63a993443fe527627af4a463cb887e6cdf127c36ef09"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-video-explainer/references/prompts.md",
+      "sha256": "1419406cbd1c173ab84c5902597615ba53738c91a94c1c69bac2398c2cca9035"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/SKILL.md",
+      "sha256": "67951a933e90cb9d42037cc50e84a35a3400dd8b60af4769579e05c9b55f39be"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/app-cover.md",
+      "sha256": "82e220a14f8a4ccc014ce95cb12e94976659e42bf81c6d346a2f286355901530"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/app-flow.md",
+      "sha256": "c693880211b2a5eb51f03bd4f0f6467fc47c046a942544d062505a4a40c7ba00"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/app-layouts.md",
+      "sha256": "a1611e9d55635aaf71fdcc52127b37e40c3318de9f5ad1dfe5087e402284eba6"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/app-quickstart.md",
+      "sha256": "92f74038491aaf106486eb4cc4f6dbc05cd4f2ae8d35bc96eb084f5d86e76d87"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/asset-system.md",
+      "sha256": "366f8b04fae6038c7a6651d6ba36161097e6b2edfc1d97260ae7a33a1878f05d"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/auth.md",
+      "sha256": "c568790d9f6ceef168164f03598383685c9c14a468b89da10c414c1e40f76bb1"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/containers.md",
+      "sha256": "b8de81c027443c10a711f193234c62409486ab7465028b12d57e15d2af4725ba"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/contest.md",
+      "sha256": "4cd8264e108c3ffb7e35a19d501a5b02dbb469cf8896ba8e3552ea6e597127bc"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/cover-animator.md",
+      "sha256": "ea4c467817f7668156ca0c6a69fc37c8834cb458c7457af506de36e0ebffbefc"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/design-recipe.md",
+      "sha256": "da80f52610433b77d113c49af9b3dab9a326062f8f23a643fa07e9421c255060"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/design-taste-frontend.md",
+      "sha256": "51273b86edd657ce24c357dc379802299d5329a710744b130a62a3574452eee8"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/fnf-react.md",
+      "sha256": "35c0424d7ccbf49556ca934d307e2d2d17b4d5c2ab61630daa43c68746a9da50"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/fnf-sdk.md",
+      "sha256": "53e7e529fb1af9e3cbcfd27414a747e497c040d04f3baf41b3847957c950c6e4"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/game-2d-animation.md",
+      "sha256": "bd6ba4df1e017192a4ad9bef2c0f8137843bd3e3cbf9a2c51bb558da9559af8b"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/game-3d-animation.md",
+      "sha256": "98af49b5c194a5ba712d4a00bca1b6cd30a86ff3777a4601a40f8b1efaeef16e"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/game-audio.md",
+      "sha256": "cdb4dbcbe68fdf70f6c2c8706b8c6a27319edacdd7e6f189304d6915b175263e"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/game-design-system.md",
+      "sha256": "fdcbfb81c5c827ba8e42dffbaf03c9376722622653e23010886a5ac1971100ff"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/game-flow.md",
+      "sha256": "bf66352536655202cfc679606a7f3df151178898c7c3fd4f2f3d19eac98edfe1"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/game-meshy-api.md",
+      "sha256": "e3968f021a6ca71c859d1ab794cdf4691d1c96703b1073eddfa897eea841cdfa"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/game-meshy-input-rules.md",
+      "sha256": "e8d058e579e896bcdc2046e3435dcd4050127e1fb4cd9239b9abcc4ea78171f2"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/game-procedural-animation.md",
+      "sha256": "7e0066e1fa634aade663f03c8baa4f88ce422ae85733b8e65d9dc65723b0fb25"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/game-stylization.md",
+      "sha256": "0942445a86003e47d6fedc8e5d7c35bb185ad5e92a22e4e44fb08a6f47ab4790"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/game-textures.md",
+      "sha256": "fad9d864c3ddc094b677bbd0484a5372eec00e3cb872cd452746a040e81dc616"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/image-to-code.md",
+      "sha256": "8088cce5603c54d82b74675ee8b0c5b094571de7ce1ef303cf7f30062c2c0deb"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/quanta-design.md",
+      "sha256": "a5b804b68792599a15521365072e62d89b1566930a3f58f0a3ca90d912cc43ac"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/reference-boards.md",
+      "sha256": "50384d0408e6cb4888c80bc5d3b7517f8b619dc2d49e4331160d3fd66cea38eb"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/review-rubric.md",
+      "sha256": "86e4a433ad52bac63438c4a19d73cf21d0f2b5a54f110dcfc753ef9410dd8e50"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/runtime-and-infra.md",
+      "sha256": "23411f35823c871645aa7489e04f631cdc5da4b3ab11e0eab196fd73be931ebc"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/scroll-scrub-asset-css.md",
+      "sha256": "889010276605053d3bfb85f0bbd22fc14a5122748ab23e0f856dbbcf91e7b12b"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/scroll-scrub-asset-react.md",
+      "sha256": "c858419055ebc380a27485043ffadf3e46ca88ad96ac4976c9b2cbddfd0e13d9"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/scroll-scrub-asset-video.md",
+      "sha256": "4adac4ec86a1f125d7cb25314583fa8707e61cb482f502be3ccf518bbd3ec6e0"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/scroll-scrub.md",
+      "sha256": "06b7b97e9b0916904fffa5a069301158a60835d3e446661c97c158368b5a120d"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/security.md",
+      "sha256": "0116e872cd2ad1123b11b186a7133deb7781b2d3a6c608f4e9a59c1eb689da5c"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/seo.md",
+      "sha256": "c088f089f365fae621dac90db77b56abdc47463becb2dbd182bd0cd04de98ee7"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/website-flow.md",
+      "sha256": "0158bf018aee2113f364d06ab9c8d25cbabe84141ba56815f7ab159fb7c57766"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/wow-catalog.md",
+      "sha256": "8f74e5723cecdbde09fcd90b65813ef96a2d5d00337abeb798b2e88d85150e05"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/references/wow-maker.md",
+      "sha256": "221a9ce2ec00144693c8f8fd88c9d085b51948108af47119a6531d50460fe41c"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/scripts/fbx2glb.py",
+      "sha256": "37e8421c748bcd61c848d70b48b33bd185d16216bb854286b5df1ba85a2527e7"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/scripts/glb_inspect.py",
+      "sha256": "9e86d5e20d2f86bada6aeac442384eaa68a3f4b7149fe19b16a4815853c9f7de"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/scripts/glb_merge_anims.py",
+      "sha256": "bef0e1fa9e690406bfd90a1ec77a3fa7647d55fdd75d83bd94cad0119bdbe501"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/scripts/glb_patch.py",
+      "sha256": "77566c01a29590035db7121b55c152bc30525c24ec01dd3fa9c34a04be190984"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/scripts/merge_anim_glbs.py",
+      "sha256": "7bf06cd4e6fe70866cb11f0893ffb5fd6f11edb5cf7919c5496a31844ca60aa3"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/scripts/pipeline.py",
+      "sha256": "5a2d7859f21fc03182adb8089f859757907e867b84d46dbedf9ed496a67ee567"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/scripts/proc_anim_dragon.py",
+      "sha256": "969f404fa6472566c8c5b8ed61524e66871b8fc10b56f4d8159b06c7d892aeaf"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/scripts/proc_rig_dragon.py",
+      "sha256": "9c89bbb1084ca20624ee6fe0cf8ac0bc2998b6eec04f13f4ee44117b74264833"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/scripts/proc_weights.py",
+      "sha256": "dcefb493d002e0ac77197c5467b56080ddb492f98ea136bacdd9c8d42e6ab678"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/scripts/rig_transfer.py",
+      "sha256": "59597690de9f415793776d0dbbd6f65b8279a5294ebb71e2b829199609add34b"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-websites/scripts/seamless.py",
+      "sha256": "c38f350eee6475fb16ec7db45bdbb83791946a2def32998324df54bbfc8deeae"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-youtube-thumbnail/SKILL.md",
+      "sha256": "322801f64ba95e5990d9c8431d2e5791d717cf37581b270d293e99cd277f889b"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-youtube-thumbnail/agents/openai.yaml",
+      "sha256": "02028ab389864866178e60005e4c2c4561f96e33fc9b069299e3fc1234d61568"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-youtube-thumbnail/references/text-overlay-bake.md",
+      "sha256": "ac5cc071022baf62f3c0318d2f8e4d32bfcae7868cc5321d4b65e9f027822a43"
+    },
+    {
+      "path": "library/higgsfield-skills/higgsfield-youtube-thumbnail/references/thumbnail-frameworks.md",
+      "sha256": "df2d549af50add3bc7600519c02adb5d5dadf714b615b77aa67cd959a72c6405"
+    },
+    {
+      "path": "library/higgsfield-skills/scripts/update-check.sh",
+      "sha256": "e22fc6daf7b06701144c6edd76f3a8037f76078a315b52f4c5364c6bf2309ab4"
+    },
+    {
+      "path": "library/higgsfield-skills/setup",
+      "sha256": "05185a70609b30327c40d155f84a009898e239f1911495c7a81422b350968476"
+    },
+    {
+      "path": "library/impeccable/LICENSE",
+      "sha256": "02bb8c3b4e70190e3986c0404ad2fd8d639b4f534252d82379cc1b502b6d1812"
+    },
+    {
+      "path": "library/impeccable/NOTICE.md",
+      "sha256": "c60a093c2845fd9fb82f9c6f742ece31f379f8190b535309d32d66c45ccffdcb"
+    },
+    {
+      "path": "library/impeccable/SKILL.src.md",
+      "sha256": "1fb026fc287f11abea8c5bc586d2a95c55d6138cbcd793af8d45818846a54d85"
+    },
+    {
+      "path": "library/impeccable/reference/adapt.md",
+      "sha256": "d37f884a2a829f0b5c25f871b5932142c5685effc8e83bb77559e9e3b14d2127"
+    },
+    {
+      "path": "library/impeccable/reference/adapt.native.md",
+      "sha256": "96145c3a8904f251171bd1ffd64a0fa2311d052ee456f16eb5a9482fcc8768a0"
+    },
+    {
+      "path": "library/impeccable/reference/android.md",
+      "sha256": "9805ef30da85f08bfac5a2e07aad60f238d53e196e3a7d8858df7277a2181283"
+    },
+    {
+      "path": "library/impeccable/reference/animate.md",
+      "sha256": "59f38d50c799aa47ecd7288c69dce0245d8c3e3e2368b29499d583996b5030b3"
+    },
+    {
+      "path": "library/impeccable/reference/audit.md",
+      "sha256": "2607ecf858e584a434cb384861fb2a546958a46cbbcb20238013bef3691c538a"
+    },
+    {
+      "path": "library/impeccable/reference/audit.native.md",
+      "sha256": "7c1be863c2a61d9c4cecdf15f2a2f69ece1415bce187be35d316e0aef38d27fb"
+    },
+    {
+      "path": "library/impeccable/reference/bolder.md",
+      "sha256": "a4e4d986f74ef5f3c8218dfcfd5b04fe103b47182cf1e16aeb979e5703d5cd87"
+    },
+    {
+      "path": "library/impeccable/reference/clarify.md",
+      "sha256": "4738e125835bd6c166aec2622977c9bc59bada52aaeb186585ed38b3900860b5"
+    },
+    {
+      "path": "library/impeccable/reference/colorize.md",
+      "sha256": "dcc0c3ebb76bd22c543f45d73c283e3890e5b8a44eb5053ca2f7fdd425635c32"
+    },
+    {
+      "path": "library/impeccable/reference/craft-floor.md",
+      "sha256": "d31766f5d4d1e9e2f510fa7b9214f57b678ece687ede90f3deb0973640d672a9"
+    },
+    {
+      "path": "library/impeccable/reference/craft.md",
+      "sha256": "9205e222bc6565b37fb504ceec93233c2d2a456802b69d16e6b1c44723907c4c"
+    },
+    {
+      "path": "library/impeccable/reference/critique.md",
+      "sha256": "a8a8ebf47a389896d3cf47087e7e0f89127d358daf39b6a8a43a794312383130"
+    },
+    {
+      "path": "library/impeccable/reference/delight.md",
+      "sha256": "8f157ae861c578d54b2710ea200a6ba2253bd36ab68b6b4c4b880875bd0a415b"
+    },
+    {
+      "path": "library/impeccable/reference/distill.md",
+      "sha256": "048e5a7671024592cba6cd4ede70b6c535db0c1be84d6837638e40f51fb3fad7"
+    },
+    {
+      "path": "library/impeccable/reference/doctor.md",
+      "sha256": "57dd094e16d8f748e951196f69ec0146ba670eda702f9742a453314737152248"
+    },
+    {
+      "path": "library/impeccable/reference/document.md",
+      "sha256": "aca6d5ea0770131b8f97a3feb68e1bd3cc536b1ef2e7d05bb0c2c1c9c96c68d3"
+    },
+    {
+      "path": "library/impeccable/reference/extract.md",
+      "sha256": "da8a999c4b16fee5ddd2f532a74ffab50ef26085311eeb6461689acb8e22c5ea"
+    },
+    {
+      "path": "library/impeccable/reference/harden.md",
+      "sha256": "39a1d14d694a2363335478edc2a67266681feec7fd0d5921a00abeaab60e8e18"
+    },
+    {
+      "path": "library/impeccable/reference/hooks.md",
+      "sha256": "80d99c6b578445f9c6739f164f5d39d9a962a02e8af182fa3d1cf6e587f3a8f8"
+    },
+    {
+      "path": "library/impeccable/reference/init.md",
+      "sha256": "13657077c5baefd3bb13405b58e2d199a08b55ca987d3dbf57740ea84432a800"
+    },
+    {
+      "path": "library/impeccable/reference/ios.md",
+      "sha256": "43e958203ba86ab1527afcfa63df50a47c8b9448dadf4f6e338a9b8be8538648"
+    },
+    {
+      "path": "library/impeccable/reference/layout.md",
+      "sha256": "8a2adb09da4e663dc1c21dd521cc4b6439040b95d90e1ab17775746170b5d717"
+    },
+    {
+      "path": "library/impeccable/reference/live-setup.md",
+      "sha256": "23ee513964c847111a76b98023ada8b01c213d63cd034c7a5257650bb20d6505"
+    },
+    {
+      "path": "library/impeccable/reference/live.md",
+      "sha256": "186907b8aa5055a35d7a96289ee77eb6cff264ea76b2c880c07b8a49b86cc453"
+    },
+    {
+      "path": "library/impeccable/reference/new-work.md",
+      "sha256": "0faf5653257dd2488e76a94cfb7126dc41e0e2adf2d377e8d66a3aad2bcc7dd6"
+    },
+    {
+      "path": "library/impeccable/reference/onboard.md",
+      "sha256": "0d871444769f48a86db68b8b480bb6bfa61bef42d3784e65c248d7e5a555a085"
+    },
+    {
+      "path": "library/impeccable/reference/operate.md",
+      "sha256": "e5bf4980c547e60b091f82f38d0eec4cc3ab85610b4b15ec8f1d86584f9eb404"
+    },
+    {
+      "path": "library/impeccable/reference/optimize.md",
+      "sha256": "197aa00aba42c85edf4cea25c4b79f4e12f2425454f6cd307f3d1fddfbd11ffd"
+    },
+    {
+      "path": "library/impeccable/reference/overdrive.md",
+      "sha256": "0b6612c02d6fb7f737b9110f019c3e5548656f0ea7526353d062d3b107d61300"
+    },
+    {
+      "path": "library/impeccable/reference/polish.md",
+      "sha256": "018931e21bf3aed886ac168dbb616f17f485cf011c3cb11e26e58786b1068ed6"
+    },
+    {
+      "path": "library/impeccable/reference/quieter.md",
+      "sha256": "daf4438c4cdfba62d8e663567f6a23cc3f6471ba5dea67994aa6b312e8f7d721"
+    },
+    {
+      "path": "library/impeccable/reference/routing.md",
+      "sha256": "993dfb9fd30e7b292951bc0b0f6569cbc98dc332d71de7d27ca4a8ab9812b2c2"
+    },
+    {
+      "path": "library/impeccable/reference/shape.md",
+      "sha256": "a55f016c046cb6a27c55bd7f346375aeb506a755c4fbca19a5f92dbd42309c23"
+    },
+    {
+      "path": "library/impeccable/reference/typeset.md",
+      "sha256": "87770dd88c22d54e6a27a3348d3c8a4a60d432509470f64b3a2d2a95b9cbfdb2"
+    },
+    {
+      "path": "library/impeccable/reference/visualize.md",
+      "sha256": "10db0bc1f9a07447cabf1b9363a71d99fbd912b1e1ead478d00462fb723769c9"
+    },
+    {
+      "path": "library/motion-design-skill/LICENSE",
+      "sha256": "9fc2e8685daa09e28d54b6afa8a38f168417c5735a3cd676c80c159785e93a80"
+    },
+    {
+      "path": "library/motion-design-skill/VENDOR-NOTES.md",
+      "sha256": "d50a31f89861b4243d55228fa9d58734702f460a9ac4a2028561c5442fe0d7e8"
+    },
+    {
+      "path": "library/motion-design-skill/skills/motion-design/SKILL.md",
+      "sha256": "8729ecbc7e5736c1295baaa8ba0384bb4b1aac9cf91b83fcdc64d9548a57bb19"
+    },
+    {
+      "path": "library/motion-design-skill/skills/motion-design/director/choreography.md",
+      "sha256": "c81257b56160b9b2f3d99f78d4b8172b425c22d9ca73be06d3ffaa7305a34deb"
+    },
+    {
+      "path": "library/motion-design-skill/skills/motion-design/director/context-adaptation.md",
+      "sha256": "550e96a1c8c369513304ee74c0e89b63168bc7287b83e9ed5685bb65609986b3"
+    },
+    {
+      "path": "library/motion-design-skill/skills/motion-design/director/core-philosophy.md",
+      "sha256": "7aaa8a065d9940dad0198cf9cfe74979008495e6daf87f46f9022fff1b6a85e9"
+    },
+    {
+      "path": "library/motion-design-skill/skills/motion-design/director/decision-framework.md",
+      "sha256": "4b6758da6742475c928b4f8be8c662f4b5ed0964468ba7760df8f7635c779358"
+    },
+    {
+      "path": "library/motion-design-skill/skills/motion-design/director/disney-principles.md",
+      "sha256": "39024711890c2684a3434659a4d95a52ca8231facea74e87e79503054aaca671"
+    },
+    {
+      "path": "library/motion-design-skill/skills/motion-design/director/emotion-mapping.md",
+      "sha256": "a279e55a3f52a9f5830d38dc54679c652d9a5c26f0dd360700c16e23766d468b"
+    },
+    {
+      "path": "library/motion-design-skill/skills/motion-design/director/motion-personality.md",
+      "sha256": "66a3623b6654869482c02157ca791034a614ca6dcb02a8112049e28d292ee18a"
+    },
+    {
+      "path": "library/motion-design-skill/skills/motion-design/director/narrative-structure.md",
+      "sha256": "d49db19db40425dec027c3012d553b50fd74ed79e27ace9dec1226796469061b"
+    },
+    {
+      "path": "library/motion-design-skill/skills/motion-design/patterns/ambient-continuous.md",
+      "sha256": "f9cfa00d3325dceadcb9ffd77dcb5dcbc51d34121f3b1f162979939006056773"
+    },
+    {
+      "path": "library/motion-design-skill/skills/motion-design/patterns/entrance-exit.md",
+      "sha256": "70b3fc3a8d58ebe58e293e643b78fd13750d9c8ef1c8fc5fe85e52f7378cbd91"
+    },
+    {
+      "path": "library/motion-design-skill/skills/motion-design/patterns/multi-element.md",
+      "sha256": "46c8da91843c593deb763a4a7fa32849bdaeb7a7ecd4d559e3b21bcc976f2c46"
+    },
+    {
+      "path": "library/motion-design-skill/skills/motion-design/patterns/state-feedback.md",
+      "sha256": "dac86388c2d8fcdfc2f194b4f8877caedcdc010df9ce29d27dfc99d08cf8c60e"
+    },
+    {
+      "path": "library/motion-design-skill/skills/motion-design/reference/property-selection.md",
+      "sha256": "053d830795fc824fed27618fbd18084207af6aeed55b73c0a6e1d5665de894ae"
+    },
+    {
+      "path": "library/motion-design-skill/skills/motion-design/reference/quality-checklist.md",
+      "sha256": "c11bf193b700d9c9ebc5d871f1d5f193bccc441c4eccc0509b53a40d6e8dc558"
+    },
+    {
+      "path": "library/motion-design-skill/skills/motion-design/reference/timing-easing-tables.md",
+      "sha256": "e478f3b99c4cac3f96eca008e20f8808d4cfae165f5799f260092baf9b6ebcff"
+    },
+    {
+      "path": "library/motion-design-skill/skills/motion-design/reference/troubleshooting.md",
+      "sha256": "69e5aaeee108231d51187143ae3fce4db7a42936f10682908ca9462a008a047a"
+    },
+    {
+      "path": "library/taste-skill/LICENSE",
+      "sha256": "4575a543ab88dad12ccea7d97e563d0bce5b448b06072e65d3264497dad326df"
+    },
+    {
+      "path": "library/taste-skill/skills/brandkit/SKILL.md",
+      "sha256": "b0c4837e1bd140ca816ae54948754ddd2ac1e2a4d3619363777a80caf00b2ede"
+    },
+    {
+      "path": "library/taste-skill/skills/brutalist-skill/SKILL.md",
+      "sha256": "fffbaac8597f07679e9d87145533567658aedba3b5eca6f16a7075a333048caa"
+    },
+    {
+      "path": "library/taste-skill/skills/image-to-code-skill/SKILL.md",
+      "sha256": "4c060a8064a8b13380bc2ef3d6e6a1d0b1e316aa093cd9807d0ce9e4eeb037fa"
+    },
+    {
+      "path": "library/taste-skill/skills/imagegen-frontend-mobile/SKILL.md",
+      "sha256": "8a33389979f3074fa0926678e266ad2eb9234624472254469fc1ad916b9caa24"
+    },
+    {
+      "path": "library/taste-skill/skills/imagegen-frontend-web/SKILL.md",
+      "sha256": "6b5c2256522fdba1e3313eafa3d743b960a7b13ec029d3e6586e04b23327c1f8"
+    },
+    {
+      "path": "library/taste-skill/skills/minimalist-skill/SKILL.md",
+      "sha256": "36bc7328f085405f43b476938e62460fa573bf7e984e949e072bcf014831a44c"
+    },
+    {
+      "path": "library/taste-skill/skills/output-skill/SKILL.md",
+      "sha256": "e5bf48b1ae561511439cf71672209a10a88cee0968cc925909ff861dfa0a96a7"
+    },
+    {
+      "path": "library/taste-skill/skills/redesign-skill/SKILL.md",
+      "sha256": "98ad3e5b051bfb71b2795f7e8a6aa0d32b51ee095606c098a4b2822ac07926c9"
+    },
+    {
+      "path": "library/taste-skill/skills/soft-skill/SKILL.md",
+      "sha256": "e1e32f5e2d420872c6c7332b53d5ff7721946766b78c4822b424c2d512c8fdbc"
+    },
+    {
+      "path": "library/taste-skill/skills/stitch-skill/DESIGN.md",
+      "sha256": "0ab6740c4ebb1966dbceddb823a66d4bf027e960efbd73faca56cbf8370ae2ad"
+    },
+    {
+      "path": "library/taste-skill/skills/stitch-skill/SKILL.md",
+      "sha256": "46bdb08fee2dded38b6ba0a051230a502d6ac6e4044afd47592cb40c256028b5"
+    },
+    {
+      "path": "library/taste-skill/skills/taste-skill/SKILL.md",
+      "sha256": "aa194351b246b8b4799099d4ed7b033d29eab6e6e3d58d8d2172978be7b3ec89"
+    },
+    {
+      "path": "library/video-shotcraft/.claude-plugin/plugin.json",
+      "sha256": "c1e229b4c6215755fdc8664ef91d2f36fe2ac5311a128bc8d53106147a137f69"
+    },
+    {
+      "path": "library/video-shotcraft/.github/ISSUE_TEMPLATE/showcase.yml",
+      "sha256": "b0f22b426182c14eb3129fd72b62662e992397442d29e85c677f224c6c8daf6d"
+    },
+    {
+      "path": "library/video-shotcraft/.github/scripts/showcase-publish.py",
+      "sha256": "e2c0cd0e8583f44fe6b477a7b7f439baf80ea7962061413e0e345b406a7324a0"
+    },
+    {
+      "path": "library/video-shotcraft/.github/workflows/deploy-pages.yml",
+      "sha256": "f2b0e44b02ceead1bd8a9a4e5bc7c0cb9d8b10139d7fd2324df762abbd7376cf"
+    },
+    {
+      "path": "library/video-shotcraft/.github/workflows/pr-checks.yml",
+      "sha256": "b2dfac86ab8533b4e2054485ad692aed7aee08d4519fbe9f45b8767b317e9c87"
+    },
+    {
+      "path": "library/video-shotcraft/.github/workflows/showcase-publish.yml",
+      "sha256": "b980d07e82307c3d1d68bf4a89f10a54ab77e3f26e3de7781cbe954d169917f9"
+    },
+    {
+      "path": "library/video-shotcraft/.gitignore",
+      "sha256": "f7d24f3be8ec6c1b6be88455bd74ab0ea73917bea850c62d0062a08f7ea52885"
+    },
+    {
+      "path": "library/video-shotcraft/LICENSE",
+      "sha256": "b2ce9877a55547ada9b870150664d1468ff777e67cc9888806a73927d31c5771"
+    },
+    {
+      "path": "library/video-shotcraft/SKILL.md",
+      "sha256": "0ce855930aedaa126402b3744668ce11b10a52d7e5def9efe997a462e49565d1"
+    },
+    {
+      "path": "library/video-shotcraft/VENDOR-NOTES.md",
+      "sha256": "215895c07a14812056cf6c4b838b8c7a4a65c0dcfa63505d1a1c509579bfe621"
+    },
+    {
+      "path": "library/video-shotcraft/agents/openai.yaml",
+      "sha256": "6247d5b867d6547ceb98ddf0b15528f1b68d678be55bca5d906186ffb57b4890"
+    },
+    {
+      "path": "library/video-shotcraft/assets/audio/ATTRIBUTION.md",
+      "sha256": "7fdc7fdc9bee66fee43e045f799202b08a45455b480ebbf751a1faf59ffe66d2"
+    },
+    {
+      "path": "library/video-shotcraft/assets/audio/AUDITION-2026-07-27.md",
+      "sha256": "c3982b5c07042082c951fe1508d8ead5e6af95dc3e8dc24661667750292a84b6"
+    },
+    {
+      "path": "library/video-shotcraft/assets/brand/BRAND.md",
+      "sha256": "92d78705df1173ab91da08cb3fe560243af28d07c37f505e73fa2bad564c9d03"
+    },
+    {
+      "path": "library/video-shotcraft/assets/brand/brand-board.svg",
+      "sha256": "f884bb99c544a5d5dde375d717b47f5ba6df6bb078dcad66e00733a7698476ac"
+    },
+    {
+      "path": "library/video-shotcraft/assets/brand/logo-lockup-reverse.svg",
+      "sha256": "5eed641241f65927707900f4179e6ff8b2b217da077ade2e403dc8b52c952718"
+    },
+    {
+      "path": "library/video-shotcraft/assets/brand/logo-lockup.svg",
+      "sha256": "e6f492701e1642ce7182be0d6c90078ae3544d668293da260ccf6d895c456051"
+    },
+    {
+      "path": "library/video-shotcraft/assets/brand/logo-mark-mono.svg",
+      "sha256": "f0b33fee39eba9234226ad3bf1ed78be41591d37c741996aa46b3b6b32bc52d1"
+    },
+    {
+      "path": "library/video-shotcraft/assets/brand/logo-mark-reverse.svg",
+      "sha256": "36c565e841a8466bd9b689980c3da3d85c552c235f234ec0848e8493af263d71"
+    },
+    {
+      "path": "library/video-shotcraft/assets/brand/logo-mark.svg",
+      "sha256": "381d532f009dd2c381287f7c74809fb96ad8cb39ca51cb03fb6a7120f71ef8b5"
+    },
+    {
+      "path": "library/video-shotcraft/assets/lib/Caption.tsx",
+      "sha256": "e5be094d9c4321296da5078e51a83147aa39e4d95c95dccc2bf53b9f7d280d04"
+    },
+    {
+      "path": "library/video-shotcraft/assets/lib/ClipCard.tsx",
+      "sha256": "3532788285cfe52fef4e836979832054c41885b238f4055fd84b40c8de44670b"
+    },
+    {
+      "path": "library/video-shotcraft/assets/lib/DigitRoll.tsx",
+      "sha256": "aeb03c74d481a238dcd413af3054c264f9b4f91d5c745620e10a361fa4cbc20b"
+    },
+    {
+      "path": "library/video-shotcraft/assets/lib/FlashCut.tsx",
+      "sha256": "2e8d9e6319f99970be839f05bc869467b3d580aaa40809efb04b5dc02dd84c7f"
+    },
+    {
+      "path": "library/video-shotcraft/assets/lib/FlatPanel.tsx",
+      "sha256": "e5dff9388d24376db383873ce8ce32e3264ab5ef35c959733fbc568efef6acdd"
+    },
+    {
+      "path": "library/video-shotcraft/assets/lib/PageCam.tsx",
+      "sha256": "1679bfc0c15973d5a51f6b600ae17d4d8c06c2fa3f8513e5110f9d0b9b3271de"
+    },
+    {
+      "path": "library/video-shotcraft/assets/lib/VerticalTicker.tsx",
+      "sha256": "e4f90b838559beae465c6bb08736c00097bb0107d6dd4a378f64308e2acf1bae"
+    },
+    {
+      "path": "library/video-shotcraft/assets/lib/helpers/__tests__/helpers.test.ts",
+      "sha256": "65617872abe7a728cd19f12707fb456225d27ca0bab30863277d3b47e0a834ee"
+    },
+    {
+      "path": "library/video-shotcraft/assets/lib/helpers/camera.tsx",
+      "sha256": "8e5fc4e0ccfaa258fcbcc362761803d2c3e548cbf2e461d157cb42a134caf22d"
+    },
+    {
+      "path": "library/video-shotcraft/assets/lib/helpers/motion.ts",
+      "sha256": "9123bacf8078982a903bb565923974902212f93ebe265e24d188e4362a8e251f"
+    },
+    {
+      "path": "library/video-shotcraft/assets/lib/helpers/rand.ts",
+      "sha256": "0c64fcd062f1fcd7547e3da96cfa8430c2502eaf2e3f09fb2323392f8a5493ef"
+    },
+    {
+      "path": "library/video-shotcraft/assets/lib/helpers/shake.ts",
+      "sha256": "bbee393468a944df5ae85261e9ffee3c78fd78de0087e057cf96ee36e569054e"
+    },
+    {
+      "path": "library/video-shotcraft/assets/scripts/capture-template.mjs",
+      "sha256": "4842ead50dab13cb34ed0f9891fddbf38b4a7e0c127eaae50fabe59771f90910"
+    },
+    {
+      "path": "library/video-shotcraft/assets/scripts/smoke-render-demos.py",
+      "sha256": "1839ecfa40740fbacb7f449bdba5b5979d7709b794dd9c3558060c11e16551be"
+    },
+    {
+      "path": "library/video-shotcraft/demos/_fixtures/Fixtures.tsx",
+      "sha256": "e06a6edce67ba854c46b897c11575d487ab265a2b3edf2b480be85dbe29bb5a0"
+    },
+    {
+      "path": "library/video-shotcraft/demos/_fixtures/Motion.tsx",
+      "sha256": "961a9ce2401e38b5fe22fce7f44d84fc656d76aad0b178082e447feb01494421"
+    },
+    {
+      "path": "library/video-shotcraft/demos/_fixtures/PageCam2D.tsx",
+      "sha256": "36b3b90680df7e99f0ced02f135181d7037f74c33a4f425cc01f7a110d20f69a"
+    },
+    {
+      "path": "library/video-shotcraft/demos/camera/basic-3d-scene/Basic3DScene.tsx",
+      "sha256": "9e853848e3db1dd1415c49f42a243c916c750ff6058367edd98826a8e5f67705"
+    },
+    {
+      "path": "library/video-shotcraft/demos/camera/crash-zoom-punch/CrashImpactReal.tsx",
+      "sha256": "6150253befeb22cff49492dcf3a5b56c01d667e3df6136466e480d7b3b92789d"
+    },
+    {
+      "path": "library/video-shotcraft/demos/camera/crash-zoom-punch/CrashZoomReal.tsx",
+      "sha256": "495a5afc91a4c93424d15edf35c8767d1ff90f4d9515bb9194f68d7f355a181f"
+    },
+    {
+      "path": "library/video-shotcraft/demos/camera/cursor-flyover/CursorFlyover.tsx",
+      "sha256": "911e6f6a541c6aed41eb311fbc25af1f0d096591283f2bcf70e1f907ae87e78f"
+    },
+    {
+      "path": "library/video-shotcraft/demos/camera/depth-layer-moves/DollyZoomReal.tsx",
+      "sha256": "47d44cad258e8a3c7b7bfd7c5e5b3535360b486f21621e6fb25d210c7e4797b0"
+    },
+    {
+      "path": "library/video-shotcraft/demos/camera/depth-layer-moves/MultiplaneReal.tsx",
+      "sha256": "b67c6ab37f02f1df6033b54fdb08d1fa0aa85300404578be50715285d16d2124"
+    },
+    {
+      "path": "library/video-shotcraft/demos/camera/graze-face-tour/GrazeFaceTour.tsx",
+      "sha256": "67a92ec45709381b23e79b669a154c9fab2d4ce4997d95226c97c297fd038165"
+    },
+    {
+      "path": "library/video-shotcraft/demos/camera/overhead-camera-moves/OverheadTabletopDrop.tsx",
+      "sha256": "a73f96609940cef8a5436126310af3487c685dde9833ae3ffbedc2a48785a29e"
+    },
+    {
+      "path": "library/video-shotcraft/demos/camera/overhead-camera-moves/TiltReveal.tsx",
+      "sha256": "a981ba2bbe4c78e042e11bb6db9efcc63519564acaf5a60caf02237c435db20a"
+    },
+    {
+      "path": "library/video-shotcraft/demos/camera/space-camera-moves/DroneDiveLanding.tsx",
+      "sha256": "531389b779782c6b8bb4728d11ca1fead05ce98f1ef7d5259061ebde28c95597"
+    },
+    {
+      "path": "library/video-shotcraft/demos/camera/space-camera-moves/ExplodedView.tsx",
+      "sha256": "75ff3c91f4c0c254db89d3f060a34e23d306c6fa4fb38bccbc5049795d1eed09"
+    },
+    {
+      "path": "library/video-shotcraft/demos/camera/steep-tilt-glide/SteepTiltGlide.tsx",
+      "sha256": "184740415dfcaf34311e42fe63b82a69ff987fbb4633f5a8bfb4318ec20e179c"
+    },
+    {
+      "path": "library/video-shotcraft/demos/camera/tension-camera-moves/BulletTimeFreezeOrbit.tsx",
+      "sha256": "975f02697f579905a6d83461727f7e258f285fa4738d783ac96b3e6f997413bb"
+    },
+    {
+      "path": "library/video-shotcraft/demos/camera/tension-camera-moves/DutchRollToLevel.tsx",
+      "sha256": "de3f0848a382c77d5f1d7824041fce6a371cef804be592845fba981dd83564d0"
+    },
+    {
+      "path": "library/video-shotcraft/demos/camera/tension-camera-moves/PullBackIsolation.tsx",
+      "sha256": "93e36a2f42e96497627fb6aac92854d914f70037239a772e5cb3830e7f1a9844"
+    },
+    {
+      "path": "library/video-shotcraft/demos/camera/tension-camera-moves/SlowPushIn.tsx",
+      "sha256": "db43d1d0d52b27cba3a97f17bf2999bcbb8750f5c4aee460889285d7c2647446"
+    },
+    {
+      "path": "library/video-shotcraft/demos/camera/terminal-3d/Terminal3D.tsx",
+      "sha256": "810807a14ff6a7f813fe2ef999a40364734043428d34d9e272b24e7df18280d4"
+    },
+    {
+      "path": "library/video-shotcraft/demos/data/avatar-grid-radial-build-colorize/AvatarGridRadialBuildColorize.tsx",
+      "sha256": "ae2e10a5b3c39c65409dd9e5e417d63729419d468e1e598f323efc8b5435cb0c"
+    },
+    {
+      "path": "library/video-shotcraft/demos/data/before-after-slider-scrub/BeforeAfterSliderScrub.tsx",
+      "sha256": "69096e8839be16b7818d3ac375ad170828cb08fa7fcd4fd826d4cc1b4cdf7f69"
+    },
+    {
+      "path": "library/video-shotcraft/demos/data/chart-live-moves/AxisRescaleShockV2.tsx",
+      "sha256": "13ad5232884e4ad2a3439c4949f7237136ef98d98de17efd7fd261852ebb7313"
+    },
+    {
+      "path": "library/video-shotcraft/demos/data/chart-live-moves/OscilloscopeStreamV2.tsx",
+      "sha256": "ef59ae09fda561c104995ad0f080024fb0f1c3a7016ca911f3a68454c4b2675c"
+    },
+    {
+      "path": "library/video-shotcraft/demos/data/chart-live-moves/UnitDotSwarmRegroupV2.tsx",
+      "sha256": "8d5527f02869a91cf13b5fe091c347f672c8fab02105d948678b09a86be4e043"
+    },
+    {
+      "path": "library/video-shotcraft/demos/data/counter-confetti/CounterConfetti.tsx",
+      "sha256": "eb10f603abc5ae1167cc1d289b81ec7b078b1e0947e8f9e5265a836b1f06ee94"
+    },
+    {
+      "path": "library/video-shotcraft/demos/data/cycle-glass-node-morph/CycleGlassNodeMorph.tsx",
+      "sha256": "9fde3566b29e6ca7af2339611a3ee84b674eea69c8318b5a45bccf3b6e6f3f86"
+    },
+    {
+      "path": "library/video-shotcraft/demos/data/gauge-readout-moves/NeedleSweepSelftest.tsx",
+      "sha256": "609d771627b254fe7481664248604da72f4331eb565d87cf998336127603f80f"
+    },
+    {
+      "path": "library/video-shotcraft/demos/data/gauge-readout-moves/TapeScrollFixedPointer.tsx",
+      "sha256": "dd9c6b97788c86fc96de6cf1711da5d9048b6e9c8ba824e18e0d92efc8d49941"
+    },
+    {
+      "path": "library/video-shotcraft/demos/data/hatch-depth/HatchDepth.tsx",
+      "sha256": "a6e3050ac9b86590a6c74fc9aae3f764e5a4664c891957a98a421303bc8e6b49"
+    },
+    {
+      "path": "library/video-shotcraft/demos/data/odometer-digit-roll/OdometerDigitRoll.tsx",
+      "sha256": "e91c46c1c80f68f83fbed2c1c39e5ad22d6be5799f3541978f56b9e61ee73af2"
+    },
+    {
+      "path": "library/video-shotcraft/demos/data/particle-celebrate-hits/ConfettiCrossfire.tsx",
+      "sha256": "4944a90332df7129abb3c037c5bc9a0982f141b1cd2fa6c40cb12692242494dc"
+    },
+    {
+      "path": "library/video-shotcraft/demos/data/particle-celebrate-hits/CounterTickSparks.tsx",
+      "sha256": "c03d41ef49c1d0c919834c037b59d1aed772a555847631bf56a5b3b8736b9aca"
+    },
+    {
+      "path": "library/video-shotcraft/demos/data/particle-sand-fill/ParticleSandFill.tsx",
+      "sha256": "f0094421646b5c68af5a57592d4e7f554daeb94d8892aa4bbf40bf381ca97617"
+    },
+    {
+      "path": "library/video-shotcraft/demos/data/ring-diagram-annotation-reveal/RingDiagramAnnotationReveal.tsx",
+      "sha256": "183c1a472675d8d31fecffbb8f7a6b75ece56b94e3cdd4a3f2325d536db6a47b"
+    },
+    {
+      "path": "library/video-shotcraft/demos/data/scroll-brake-moves/BrakeReticleLock.tsx",
+      "sha256": "a46716c0f5bac8e2967c7c094b71fbe1e46746e42a7c4b871acfe8402cec5be9"
+    },
+    {
+      "path": "library/video-shotcraft/demos/data/scroll-brake-moves/ChangelogScrollBrake.tsx",
+      "sha256": "d7a6d95511cde7b5d39fbcce7b4b75c1acd118da1ca0020b8bb33bc9c72f528e"
+    },
+    {
+      "path": "library/video-shotcraft/demos/data/timeline-travel/TimelineTravel.tsx",
+      "sha256": "be4399cdbf8ea9b4e27d61471328d508c725158b75ad75124f194e3d83b4a8fc"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/assemble-then-type-flyin/AssembleThenTypeFlyin.tsx",
+      "sha256": "2e5996b09bbef56ef4a8316a60f78cafcc2161d6d034be31a8d281d45100e4f2"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/aurora-bloom-bg-flip/AuroraBloomBgFlip.tsx",
+      "sha256": "0fc90fd03f153065cea48ff973c175c6c66653bb1a035e40c7ac33bbb356fa21"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/brand-frame-snap/BrandFrameSnap.tsx",
+      "sha256": "4a90782092ade6c63ec05dc7e509096c03793242c60ceb836d6b491c34fbf94b"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/dashboard-glow-highlight-pill/DashboardGlowHighlightPill.tsx",
+      "sha256": "84d2f989f506e1bb9059d00468e82daf16c0e38f73984fec98638037583b32bd"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/fui-hud-moves/LineUnfoldPanel.tsx",
+      "sha256": "87329b62b3dfe20b6c08c9f3a559b2f77ee4841b4860cc2be1a00ddf2d5d0122"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/fui-hud-moves/ReticleLockOn.tsx",
+      "sha256": "46bf287a5de1fde17d34e3725ed6cf66d443a90cff63ebcc907293cf0c31fdf5"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/glow-flyline-moves/FlylineArc.tsx",
+      "sha256": "6c2f3a636d343474dcb489393ad7c71d6f454c1962113c9c90988bfa5f48ae4c"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/glow-flyline-moves/GlowOrbAmbient.tsx",
+      "sha256": "ae443fcbf79de1fd63b1219c2073830b47115c168d03aea2ef501154fd09fa60"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/glow-flyline-moves/OrbFlylineRelay.tsx",
+      "sha256": "d554a49d5bef9064c29d5b9b1bb704ca29798486f44b287d56da43acdc246c20"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/icon-performance-moves/AttentionBounce.tsx",
+      "sha256": "c467057383f91a4433be617db40d92d03f5f53f47e4cbcedb66091492f50cb87"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/icon-performance-moves/PopBurstConfirm.tsx",
+      "sha256": "cca22774f4d75754795f96e0060f727a8b062c3005b7bab5cf45fce86f02b80f"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/impact-feedback/AnimeImpact.tsx",
+      "sha256": "8a513f31e9899de5eae15962e4a3884f3640c352111dd0ba231e6221a9fef2dc"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/impact-feedback/HitCounter.tsx",
+      "sha256": "dd83270319aca314ee45a08b53fea9737aba88a1b401b1aa3561b5ab9e63a4da"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/light-play-moves/HalationBloom.tsx",
+      "sha256": "515567c881a3b18c8ae92d001b0b656b506f3bbadea32d75a82a476c6ea47096"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/light-play-moves/SheenSweepRetry.tsx",
+      "sha256": "c411aedec951a84afcf1722c93e8d9bec2864752610c652cc8a7d9e862f5e799"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/light-play-moves/SpotlightSweepReveal.tsx",
+      "sha256": "2abd85f00e8221f6a6b67c89d0be24fea3dc661a1f00d68e3dc954567cb4b438"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/line-boil/LineBoil.tsx",
+      "sha256": "063d193e15fe3f742779ebe8c6e9a95339e9d718050c261a96f069e7f213bf25"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/radial-ripple-phone-chips/RadialRipplePhoneChips.tsx",
+      "sha256": "c1157c36434d884d015c3056b44bbf4fd94a3cad616385f53af7a54b1d4104db"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/riso-print-hits/RisoBeatPump.tsx",
+      "sha256": "430f71b64bb4791eb2b6d492c8ca298d48dc795395f188eecbb4a83dd15bdafc"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/riso-print-hits/RisoMisregistrationHit.tsx",
+      "sha256": "55b63608168db7c56b2e4abbe4b8dd7252a61447dd46c364deaaa325d86641df"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/scan-bracket-sweep/ScanBracketSweep.tsx",
+      "sha256": "e96046d8b393545fc17a5b6c5d0158aae95d2f2285b6d2a997232a6595e6686e"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/scanline-annotate-focus/ScanlineAnnotateFocus.tsx",
+      "sha256": "c0bff214f004465455400f468847b0ed73f672a6d75b05d6ee8b3704b9d82fd7"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/scanline-assemble-flyin/ScanlineAssembleFlyin.tsx",
+      "sha256": "e088c86069806039e0affbaad44af6af2dcda1c32ae1a37dfed05acb7d5e92eb"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/slam-entrance-moves/ImpactBurstKit.tsx",
+      "sha256": "ae207afed57e5a634528e908da438a58d6734845424f6a96ce0d94b80751aba7"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/slam-entrance-moves/KanadaPerspectiveSnap.tsx",
+      "sha256": "1c768591eb775d4daab8f7f956547df26cf937f920cf0904809793fbdcade026"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/slam-entrance-moves/ScoreSlam.tsx",
+      "sha256": "e2ce99bd4e387e0ff03ffc22948d787fc1e7696f72ffe482f50daabd9336e878"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/spotlight-sweep-moves/CornerSpotlightReveal.tsx",
+      "sha256": "bc5919cf33b701f1080b265ab3f1f3ff9046fe5b2c50355cff2d0c920a8db33d"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/spotlight-sweep-moves/GlowWakeSleepPanel.tsx",
+      "sha256": "4ef113f4562992102cc5ffa05fc9f796a840ae9d2fb7cc40bc923b76257277b5"
+    },
+    {
+      "path": "library/video-shotcraft/demos/effects/spotlight-sweep-moves/SlideSpotlightPan.tsx",
+      "sha256": "4ed15797a085a5526a8c075217413d6b49ceb20d65fcd1b5f2a1c472fd6c4755"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/ai-stream-response/StreamResponse.tsx",
+      "sha256": "017726ea7fd92256de50a1c5018391b88efc9920abb7d0cf42dce0e2c0db3df5"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/ai-stream-response/agent-stream.jpg",
+      "sha256": "8a6683ac0348347f941aaf5f396d48e70086e61ef0667626cb77e74b48d076f2"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/autolayout-gap-dial/AutolayoutGapDial.tsx",
+      "sha256": "80766040683f84e3a2465b0dd3d800a4ecacd672c58f9ea4db0a63318e9c1f9c"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/canvas-materialize-moves/DiagramCascadeBuild.tsx",
+      "sha256": "c22146209dc68542d3ac630c8816d713d92786501c9cc9e592d1637852fbb548"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/canvas-materialize-moves/PanelToCanvasMaterialize.tsx",
+      "sha256": "1db5d71355732e59394aaade156e7c9c588bdc1fa7f901b1bdcdaf641f52b595"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/chip-grid-single-select-blackout/ChipGridSingleSelectBlackout.tsx",
+      "sha256": "64edeef21295812d0754a0cc5c1f9652d677db3350eb53b0efe1d82bca793338"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/chip-lift-to-user-pill/ChipLiftToUserPill.tsx",
+      "sha256": "afceecb6c9fa57520df71bd7973471b5e4b5c980537ae7045e6560014fe517bb"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/collab-cursor-moves/CursorCastEnsemble.tsx",
+      "sha256": "9ee65f171a355e99bb6faf6f38effd19c65c9a194b43520b20067d73e264033e"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/collab-cursor-moves/CursorDialogueDuet.tsx",
+      "sha256": "d7fd896d41d0ecbe0f538c241f80b1775ea575323d538cd6e69f263880e0f538"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/command-palette-summon/CommandPaletteSummon.tsx",
+      "sha256": "b66b2e5945b72ae36df532a9da0a95cd064515fd837688b1fd666c9e5566f848"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/glass-pill-dictation-typing/GlassPillDictationTyping.tsx",
+      "sha256": "b3d70491d046eb645ea594e5e2a5f9d24d40dd0cf3860d7e65496e528e47f688"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/hashtag-to-pill-materialize/HashtagToPillMaterialize.tsx",
+      "sha256": "e94a48600e18d53f41e2c3caee1ebfb3456a39e5e2681eb63e51ad71df1ddc46"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/input-trigger-moves/CursorPerformancePunchIn.tsx",
+      "sha256": "a2970990b385856cd9e176757eebdcd778fca864f7bf979c976b8fd4cfab53d3"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/input-trigger-moves/KeycapSmashCut.tsx",
+      "sha256": "cd995c264dd139a0e6c161d59bb9b5cff17d92fc2ac4efba2e7003e329d53904"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/picker-carousel-feature-cycle/PickerCarouselFeatureCycle.tsx",
+      "sha256": "123381f36cd03fa6480704b3abd406e09772196a035fcee12d540f3078af69c3"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/segmented-thumb-hero/SegmentedThumbHero.tsx",
+      "sha256": "c55e1f2662eba198ccb0fbfba55e6ce37b5bf4cee2b310f33cfe06d44e1d3e41"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/theme-switch-moves/PaletteThemeRipple.tsx",
+      "sha256": "66aa7cd97905c876cda8c0e736efe53a8b19fb1546a2f9b65aa9dea82f6d189f"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/theme-switch-moves/ThemeSweepToggle.tsx",
+      "sha256": "2bc27f7ca7c358bfd3fd8e6591b1e3a5f18c48cbd842134aacaefd747598dd39"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/type-and-filter/TypeAndFilter.tsx",
+      "sha256": "95ab942c3e7f0416fbab7563ff326724123cc2a4ddc9fea478aebc8901cdf3b8"
+    },
+    {
+      "path": "library/video-shotcraft/demos/interaction/voice-waveform-live/VoiceWaveformLive.tsx",
+      "sha256": "77ab5983344687d7d591e2101febe8f80bd72fcef2043b470fa24fb95ee9f833"
+    },
+    {
+      "path": "library/video-shotcraft/demos/opening/crane-rise-reveal/CraneRiseReveal.tsx",
+      "sha256": "50035f51d88795b4a47e322f86f2efbdd41e2755356857668f555832ed66bbd0"
+    },
+    {
+      "path": "library/video-shotcraft/demos/opening/dataviz-landscape-open/DatavizLandscapeOpen.tsx",
+      "sha256": "f575d1387ed5fe5bd1172ab50cdda20fe0562d44bfb469ec6d199b97bacd024a"
+    },
+    {
+      "path": "library/video-shotcraft/demos/opening/fracture/Fracture.tsx",
+      "sha256": "0f413346a2f34863ae7cde0e000f3ee5527edb8650099e07e27001c45bc9e544"
+    },
+    {
+      "path": "library/video-shotcraft/demos/opening/icon-field-colorize/IconFieldColorize.tsx",
+      "sha256": "d80a950a762bddc1b1b26e6459aabdc47145316f2c873f00845bcba7a6ed6590"
+    },
+    {
+      "path": "library/video-shotcraft/demos/opening/letterspace-materialize/LetterspaceMaterialize.tsx",
+      "sha256": "c66c6a726608e8de3584afd8ff25406eecd387edcf313c701a14d577cf7c9341"
+    },
+    {
+      "path": "library/video-shotcraft/demos/opening/magician-card-flourish/MagicianCardFlourish.tsx",
+      "sha256": "b4ce830665fa3db4e82e314efd94bbac1b7777e2fab6e77a914e749244dd63de"
+    },
+    {
+      "path": "library/video-shotcraft/demos/opening/orbit-ring-title-open/OrbitRingTitleOpen.tsx",
+      "sha256": "54b9528497e2ba43f9726becd862ca51a715fb56d0e7f5b07918d3bcc8f2cd33"
+    },
+    {
+      "path": "library/video-shotcraft/demos/opening/spotlight-hero-card/SpotlightHeroCard.tsx",
+      "sha256": "9dcc839d8953ff930ade91c82a7da178a31afdaa1e81b1b7ff59820e4b6cb04c"
+    },
+    {
+      "path": "library/video-shotcraft/demos/opening/stroke-segment-build/StrokeSegmentBuild.tsx",
+      "sha256": "56847499d68a79584b039701ed4236194b5c2ebcdf322364e75c1e21ebce73dc"
+    },
+    {
+      "path": "library/video-shotcraft/demos/opening/text-as-mask/TextAsMask.tsx",
+      "sha256": "68a6ae67c43cc5b9df63280f3cc0bcf8e212cbe8c86d1c90eeafb935abf61864"
+    },
+    {
+      "path": "library/video-shotcraft/demos/outro/edit-hook-moves/LogoStingButton.tsx",
+      "sha256": "b693cbed3ca283502684e3585fb58844e2f707733cec9675c8376143b4cf5d43"
+    },
+    {
+      "path": "library/video-shotcraft/demos/outro/grain-dissolve/GrainDissolve.tsx",
+      "sha256": "3c5700bf5902266481c891f95028fa016d986f8be380485fc6d0471daf067ca0"
+    },
+    {
+      "path": "library/video-shotcraft/demos/outro/logo-shrink-wordmark-lockup/LogoShrinkWordmarkLockup.tsx",
+      "sha256": "d8581f081b037f36954214276aefed9039ebe8d76aadbe91ffdf7c6ff3d4a4df"
+    },
+    {
+      "path": "library/video-shotcraft/demos/outro/neon-triple-marquee/NeonTripleMarquee.tsx",
+      "sha256": "990ff41bf447308d6dab8b0d9d84320ed1515df6c71ab848830c173c45847df5"
+    },
+    {
+      "path": "library/video-shotcraft/demos/outro/outro-group-photo-launch/OutroGroupPhotoLaunch.tsx",
+      "sha256": "af4bbbf21570b65bc8e33b6ed679700089315bd17dffaf17864e4a8ac1e39830"
+    },
+    {
+      "path": "library/video-shotcraft/demos/outro/ui-strip-away-outro/UiStripAwayOutro.tsx",
+      "sha256": "68bc9a8437b2c8f3f4a1980dc8b4e5a3fa4e40127615270140042e5b93a866e3"
+    },
+    {
+      "path": "library/video-shotcraft/demos/outro/ui-to-brand-morph/IconFlipBloomLogo.tsx",
+      "sha256": "a4ed4cd2e998df90bb16b4ae958635d14d6bdd48bcd54e2291e8780093664bc9"
+    },
+    {
+      "path": "library/video-shotcraft/demos/outro/ui-to-brand-morph/InputMorphsIntoLogo.tsx",
+      "sha256": "8822a5505d06a24bcde526ac47904278b4ebdb2d730504b83dfff46f62cff930"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/beat-cut-moves/BeatCutAccelerando.tsx",
+      "sha256": "e84aa85acb422b851c1a65182538a6e23501878a0d64f143a611174832a25b1b"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/beat-cut-moves/PaparazziFlash.tsx",
+      "sha256": "a3f622be9af943c752f7ac2ae293a7fac762c51a29d6e9812e8896cd706888f3"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/beat-step-list-theme-cycle/BeatStepListThemeCycle.tsx",
+      "sha256": "6dfe335735c21865303c3f817489b3c81578a855a2aef4f5f9e678b56e6ac434"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/montage-rhythm-moves/DominoCascade.tsx",
+      "sha256": "9f9bb2d3bda0766bab3f8c19c82c2c7bd7588d2b2d61e53461e74c436dd00323"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/montage-rhythm-moves/DropBlackoutSlam.tsx",
+      "sha256": "da2f4b7a3ed1767525e33ca44551e2ca7ad02dc5104fae14f6fb2eba51ec8529"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/montage-rhythm-moves/WrightTripleCut.tsx",
+      "sha256": "ed71ad7e2081a78876b043601a14b793c0b2637ff33cc1034e2ba93f820a76cf"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/panel-grid-moves/ComicPanelSplit.tsx",
+      "sha256": "12f6f3e7cb1039720f4f756aa13b7ba732bdca166467bfca416858e0d2cd2919"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/panel-grid-moves/FlipGridReflow.tsx",
+      "sha256": "b6b4edd123fadc47fa948590f4589dbe19f70b168115222dc48f52f3669aef91"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/panel-grid-moves/GridFlashMosaic.tsx",
+      "sha256": "33188969b8e40ee8bf3a9bac2b794184a8884037021df774bacc06ff7ae7766e"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/quad-split-parallel-scenes/QuadSplitParallelScenes.tsx",
+      "sha256": "0ef89104610b5a00fc7bb89367957fa8b42df0b616a6c98ed535af6984f07c8e"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/rhythm-interrupt-moves/JumpCutPunchIn.tsx",
+      "sha256": "8af8c4161f1c66d15e956d1ff1d3a3e87d69bfed35733edd3086efa9bb7732b8"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/rhythm-interrupt-moves/StrobeBlackFrames.tsx",
+      "sha256": "0b8da8214c0c3741cfd5a848cfc264e47d71c6a1d62e8ff7bc3b559c58f01f85"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/sakuga-timing-shift/SakugaTimingShift.tsx",
+      "sha256": "bc514f8b217c102c2ebbce24a546c30e444bd8f7102efa32d22a2792da8cda50"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/smear-multiples/SmearMultiples.tsx",
+      "sha256": "ce3d900cb4ad5cf964997a0f5d2170a5a9749ddee3962c76cdb6e7894ce4ae49"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/spectrum-morph-ui/SpectrumMorphUi.tsx",
+      "sha256": "b161d9ae5240869fffb75a921d2d68a506d8cb0eec7e9fe9056ec65f91146669"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/speed-ramp-freeze/FreezeAnnotateReal.tsx",
+      "sha256": "5ea9848eb760ed76123ab152d4e2b60bb3b1df9472c3b0ca12e6723fb64f35c7"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/speed-ramp-freeze/SpeedRampReal.tsx",
+      "sha256": "f3f9e54385f0920aad4071d6f85bf9c878946ddb7908894d5802ab2ecd5f11b8"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/trailer-grammar-moves/CardFootageCadence.tsx",
+      "sha256": "ef68729c0fc3152f4b1fda48c3bf7ef8757522c830c77069cef638d301ec8a9b"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/trailer-grammar-moves/SmashCut.tsx",
+      "sha256": "f4ceb69ef80212c21ad14fa9857d31bdb68970812764625da05be6dfecc889ee"
+    },
+    {
+      "path": "library/video-shotcraft/demos/rhythm/trailer-grammar-moves/TrailerBumper.tsx",
+      "sha256": "b91f352e150d02ee286e8ed1169496503d50fed911c34381fc84195757d9b31d"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/bottom-push-stack-wipe/BottomPushStackWipe.tsx",
+      "sha256": "a4c70143ab37ac55a233cf73c5c00b1fd90730e842b2d48ae24410cca134c457"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/bubble-swarm-takeover/BubbleSwarmTakeover.tsx",
+      "sha256": "c30ff2b341f8777f13040c850d78695e5aaa29f71642c8beda33a192721a1724"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/card-flip-reveal/CardFlipReveal.tsx",
+      "sha256": "fcce7bee9de5a7e6ce1ac74d4a122c0b2147c1c2b3da4db0f5c92103d6e084b9"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/card-flock-tumble/CardFlockTumble.tsx",
+      "sha256": "d89cce89a15012180a3461ee6539ab974fc8f347e3ece9ee62270d1c166cd5c0"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/circle-match-iris/CircleMatchIris.tsx",
+      "sha256": "0c2afbb49d65aa15241396fb2343ba3cb046d0958cd80a9eac1925e4f93efd20"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/color-block-step-wipe/ColorBlockStepWipe.tsx",
+      "sha256": "b20b9a7065356705e27f836e2ea89c9f474e23165a4a9d383b79d5a0fd838677"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/cube-navigation/CubeNavigation.tsx",
+      "sha256": "83cc2966e85698bb4c9837c896989993d3eb2ec1b32612712a69af746961d905"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/gradient-transition/GradientTransition.tsx",
+      "sha256": "a0dfd2721778d9786b99be67b74da846725fadedcdac0a8a08b7ed3e2bb90cc3"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/line-carry-transition/LineCarryTransition.tsx",
+      "sha256": "e3cf0eafab68e3fced8705adedadcd685033af84595d3c738e92af782687ac95"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/mosaic-reframe/MosaicReframe.tsx",
+      "sha256": "78487db1769be4203165835c823c663b676223ee8ad84f3da6e04a7740e89766"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/page-turn-transitions/BarnDoorSplit.tsx",
+      "sha256": "5d1d04f5685e9d270a68beea2c02b6ab90f208f4e3d7ded1722fe260608cfc14"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/page-turn-transitions/CubeRotate.tsx",
+      "sha256": "5270e37dd065f5646254ea7c3607ec93e623636486815079b6a5e23157a91f1f"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/paper-plane-messenger/PaperPlaneMessenger.tsx",
+      "sha256": "9355c2bd64750b2d2ca0e7789d61029d10b6554689ce7eb4ea90ab109cee1d37"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/print-texture-transitions/InkBleedReveal.tsx",
+      "sha256": "3f951b09da1fb2a8e1e618661c90a5e944649fa4be49118b536da3a8f39840f8"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/shot-transitions/BlackCardTransition.tsx",
+      "sha256": "4e4698247bb6bdd489ff34b46db292da07e616e575681eb13624b4f21d883561"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/shot-transitions/DarkTunnelTransition.tsx",
+      "sha256": "526fd36c73b2aebbf01164900bc30e953bfa1361e76835d4efbfe47f7980ca67"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/shot-transitions/FocusHandoffTransition.tsx",
+      "sha256": "00662137985de0d86b86cb882544189e6cf69276e8d849f45c7b2c23a84b679f"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/shot-transitions/MaskWipeReal.tsx",
+      "sha256": "92eb6e2a34f4f075b286e03fa4ee000fda8369ff5f3b2bd3a02964e2efff3713"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/shot-transitions/PortalWipeV2.tsx",
+      "sha256": "037b4f5bdd9b5c3d73a11d2932acddc471127e7051c122aee0f6423b77f511c1"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/shot-transitions/WhipBrakeReal.tsx",
+      "sha256": "87c84d66f0675d921ca4cfd55a9fd9c5a5ba9a7717870d4b44c4c391c81ad063"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/shot-transitions/WhipPanReal.tsx",
+      "sha256": "eda7132e8c2e142be87995b50a30e48c60c925872a9047c6bb8f54a8406be37f"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/tear-streak-transitions/GlitchDisplace.tsx",
+      "sha256": "4115ff91755da2c21f58962141dbbce3f6318a71d21b9cea8dc67be5f7cc93c6"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/transition-hidden-cut/InvisibleCut.tsx",
+      "sha256": "41e68ca391f37c1ca10288407283c38f71844ab7f796b36a37056d7c56f43ad5"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/transition-hidden-cut/LightLeakBurn.tsx",
+      "sha256": "31e4be432a84e13d6fa233ef3aff4a40646d67b949e16e9a5bea2a8f7b62b5fb"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/transition-hidden-cut/VersusSlam.tsx",
+      "sha256": "ec0f28e508e4c3706a642798ed8516d90ef1b39c7350e1af15e0f5e9f4cb481a"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/transition-travel/LetterformZoom.tsx",
+      "sha256": "272b01d64d73252aab1b70b8f6214656d046704266ca06e5306edb66fc75da13"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/transition-travel/SharedElementMorph.tsx",
+      "sha256": "fe5d3a1071e71cce96470939bb6f4b4e7dc52e61058697ffa010c3e17e3521f3"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/white-flash-logo-simplify-cut/WhiteFlashLogoSimplifyCut.tsx",
+      "sha256": "3799ba945628b14b28232b7be2a193ef0669faf47f3f62686a8cd4af58eb29d3"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/wipe-transitions/BlindsSlice.tsx",
+      "sha256": "9b650fc5e84c438a016f16f14afb2509f73ccf33eb3ec5b3d2d49cc9a637dd0e"
+    },
+    {
+      "path": "library/video-shotcraft/demos/transition/wipe-transitions/ClockWipe.tsx",
+      "sha256": "44a9acb719879eb491d20aa52119cda5d0517e9799d2d0c8ac996c6fd3689ad7"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/blur-slide/BlurSlide.tsx",
+      "sha256": "1ad15a7dd560d43fe4a6f40a823d69d6f87ac4f5fc31196f556b31342fd8932f"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/brace-expand/BraceExpand.tsx",
+      "sha256": "ef6f5f379c7c785d9b6d9129095920b683a380b0e6eae14d12cb703dcc6c8cb8"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/brand-ink-open/BrandInkOpen.tsx",
+      "sha256": "87896a0e2a0fdf78f07c49759031ed680318b951fb1ca75e2aab4dc503bc0937"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/cel-flash-stomp/CelFlashStomp.tsx",
+      "sha256": "f165ca8da06930e0211e34ad52c269023b3303f89dbb08495e5ebf092d7ed6a6"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/countdown-arc-scatter/CountdownArcScatter.tsx",
+      "sha256": "ab1c55fff0b9122fa06d7ec87f3e21b3c1cbc716e50d8bab0f910ffb3cb7c571"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/flying-words/FlyingWords.tsx",
+      "sha256": "d82f4a34b0b14538cf6404c1dcfa5468a185eb5fa2bd5000595365356387c0b3"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/glitch-cycle/GlitchCycle.tsx",
+      "sha256": "ee7489eb08b840a1989aedc2aa10d3f008e95d256f336ae89cb287230528be1a"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/gradient-word-sweep/GradientWordSweep.tsx",
+      "sha256": "36f6c2deadea09748bc3894c9d8e1960dfce42996fed370f8e193cc0dacc6799"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/lead-word-zoom-assemble/LeadWordZoomAssemble.tsx",
+      "sha256": "6b6faf14bf6d00fbd81bf0a6085ea7ea979c9ff473d81c3bb6c0bf479ab3b3a5"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/marker-underline-title/MarkerUnderlineTitle.tsx",
+      "sha256": "5881cb0b5e38b53eec9dae5093b9dfdb4c69d5b6cf76cf587bc9b123d0e38477"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/outline-word-fill/OutlineWordFill.tsx",
+      "sha256": "66f522bf6e6f1034f5386d516d20ff36fcc23fc0bf1e418f83d1fd432846c9bf"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/paper-title-card/PaperTitleCard.tsx",
+      "sha256": "5ab4b473e631c2863d6033be22231a07afce2b29d08322d5ba821607c2642a16"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/pill-chip-slot-cycle-handled/PillChipSlotCycleHandled.tsx",
+      "sha256": "0daa028b6476a5d43cc0c8ccf5d45203b161d3f0b99d7dc24e01b4b37cad3bad"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/pill-slot-cycle/PillSlotCycle.tsx",
+      "sha256": "a8db19162d267d107904fd8e46573e9b74854bcbf871dd604fac56ff58b87f2f"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/scramble/Scramble.tsx",
+      "sha256": "5ca76d50731f228fb46076706c9442acc03d9afaed903f6ca8cfff8c36787081"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/split-flap-title/SplitFlapFlip.tsx",
+      "sha256": "bbd82fe1d80cffa5a79a1018ac160a240cca38fe242cfbc8c950ab7e3470fa05"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/text-column-converge/TextColumnConverge.tsx",
+      "sha256": "786fbf0226ab8e8e4c38f2635a4e9a3368adcf04c0fe00195f54a018486fdf23"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/title-demote-to-label/TitleDemoteToLabel.tsx",
+      "sha256": "ffcfee81a30bfef2ad6b579710824e0ea6086dd5dc644a42f760987011ea0b97"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/type-assembly-moves/LetterformDriftAssembly.tsx",
+      "sha256": "dcf5a649fff38bb56b5147b8eb8b70240421ee7b6a82e193efe6b8843c829075"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/type-assembly-moves/SplitTextStagger.tsx",
+      "sha256": "314fae39b2cd73d031ebfb58fc65d850c9cce01924e5c926155ccfc0f84b5bd5"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/type-assembly-moves/TextOnPath.tsx",
+      "sha256": "98f06f0adb9cd5a479fe2a55ac16f1f589bfae707f29163454e7da71dbc8618b"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/type-assembly-moves/TrackingExpandReveal.tsx",
+      "sha256": "86880648f010b1b39a0500152d3ac0bfb10622f17c0dbf6dd243af64dbe11732"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/type-entrance-moves/LetterDropPhysics.tsx",
+      "sha256": "1aefaaba267e4b7084b094c18c35a818da2ba91d4260412ed9ee0e8197e9b442"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/type-entrance-moves/ScrambleDecode.tsx",
+      "sha256": "73a045306c38a5fd2b08bf505bf0226a25c3bb520bb77d5e9158d9a2c49660eb"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/type-rhythm-sync/FontWeightPump.tsx",
+      "sha256": "a79557ac62b13fce83f2477ba15dadebb641006acd1d20f1b2d941f465e7671c"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/type-rhythm-sync/KaraokeFillSync.tsx",
+      "sha256": "eddd5a37905bbc7be54066a349dec2c48ebc1e856b30b9f6de906b6c6a374579"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/typewriter-moves/TerminalTypewriter.tsx",
+      "sha256": "e589839ebf66e85c8710ddaf16f7eca4b8d994d16851345038f6cadcf6456f72"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/typewriter-moves/TypewriterErrorRetype.tsx",
+      "sha256": "5af87340386005641592173da47d049a53b965db7bb7c2bc8a9a0f77d3821560"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/typing-code-block/TypingCodeBlock.tsx",
+      "sha256": "2dafbfe43455a645865ffed317f414fc1855342e98375a56da5a76ce61b10724"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/vertical-word-roll-blur-cycle/VerticalWordRollBlurCycle.tsx",
+      "sha256": "b5f5adb87fdd07730759926e765bc4ce81ee97e47cc4379bd98b4c7a5e14b634"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/word-relay-filmstrip/WordRelayFilmstrip.tsx",
+      "sha256": "683f51fb630b93d1dddc4918e8a9e3d694e509f420df1645936590ce8e551f5a"
+    },
+    {
+      "path": "library/video-shotcraft/demos/typography/word-relay-geometry/WordRelayGeometry.tsx",
+      "sha256": "02d2a038ab576b6743bf417572694e09833fed49319174c3005712e6fd0ffc7b"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/avatar-bracket-carousel/AvatarBracketCarousel.tsx",
+      "sha256": "b9f125b0f4f1f9ff6a41a05147a7111e85e89015e73e0223b843a87523715efc"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/bezier-source-converge-merge/BezierSourceConvergeMerge.tsx",
+      "sha256": "a58bdab4308a4f6d92282b969c494359547445b4f8ac92d3742798d31a6adf07"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/card-stack/CardStack.tsx",
+      "sha256": "52d1175ca2e1cbe3cc8cd9eb60d723dfef392b500ee3c22d8dc87b47ec8c4f2d"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/carousel-3d/Carousel3D.tsx",
+      "sha256": "1cd70294e4f695a576c92c2db27d697f2f5b28a7b63788a8f406965a83470006"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/clipcard-looping/ClipCardLooping.tsx",
+      "sha256": "7cb55dade7c7d38b5678e7d84979c49a3ff3ca7a5a2683fdf49b13979477bc40"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/cloner-depth-echo/ClonerDepthEcho.tsx",
+      "sha256": "de76c070fe29cff792e4b49602d4934fcc3ac55f8ec0786713311a26b407a3cb"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/deck-deal-flyin/DeckDealFlyin.tsx",
+      "sha256": "4738e54d707a82847d1a5081af88876a872465eb3ead94f1c7682acf8e5a251a"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/doc-park-left-pill-deal/DocParkLeftPillDeal.tsx",
+      "sha256": "852b32b59cc3a894d789ba5e18029bc1e67b70757775488c6fb0b83ce4cb100a"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/document-typewriter-reveal/DocumentTypewriterReveal.tsx",
+      "sha256": "ba67561fb578558ce70504bd6f84e826220fdaacdf9329023d3fd33004843493"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/draw-svg-trace/DrawSvgTrace.tsx",
+      "sha256": "654e26eef7357c64a828a6cbbd790331f9865e0e9c18768de15de46c281aacf5"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/element-body-moves/AxialStretch.tsx",
+      "sha256": "90979985198b44c1fc620e2a8eaad86c09b2d013533d6528ef8892919c86c259"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/element-body-moves/ContactShadowLift.tsx",
+      "sha256": "f29a6d77b407b9c6ad8caa8fe9e5c12cfa2d51202d6ea8258cae5015a736843c"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/floating-glossy-label-pills/FloatingGlossyLabelPills.tsx",
+      "sha256": "4bb7d460ac6201e58b8df4a1f5c6feea06f1f860cd3605b926a5ae138681a0e1"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/integration-hub-map/IntegrationHubMap.tsx",
+      "sha256": "fcd9ed29f4f0ca41a05377f31459c2dba664784ea7f5c900abefabc2dc59f3c9"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/list-reveal/ListReveal.tsx",
+      "sha256": "ac1eb531a625376e355b1970e6a7774e726b7752914544f36ae7ce096f237792"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/list-stack-press/ListStackPress.tsx",
+      "sha256": "6649fa6321663c6b54c9ca326147917d89a2dfd61d582954b996c7dd83c878db"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/morph-from-primitive/MorphFromPrimitive.tsx",
+      "sha256": "f18d82ce6675be5c0b097969285a973c122633f2844fd1c4a81cc1c6a97a0d5e"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/neon-frame-forerun/NeonFrameForerun.tsx",
+      "sha256": "008a3b01017c88bb445e7faf916ad4857949c91e9603373edfdb92c23bb4b9a0"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/neon-frame-orbit-drop/NeonFrameForerunOrbit.tsx",
+      "sha256": "5005f06992ef674174dc09979bde3314419dd4dead19cf3e4580b248cdca8521"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/page-waterfall-wall/PageWaterfallWall.tsx",
+      "sha256": "b3e2de8674a22c0d1f523db4bf40443447e143b35b7d3ecd81ff3ea8db4f9f79"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/page-waterfall-wall/VerticalTicker.tsx",
+      "sha256": "e4f90b838559beae465c6bb08736c00097bb0107d6dd4a378f64308e2acf1bae"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/paper-craft-moves/MaskingTapeSlap.tsx",
+      "sha256": "5d36af725cbc9268cc23b039208a7cd21b2237d6e73f7929e20beddb1a481340"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/paper-craft-moves/PopupBookRise.tsx",
+      "sha256": "f1baa230ff76c80de5a60ed52e7c667b7f24acca0ac5971c7ed90a8da3cbbf11"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/platform-hinge-rise/PlatformHingeRise.tsx",
+      "sha256": "858dafe77b967512ad42f0a579ad6042944b5f9201198bd2e11139298e0f2557"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/product-card-progressive-assemble/ProductCardProgressiveAssemble.tsx",
+      "sha256": "e0586d6b7869c5fee3828272be21cf68d4e93bc13d190732b46be365c77f998c"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/radial-wave/RadialWave.tsx",
+      "sha256": "e0c954b2c9d400f68933e7f58c1edd2120493271f46a768fe638b3c8cba6809c"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/research-card-stack-scroll/ResearchCardStackScroll.tsx",
+      "sha256": "a9747d38a761cb499d9b7c1c41eecbc151fae9bf767edc0818b11a57a92d7983"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/row-embed/RowEmbed.tsx",
+      "sha256": "e1fc03102ca9164a3d6fc81133996f10fc1e075820d7800f7554745a68b37b37"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/runway-ground-skim/RunwayGroundSkim.tsx",
+      "sha256": "e2197acf61a4fbfd29faa912ef7354a1d13c8f2662256aa9757ab7c1f1415a8d"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/skeleton-reveal/SkeletonReveal.tsx",
+      "sha256": "a2338fd7daf9988805794b69ed1c75f2a035dae1336a7cca65ee3eb3534d5c47"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/svg-shape-morph/SvgShapeMorph.tsx",
+      "sha256": "9e6bfaca697bd36837b3c31163d607863942570daaa0b5abda0c0c5f131172ed"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/value-stagger-gradient/ValueStaggerGradient.tsx",
+      "sha256": "bff99f80839ed7e323cc38c85f61bbf4ce0e609e75a9e89645718e3e1ab053f7"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/wall-reveal-moves/BentoLightUp.tsx",
+      "sha256": "eccb4c2211af30cb26b391ea734c326599958906411e9a3c019acfeceb87fd69"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/wall-reveal-moves/GridWaveFlip.tsx",
+      "sha256": "c39a5cabdca00167d3354667442b4de477b76a36576815abc483609f1198f481"
+    },
+    {
+      "path": "library/video-shotcraft/demos/ui-entrance/wall-reveal-moves/WireframeDrawOn.tsx",
+      "sha256": "18d2fc4192a67dbfdcfca390d753eb52f6bcb50be316b71480e54ed32208558f"
+    },
+    {
+      "path": "library/video-shotcraft/jianying-export/.gitignore",
+      "sha256": "604faa30139746c270b09a01b14595004fe2712a3a7c1594d8e1fbdf23aca15b"
+    },
+    {
+      "path": "library/video-shotcraft/jianying-export/aifl_promo.py",
+      "sha256": "857f5ecd1f4f045e8a2589645af0f8fbeea3c46eb47dc389972fa30a2625324c"
+    },
+    {
+      "path": "library/video-shotcraft/jianying-export/mac_draft.py",
+      "sha256": "6680063c28e484f4df02475428e3bcd2cd7ed4ef65aa0dd0160d13aac6142f5e"
+    },
+    {
+      "path": "library/video-shotcraft/jianying-export/smoke_test.py",
+      "sha256": "bbc854bc724a0fe8641e86f5b2daa5fd41cf026e5430437346fbb6892abcce89"
+    },
+    {
+      "path": "library/video-shotcraft/jianying-export/windows_draft.py",
+      "sha256": "c1f8b0c7a6b541b11b0e37c51b85164de5e2852dade9e8ee24adcda446471998"
+    },
+    {
+      "path": "library/video-shotcraft/package.json",
+      "sha256": "10d5f1239f420ded5bd544034d97dd22d8172ec01afab3f3e39481d74cf4e36d"
+    },
+    {
+      "path": "library/video-shotcraft/references/aesthetic-rules.md",
+      "sha256": "4b5f3efd84d10d3d0e1af742a2ee16cecbd1c9aee8e982ed5ac1b7c9f14de78a"
+    },
+    {
+      "path": "library/video-shotcraft/references/final-review.md",
+      "sha256": "e6f6710e4f90b794b3a139d6fc7a4d008912c284b74ebfd854d8c3050a245d95"
+    },
+    {
+      "path": "library/video-shotcraft/references/guided-free-creation.md",
+      "sha256": "8fbf986269880e0b04dc326288fb65a3ba8db14f4ed252b1c736e98229db5a95"
+    },
+    {
+      "path": "library/video-shotcraft/references/jianying-export.md",
+      "sha256": "ecd6e179e2755bbd84580cd2571955cc56155cbe1e8caf1825b8ccded23362bd"
+    },
+    {
+      "path": "library/video-shotcraft/references/music-beat-sync.md",
+      "sha256": "0eb79f3fafe8c0edc63c45c4f81e7d25bc0a32278a7bd97e85bf7b88a7958ab5"
+    },
+    {
+      "path": "library/video-shotcraft/references/pipeline.md",
+      "sha256": "9dc0a8763be3572fc745f67f0a9fc4a4111812f33061b07a9126c4f4e1c10444"
+    },
+    {
+      "path": "library/video-shotcraft/references/sequences/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "library/video-shotcraft/references/sequences/promo-energy-arc.md",
+      "sha256": "72f5be431d97c04395f3f02cbc5968922a906bcba808d511ddb5d9922b936190"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ATTRIBUTION.md",
+      "sha256": "3853b1a686e1ce3ad52884af392167c1e659a48da5b0d435f031386c738f1f0c"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/camera/basic-3d-scene.md",
+      "sha256": "5783a05d2081d94e7d4b382615d6d7c369e700bdd0947dc02dfded61661af298"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/camera/crash-zoom-punch.md",
+      "sha256": "7ff7214d17dc305718683ae15b308ab6704a2cc82ee82a6afe9db5cbe7a417f4"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/camera/cursor-flyover.md",
+      "sha256": "811e8864bc9ab325ec2699d3945edadf9b5a07191356e14b35d92d7adf5783f5"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/camera/depth-layer-moves.md",
+      "sha256": "3caa8ebc9c5ae5af8dfe3932f43bc88c1f1bd5d4e6980a0c0461be121bcf1acc"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/camera/graze-face-tour.md",
+      "sha256": "5ce46610dee7fbdd5d07679353d71c464ba8797273351bc8dbaac5182db5b9a3"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/camera/overhead-camera-moves.md",
+      "sha256": "3ae9c44dbaae7ff0bef4e6d3ea5357985e88f9813f8720f62127900d0bd4d7ce"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/camera/space-camera-moves.md",
+      "sha256": "0ae6452bf1fefca34b7dc6b7761e98ff4347b3654873c046183b1a8e07ed26f9"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/camera/steep-tilt-glide.md",
+      "sha256": "6dfdc1e8f114dfbe75f2eb6a7c0824930fbf77d83a2368818088f0cc05881703"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/camera/tension-camera-moves.md",
+      "sha256": "6612ba598559261d2bb556bd536eeb1659490102a48b57e034fe053e10774631"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/camera/terminal-3d.md",
+      "sha256": "956b483a20e9bf49c192b53ed060fa9690cc5eee771e0d3ca29758768836bb4c"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/data/avatar-grid-radial-build-colorize.md",
+      "sha256": "d63d83204608f29f8798726efa3e97800bc04fb15e98a23a2abe14a04d0ed033"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/data/before-after-slider-scrub.md",
+      "sha256": "32b23cedd2529e9b51ea2061f1eecfbee391bb4dc56bcd420fc48426af54d278"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/data/chart-live-moves.md",
+      "sha256": "a24e5d3711e75d00670d0cb7595f684cf02fd7ddebadafd2fc12974e273359b9"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/data/counter-confetti.md",
+      "sha256": "9a05ad8cb6b0c43b5457b5dc6012b44103fde5094ac016f61dd5bfe1c13e74fa"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/data/cycle-glass-node-morph.md",
+      "sha256": "3844ed591b51daa5957c98c86bfe25f3007a9dfcbdc4c8c60aae19ec8349cd67"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/data/gauge-readout-moves.md",
+      "sha256": "dbd2801aa6ce647725230216e8d4bc593e6ad91f097ad3e4d3555211d7966698"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/data/hatch-depth.md",
+      "sha256": "92d1b1a213ee077a7fb9c4615da26d90543d2e22c26888c61f7a15f51ff534ca"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/data/odometer-digit-roll.md",
+      "sha256": "8f8b356fc57d914d4b324244fe437b232fe10030d212482a31b19a932c56513c"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/data/particle-celebrate-hits.md",
+      "sha256": "8b26015c0ca9cd1f4a4ea43534ce7e4e5931795ee57357f228aac0d9fd7613cb"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/data/particle-sand-fill.md",
+      "sha256": "cff599b6d2ee509dc0aa393a1ed26f62806e1c589f08c4c6f20ba32fc19ae237"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/data/ring-diagram-annotation-reveal.md",
+      "sha256": "bb43f7de5e3e699bd5298b3d11a245d292bde96d5db21b84a4698705d7e77dd1"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/data/scroll-brake-moves.md",
+      "sha256": "7ee15612aaa1539653a144939f571ef5e0d71252f46610ce6bb6b9a872c8f0c6"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/data/timeline-travel.md",
+      "sha256": "724840cde4d7bd72374da2a943ac94aee0255a4d1bef055dda6ddf4a6764e227"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/effects/assemble-then-type-flyin.md",
+      "sha256": "9595dc6c901098dc40863346b38c452eb79db316fb78f2b50da7edbc59bb9c55"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/effects/aurora-bloom-bg-flip.md",
+      "sha256": "1f07bb3cf98476d7703be50ae78e8949a47fa8d745972b1a38c064cb8f7ee365"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/effects/brand-frame-snap.md",
+      "sha256": "76df6e490212f838a2c613b4ba28a32ae3149d9c5fec3cd3a51a64768e65b3c0"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/effects/dashboard-glow-highlight-pill.md",
+      "sha256": "1c67ede74198d0eced8ffe7e14cc929f803d0a05a8102cd7d1762c1991675176"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/effects/fui-hud-moves.md",
+      "sha256": "480e920e376e8f18529142d06c4de84544406b0e5f2dd37062dfe274b3f51305"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/effects/glow-flyline-moves.md",
+      "sha256": "e6e11ac3659debfc8918c956c4a3c5ccb202c76f89d5d3b09717fb240be6f8be"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/effects/icon-performance-moves.md",
+      "sha256": "e643217134fe454c5049a4bf02ece3a2c0d066a4bf7f2c92e3d2c17daed351fe"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/effects/impact-feedback.md",
+      "sha256": "823876ebd6b955693ce6665db33cbb9fb07f6c5ab5ca6f2da9212b0bb16b94d6"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/effects/light-play-moves.md",
+      "sha256": "e45f10c67bca8d9bf20af879f60328182ba71a67fa0f90c082f8c8feedb42328"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/effects/line-boil.md",
+      "sha256": "751b96babc027ee5e8f3c45267e0374fbc2c94386c7d57a2eed1b918092bc734"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/effects/radial-ripple-phone-chips.md",
+      "sha256": "46b805ee36f58cf3f0277c44fa053f463b48861a70d15dc4b2f3ee387fa76bf2"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/effects/riso-print-hits.md",
+      "sha256": "aa97fa4a3d0c097563bd409c80c37e714fea534b88bfe66dd6eccd375200a227"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/effects/scan-bracket-sweep.md",
+      "sha256": "e80d67b51792b6355baca5f0547d8b9255675ec3fc6b935b43b57f44917cc686"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/effects/scanline-annotate-focus.md",
+      "sha256": "227490e2ce85ae5b011f81bc4b8c62cfe844edf716373adad8af41324d1dc54d"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/effects/scanline-assemble-flyin.md",
+      "sha256": "1a829af9a6dba139d48f21bd85f27fdfbf34beeb843bbec8ac1e289c5c2fd96a"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/effects/slam-entrance-moves.md",
+      "sha256": "69ae6548395c30d1fe45266da594af8e241655914f7395a361c73772a5092cb7"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/effects/spotlight-sweep-moves.md",
+      "sha256": "35b5a5bde17662af0e303315c5a34f9d79bce89b4779e0c74f0452a80c99af94"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/interaction/ai-stream-response.md",
+      "sha256": "a44dc2f57dcc3e367e21ecd71669f6550262e5746be0af87e95309ed40308e65"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/interaction/autolayout-gap-dial.md",
+      "sha256": "35a594da44e545d2b265433f97c43541e96ed1a97409edcd6acae0f574fd4b88"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/interaction/canvas-materialize-moves.md",
+      "sha256": "8f62da7fc1ffcfa904f35c42ca68464632e62cd0178878868cf53926d3346045"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/interaction/chip-grid-single-select-blackout.md",
+      "sha256": "566389d19c29cd07713470b0fa2fe66c6a0480d567248abd5e3aa342a06282ac"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/interaction/chip-lift-to-user-pill.md",
+      "sha256": "70877c76fb0fbf049eefbcc9dc2cea4265c00219847b93fab34e7f3b31825a0c"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/interaction/collab-cursor-moves.md",
+      "sha256": "5573e13795e0f0080c9a7e56d217c508d0b12d3474095f6069763e9a92338305"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/interaction/command-palette-summon.md",
+      "sha256": "5ddb0ab973fba05682f66b0fe1c873a24e274de465a20ace30311b6830d9957d"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/interaction/glass-pill-dictation-typing.md",
+      "sha256": "fd41dce82df9de936d958fee0640d0b411f13a5e0f71711280076a848e639036"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/interaction/hashtag-to-pill-materialize.md",
+      "sha256": "c2376c04e432f54f7b24c9975d3d69741a38ed14be382582cef6f040351dff80"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/interaction/input-trigger-moves.md",
+      "sha256": "4ad36f963da66a7b1c9315da7f80ff75fe3e44d687036c876aebdc1b7484a992"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/interaction/picker-carousel-feature-cycle.md",
+      "sha256": "0c904f96ec259632dc058e4457ff40d6dbcb0458cf88cd0cbe132fe6956afe0c"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/interaction/segmented-thumb-hero.md",
+      "sha256": "709e292c24992dee4527b81e7233f2020ce391a52930c4bbb70b2cf667434a1e"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/interaction/theme-switch-moves.md",
+      "sha256": "9f6265079d04714f3636c6d1e1a58f38ca1fc0d52858b3f9add64aa84561ce47"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/interaction/type-and-filter.md",
+      "sha256": "05da1b7e16fe652d2f5868485e913d08caaf87febb5512bd27b71d6b6c964fef"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/interaction/voice-waveform-live.md",
+      "sha256": "d5835944532b621f55fef1894bbf6e7ade6c453402a8a9a01133626b81708d98"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/opening/brand-ink-open.md",
+      "sha256": "3fce12ba7ff5c8dcdf59f8c4a7add5ae52f9f29e38c82a6c95ffe34626458de8"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/opening/crane-rise-reveal.md",
+      "sha256": "4d3b7e5b49d12034d511e4cc9035861b9e7a8b46a605d8e6c5483a6de8a6f4f5"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/opening/dataviz-landscape-open.md",
+      "sha256": "40318d4903ce1aecf1b39a0beb7738e7ec9b41f35ce49978eafe875efa402439"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/opening/fracture.md",
+      "sha256": "4d0b2a76c2bd4a65eec3dd8e586e8ce841d3887ba8eeaffdca9d44fc64a1413b"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/opening/icon-field-colorize.md",
+      "sha256": "987a9354ef9f933965c5bea27c6aa9b8e22b9150114b2c7dd85052f2c692b6a4"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/opening/letterspace-materialize.md",
+      "sha256": "f6632e8da2ab2bef13248514617e3e636c79d9140de4605997312b01060ddd4a"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/opening/magician-card-flourish.md",
+      "sha256": "9a92ef4e4c2b1256abbec0e0ec9b6dd94d46131d4b83f2e0937c10af2e3c27fd"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/opening/orbit-ring-title-open.md",
+      "sha256": "c38909e6c19ee107ca1a2ef2940b8140e33b1cf0aece816670140dd8f2f42edb"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/opening/spotlight-hero-card.md",
+      "sha256": "fbbd603a71ff0a472f37d4ea5647506da2c06dcef2f2d4687d3bc20c2484d989"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/opening/stroke-segment-build.md",
+      "sha256": "05cbabf125c1ff573d2f5f7b3899fa98cfb5cb880fa9683ab3180f2e0f7e5b9b"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/opening/text-as-mask.md",
+      "sha256": "2fed719c299185b875d086b0027f38a3d64cc4707f9e8a0856cde854db3c7b35"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/outro/edit-hook-moves.md",
+      "sha256": "1baf040246f537057fa7ef22a3fcb1607a6d297c1495e1808d071e6564720263"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/outro/grain-dissolve.md",
+      "sha256": "62eb469fe414c08e5807e2d13b481e84b39f043904744668a0ed9594114fe89b"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/outro/logo-shrink-wordmark-lockup.md",
+      "sha256": "1f76c5434a85bf2e5b8867142419577348adfe265fb215e460ec2b7e239b189b"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/outro/neon-triple-marquee.md",
+      "sha256": "5e15f43be56a4f3dc9e784c9cc45e42823a859c45a0065e5141be1e843450b2a"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/outro/outro-group-photo-launch.md",
+      "sha256": "6cb64b674b8bded5f08a39aceac73de2b957c7a6fdaf559921c4421b6c27d46f"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/outro/ui-strip-away-outro.md",
+      "sha256": "db597a2edd6fbcecd7172585a7a8724f4f17cc29bf96715d2f9377a8b7af6669"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/outro/ui-to-brand-morph.md",
+      "sha256": "006c3b4212594b13e1ddeea9cac8ea1cc71d37747acde45b19a72dc943747108"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/rhythm/beat-cut-moves.md",
+      "sha256": "8ddffa6bffa58ce9bd7573211e0decd7182e4719b3772a48e9b27085b325d8e7"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/rhythm/beat-step-list-theme-cycle.md",
+      "sha256": "47f30ecbdc393a7a2b3dae63ffe516d5c0c93bdfc015ecc68dd70ba3077fdce6"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/rhythm/montage-rhythm-moves.md",
+      "sha256": "d573edbbc8198ec29391784ea4f1720df930684ed51b92c7b3b8babf5383f5ea"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/rhythm/panel-grid-moves.md",
+      "sha256": "6294ff8de084ac4256a72e9fdded233996e9c91147198f0ff5e4fd8cc063a75a"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/rhythm/quad-split-parallel-scenes.md",
+      "sha256": "22b9e42c9d136c29710ea9371728205198be2ec73a90322107ce92223ea18fcb"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/rhythm/rhythm-interrupt-moves.md",
+      "sha256": "e841a4213854f4e3ac0e897cc4dca6a0ccf2427e22f12f68a26908593c591986"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/rhythm/sakuga-timing-shift.md",
+      "sha256": "64b73c42b1d01883060b0ca611e9427c7b12ddad5a087c8f702591e83e7797b5"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/rhythm/smear-multiples.md",
+      "sha256": "07c27e3e4dc24cd648c5ca329c49f90b369294031f977bf8f4b3bace89fc33d7"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/rhythm/spectrum-morph-ui.md",
+      "sha256": "dd375cd1335a6464e408cc154d1234575df024b0e87bc0a1d29f77ca94985bbd"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/rhythm/speed-ramp-freeze.md",
+      "sha256": "7d365e36082978b66ec5bca6623b9dbe57c7898b472f031a84d2bbbd09c3f56f"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/rhythm/trailer-grammar-moves.md",
+      "sha256": "1a898754876bc6cb5b1fa818564634df7932abf5dddaf430d492dfc72d556cdf"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/bottom-push-stack-wipe.md",
+      "sha256": "f6bbe2e5462b55c354dd6843918c3a981ef3fed5281053d556593ce4f8c282f4"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/bubble-swarm-takeover.md",
+      "sha256": "767d3e1d6828c22e2c2ca1270ab54f14046ab19be2d06f1c84461ca333f8c5f8"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/card-flip-reveal.md",
+      "sha256": "02c3e077d64c5eabb31d1b62be542a95c4c8d9b65d58139eba365a26a29e5911"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/card-flock-tumble.md",
+      "sha256": "3e9766a79c9e85f364687ba3578ebe0477038722752586befdf97a148e0f7f0b"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/circle-match-iris.md",
+      "sha256": "5c5e46f211f90fdb437865a863144abba7867eea34d7c19b34d5bc0e5e063f14"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/color-block-step-wipe.md",
+      "sha256": "f8e028eb284e91fb77c882280dfe83ec57057837b972068c1418356f0c76067c"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/cube-navigation.md",
+      "sha256": "898bd23e7d1a54e4e02b1b9ce4c43142a86a6b9e5dc512a800808f0340c14e38"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/gradient-transition.md",
+      "sha256": "0fb74f2a64807b4855aa55d223ad088e06a25b235a8e8737eb5f8dffbc6d432f"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/line-carry-transition.md",
+      "sha256": "fd032128329b222c8769911fe5419c9ee0aad4411055c26bd5f7a238bbf59c97"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/mosaic-reframe.md",
+      "sha256": "c39427cb8c3f931da5f63ae72265865334d3f28dd2832eacbd8d55ab034c95f5"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/page-turn-transitions.md",
+      "sha256": "7604612d8fe0af814da0b3b34e7b108a897ce994663180ad6a827c8ee664a2ff"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/paper-plane-messenger.md",
+      "sha256": "11784ee5f5feedf662b4c513d11623cf7eb92bf084f43ca5847dcceb10ac649f"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/print-texture-transitions.md",
+      "sha256": "a1ccb5edbd881ec2c2a3981cc1a8b5969ec63cae63d6b421169d8247c1180b70"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/shot-transitions.md",
+      "sha256": "2cdb68da4060b519d4b0545db17ebc5ca000f04c814f40b0de4d4082756bc216"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/tear-streak-transitions.md",
+      "sha256": "440ebe46abf0894f5b0f380cfcaa5825cec5c20e8a58715b264a2434e806fcdd"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/transition-hidden-cut.md",
+      "sha256": "3e6b872df779eef27a4ec0304d04a02d49ba5a3ad7bf6744020c1de94c64d22e"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/transition-travel.md",
+      "sha256": "7e1d46357459532c97dde76cf2631770dd21580978f13437a0c4eefd647653eb"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/white-flash-logo-simplify-cut.md",
+      "sha256": "ec2f2181dae3c1a01c823570016df985a40c3b5f9b6a526f80bb3643e878f278"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/transition/wipe-transitions.md",
+      "sha256": "d3588e8ccb16dd6561c5298bfdfd1183a93716367148c1a153dba2ba5c0a6d43"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/blur-slide.md",
+      "sha256": "5744aad82a6424a74252381a9c452cbe829478e5ada354a73d8f5a35daa997ab"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/brace-expand.md",
+      "sha256": "a3d0c00d16ff3b61c80055626d8e615fbaeb941af7d2f32ff0b00a67bad49a71"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/cel-flash-stomp.md",
+      "sha256": "1d70addd39663c7670e25ecf7a9f2bb1889a93074a7e01a588a1ffc0c2dd9dcb"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/countdown-arc-scatter.md",
+      "sha256": "03e5dd4e3e16aed8c81e29ddce109c0c1d88ef8dac8d3497cd38025ebd5c7a14"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/document-typewriter-reveal.md",
+      "sha256": "a40cdd16dd88ce4e868f3f247fe4c6c85e246521d93f7e837a81f87bec9c60fe"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/flying-words.md",
+      "sha256": "0f56645a905dbb90d0fc9f220e6ddda9a4732d574f75571176d6b89a838375bf"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/glitch-cycle.md",
+      "sha256": "e0ad73950c1d56b9fad5c737b981765201a13a93ef44ae02fec2deec885c6b5c"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/gradient-word-sweep.md",
+      "sha256": "595f023015843f6446c1d4e9d29bbf3a1dc0cf331b2f8fe08ccdc95a6f716e88"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/lead-word-zoom-assemble.md",
+      "sha256": "f3ef1f01e2a719699ab9153dde285576a72eaf324226eecbb119f80dbac60355"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/marker-underline-title.md",
+      "sha256": "89d3f168f347c742913b7cb18e5730d1809b51a6c346f4dafc3727a25c3e6212"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/outline-word-fill.md",
+      "sha256": "691fa3796bd7e20b70b1d5391fc4d44924831d71cef5ea38f7ec9436da9f01d5"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/paper-title-card.md",
+      "sha256": "a474a2d6f5563239be6fabd33e0e6d9002f57623bc49ddf57ea0020cfeffc458"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/pill-chip-slot-cycle-handled.md",
+      "sha256": "24f1784bca3e08958ef952168a1a0d18ece88480bdf7f10b0dcb332d5195fc8b"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/pill-slot-cycle.md",
+      "sha256": "32cddebfe7bb0869057e0f81f66c6d6044ea152b381f402a26707e9d4274ff62"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/scramble.md",
+      "sha256": "29ce01993b077423643a644800960d221c48feea01e09fc849bdc10b1d656937"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/split-flap-title.md",
+      "sha256": "7a3a624c14cf55c7be84a2c4008446403b906f7a6aa015a89696daf7d26d953c"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/text-column-converge.md",
+      "sha256": "120457192f2c595cfcf7a683aaa5411c729581a0d77c09b283ce7e7d7510e72b"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/title-demote-to-label.md",
+      "sha256": "8ff840033599c3a8782c0266bbc7e623dda85d8b79ee4b4bbea9fe9f5ca0b1f0"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/type-assembly-moves.md",
+      "sha256": "c1bb40bc83810309bb6e2120e2b9abcae83f6edee483202ce10dbff4b7d92a63"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/type-entrance-moves.md",
+      "sha256": "fba00e4b0537b1f421d950dd9157522e97a6d583893f97528589692b7732f696"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/type-rhythm-sync.md",
+      "sha256": "4925c765f251d3674065ee0d544abf30bc52ab7bef6f24b7fcc00983ead00822"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/typewriter-moves.md",
+      "sha256": "c870748eeed55ab2c61f423cb355b57ba8dd0ea203bb7039b2a0f0385a5ddc1b"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/typing-code-block.md",
+      "sha256": "409b1bd712836733dd194c1a433bd3ac4b26f1c5539dbd586d0be559e2e6d645"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/vertical-word-roll-blur-cycle.md",
+      "sha256": "80529fb72660af3c78e51d22bc513f8df94b32072d1a5dc8ad8d4d1d73f05bdd"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/word-relay-filmstrip.md",
+      "sha256": "46cd72e0c6f584c772a330d8a3ee68f0edf083052c061132d0aa7fe82a7f4678"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/typography/word-relay-geometry.md",
+      "sha256": "5590d09cf06109757d7e31f575276a4085c78d31b7f27df87173881c1852f38c"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/avatar-bracket-carousel.md",
+      "sha256": "5665c2cb46373728323e206255f9a41c52420d9a8144c4aba03f713c93774a0e"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/bezier-source-converge-merge.md",
+      "sha256": "8b4c94782209e2026e00c3ca4ee802aba1dd0a44d8e8f88e5073caa3f1c986a5"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/card-stack.md",
+      "sha256": "9a9a417fc1021cb0182b38f9cec3e32521eb2fe0ca632c27aae85b2d2e833ecf"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/carousel-3d.md",
+      "sha256": "57f72b4c9d783e9523753f399837322cab98b47120375ab34b4a17d1922524ef"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/cloner-depth-echo.md",
+      "sha256": "370a3add4d937dbf3d91e9a677f35843b16bade3b0ee3cbbaad9b4e4d892cd10"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/deck-deal-flyin.md",
+      "sha256": "1341d0ae4728efa49ee47ee5715eb11c19155ba695d15b79ac5f986c180f71ad"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/doc-park-left-pill-deal.md",
+      "sha256": "301561810b31b96af7e8de5c58172bad6d5366dfe01e74795db79ef5a68e2007"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/draw-svg-trace.md",
+      "sha256": "efafcc9abd8cd7dee3e22036b98dc7fcc1c5d122ba7630af622f0714675a335d"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/element-body-moves.md",
+      "sha256": "d3cbcb1401dcfc8f6206d8a332b3092e212dc146d8ee1d7655c0619c0c0e0317"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/floating-glossy-label-pills.md",
+      "sha256": "8c49ec6f221f331f09a53aea5baf9a54779f9da0900c5428150270fc69b43b1c"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/integration-hub-map.md",
+      "sha256": "ebaec72ec69d2bbf5a94d4a10d95300b4710db4cc815fe04c1ac881281c711e1"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/list-reveal.md",
+      "sha256": "de1633dc78cfdf4d16e5b538640b63e60163df82d9098c469e1794e6a4e5dc68"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/list-stack-press.md",
+      "sha256": "fcf031f506570e4838c9313e4957c8c290a048a35321156ed61874685e8110ba"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/morph-from-primitive.md",
+      "sha256": "c338f6d3639b65bea1edff3c5749e530daa9a6ce70c8f44e6bbffbcfe86a6456"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/neon-frame-forerun.md",
+      "sha256": "a504f1a81137042a939ed1a50352023e9fa24f235398086d56132aee32013e71"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/neon-frame-orbit-drop.md",
+      "sha256": "0e33057834bfb86adf2e4e298d008c9efac5bdb6736b4161ca6b96d1d6db4355"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/page-waterfall-wall.md",
+      "sha256": "7f5691a48c167a52e2a6dc6d0472cdc35dca03270e5040d8942a296f54c056ca"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/paper-craft-moves.md",
+      "sha256": "077c1bd4c3ac606eca35d2217ad606165012278a9a65f21a104e8faaef3267f8"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/platform-hinge-rise.md",
+      "sha256": "db4c6b014f3b2274f8cc4ff588bfacfa2b85caf3eecb037079d8eabebc929f0e"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/product-card-progressive-assemble.md",
+      "sha256": "15210454fd1fb8efe63eb163799cb71e5a0d081f83fc770e79743be88c130645"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/radial-wave.md",
+      "sha256": "d4bfb9bb8f0a0983442d6a98cff830674d995ee8dd65584563e65d78ee8bcf9a"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/research-card-stack-scroll.md",
+      "sha256": "89ad86b38e7216d61fa62fe5c4f32c9881a0363c51fcfe4bcaf28e791d49b4d7"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/row-embed.md",
+      "sha256": "964e3011dc055dca1f5e0ab9afaabde457f7b9b55de6a20a4d068eecf0cd4545"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/runway-ground-skim.md",
+      "sha256": "f236a0d24d05e58f44ceb6680085daf99dd4da864fa7b6fec287b610b4af05a2"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/skeleton-reveal.md",
+      "sha256": "d841c44eb95c693bdab7c7c5c30eb0ba287f3cc51683c19957e6cb2365d6f278"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/svg-shape-morph.md",
+      "sha256": "ddc54c05b5c397adfe9c9fe458cf1f9ec62232d8162eb82ca3dca00090250f71"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/value-stagger-gradient.md",
+      "sha256": "0be902ddd65fc39206dff0eb53763f9d0055d3c8cfda96dab689cfc824b9ed39"
+    },
+    {
+      "path": "library/video-shotcraft/references/shots/ui-entrance/wall-reveal-moves.md",
+      "sha256": "e0783733037425ca97c48fce97fd10fbd1c104855d59faf8b50115f54f72d91d"
+    },
+    {
+      "path": "library/video-shotcraft/references/sound-design.md",
+      "sha256": "cac6f23c0b360cef7c7d04655f3009cf5e45f79e5f775594a622e680b0301521"
+    },
+    {
+      "path": "library/video-shotcraft/template/.gitignore",
+      "sha256": "a37089d6c1a03f6480931e166536ff98514628823af6351257b8f7e0a3a74b91"
+    },
+    {
+      "path": "library/video-shotcraft/template/TEMPLATE.md",
+      "sha256": "ee1fe4651276b5f0e961540b96d04de4305fa54df9f4c0e06d3af7f896cdb830"
+    },
+    {
+      "path": "library/video-shotcraft/template/package.json",
+      "sha256": "4291a904d7575ec0b1fc536fd3f5e6d1841b36d49a0b39f5a4546a43a8d28a26"
+    },
+    {
+      "path": "library/video-shotcraft/template/remotion.config.ts",
+      "sha256": "dc2560488ec68013be8dfaf6995d8aa6ef12ee1e64253d7ed3ef2f9a28dd3eb8"
+    },
+    {
+      "path": "library/video-shotcraft/template/src/Root.tsx",
+      "sha256": "8b38d625942c8011a32bf050c13e536f125564d948e2ae87c14c53f259fce43a"
+    },
+    {
+      "path": "library/video-shotcraft/template/src/aifl/Caption.tsx",
+      "sha256": "a04b63a145b1b449f896505674b77e5deac2a81be2c3c6b200ff9f230dc9b55f"
+    },
+    {
+      "path": "library/video-shotcraft/template/src/aifl/DigitRoll.tsx",
+      "sha256": "cb86d86df0c8cafb92b0451164e77145c3fb52903b3955dfbc6d577199c059b9"
+    },
+    {
+      "path": "library/video-shotcraft/template/src/aifl/FlashCut.tsx",
+      "sha256": "29bb458e3d84088cd0b494f56b1818437290b2a8c6014eb7136dc7e14ce18fef"
+    },
+    {
+      "path": "library/video-shotcraft/template/src/aifl/Main.tsx",
+      "sha256": "f358be9858738eb16d1ba3a48ade59ec4bfb58287b87ec03ca6d833d8496746e"
+    },
+    {
+      "path": "library/video-shotcraft/template/src/aifl/PaperTitleCard.tsx",
+      "sha256": "3de80a3a0fff738084dae6101e3e5299d9137dcfe2b6dc64297c9e990c1ad7f7"
+    },
+    {
+      "path": "library/video-shotcraft/template/src/aifl/live/PageCam.tsx",
+      "sha256": "8bf7640d30a5202f7babb509cf442d3f5098e58d24a748de5656c34e67ccf321"
+    },
+    {
+      "path": "library/video-shotcraft/template/src/aifl/live/SceneDetail.tsx",
+      "sha256": "b407f28bbccdf90b9666db453f122f9f9d0f1cee76807812b40b931e4704d2bd"
+    },
+    {
+      "path": "library/video-shotcraft/template/src/aifl/live/SceneFlyIn.tsx",
+      "sha256": "92bb75b8f29223dd9f50a4861ec57586671beab98e767da9d0079403cfc526b6"
+    },
+    {
+      "path": "library/video-shotcraft/template/src/aifl/live/SceneOpen.tsx",
+      "sha256": "a627d004280debdbb73c30e885591f05445a8ba6d08d7d6b5fbfa03ab4c7a9e8"
+    },
+    {
+      "path": "library/video-shotcraft/template/src/aifl/live/SceneOutroLive.tsx",
+      "sha256": "ebe6f814d50100d8fe08e1e7c55f36b5f45e1c4407e804a87fdbcb43280fb187"
+    },
+    {
+      "path": "library/video-shotcraft/template/src/aifl/live/ScenePapers.tsx",
+      "sha256": "52e9ed3e2a10f1da10d053c45ca367e651d276434288762fd89a5c8cca05e60b"
+    },
+    {
+      "path": "library/video-shotcraft/template/src/aifl/live/SceneWbr.tsx",
+      "sha256": "c44aa769ebc1158c91e0426e9e27d39375d99d7c606fddc95d554998ea073d5f"
+    },
+    {
+      "path": "library/video-shotcraft/template/src/aifl/live-layout.json",
+      "sha256": "8db053585b4f06453d5795f31c42ce647ca4ccb7a0bcc9d1bfcf059bf89ddf52"
+    },
+    {
+      "path": "library/video-shotcraft/template/src/index.ts",
+      "sha256": "98b03b1da7aa397e0fc89cb4600c418d3572b389cb1831b1e72e9b4400a5a34e"
+    },
+    {
+      "path": "library/video-shotcraft/template/tsconfig.json",
+      "sha256": "5c37c18adac22447adfef85f2ca51fe9adaa0e48f9db5d11810bab06717db185"
+    },
+    {
+      "path": "references/brand-systems.md",
+      "sha256": "8be8745044a2bbb18b1901799a53e6de6a7c478737269c96c23a40bf40148cad"
+    },
+    {
+      "path": "references/commands.md",
+      "sha256": "19a09434328b56b0414185cc85082e33bf6a068986c824291826fa2dd71a3580"
+    },
+    {
+      "path": "references/companions.md",
+      "sha256": "6ae214b5612de59a91e69685f00a27d3681424e50fe357c9f95b781e71e9abff"
+    },
+    {
+      "path": "references/creative-coding.md",
+      "sha256": "ba802bd470d42a77749681c0524d763e928abe4034814a5d4edb5ecc4504a59a"
+    },
+    {
+      "path": "references/design-audit.md",
+      "sha256": "185440ec0b7f0d64e938bda562409468a323136d5c04a4a3d99ad863b33c3de6"
+    },
+    {
+      "path": "references/design-direction.md",
+      "sha256": "7d1ff120fcd4fff692b5b8e9660ff40eb5b054ddeb1bcb33d936dac2a04fcb89"
+    },
+    {
+      "path": "references/design-dna.md",
+      "sha256": "5ac5150730880db9b690fc8cf17e3d8e2e738f93b5dc82823a4aa2b6ac4c1f02"
+    },
+    {
+      "path": "references/design-foundations.md",
+      "sha256": "81990ba32548ffceb269988a88504e1f9b606acd809334be07e1db0cc55cade9"
+    },
+    {
+      "path": "references/generative-direction.md",
+      "sha256": "cd3925ceb2d8f1a284d94ec2f08798a9874297d81438479cae20a97ec45de6aa"
+    },
+    {
+      "path": "references/generative-engines.md",
+      "sha256": "021d90ef4e5f85ae3258e5147eb46fd94ccca82f01d456665a82ec60cd0531e9"
+    },
+    {
+      "path": "references/generative-production.md",
+      "sha256": "768dcd49b4f115d0a537914fd490e7ecab702e8cad98304602c40904ee75dc8f"
+    },
+    {
+      "path": "references/generative-stills.md",
+      "sha256": "a61bf57391049938c5eb11212f2a7470500d8bc96bea2f5a5472406fbc81cf90"
+    },
+    {
+      "path": "references/generative-video.md",
+      "sha256": "527c211eadd6a95d9100a6d0c142ea319dbacc4742727120ddc707eddfd79a18"
+    },
+    {
+      "path": "references/generative-web.md",
+      "sha256": "af36c8b44498ee5873825c9bb8640c4f3593a304c35be5ca9bb8ffcd2e967d36"
+    },
+    {
+      "path": "references/gsap.md",
+      "sha256": "d8c14656686d2762fd5143b35aacdec4cfa3f148b064ee1fc121ebeda0e4deff"
+    },
+    {
+      "path": "references/motion-principles.md",
+      "sha256": "75afd3335fc2b5bde9f1a106c85345290eec23458b23df9b5ca02db9c2038c72"
+    },
+    {
+      "path": "references/motion-web.md",
+      "sha256": "4749156d2864018dc2abe6413f7779fa31a2ee3cbfee57ab92b48d55ab21b6e2"
+    },
+    {
+      "path": "references/platform-native.md",
+      "sha256": "969322b027f1352649a44d1bc4d0ed229b12a3db755bcf310234f695a1796920"
+    },
+    {
+      "path": "references/process.md",
+      "sha256": "a62ddc5f9249d641c6c628ca0534dd287c6516fee13b23d779f36c4afba3ba8f"
+    },
+    {
+      "path": "references/threejs.md",
+      "sha256": "85637228f87a77cbddd98816d6950aad6f91e5046635ee8b7ff1a7483af22075"
+    },
+    {
+      "path": "references/toolbox-corpus.md",
+      "sha256": "744250b85ae3d75637b911423584be163f6c16eae196e1b26b627e35a13feeff"
+    },
+    {
+      "path": "references/toolbox.md",
+      "sha256": "0f68714c9f1756eb253e4175c5c8412146a19a863a0b2e2de1adee9ec1a657ba"
+    },
+    {
+      "path": "references/video-canvas.md",
+      "sha256": "2d080996cfdfd7d5a4543c5e119f32af20827bc932c59e460517e15d22b0596f"
+    },
+    {
+      "path": "references/video-direction.md",
+      "sha256": "2be80d247304af183e1c70703f4394ed37577549ee80fe9eceda579bc6567da8"
+    },
+    {
+      "path": "references/video-hyperframes.md",
+      "sha256": "2ff0b0e1a7d33165d375141843594439291db09531e12ad71278b9f03c051b0c"
+    },
+    {
+      "path": "references/video-remotion.md",
+      "sha256": "f7ac35fb566642038c0c58607da7a958c279eccf6443b98cdd2f151995a71832"
+    },
+    {
+      "path": "references/video-shotcraft.md",
+      "sha256": "3d518b5347520f08ab9527e83c2693d4e165d7b3e4f1455ce3aa830f0aef74a4"
+    },
+    {
+      "path": "references/video-sound.md",
+      "sha256": "2b2bc90f720881b25c762a6f6399c852713b4cef892ff53eeaa31d1dff2696bc"
+    },
+    {
+      "path": "templates/BRIEF.md",
+      "sha256": "d01cf3f248828fe45993c619e4c9cb2272ac7151445b192811f9291051eaf34b"
+    }
+  ]
+}

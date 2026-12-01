@@ -1,0 +1,478 @@
+[
+  {
+    "name": "bang-motion",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/bang-motion",
+    "original": "existing-user:bang-motion",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "claude-drawing-skill",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/claude-drawing-skill",
+    "original": "existing-user:claude-drawing-skill",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "expo-animation",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/expo-animation",
+    "original": "existing-user:expo-animation",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "expo-data-fetching",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/expo-data-fetching",
+    "original": "existing-user:expo-data-fetching",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "expo-design-system",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/expo-design-system",
+    "original": "existing-user:expo-design-system",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "expo-dev-client",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/expo-dev-client",
+    "original": "existing-user:expo-dev-client",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "expo-native-ui",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/expo-native-ui",
+    "original": "existing-user:expo-native-ui",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "expo-overview",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/expo-overview",
+    "original": "existing-user:expo-overview",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "expo-project-structure",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/expo-project-structure",
+    "original": "existing-user:expo-project-structure",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "expo-router",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/expo-router",
+    "original": "existing-user:expo-router",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "expo-ui",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/expo-ui",
+    "original": "existing-user:expo-ui",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "expo-upgrade",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/expo-upgrade",
+    "original": "existing-user:expo-upgrade",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "fastify-best-practise",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/fastify-best-practise",
+    "original": "existing-user:fastify-best-practise",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "graphify",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/graphify",
+    "original": "existing-user:graphify",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "huashu-art-motion",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/huashu-art-motion",
+    "original": "existing-user:huashu-art-motion",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "motion",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/motion",
+    "original": "existing-user:motion",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "security-best-practices",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/security-best-practices",
+    "original": "existing-user:security-best-practices",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "security-threat-model",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/security-threat-model",
+    "original": "existing-user:security-threat-model",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "animate",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/animate",
+    "original": "existing-user:animate",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "animate-expo",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/animate-expo",
+    "original": "existing-user:animate-expo",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "animation-performance",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/animation-performance",
+    "original": "existing-user:animation-performance",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "animation-vocabulary",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/animation-vocabulary",
+    "original": "existing-user:animation-vocabulary",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "apple-design",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/apple-design",
+    "original": "existing-user:apple-design",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "ask-sonner",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/ask-sonner",
+    "original": "existing-user:ask-sonner",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "banner-design",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/banner-design",
+    "original": "existing-user:banner-design",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "brand",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/brand",
+    "original": "existing-user:brand",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "break-ui",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/break-ui",
+    "original": "existing-user:break-ui",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "built-in-browser",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/built-in-browser",
+    "original": "existing-user:built-in-browser",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "canvas-design",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/canvas-design",
+    "original": "existing-user:canvas-design",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "chrome-browser",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/chrome-browser",
+    "original": "existing-user:chrome-browser",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "computer-use",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/computer-use",
+    "original": "existing-user:computer-use",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "deep-research",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/deep-research",
+    "original": "existing-user:deep-research",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "deploy-to-vercel",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/deploy-to-vercel",
+    "original": "existing-user:deploy-to-vercel",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "design",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/design",
+    "original": "existing-user:design",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "design-reference-library",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/design-reference-library",
+    "original": "existing-user:design-reference-library",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "design-system",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/design-system",
+    "original": "existing-user:design-system",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "design-taste-frontend",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/design-taste-frontend",
+    "original": "existing-user:design-taste-frontend",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "docs",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/docs",
+    "original": "existing-user:docs",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "docx",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/docx",
+    "original": "existing-user:docx",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "emil-design-eng",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/emil-design-eng",
+    "original": "existing-user:emil-design-eng",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "find-animation-opportunities",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/find-animation-opportunities",
+    "original": "existing-user:find-animation-opportunities",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "google-workspace",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/google-workspace",
+    "original": "existing-user:google-workspace",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "human-copy",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/human-copy",
+    "original": "existing-user:human-copy",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "impeccable",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/impeccable",
+    "original": "existing-user:impeccable",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "import-memory",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/import-memory",
+    "original": "existing-user:import-memory",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "improve-animations",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/improve-animations",
+    "original": "existing-user:improve-animations",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "mobile-native",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/mobile-native",
+    "original": "existing-user:mobile-native",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "morning",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/morning",
+    "original": "existing-user:morning",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "pdf",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/pdf",
+    "original": "existing-user:pdf",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "pick-ui-library",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/pick-ui-library",
+    "original": "existing-user:pick-ui-library",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "pptx",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/pptx",
+    "original": "existing-user:pptx",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "prototype",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/prototype",
+    "original": "existing-user:prototype",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "review-animations",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/review-animations",
+    "original": "existing-user:review-animations",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "skill-creator",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/skill-creator",
+    "original": "existing-user:skill-creator",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "slides",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/slides",
+    "original": "existing-user:slides",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "ui-styling",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/ui-styling",
+    "original": "existing-user:ui-styling",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "ui-ux-pro-max",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/ui-ux-pro-max",
+    "original": "existing-user:ui-ux-pro-max",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "vercel-cli-with-tokens",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/vercel-cli-with-tokens",
+    "original": "existing-user:vercel-cli-with-tokens",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "vercel-optimize",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/vercel-optimize",
+    "original": "existing-user:vercel-optimize",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "vercel-react-best-practices",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/vercel-react-best-practices",
+    "original": "existing-user:vercel-react-best-practices",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "vercel-react-view-transitions",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/vercel-react-view-transitions",
+    "original": "existing-user:vercel-react-view-transitions",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "web-design-guidelines",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/web-design-guidelines",
+    "original": "existing-user:web-design-guidelines",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "write-swift",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/write-swift",
+    "original": "existing-user:write-swift",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "writing-guidelines",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/writing-guidelines",
+    "original": "existing-user:writing-guidelines",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "xlsx",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/xlsx",
+    "original": "existing-user:xlsx",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "taste-skill",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/taste-skill",
+    "original": "existing-user:taste-skill",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "user-ui-ux-pro-max",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/user-ui-ux-pro-max",
+    "original": "existing-user:ui-ux-pro-max",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  },
+  {
+    "name": "vox-director",
+    "kind": "existing-user-snapshot",
+    "path": "agent-kit/skills/vox-director",
+    "original": "existing-user:vox-director",
+    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
+  }
+]

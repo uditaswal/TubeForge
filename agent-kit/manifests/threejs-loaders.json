@@ -1,0 +1,9 @@
+{
+  "path": "agent-kit/skills/threejs-loaders",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "ddf6ed2d7dfc809ce722482541fe88af7d349cd8066a4617fabaea865a2a831d"
+    }
+  ]
+}

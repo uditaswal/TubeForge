@@ -1,5 +1,7 @@
 # TubeForge
 
+Developer skills are collected in [agent-kit/README.md](agent-kit/README.md), with one verified source catalogue for Claude, Codex and future coding clients. Run `python agent-kit/tools/install.py --check`, then `python agent-kit/tools/install.py --agent codex --agent claude --project-claude` to share the installed snapshot while preserving existing skills. The guide covers Earshot/Openverse MCP setup, optional runtimes and adaptation. Production content skills remain canonical in `.agents/skills`.
+
 TubeForge is a self-hosted video production workspace for creating and reviewing vertical Shorts and clips. It combines a Creator Studio dashboard, a job queue, local media processing and optional publishing integrations.
 
 A typical Short starts with a brief, moves through script review and preview approval, and produces a final video for review. The Clips workflow finds candidate moments in a longer source and renders vertical clips. Publication requires separate review and approval. Kahani production needs the updated worker image plus a local multilingual Whisper model; when a Kahani script is available for review, open it from the job card before approving. Its narration is read-only in this review, and approval applies to the exact script shown. If source verification was turned off for that job, Day review treats the operator’s material as the evidence and does not claim an originality check was performed; the audio-license and exact-video checks still apply.
