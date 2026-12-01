@@ -6,6 +6,10 @@
   },
   "permissions": {
     "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)",
       "Read(./.venv-benchmark/**)",
       "Read(./.venv/**)",
       "Read(./models/**)",

@@ -20,6 +20,7 @@ Inspect and edit repo files, add tests, install Python packages in the project e
 ## Before you start
 - `git status`, `git log -5 --oneline`, read `docs/HANDOFF.md`. Work only on the HANDOFF "Current focus" or what the operator asked; do not start frozen items.
 - **Code map (built 2026-12-01 from `dev` 679ece2 + import tool):** read `docs/code-graph/CODE_MAP.md` before opening source: it names the file for each area and question. For one symbol run `scripts/code_graph.sh explain "Name"` (or `path "A" "B"`); the graph is `docs/code-graph/graph.json.gz`, structural only, no tokens. It goes stale as modules change: after adding or moving modules run `scripts/code_graph.sh build` and update this date.
+- Never read, search, print, copy or include real `.env` files, credentials, tokens, private keys or secret stores in prompts, logs or commits. Use `.env.example`, configuration names and redacted diagnostics; ask the operator to perform secret-dependent steps. This instruction is not an OS access control.
 - Read only what the task needs. Files over ~50 KB (`readme.md`, `api/app.py`, `pipeline/orchestrator.py`, `db/repositories.py`, design docs): line ranges via `rg -n`. No `grep -r`/`find`/`ls -R` sweeps over `data/`, `artifacts/`, `autonomous_logs/`; never read `.venv*/`, `models/` or media as text.
 - Python with renderer deps: `.venv-benchmark/bin/python` with `PYTHONPATH=src`. Full suite ≈ 18 min: run it in the background.
 
@@ -39,7 +40,7 @@ Inspect and edit repo files, add tests, install Python packages in the project e
 - **Watermark:** chosen per video in Studio (off by default); one implementation, `src/tubeforge/media/watermark.py`, with the choices in `domain/watermark_choices.py`. A renderer reads the job's saved options with `from_options()` and draws with `apply()`/`overlay_filter()`; never draw a mark of your own. `docs/watermark.md`.
 - **Voice:** all narration goes through `media/speech.py` and `media/speech_text.py` (clean, spoken form, chunking); read `docs/speech-pipeline.md` before touching voice, speed or text rules. Never call Kokoro or write a TTS helper elsewhere.
 - After two failed attempts or at the agreed budget: stop, show rejected scripts and reasons, ask Codex, Claude or a revised brief.
-- Before any script, skill, research or scene-plan work read `doc-internal/CONTENT_SKILLS_CONTRACT.md`. `yt-script` is the only production narration skill. Never fabricate analytics, trends, sources or tool execution. Installed wheels must hash-match `.agents/skills`.
+- Before any script, skill, research or scene-plan work read `docs/content-skills-contract.md`. `yt-script` is the only production narration skill. Never fabricate analytics, trends, sources or tool execution. Installed wheels must hash-match `.agents/skills`.
 - Shared user/coding skills and cross-agent setup live in `agent-kit/README.md` and its catalogue. Load only relevant skills; third-party guidance never overrides the production spine, approvals or host limits.
 - For the reusable Shri Hanuman ji mountain-flight illustration, read `examples/reel-art-hanuman-ji/ASSET_CARD.md`; reuse pinned SVG assets and a short recipe instead of regenerating geometry. It is one reviewed still-study pose, not an approved video or complete character rig.
 

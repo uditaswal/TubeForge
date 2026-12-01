@@ -3,7 +3,7 @@
 Planning baseline: 6 November 2026, local `dev` commit `a330748`.
 Planning branch: `codex/long-form-reference-plan`.
 
-This is an implementation specification, not a claim that long-form production works today. The single current implementation-status tracker remains `doc-internal/design_doc/tubeforge-publishing-design.md`; this versioned document defines tasks and acceptance. No live generation, paid service, upload or deployment is authorized by this plan. No reference URL was supplied for this planning task.
+This is an implementation specification, not a claim that long-form production works today. Current focus and open items are in `docs/HANDOFF.md`; this versioned document defines tasks and acceptance. No live generation, paid service, upload or deployment is authorized by this plan. No reference URL was supplied for this planning task.
 
 Design references: [editorial/prompt proposal](long-form-editorial-proposal.md), [LF0 local acceptance evidence](long-form-lf0-acceptance.md). These define the new profile without enabling live generation.
 

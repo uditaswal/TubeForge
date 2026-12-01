@@ -1,0 +1,9 @@
+{
+  "path": ".agents/skills/om-audio-delivery",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "3539388c97089c813cde32b431eb14a298a8ac6111266c5bd04b94d7ba88f694"
+    }
+  ]
+}

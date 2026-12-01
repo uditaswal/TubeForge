@@ -6,7 +6,7 @@
       "scope": "project",
       "kind": "skill",
       "manifest": "manifests/om-short-production-project.json",
-      "manifest_sha256": "c970098c6c84937b68f775a9e4f747973885bb7d59a772c9d2349049635ad612",
+      "manifest_sha256": "b029c895f26106c66561fddc0e1407a4cc3944bbdefbd63c94e7c4c643b62425",
       "source": {
         "repository": "existing reviewed local/project source"
       }
@@ -46,7 +46,7 @@
       "scope": "project",
       "kind": "skill",
       "manifest": "manifests/om-video-quality-project.json",
-      "manifest_sha256": "26afce86b9dcb36dfd6e32c019bfaeb91009d97994293727d86d1cc49a0f0c5f",
+      "manifest_sha256": "2c6b361ffc2099bd82d05a0eaa89f874c0094addffe64f004b89f66e42b11f93",
       "source": {
         "repository": "existing reviewed local/project source"
       }
@@ -136,7 +136,7 @@
       "scope": "project",
       "kind": "skill",
       "manifest": "manifests/yt-script-project.json",
-      "manifest_sha256": "f58afa9000b63b06e3fe975d597029cce5bc13fc036e69d2a2dca9fd93b16109",
+      "manifest_sha256": "6d472e699a48d820e4d770794391d6d6c1eeecac11b73156e45e3931f626d7dc",
       "source": {
         "repository": "existing reviewed local/project source"
       }
@@ -1299,6 +1299,16 @@
       "kind": "skill",
       "manifest": "manifests/xlsx.json",
       "manifest_sha256": "4b029a2be2feda2a7a758cfe3aa783ead1c71ab2041f2d29161d9f05ed8878c3",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "om-audio-delivery",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/om-audio-delivery-project.json",
+      "manifest_sha256": "1b0ed41edc468d8007177ee5f4408648456e13f9f2cc8b718adbf95b06dbda5e",
       "source": {
         "repository": "existing reviewed local/project source"
       }

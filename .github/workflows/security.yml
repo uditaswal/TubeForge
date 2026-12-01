@@ -54,5 +54,5 @@ jobs:
       - name: pip-audit (runtime + optional extras)
         run: |
           pip install pip-audit
-          pip install ".[dev,reference-renderer]"
+          pip install -e ".[dev,reference-renderer]"
           pip-audit --skip-editable --progress-spinner off

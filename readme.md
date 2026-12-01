@@ -1,8 +1,6 @@
 # TubeForge
 
-Developer skills are collected in [agent-kit/README.md](agent-kit/README.md), with one verified source catalogue for Claude, Codex and future coding clients. Run `python agent-kit/tools/install.py --check`, then `python agent-kit/tools/install.py --agent codex --agent claude --project-claude` to share the installed snapshot while preserving existing skills. The guide covers Earshot/Openverse MCP setup, optional runtimes and adaptation. Production content skills remain canonical in `.agents/skills`.
-
-TubeForge is a self-hosted video production workspace for creating and reviewing vertical Shorts and clips. It combines a Creator Studio dashboard, a job queue, local media processing and optional publishing integrations.
+TubeForge is a self-hosted AI-assisted video production and content management workspace for creating, reviewing and organizing Shorts and clips. Creator Studio combines a job queue, local media processing, scheduling and optional platform integrations. It is designed for modest Linux hosts as well as larger machines: rendering and local models have workload-dependent memory and storage requirements, and no minimum hardware certification is claimed.
 
 A typical Short starts with a brief, moves through script review and preview approval, and produces a final video for review. The Clips workflow finds candidate moments in a longer source and renders vertical clips. Publication requires separate review and approval. Kahani production needs the updated worker image plus a local multilingual Whisper model; when a Kahani script is available for review, open it from the job card before approving. Its narration is read-only in this review, and approval applies to the exact script shown. If source verification was turned off for that job, Day review treats the operator’s material as the evidence and does not claim an originality check was performed; the audio-license and exact-video checks still apply.
 
@@ -43,6 +41,7 @@ git clone https://github.com/uditaswal/TubeForge.git
 cd TubeForge
 mkdir -p data models
 cp .env.example .env
+chmod 600 .env
 ```
 
 Place the Piper model and its `.onnx.json` file in `models/`. Edit `.env` for any integrations you intend to use. The sample Pixabay value is a placeholder and should be replaced with a valid key or left empty.
@@ -73,7 +72,7 @@ Then open the same dashboard address on your computer. Configure and start a hos
 
 Reference bundles can be imported with `tubeforge import-reference --folder <directory> --title <title>` after upgrading the selected database. They appear in Generations as read-only references; only files listed in the bundle’s `SHA256SUMS` are verified against the supplied manifest. The command uses the configured database and artifact root.
 
-1. Create a generation from a topic and brief, or queue work through a batch plan or schedule. Batch plans can retain a Kahani profile choice, but Kahani production remains unavailable until its worker is connected; see [batch plans](docs/batch-plans.md).
+1. Create a generation from a topic and brief, or queue work through a batch plan or schedule. Batch plans can retain a Kahani profile choice; it requires a configured worker and its local dependencies; see [batch plans](docs/batch-plans.md).
 2. Review the generated script and approve the exact version you want to render.
 3. Review the preview, approve it, and inspect the final video and quality checks.
 4. For a clip, review each selected moment and approve the exact clip before preparing a publishing draft.
@@ -81,7 +80,7 @@ Reference bundles can be imported with `tubeforge import-reference --folder <dir
 
 Clipping, upload preparation and scheduling have different provider and account requirements. See [Clips](docs/clips.md), [batch plans](docs/batch-plans.md), and [platform integrations](docs/operations/platform-integrations.md).
 
-Clip delivery requires a clip-specific rights/disclosure review and a verified clip QA report. On the migration branch, open the Clips job’s “Review clip rights and disclosure” section after creating its Publishing thumbnail. Check the evidence, then explicitly approve the video, thumbnail and declaration. The worker now measures clip QA, replacing legacy placeholder reports when it reaches quality review. Real three-clip Docker acceptance remains pending; see the migration plan. Identical video bytes registered to another job are rejected so that a job cannot inherit another job’s rights review. See the [migration plan](docs/peakcut-adoption-plan.md).
+Clip delivery requires a clip-specific rights/disclosure review and a verified clip QA report. Open the Clips job’s “Review clip rights and disclosure” section after creating its Publishing thumbnail. Check the evidence, then explicitly approve the video, thumbnail and declaration. The worker now measures clip QA, replacing legacy placeholder reports when it reaches quality review. Real three-clip Docker acceptance remains pending; see the migration plan. Identical video bytes registered to another job are rejected so that a job cannot inherit another job’s rights review. See the [migration plan](docs/peakcut-adoption-plan.md).
 
 A small watermark can be added to a video while you create it in Studio ("Watermark", off by default). The text defaults to your channel name, and you choose the font, colour, boldness, size, strength, italics and place (nine positions or moving corners), with a preview of the areas the phone apps cover. It applies to Story, Kahani and Docu videos ([details](docs/watermark.md)).
 
@@ -123,11 +122,22 @@ python -m pytest
 
 Install the optional extras needed for your workload. On hosts with a small RAM-backed `/tmp`, run tests through `scripts/with_disk_tmp.sh`. Configuration is under `config/`, and `TUBEFORGE_CONFIG` selects the configuration file.
 
+## Architecture and integrations
+
+Codex or Claude CLI host runners produce structured scripts and scene plans; the worker validates and renders them locally with shared media stages. Kokoro and Piper provide local speech, and FFmpeg handles media processing. HyperFrames is used by the Kahani rendering path; its React templates use a Remotion compatibility shim. The optional Docu command can request images via Codex CLI or use operator-supplied images. CLI authentication can reuse an operator’s existing setup and avoid embedding a model API key in the application, but provider usage, costs, availability and terms still apply. See [architecture and integrations](docs/architecture.md).
+
+Dashboard passwords are hashed and connected-account credentials are encrypted. Keep `.env` private; agents must not read real secrets. Agent rules alone cannot prevent access by a process running as the same OS user. See [security](SECURITY.md).
+
 ## Documentation
 
 | Topic | Guide |
 | --- | --- |
 | Documentation index | [docs/README.md](docs/README.md) |
+| Architecture, AI runners and integrations | [docs/architecture.md](docs/architecture.md) |
+| Scripts and operator tools | [scripts/README.md](scripts/README.md) |
+| Agent skills and development | [agent-kit/README.md](agent-kit/README.md) |
+| Content production contract | [docs/content-skills-contract.md](docs/content-skills-contract.md) |
+| Code map for agents | [docs/code-graph/CODE_MAP.md](docs/code-graph/CODE_MAP.md) |
 | Clips | [docs/clips.md](docs/clips.md) |
 | Batch plans and review | [docs/batch-plans.md](docs/batch-plans.md) |
 | Reference video intake | [docs/operations/reference-intake.md](docs/operations/reference-intake.md) |
@@ -138,3 +148,7 @@ Install the optional extras needed for your workload. On hosts with a small RAM-
 | Security | [SECURITY.md](SECURITY.md) |
 
 The application is organised under `src/tubeforge/`, with the dashboard in `api/`, job orchestration in `pipeline/`, workers in `workers/`, and media rendering in `rendering/`. Database migrations are in `migrations/` and automated tests are in `tests/`.
+
+## Licence
+
+TubeForge-authored code is available under the [MIT licence](LICENSE). Bundled third-party code, skills, models and media retain their own licences and notices; inclusion does not imply MIT terms or permission to redistribute them. Some bundled skills have restrictive terms and require a rights review before redistribution.

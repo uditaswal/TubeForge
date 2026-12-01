@@ -1,6 +1,12 @@
 # Documentation
 
-Public documentation. Start with the [project README](../readme.md).
+Start with the [project README](../readme.md). Current operational guides are linked below; plans and evidence describe their stated point in time and may not reflect the current release.
+
+- [Architecture, runners and integrations](architecture.md)
+- [Content skills contract](content-skills-contract.md)
+- [Developer scripts](../scripts/README.md)
+- [Shared agent skills](../agent-kit/README.md)
+- [Code map and graph](code-graph/CODE_MAP.md)
 
 - [Reference-video intake operator workflow](operations/reference-intake.md) and [LF1 acceptance evidence](long-form-lf1-review.md) — real metadata/caption intake, supplied transcript fallback and immutable review; video generation remains a later phase
 - [Importing finished videos into Generations](importing-videos.md) — `scripts/import_videos.py` manifest tool, read-only entries, backup, undo

@@ -1,6 +1,6 @@
 # One skill collection for coding agents
 
-This repository is the versioned source. Claude, Codex and future coding clients share one installed snapshot. `catalog.json` is the discovery index; `manifests/` records every included resource hash. TubeForge's 17 production/content skills stay canonical in `.agents/skills/`, indexed without duplication. There are 122 skill entrypoints plus Genjutsu's shared `_jutsu` resources.
+This repository is the versioned source. Claude, Codex and future coding clients share one installed snapshot. `catalog.json` is the discovery index; `manifests/` records every included resource hash. TubeForge's 18 production/content skills stay canonical in `.agents/skills/`, indexed without duplication. There are 123 skill entrypoints plus Genjutsu's shared `_jutsu` resources.
 
 ## Install and adapt
 
