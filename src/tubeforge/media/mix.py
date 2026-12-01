@@ -38,12 +38,13 @@ def prepare_voice(voice: np.ndarray, rate: int, *, narrator_compression: bool = 
 
 
 def narration_mix(voice: np.ndarray, rate: int, bed: np.ndarray | None, *, narrator_compression: bool = False,
-                  ffmpeg: str = "ffmpeg", cancelled=None) -> NarrationMix:
+                  ffmpeg: str = "ffmpeg", cancelled=None, bed_below_voice_db: float | None = None) -> NarrationMix:
     """Polished voice plus a carved, ducked bed placed below it. ``bed=None`` returns the voice alone."""
     clean = prepare_voice(voice, rate, narrator_compression=narrator_compression, ffmpeg=ffmpeg, cancelled=cancelled)
     if bed is None:
         return NarrationMix(clean, clean, None, {"music": "none"})
-    placed, info = mastering.place_bed(bed, clean, rate, ffmpeg=ffmpeg, cancelled=cancelled)
+    extra = {} if bed_below_voice_db is None else {"below_voice_db": bed_below_voice_db}
+    placed, info = mastering.place_bed(bed, clean, rate, ffmpeg=ffmpeg, cancelled=cancelled, **extra)
     base = np.stack([clean, clean]) if placed.ndim == 2 else clean
     return NarrationMix((base + placed).astype(np.float32), clean, placed, info)
 

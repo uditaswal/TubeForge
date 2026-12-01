@@ -247,6 +247,11 @@ DEFINITIONS: tuple[Definition, ...] = (
                "very short sentences together. The Kokoro voice is clearest at about 100-200 tokens (roughly 300-400 characters): it rushes and "
                "drifts on longer text and is weak on fragments of a few words. Smaller values give steadier pace but more joins; larger values "
                "risk rushing. Applies to the next voice-over.", "int", lambda s: 400, 200, 600),
+    Definition("kahani.reel_delivery", "Kahani Shorts", "Use the reel delivery (tight timing, drone bed, closing boom)",
+               "Off (default): the standard delivery. On: lines run almost back to back (about 0.1 s between lines, 0.25 s between scenes instead of 0.3 and 0.55), "
+               "a low synthesized drone replaces the chord-and-pluck bed (a little louder under the voice, still ducked), and the Short ends with the music fading "
+               "out, a beat of true silence, then one deep boom. Modelled on a reference reel; nothing is recorded, so no licence applies. "
+               "Applies to the next Short; listen before leaving it on.", "bool", lambda s: False),
     Definition("kahani.alignment_medium_model", "Kahani Shorts", "Use the larger Hindi timing model",
                "On: Hindi word timing uses Whisper medium, which places words more exactly but needs about 1.5 GB of memory and takes about three "
                "times as long as the default (small). Off: small. Applies to the next Short; English jobs are not affected.",

@@ -21,7 +21,7 @@ import soundfile as sf
 
 from tubeforge.pipeline.channel_safety import DISCLOSURE_TEXT
 from tubeforge.providers.content import kahani as writer
-from tubeforge.media import finish, mastering, mix as narration, speech
+from tubeforge.media import delivery as delivery_module, finish, mastering, mix as narration, speech
 from tubeforge.media import word_timing as alignment
 from tubeforge.rendering.kahani import captions
 from tubeforge.rendering.shorts import audio_health
@@ -82,21 +82,22 @@ class KahaniError(ValueError):
     pass
 
 
-def kokoro_hindi_tts(model_path: Path, voices_path: Path) -> Tts:
+def kokoro_hindi_tts(model_path: Path, voices_path: Path, speed: float | None = None) -> Tts:
     """Local Kokoro (Hindi voices hf_alpha, hf_beta, hm_omega, hm_psi). Loaded lazily; the engine is shared (media/voice.py)."""
     from tubeforge.media import voice as shared_voice
 
-    return shared_voice.kokoro_tts(model_path, voices_path, speed=1.08, lang="hi")
+    return shared_voice.kokoro_tts(model_path, voices_path, speed=speed if speed is not None else delivery_module.current().voice_speed, lang="hi")
 
 
-def synthesize(plan: KahaniPlan, tts: Tts, *, ffmpeg: str, cancelled: Callable[[], bool]) -> tuple[np.ndarray, list[alignment.LineSpan]]:
+def synthesize(plan: KahaniPlan, tts: Tts, *, ffmpeg: str, cancelled: Callable[[], bool], line_gap: float = LINE_GAP_S,
+               scene_gap: float = SCENE_GAP_S, max_pause: float | None = None) -> tuple[np.ndarray, list[alignment.LineSpan]]:
     """One shared speech pass per scene (``media.speech``: chunks of 100-200 tokens, never a lone fragment); lines are placed with
     fixed gaps so every line's start and end are exact."""
     from tubeforge.rendering.shorts.encode import RenderCancelled
 
     speaker = speech.Speaker(tts, rate=SR, lang="hi",
                              resample=lambda x, a, b: mastering.resample_soxr(x, a, b, ffmpeg=ffmpeg, cancelled=cancelled),
-                             cancelled=cancelled, cancel_error=RenderCancelled)
+                             cancelled=cancelled, cancel_error=RenderCancelled, max_pause=max_pause)
     clips: list[tuple[int, str, np.ndarray]] = []
     for scene_index, scene in enumerate(plan.scenes):
         try:
@@ -104,13 +105,13 @@ def synthesize(plan: KahaniPlan, tts: Tts, *, ffmpeg: str, cancelled: Callable[[
                 clips.append((scene_index, clip.text, clip.samples))
         except speech.SpeechError as error:
             raise KahaniError(f"{error} (scene {scene_index + 1})") from error
-    total = LEAD_S + sum(len(c) / SR for _, _, c in clips) + LINE_GAP_S * len(clips) + SCENE_GAP_S * len(plan.scenes) + TAIL_S
+    total = LEAD_S + sum(len(c) / SR for _, _, c in clips) + max(line_gap, scene_gap) * len(clips) + TAIL_S
     voice = np.zeros(int(total * SR) + SR, dtype=np.float32)
     spans: list[alignment.LineSpan] = []
     cursor, previous_scene = LEAD_S, None
     for scene_index, sentence, clip in clips:
         if previous_scene is not None:
-            cursor += SCENE_GAP_S if scene_index != previous_scene else LINE_GAP_S
+            cursor += scene_gap if scene_index != previous_scene else line_gap
         start = int(cursor * SR)
         voice[start:start + len(clip)] += clip
         spans.append(alignment.LineSpan(sentence, round(cursor, 3), round(cursor + len(clip) / SR, 3), scene_index))
@@ -222,7 +223,8 @@ def produce(
     mix_dir = out / "reference" / "mix"
     mix_dir.mkdir(parents=True, exist_ok=True)
 
-    voice, spans = synthesize(plan, tts, ffmpeg=ffmpeg, cancelled=cancelled)
+    style = delivery_module.current()   # the operator's choice on /settings, read once per Short
+    voice, spans = synthesize(plan, tts, ffmpeg=ffmpeg, cancelled=cancelled, line_gap=style.line_gap_s, scene_gap=style.scene_gap_s, max_pause=style.max_pause_s)
     duration = len(voice) / SR
     if not MIN_SECONDS <= duration <= MAX_SECONDS:
         raise KahaniError(f"the Short would be {duration:.1f} s; it must be {MIN_SECONDS:.0f}-{MAX_SECONDS:.0f} s")
@@ -231,12 +233,22 @@ def produce(
                                     cancelled=cancelled, model_name=getattr(aligner, "model_name", None))
     words = caption_words(aligned, plan)
     chunks = captions.build_chunks(words)
-    timings = scene_timings(spans, duration, len(plan.scenes))
+    video_duration = duration + style.tail_extra_s   # the picture runs through the closing silence and boom
+    timings = scene_timings(spans, video_duration, len(plan.scenes))
 
     check_cancelled()
-    bed, music = synth_music(len(voice), plan.title)
-    mixed = narration.narration_mix(voice, SR, bed, ffmpeg=ffmpeg, cancelled=cancelled)
+    if style.drone:
+        bed, music = delivery_module.drone_bed(len(voice), SR), {"mode": "synthesized", "mood": "reel-drone", "key": "D"}
+    else:
+        bed, music = synth_music(len(voice), plan.title)
+    mixed = narration.narration_mix(voice, SR, bed, ffmpeg=ffmpeg, cancelled=cancelled, bed_below_voice_db=style.bed_below_voice_db)
     polished, placed, bed_info, mix = mixed.voice, mixed.bed, mixed.info, mixed.mix
+    closing_at = None
+    if style.closing_boom:
+        # the bed fades out inside the voice tail, true silence follows, then one deep hit (measured on the reference reel)
+        faded = delivery_module.fade_bed_tail(placed, SR, TAIL_S, style.bed_fade_s)
+        mix = np.concatenate([(polished + faded).astype(np.float32), delivery_module.closing(SR, style.closing_silence_s)])
+        closing_at = round(duration + style.closing_silence_s, 3)
     raw, mix_wav = mix_dir / "mix-raw.wav", mix_dir / "mix.wav"
     sf.write(raw, mix, SR, subtype="FLOAT")
     sf.write(mix_dir / "voice.wav", polished, SR, subtype="FLOAT")
@@ -244,7 +256,7 @@ def produce(
 
     check_cancelled()
     silent = out / "silent.mp4"
-    renderer(RenderPlan(plan, timings, tuple(aligned.words), tuple(chunks), duration, width, height, fps), silent)
+    renderer(RenderPlan(plan, timings, tuple(aligned.words), tuple(chunks), video_duration, width, height, fps), silent)
     check_cancelled()
     final = out / "final.mp4"
     try:
@@ -265,7 +277,7 @@ def produce(
     check_cancelled()
     timeline = out / "timeline.json"
     timeline.write_text(json.dumps({
-        "fps": fps, "duration": round(duration, 3), "alignment": {"method": aligned.method, "model": aligned.model, "fallback_reasons": list(aligned.fallback_reasons)},
+        "fps": fps, "duration": round(video_duration, 3), "alignment": {"method": aligned.method, "model": aligned.model, "fallback_reasons": list(aligned.fallback_reasons)},
         "scenes": [{"id": t.index + 1, "start": round(t.start, 3), "end": round(t.end, 3), "voiceStart": t.voice_start, "voiceEnd": t.voice_end} for t in timings],
         "words": [{"word": w.word, "start": w.start, "end": w.end, "hl": w.hl, "scene": w.scene + 1} for w in words],
     }, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -282,9 +294,11 @@ def produce(
     voice_licenses = license_entries(kokoro_license) if callable(license_entries) else [kokoro_license]
     provenance = {
         "narration_health": health, "music_under_speech": audio_health.music_under_speech(polished, placed, SR),
-        "sfx_enabled": False, "sound_effects": [],
+        "sfx_enabled": bool(closing_at), "sound_effects": ([{"cue": "closing-boom", "at_seconds": closing_at, "synthesized": True}] if closing_at else []),
+        "delivery": style.name,
         "audio_licenses": [
             {"asset": "music", "mode": "synthesized", "note": "original synthesized signals, no sampled recording — no external licence applies"},
+            *([{"asset": "sfx:closing-boom", "mode": "synthesized", "note": "original synthesized signal, no sampled recording — no external licence applies"}] if closing_at else []),
             *voice_licenses,
         ],
         "music": music, "mix_chain": {"voice": mastering.VOICE_POLISH, "music_carve": mastering.MUSIC_CARVE, **bed_info},
@@ -297,7 +311,7 @@ def produce(
 
     (out / "quality_report.json").write_text(json.dumps({"reference_qa": {"loudness": {k: round(float(v), 3) for k, v in encoded.items()}}}, indent=2) + "\n", encoding="utf-8")
     check_cancelled()
-    report = {"duration_s": round(duration, 2), "words": len(words), "chunks": len(chunks), "alignment": aligned.method,
+    report = {"duration_s": round(video_duration, 2), "delivery": style.name, "words": len(words), "chunks": len(chunks), "alignment": aligned.method,
               "fallback_reasons": list(aligned.fallback_reasons), "lufs": round(float(encoded["input_i"]), 2),
               "true_peak_db": round(float(encoded["input_tp"]), 2), "seconds": round(time.monotonic() - started, 1)}
     return KahaniOutputs(out, final, content_package, thumbnail, audio_provenance, timeline, report)

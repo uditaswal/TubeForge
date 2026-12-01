@@ -247,3 +247,32 @@ def test_master_corrects_a_quiet_first_pass_and_leaves_a_passing_one_alone(tmp_p
     with pytest.raises(RuntimeError, match="outside the QA contract"):
         mastering.master_two_pass(raw, tmp_path / "never.wav", rate=48_000)
     assert not (tmp_path / "never.wav").exists()
+
+
+def test_master_near_a_contract_edge_is_corrected_towards_the_target_and_never_made_worse(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from tubeforge.media import mastering
+    monkeypatch.setattr(mastering, "_run", lambda command, **kwargs: Path(command[-1]).write_bytes(b"x"))
+    raw = tmp_path / "raw.wav"
+    raw.write_bytes(b"x")
+    base = {"input_lra": 3.0, "input_thresh": -25.0, "target_offset": 0.3}
+    first = {"input_i": -16.0, "input_tp": -2.0, **base}
+
+    def scripted(measurements):
+        items = iter(measurements)
+        monkeypatch.setattr(mastering.loudness, "analyze", lambda *a, **k: next(items))
+
+    # -14.97 is inside the contract but a hair from the -15 edge (a deep male Hindi voice did this): corrected to -14.1
+    scripted([first, {**base, "input_i": -14.97, "input_tp": -2.4}, {**base, "input_i": -14.1, "input_tp": -2.2}])
+    fixed = mastering.master_two_pass(raw, tmp_path / "fixed.wav", rate=48_000)
+    assert fixed["mastered_measurement"]["input_i"] == -14.1 and len(fixed["corrections"]) == 1 and "measured gain" in fixed["mastering"]
+    # the corrections do not get closer, so the original (inside the contract) is kept, not replaced by something worse
+    scripted([first, {**base, "input_i": -14.9, "input_tp": -2.4}] + [{**base, "input_i": -15.3, "input_tp": -2.3}] * 3)
+    kept = mastering.master_two_pass(raw, tmp_path / "kept.wav", rate=48_000)
+    assert kept["mastered_measurement"]["input_i"] == -14.9 and kept["mastering"] == "alimiter then two-pass linear loudnorm" and len(kept["corrections"]) == 3
+    assert (tmp_path / "kept.wav").exists() and not list(tmp_path.glob("*.best.wav")) and not list(tmp_path.glob("*.corrected.wav"))
+    # comfortably inside: untouched, and nothing extra is run
+    scripted([first, {**base, "input_i": -14.3, "input_tp": -2.1}])
+    plain = mastering.master_two_pass(raw, tmp_path / "plain.wav", rate=48_000)
+    assert "corrections" not in plain and plain["mastered_measurement"]["input_i"] == -14.3

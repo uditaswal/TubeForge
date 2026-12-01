@@ -160,12 +160,15 @@ def master_two_pass(raw: Path, final: Path, *, ffmpeg: str = "ffmpeg", rate: int
                                   target_i=TARGET_LUFS, target_tp=-2.0, target_lra=11.0)
         lufs, peak = float(result["input_i"]), float(result["input_tp"])
         corrections: list[dict] = []
-        if not _inside_contract(lufs, peak):
-            # Linear loudnorm cannot raise a peaky mix to the target without breaking the peak ceiling (Story's optional clear mode
-            # landed at -15.6 LUFS). Correct from the first master with measured gain into a lower true-peak limiter, at most three
-            # passes; a mix that already passes never reaches this, so its output is unchanged.
-            corrected = final.with_suffix(".corrected.wav")
-            gain, ceiling = TARGET_LUFS - lufs, 0.74
+        original = (lufs, peak, result)
+        used = False
+        if not _comfortable(lufs, peak):
+            # Linear loudnorm cannot raise a peaky mix to the target without breaking the peak ceiling (Story's optional clear mode landed at
+            # -15.6 LUFS; a deep male Hindi voice at -14.97, a hair from the -15 edge, which AAC encoding can cross). Correct from the first
+            # master with measured gain into a lower true-peak limiter, at most three passes, and keep the candidate nearest the target
+            # (the original included). A master that is already comfortably inside the contract never reaches this, so its output is unchanged.
+            corrected, best_file = final.with_suffix(".corrected.wav"), final.with_suffix(".best.wav")
+            gain, ceiling, best = TARGET_LUFS - lufs, 0.74, None
             try:
                 for _ in range(3):
                     _run([ffmpeg, "-y", "-v", "error", "-i", str(pending), "-af",
@@ -177,13 +180,25 @@ def master_two_pass(raw: Path, final: Path, *, ffmpeg: str = "ffmpeg", rate: int
                     lufs, peak = float(result["input_i"]), float(result["input_tp"])
                     corrections.append({"gain_db": round(gain, 2), "ceiling": ceiling, "lufs": lufs, "true_peak": peak})
                     if _inside_contract(lufs, peak) and peak <= CORRECTION_PEAK:
-                        corrected.replace(pending)
-                        break
+                        distance = abs(lufs - TARGET_LUFS)
+                        if best is None or distance < best[0]:
+                            best = (distance, lufs, peak, result)
+                            corrected.replace(best_file)
+                        if _comfortable(lufs, peak):
+                            break
                     gain += TARGET_LUFS - lufs
                     if peak > CORRECTION_PEAK:
                         ceiling = round(ceiling - 0.06, 2)
+                better_than_original = best is not None and (not _inside_contract(original[0], original[1]) or best[0] < abs(original[0] - TARGET_LUFS))
+                if better_than_original:
+                    best_file.replace(pending)
+                    lufs, peak, result = best[1], best[2], best[3]
+                    used = True
+                else:
+                    lufs, peak, result = original
             finally:
                 corrected.unlink(missing_ok=True)
+                best_file.unlink(missing_ok=True)
         if not _inside_contract(lufs, peak):
             raise RuntimeError(f"master is outside the QA contract: {lufs:.2f} LUFS, {peak:.2f} dBTP")
         if cancelled is not None and cancelled():
@@ -194,12 +209,22 @@ def master_two_pass(raw: Path, final: Path, *, ffmpeg: str = "ffmpeg", rate: int
         pending.unlink(missing_ok=True)
     report = {"input_measurement": measured, "mastered_measurement": result, "mastering": "alimiter then two-pass linear loudnorm"}
     if corrections:
-        report.update(mastering="alimiter, two-pass linear loudnorm, then measured gain into a true-peak limiter", corrections=corrections)
+        report["corrections"] = corrections
+        if used:
+            report["mastering"] = "alimiter, two-pass linear loudnorm, then measured gain into a true-peak limiter"
     return report
 
 
 def _inside_contract(lufs: float, peak: float) -> bool:
     return QA_LUFS[0] <= lufs <= QA_LUFS[1] and peak <= QA_TRUE_PEAK
+
+
+COMFORT_LU = 0.5   # distance from the contract edges below which a master is corrected towards the target
+
+
+def _comfortable(lufs: float, peak: float) -> bool:
+    """Inside the contract with room to spare: AAC encoding moves loudness and peak a little, so a master a hair from an edge is not safe."""
+    return _inside_contract(lufs, peak) and QA_LUFS[0] + COMFORT_LU <= lufs <= QA_LUFS[1] - COMFORT_LU
 
 
 def mix_clear(voice: np.ndarray, bed: np.ndarray, effects: np.ndarray | None, rate: int, *, ffmpeg: str = "ffmpeg") -> tuple[np.ndarray, dict]:

@@ -18,6 +18,8 @@ Require the reviewed file, accepted script/scene identities, expected format and
 
 Return a review table: timecode/scene, evidence inspected, expected behavior, observed behavior, severity and repair. Separate verified passes, failures and missing evidence. Recommend acceptance only after required automated checks and real-artifact inspection pass. Do not claim operator approval or publish the file.
 
+Audio: for narration, pacing, bed, effects or the ending, also load `om-audio-delivery` and run `scripts/audio_profile.py` on the mix; it lists where a render differs from the measured reference reel. Measurements are evidence; "sounds good" is the operator's call.
+
 ## TubeForge known-failure checklist (run before calling a job done)
 
 Run `python .agents/skills/om-video-quality/qa_check.py data/artifacts/<job_id>` first. It prints PASS/WARN/FAIL for the failures we have already hit; a FAIL blocks acceptance, a WARN needs a human look. Passing it is not creative acceptance: still view the contact sheet and listen.
