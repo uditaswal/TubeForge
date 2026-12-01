@@ -1,0 +1,16 @@
+{
+  "videos": [
+    {"path": "artifacts/review/rani-lakshmibai-20261128", "title": "Rani Lakshmibai (Kahani, 28 Nov review render)", "language": "hi",
+     "notes": "Manual insert: finished reel from the 28 Nov review folder; the bundle's own script and timeline are kept."},
+    {"path": "artifacts/review/dharma-darpan-reel01/reel01-drawn.mp4", "title": "Dharma Darpan reel 01: drawn version", "language": "hi",
+     "description_file": "artifacts/review/dharma-darpan-reel01/description-963hz.txt", "notes": "Manual insert: hand-drawn visual version, without the 963 Hz tone."},
+    {"path": "artifacts/review/dharma-darpan-reel01/reel01-drawn-963hz.mp4", "title": "Dharma Darpan reel 01: drawn version, 963 Hz", "language": "hi",
+     "description_file": "artifacts/review/dharma-darpan-reel01/description-963hz.txt", "notes": "Manual insert: hand-drawn visual version with the 963 Hz tone."},
+    {"path": "artifacts/review/dharma-darpan-reel01/reel01-images.mp4", "title": "Dharma Darpan reel 01: image version", "language": "hi",
+     "description_file": "artifacts/review/dharma-darpan-reel01/description-963hz.txt", "notes": "Manual insert: still-image version, without the 963 Hz tone."},
+    {"path": "artifacts/review/dharma-darpan-reel01/reel01-images-963hz.mp4", "title": "Dharma Darpan reel 01: image version, 963 Hz", "language": "hi",
+     "description_file": "artifacts/review/dharma-darpan-reel01/description-963hz.txt", "notes": "Manual insert: still-image version with the 963 Hz tone."},
+    {"path": "artifacts/review/docu-ww1/final.mp4", "title": "The Shot That Set Europe on Fire (WW1 documentary)", "language": "en",
+     "description_file": "artifacts/review/docu-ww1/description.txt", "notes": "Manual insert: finished documentary render from the 29 Nov review folder."}
+  ]
+}
