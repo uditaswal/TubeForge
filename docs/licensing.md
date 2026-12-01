@@ -22,25 +22,3 @@ complete. Remove or replace everything marked UNVERIFIED or declared-only in `TH
    (`python agent-kit/tools/local_skills.py move`), are listed in `agent-kit/local-skills.md`, and travel between machines with a private pack
    (`docs/moving-machines.md`). A disclaimer folder inside git would still be redistribution; only keeping the files out of git avoids it.
 6. **Private use is separate:** having a skill on your machine for your own use is governed by the provider's terms, not by this repository.
-
-## Open items (operator decisions)
-
-* History: the removed skills are still in earlier commits, including the public branch `origin/chore/shared-agent-skills`. Removing files does not
-  remove them from history. Purging needs `git filter-repo` plus a force-push and a GitHub support cache purge; do not push without deciding this.
-* The 54 skills now in `agent-kit/local-skills/` stay in git history until it is purged; to bring one back, verify its upstream licence and copy the text in.
-* The `Required Notice` line in `LICENSE` names Udit Aswal (the git author); change it if you want a different legal name.
-* PolyForm is source-available, not open source: say so in the README (done) and have a lawyer review before selling.
-* IBM Plex (dashboard UI, `src/tubeforge/assets/ui/fonts`) lacks its SIL OFL text beside the files; add it from the upstream release.
-
-## Decision log (1 Dec 2026)
-
-* **Licence chosen:** PolyForm Noncommercial 1.0.0 for TubeForge-authored code. Reason: the repo is public as a resume showcase, and the author may sell
-  TubeForge as a hosted service later (MIT would have let anyone do that). MIT was committed locally only and never pushed.
-* **Skills the author does not own:** permissive ones (49) stay in git with their licence text. The other 54 (unverified or declared-only) live in the
-  git-ignored `agent-kit/local-skills/`, listed in `agent-kit/local-skills.md`. A disclaimer folder inside git would still be redistribution.
-* **Removed outright:** Anthropic's `computer-use`, `chrome-browser`, `built-in-browser` (licence forbids redistribution; Claude provides them itself).
-* **Private backup of the local skills:** `~/tubeforge-local-skills.tar.gz` (made 1 Dec 2026; re-make with `local_skills.py pack` after changing them).
-  Never commit or publish it. Restore steps: `docs/moving-machines.md`.
-* **Still to decide:** purge the removed skills from git history (`git filter-repo` + force-push + GitHub cache purge; the public branch
-  `origin/chore/shared-agent-skills` still has them); confirm upstream licences to bring any skill back; add IBM Plex's OFL text; lawyer review and a
-  contributor agreement (CLA) before selling or accepting outside code.
