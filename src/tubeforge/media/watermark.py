@@ -1,41 +1,55 @@
-"""A subtle channel watermark for every video pipeline: what it says, where it sits, how it is drawn.
+"""A subtle channel watermark for every video pipeline: what it says, where it sits, how it looks. Chosen per video in Studio.
 
-One implementation for Story, Kahani and Docu (and the classic Story layout). It is **off by default**. When the operator turns it on
-(Settings -> Watermark) the text defaults to the channel name and the operator chooses the wording, the place and the strength.
+One implementation for Story, Kahani, Docu and the classic Story layout. Nothing is drawn unless the video's request carries watermark text
+(Studio -> Watermark, off by default; the text defaults to the channel name). The request also carries the look: font, colour, weight, size,
+italics, strength and place (``domain/watermark_choices.py``).
 
 Placement is inside a conservative *safe box* so the platform's own interface does not cover it: the top bar, the title and caption block
-at the bottom (about 20 %) and the action buttons down the right side (portrait). That is an assumption, not a platform specification; check one
-real video on a phone. "Moving corners" puts the mark in a different corner each scene, so cropping one corner of a re-upload does not
+at the bottom (about 20 %) and the action buttons down the right side (portrait). That is an assumption, not a platform specification; check
+one real video on a phone. "Moving corners" puts the mark in a different corner each scene, so cropping one corner of a re-upload does not
 remove it from the whole video.
 
-Nothing here edits audio, publishes or approves anything. The mark is drawn into the picture; the render identity of a job snapshots it.
+Fonts are bundled open-licence files (``assets/fonts/watermark/FONTS.md`` records source, licence and hash). Italics are a synthetic slant
+(a shear of the letter shapes) for every font, so one family needs no second file. Nothing here edits audio, publishes or approves anything.
 """
 from __future__ import annotations
 
 import json
-import os
 import re
 import tempfile
 import time
 import unicodedata
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime
+from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from pydantic import ValidationError
 
-POSITIONS = ("top-left", "top-center", "top-right", "middle-left", "middle", "middle-right", "bottom-left", "bottom-center", "bottom-right")
-MOVING = "moving"
+from tubeforge.domain.watermark_choices import (COLORS, DEFAULT_COLOR, DEFAULT_FONT, DEFAULT_POSITION, DEFAULT_WEIGHT, FONTS, FONTS_WITH_ONE_WEIGHT,
+                                                MAX_TEXT, MOVING, OPACITY_PCT, POSITIONS, SIZE_PCT, WEIGHTS, WatermarkStyle)
+
 CORNER_CYCLE = ("top-left", "top-right", "bottom-right", "bottom-left")
-DEFAULT_POSITION = "top-left"
-# size name -> (text height as a fraction of the frame width, opacity). Subtle is the default; both stay readable on a dark or a light picture.
-SIZES = {"subtle": (0.030, 0.42), "normal": (0.042, 0.70)}
-MAX_TEXT = 40
-HISTORY = 20
+ITALIC_SHEAR = 0.21   # tan of the slant, about 12 degrees
 _TEXT = re.compile(r"^[^\x00-\x1f<>]+$")
-FONT_DIR = Path(__file__).resolve().parents[1] / "rendering" / "shorts" / "fonts"
-DEVANAGARI_FONT = Path(__file__).resolve().parents[1] / "rendering" / "kahani" / "fonts" / "NotoSansDevanagari-Bold.ttf"
+_ASSETS = Path(__file__).resolve().parents[1]
+FONT_DIR = _ASSETS / "assets" / "fonts" / "watermark"
+SHORTS_FONT_DIR = _ASSETS / "rendering" / "shorts" / "fonts"
+DEVANAGARI_FONT = FONT_DIR / "NotoSansDevanagari-Variable.ttf"
+
+# font id -> ("variable", file) | ("static", {weight: file}) | ("fixed", file)
+_FONT_FILES: dict[str, tuple] = {
+    "inter": ("variable", SHORTS_FONT_DIR / "Inter-Variable.ttf"),
+    "roboto": ("variable", FONT_DIR / "Roboto-Variable.ttf"),
+    "open-sans": ("variable", FONT_DIR / "OpenSans-Variable.ttf"),
+    "montserrat": ("variable", FONT_DIR / "Montserrat-Variable.ttf"),
+    "oswald": ("variable", FONT_DIR / "Oswald-Variable.ttf"),
+    "playfair-display": ("variable", FONT_DIR / "PlayfairDisplay-Variable.ttf"),
+    "poppins": ("static", {300: FONT_DIR / "Poppins-Light.ttf", 400: FONT_DIR / "Poppins-Regular.ttf", 500: FONT_DIR / "Poppins-Medium.ttf",
+                           700: FONT_DIR / "Poppins-Bold.ttf", 800: FONT_DIR / "Poppins-ExtraBold.ttf"}),
+    "bebas-neue": ("fixed", FONT_DIR / "BebasNeue-Regular.ttf"),
+    "anton": ("fixed", SHORTS_FONT_DIR / "Anton-Regular.ttf"),
+}
 
 
 class WatermarkError(ValueError):
@@ -57,122 +71,53 @@ class Watermark:
     """What is drawn on one video."""
     text: str
     position: str = DEFAULT_POSITION
-    size: str = "subtle"
+    font: str = DEFAULT_FONT
+    color: str = DEFAULT_COLOR
+    weight: int = DEFAULT_WEIGHT
+    size_pct: float = SIZE_PCT[2]
+    italic: bool = False
+    opacity_pct: int = OPACITY_PCT[2]
 
     def __post_init__(self) -> None:
-        if not self.text or self.position not in (*POSITIONS, MOVING) or self.size not in SIZES:
-            raise WatermarkError("invalid watermark: text, position and size are required")
+        if not self.text:
+            raise WatermarkError("a watermark needs text")
+        try:   # one set of rules: the same validation as the request contract
+            WatermarkStyle(position=self.position, font=self.font, color=self.color, weight=self.weight, size_pct=self.size_pct,
+                           italic=self.italic, opacity_pct=self.opacity_pct)
+        except ValidationError as error:
+            raise WatermarkError(str(error.errors()[0]["msg"]).removeprefix("Value error, ")) from error
 
-    def to_data(self) -> dict:
-        return {"text": self.text, "position": self.position, "size": self.size}
-
-    @classmethod
-    def from_data(cls, data: dict) -> "Watermark":
-        return cls(clean_text(data.get("text")), data.get("position", DEFAULT_POSITION), data.get("size", "subtle"))
-
-
-@dataclass(frozen=True)
-class WatermarkConfig:
-    """The operator's saved choice (Settings -> Watermark)."""
-    enabled: bool = False
-    text: str = ""
-    position: str = DEFAULT_POSITION
-    size: str = "subtle"
-    updated_by: str = ""
-    updated_at: str = ""
-    history: tuple[dict, ...] = field(default=(), compare=False)
-
-    def validated(self) -> "WatermarkConfig":
-        text = clean_text(self.text)
-        if self.position not in (*POSITIONS, MOVING):
-            raise WatermarkError(f"position must be one of {', '.join((*POSITIONS, MOVING))}")
-        if self.size not in SIZES:
-            raise WatermarkError(f"size must be one of {', '.join(SIZES)}")
-        if self.enabled and not text:
-            raise WatermarkError("type the text to show, or press 'Use channel name', before turning the watermark on")
-        return replace(self, text=text)
+    def style(self) -> dict:
+        return {"position": self.position, "font": self.font, "color": self.color, "weight": self.weight, "size_pct": self.size_pct,
+                "italic": self.italic, "opacity_pct": self.opacity_pct}
 
 
-def default_config_path() -> Path:
-    override = os.environ.get("TUBEFORGE_WATERMARK_CONFIG")
-    if override:
-        return Path(override)
-    from tubeforge.core import runtime_settings
-
-    return runtime_settings.shared().path.parent / "watermark.json"
+_STYLE_KEYS = set(WatermarkStyle.model_fields)
 
 
-class ConfigStore:
-    """One small JSON file shared by the dashboard and the workers (the same folder as the runtime settings)."""
+def for_request(request) -> tuple[str | None, dict | None]:
+    """(text, style) to write into a job's render options when the job is set up; the job keeps this snapshot.
 
-    def __init__(self, path: Path | None = None) -> None:
-        self.path = path or default_config_path()
-
-    def load(self) -> WatermarkConfig:
-        try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-            config = WatermarkConfig(bool(data.get("enabled")), data.get("text", ""), data.get("position", DEFAULT_POSITION),
-                                     data.get("size", "subtle"), data.get("updated_by", ""), data.get("updated_at", ""),
-                                     tuple(data.get("history", ())))
-            return config.validated()
-        except (OSError, ValueError, TypeError, AttributeError):
-            return WatermarkConfig()   # a missing or damaged file means off, never a failed render
-
-    def save(self, config: WatermarkConfig, actor: str) -> WatermarkConfig:
-        config = config.validated()
-        now = datetime.now(UTC).replace(microsecond=0).isoformat()
-        entry = {"at": now, "by": actor, "enabled": config.enabled, "text": config.text, "position": config.position, "size": config.size}
-        history = (entry, *self.load().history)[:HISTORY]
-        saved = replace(config, updated_by=actor, updated_at=now, history=history)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        payload = {"enabled": saved.enabled, "text": saved.text, "position": saved.position, "size": saved.size,
-                   "updated_by": saved.updated_by, "updated_at": saved.updated_at, "history": list(saved.history)}
-        fd, temporary = tempfile.mkstemp(dir=self.path.parent, prefix=".watermark-", suffix=".tmp")
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                json.dump(payload, handle, ensure_ascii=False, indent=1)
-            os.replace(temporary, self.path)
-        finally:
-            Path(temporary).unlink(missing_ok=True)
-        return saved
-
-
-def resolve(per_video_text: str | None = None, *, store: ConfigStore | None = None) -> Watermark | None:
-    """The watermark for one video, or None.
-
-    - Settings switch on: the video's own text if it has one, else the saved text; the saved position and size.
-    - Switch off but the video has its own text (Studio's "channel name on the video" box): that text, with the default place and size.
-    - Otherwise nothing: **off by default**.
+    Nothing without text. Text without a style is the older "channel name on the video": the classic layout keeps its small top-margin name.
     """
-    text = clean_text(per_video_text)
-    config = (store or ConfigStore()).load()
-    if config.enabled:
-        return Watermark(text or config.text, config.position, config.size)
-    if text:
-        return Watermark(text, DEFAULT_POSITION, "subtle")
-    return None
-
-
-def for_options(per_video_text: str | None, *, store: ConfigStore | None = None) -> tuple[str | None, dict | None]:
-    """(text, style) to write into a Story job's render options when the job is set up; the job keeps this snapshot.
-
-    Switch on: text is the video's own or the saved one, style the saved place and size. Switch off: only the video's own text, and *no style*,
-    which the classic layout reads as "keep the old small name in the top margin". Nothing at all when both are empty.
-    """
-    text = clean_text(per_video_text)
-    config = (store or ConfigStore()).load()
-    if config.enabled:
-        return (text or config.text), {"position": config.position, "size": config.size}
-    return (text or None), None
+    text = clean_text(getattr(request, "channel_watermark", None))
+    if not text:
+        return None, None
+    style = getattr(request, "watermark_style", None)
+    return text, (style.model_dump() if style is not None else None)
 
 
 def from_options(text: str | None, style: dict | None) -> Watermark | None:
-    """The mark a renderer should draw from a job's saved options (a text without a style gets the default place and strength)."""
+    """The mark a renderer should draw from a job's saved options. A text without a style gets the default look; unknown or invalid style
+    keys never fail a render (they fall back to the defaults)."""
     text = clean_text(text)
     if not text:
         return None
-    style = style or {}
-    return Watermark(text, style.get("position", DEFAULT_POSITION), style.get("size", "subtle"))
+    try:
+        checked = WatermarkStyle.model_validate({k: v for k, v in (style or {}).items() if k in _STYLE_KEYS})
+    except ValidationError:
+        checked = WatermarkStyle()
+    return Watermark(text, **checked.model_dump())
 
 
 # ───────────────────────────── geometry ─────────────────────────────
@@ -205,30 +150,70 @@ def position_for_scene(mark: Watermark, scene_index: int) -> str:
 
 
 # ───────────────────────────── the picture of the text ─────────────────────────────
-def _font(text: str, pixels: int) -> ImageFont.FreeTypeFont:
-    if any("ऀ" <= ch <= "ॿ" for ch in text) and DEVANAGARI_FONT.is_file():
-        return ImageFont.truetype(str(DEVANAGARI_FONT), pixels, layout_engine=ImageFont.Layout.RAQM)
-    face = ImageFont.truetype(str(FONT_DIR / "Inter-Variable.ttf"), pixels)
-    face.set_variation_by_axes([min(32, max(14, pixels)), 700])
+def _is_devanagari(text: str) -> bool:
+    return any("ऀ" <= ch <= "ॿ" for ch in text)
+
+
+def _variable_face(path: Path, weight: int, pixels: int, *, raqm: bool = False) -> ImageFont.FreeTypeFont:
+    face = ImageFont.truetype(str(path), pixels, layout_engine=ImageFont.Layout.RAQM if raqm else ImageFont.Layout.BASIC)
+    values = []
+    for axis in face.get_variation_axes():
+        name = (axis["name"].decode() if isinstance(axis["name"], bytes) else axis["name"]).lower()
+        low, high, default = axis["minimum"], axis["maximum"], axis["default"]
+        if name.startswith("weight"):
+            values.append(min(max(weight, low), high))   # always set: some families (Montserrat) default to Thin
+        elif name.startswith("optical"):
+            values.append(min(max(pixels, low), high))
+        else:
+            values.append(default)
+    face.set_variation_by_axes(values)
     return face
 
 
+def load_font(font_id: str, weight: int, pixels: int, text: str = "") -> ImageFont.FreeTypeFont:
+    """The bundled font for an id at a weight (variable axis, nearest static file, or the font's only weight). Devanagari text uses Noto Sans
+    Devanagari whatever the chosen family, because the Latin families have no Devanagari letters."""
+    if _is_devanagari(text) and DEVANAGARI_FONT.is_file():
+        return _variable_face(DEVANAGARI_FONT, weight, pixels, raqm=True)
+    kind, source = _FONT_FILES[font_id]
+    if kind == "variable":
+        return _variable_face(source, weight, pixels)
+    if kind == "static":
+        nearest = min(source, key=lambda w: abs(w - weight))
+        return ImageFont.truetype(str(source[nearest]), pixels)
+    return ImageFont.truetype(str(source), pixels)
+
+
+def _rgb(color: str) -> tuple[int, int, int]:
+    value = COLORS[color][1].lstrip("#")
+    return int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16)
+
+
 def render_mark(mark: Watermark, frame_width: int) -> Image.Image:
-    """The mark as a tight RGBA image: soft white text with a faint shadow, scaled to the frame width."""
-    height_fraction, opacity = SIZES[mark.size]
-    pixels = max(14, round(height_fraction * frame_width))
-    face = _font(mark.text, pixels)
+    """The mark as a tight RGBA image, scaled to the frame width, with a faint contrasting shadow."""
+    pixels = max(12, round(mark.size_pct / 100 * frame_width))
+    face = load_font(mark.font, mark.weight, pixels, mark.text)
     pad = max(3, pixels // 5)
-    box = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textbbox((0, 0), mark.text, font=face)
+    box = ImageDraw.Draw(Image.new("L", (1, 1))).textbbox((0, 0), mark.text, font=face)
     width, height = box[2] - box[0] + 2 * pad, box[3] - box[1] + 2 * pad
-    shadow = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).text((pad - box[0] + 2, pad - box[1] + 2), mark.text, font=face, fill=(0, 0, 0, round(255 * opacity * 0.8)))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(max(1.0, pixels / 18)))
-    text = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    ImageDraw.Draw(text).text((pad - box[0], pad - box[1]), mark.text, font=face, fill=(255, 255, 255, round(255 * opacity)))
-    picture = Image.alpha_composite(shadow, text)
-    cap = round(255 * opacity)   # the shadow stacks under the text; the strongest pixel must still be the strength the operator chose
-    picture.putalpha(picture.getchannel("A").point(lambda value: min(value, cap)))
+    extra = round(ITALIC_SHEAR * height) if mark.italic else 0
+    mask = Image.new("L", (width + extra, height), 0)
+    ImageDraw.Draw(mask).text((pad - box[0], pad - box[1]), mark.text, font=face, fill=255)
+    if mark.italic:   # x_src = x + k*(y - h): the top leans right, the baseline stays put
+        mask = mask.transform(mask.size, Image.AFFINE, (1, ITALIC_SHEAR, -ITALIC_SHEAR * height, 0, 1, 0), resample=Image.BICUBIC)
+    cap = round(255 * mark.opacity_pct / 100)
+    red, green, blue = _rgb(mark.color)
+    shadow_rgb = (0, 0, 0) if (0.2126 * red + 0.7152 * green + 0.0722 * blue) > 110 else (255, 255, 255)   # contrast with the text colour
+    offset = max(1, pixels // 16)
+    shadow_mask = Image.new("L", mask.size, 0)
+    shadow_mask.paste(mask, (offset, offset))
+    shadow_mask = shadow_mask.filter(ImageFilter.GaussianBlur(max(1.0, pixels / 18))).point(lambda v: round(v * 0.8))
+    picture = Image.new("RGBA", mask.size, (*shadow_rgb, 0))
+    picture.putalpha(shadow_mask.point(lambda v: round(v * cap / 255)))
+    text = Image.new("RGBA", mask.size, (red, green, blue, 0))
+    text.putalpha(mask.point(lambda v: round(v * cap / 255)))
+    picture = Image.alpha_composite(picture, text)
+    picture.putalpha(picture.getchannel("A").point(lambda value: min(value, cap)))   # shadow and text stack; the strongest pixel stays the chosen strength
     return picture
 
 
@@ -293,7 +278,7 @@ def apply(source: Path, destination: Path, mark: Watermark, *, windows: Sequence
     return destination
 
 
-# ───────────────────────────── the dashboard preview ─────────────────────────────
+# ───────────────────────────── the dashboard previews ─────────────────────────────
 def preview_png(mark: Watermark | None, width: int = 270, height: int = 480) -> bytes:
     """A mock portrait frame showing the platform-interface zones and where the mark lands (all four corners for moving)."""
     import io
@@ -320,3 +305,30 @@ def preview_png(mark: Watermark | None, width: int = 270, height: int = 480) -> 
     out = io.BytesIO()
     frame.save(out, "PNG")
     return out.getvalue()
+
+
+def sample_png(mark: Watermark, width: int = 640, height: int = 150) -> bytes:
+    """The mark large on a dark and a light background side by side, so the font and colour can be judged."""
+    import io
+
+    frame = Image.new("RGB", (width, height), (16, 24, 40))
+    ImageDraw.Draw(frame).rectangle((width // 2, 0, width, height), fill=(232, 236, 244))
+    picture = render_mark(mark, width * 2)   # drawn at twice the 1080-wide-frame ratio so it is easy to read
+    scale = min(1.0, (width // 2 - 24) / picture.width)
+    if scale < 1.0:
+        picture = picture.resize((max(1, round(picture.width * scale)), max(1, round(picture.height * scale))), Image.LANCZOS)
+    for left in (0, width // 2):
+        frame.paste(picture, (left + (width // 2 - picture.width) // 2, (height - picture.height) // 2), picture)
+    out = io.BytesIO()
+    frame.save(out, "PNG")
+    return out.getvalue()
+
+
+def catalog() -> dict:
+    """Everything the Studio form offers, from the one shared list."""
+    return {"fonts": [{"id": key, "label": label, "one_weight": key in FONTS_WITH_ONE_WEIGHT} for key, label in FONTS.items()],
+            "colors": [{"id": key, "label": label, "hex": hexcode} for key, (label, hexcode) in COLORS.items()],
+            "weights": [{"value": value, "label": label} for value, label in WEIGHTS],
+            "positions": [*POSITIONS, MOVING], "size_pct": {"min": SIZE_PCT[0], "max": SIZE_PCT[1], "default": SIZE_PCT[2]},
+            "opacity_pct": {"min": OPACITY_PCT[0], "max": OPACITY_PCT[1], "default": OPACITY_PCT[2]}, "max_text": MAX_TEXT,
+            "defaults": WatermarkStyle().model_dump()}

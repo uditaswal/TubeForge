@@ -27,6 +27,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from tubeforge.domain.watermark_choices import WatermarkStyle
 from tubeforge.core.app_logging import configure_logging, request_id_var
 from tubeforge.core.config import Settings, load_settings, validate_selected_provider
 from tubeforge.media import speech_text
@@ -147,6 +148,7 @@ class VideoBriefRequest(BaseModel):
     show_source_credit: bool = False
     show_mascot: bool = False
     channel_watermark: str | None = Field(default=None, max_length=40)
+    watermark_style: WatermarkStyle | None = None   # font, colour, weight, size, italics, strength, place (needs channel_watermark)
     # How a reference Short ends: replay into the hook (retention) or a comment-debate question.
     ending: str = Field(default="loop", pattern=r"^(loop|debate)$")
     # Video style: "classic" cards or "story" (a purpose-built picture per scene).
@@ -397,6 +399,8 @@ def _video_request(value: VideoBriefRequest, settings: Settings, *, available_mu
             choice = "gpt-sol"  # Claude not configured: fall back to the Codex default
         else:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Claude script writers are not enabled in this TubeForge configuration")
+    if value.watermark_style is not None and not _watermark(value.channel_watermark):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="type the watermark text, or press 'Use channel name', before choosing its look")
     owner, claude_model = SCRIPT_MODELS[choice]
     channel, profile = voice_for(settings.pipeline.codex, value.channel_identity)
     voice_id, voice_speed_scale = channel_voice_character_for(settings.pipeline.codex, value.channel_identity, value.voice_id)
@@ -404,7 +408,7 @@ def _video_request(value: VideoBriefRequest, settings: Settings, *, available_mu
         script_owner=owner, script_model=claude_model, script_routing_mode=value.script_routing_mode, ending=value.ending, video_style=value.video_style,
         operator_script=operator_script,
         exact_script=exact_script, script_fit_notes=fit_notes,
-        show_source_credit=value.show_source_credit, show_mascot=value.show_mascot, channel_watermark=_watermark(value.channel_watermark),
+        show_source_credit=value.show_source_credit, show_mascot=value.show_mascot, channel_watermark=_watermark(value.channel_watermark), watermark_style=value.watermark_style,
         channel_identity=channel, channel_voice_profile=profile,
         topic=value.title, angle=value.angle.strip() if value.angle and value.angle.strip() else "\n".join(notes), target_duration_seconds=duration,
         language="en", audience=value.audience, prompt_version=preset.prompt_version or settings.pipeline.codex.prompt_template_version,
@@ -1310,6 +1314,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_publishing_schedule_routes(app, runtime, publisher_presence, manual_posts, delivery_queue)
     from tubeforge.api.runtime_settings import register_settings_routes
     register_settings_routes(app, runtime)
+    from tubeforge.api.watermark_ui import register_watermark_routes
+    register_watermark_routes(app, runtime)
     from tubeforge.api.reference_intake import register_reference_routes
     register_reference_routes(app, runtime, application_settings, routing_policy)
     from tubeforge.api.long_form import register_long_form_routes
@@ -1696,7 +1702,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         <label>Creative angle<textarea name="angle" maxlength="4000" placeholder="What should the viewer understand or be able to do?"></textarea><span class="sub">This guides the story. It stays separate from source evidence.</span></label>
         <label class="checkbox"><input name="show_source_credit" type="checkbox"> Show the source name on screen in the middle of the video (9:16 Shorts; off by default)</label>
         <label class="checkbox"><input name="show_mascot" type="checkbox"> Add the Chip mascot in a free corner (9:16 Shorts; off by default)</label>
-        <label>Channel name on the video (optional)<input name="channel_watermark" maxlength="40" placeholder="Leave empty for none — shown very small at the top"></label>
+        __WATERMARK_FIELDS__
 <fieldset class="sources" id="sourceRows"><legend>Sources (optional)</legend><p class="sub">Add the pages the script should be based on. Give a URL and we read the whole page for you, or paste an exact passage to use only that. Up to 8.</p><div id="sourceList"></div><button type="button" class="secondary" id="addSource">+ Add source</button></fieldset>
         <script>(()=>{const list=document.querySelector('#sourceList'),add=document.querySelector('#addSource');if(!list||!add)return;
         const row=()=>{const r=document.createElement('div');r.className='source-row';r.innerHTML='<label>Page URL<input class="src-url" type="url" maxlength="2000" placeholder="https://…"></label><label>Title <span class="sub">(optional)</span><input class="src-title" maxlength="500" placeholder="Defaults to the site name"></label><label>Exact passage <span class="sub">(optional — leave empty to read the whole page)</span><textarea class="src-excerpt" maxlength="24000" placeholder="Paste only the part you want the script to rely on"></textarea></label><button type="button" class="small secondary src-remove">Remove source</button>';r.querySelector('.src-remove').onclick=()=>{r.remove();add.disabled=false;};list.append(r);add.disabled=list.children.length>=8;};
@@ -1705,6 +1711,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "</label><label>Target duration (seconds)",
             "</label>" + source_fields + "<label>Target duration (seconds)",
         )
+        from tubeforge.api.watermark_ui import STUDIO_HTML as WATERMARK_STUDIO_HTML
+        dashboard = dashboard.replace("__WATERMARK_FIELDS__", WATERMARK_STUDIO_HTML)   # Studio -> Watermark, chosen per video (off by default)
         dashboard = dashboard.replace("join('\n')", r"join('\n')").replace("split('\n')", r"split('\n')")
         dashboard = dashboard.replace(
             "cards.set(job.id,card);jobsRoot.append(card)",
@@ -1778,6 +1786,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
           };
         })();
         </script>"""
+        from tubeforge.api.watermark_ui import STUDIO_SCRIPT as WATERMARK_STUDIO_SCRIPT
         from tubeforge.api.script_routing_ui import ROUTING_SCRIPT
         from tubeforge.api.script_tools_ui import SCRIPT_TOOLS_SCRIPT
         source_controls = source_controls.replace('/* SCRIPT_ROUTING_CONTROLS */', ROUTING_SCRIPT)
@@ -1788,7 +1797,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         dashboard = dashboard.replace('__SPA_SHELL_OPEN__', spa_shell_open(STUDIO_NAV_ITEMS)).replace('__SPA_SHELL_CLOSE__', spa_shell_close())
         assert dashboard.count('data-username=""') == 1
         dashboard = dashboard.replace('data-username=""', f'data-username="{html.escape(username)}"')
-        return dashboard.replace("</body>", source_controls + operations_controls + account_controls + publishing_controls + reviewer_controls + GENERATION_CONTROLS + JOB_EXTRAS_SCRIPT + markdown_mode_controls + SCRIPT_TOOLS_SCRIPT + STUDIO_SCRIPT + LINK_INTAKE_SCRIPT + "</body>")
+        return dashboard.replace("</body>", source_controls + operations_controls + account_controls + publishing_controls + reviewer_controls + GENERATION_CONTROLS + JOB_EXTRAS_SCRIPT + markdown_mode_controls + SCRIPT_TOOLS_SCRIPT + STUDIO_SCRIPT + LINK_INTAKE_SCRIPT + WATERMARK_STUDIO_SCRIPT + "</body>")
 
     @app.get("/favicon.ico", include_in_schema=False)
     def favicon() -> Response:

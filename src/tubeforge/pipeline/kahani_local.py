@@ -43,7 +43,7 @@ class KahaniLocalProducer:
             raise ProviderValidationError('Kahani reel templates are missing')
         return candidates[-1], threads, budget, binary, node_path
 
-    def __call__(self, plan, sources, folder, cancelled):
+    def __call__(self, plan, sources, folder, cancelled, watermark=None):
         from tubeforge.pipeline import kahani_short
         model, threads, budget, binary, node_path = self.preflight()
         if cancelled():
@@ -53,4 +53,4 @@ class KahaniLocalProducer:
         aligner = alignment.WhisperLineAligner(str(model), threads=threads)
         renderer = hyperframes_renderer.HyperFramesRenderer(hyperframes_bin=binary, node_path=node_path, cancelled=cancelled)
         kahani_short.produce(plan, folder, sources=sources, tts=tts, aligner=aligner, renderer=renderer,
-                             ffmpeg=self.ffmpeg, cancelled=cancelled, alignment_budget_seconds=budget)
+                             ffmpeg=self.ffmpeg, cancelled=cancelled, alignment_budget_seconds=budget, watermark=watermark)

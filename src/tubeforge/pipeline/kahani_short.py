@@ -207,6 +207,7 @@ def produce(
     cancelled: Callable[[], bool] = lambda: False,
     alignment_budget_seconds: float = 600.0,
     voice_model_name: str = "kokoro-v1.0",
+    watermark=None,   # a tubeforge.media.watermark.Watermark chosen for this video in Studio, or None
 ) -> KahaniOutputs:
     from tubeforge.rendering.shorts.encode import RenderCancelled
 
@@ -258,7 +259,7 @@ def produce(
     check_cancelled()
     silent = out / "silent.mp4"
     renderer(RenderPlan(plan, timings, tuple(aligned.words), tuple(chunks), video_duration, width, height, fps), silent)
-    mark = watermark_module.resolve()   # off unless the operator turned it on in Settings -> Watermark
+    mark = watermark
     if mark is not None:
         marked = out / "silent-marked.mp4"
         watermark_module.apply(silent, marked, mark, windows=[(t.start, t.end) for t in timings], ffmpeg=ffmpeg, cancelled=cancelled)
