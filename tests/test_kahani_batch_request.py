@@ -18,7 +18,11 @@ def test_kahani_batch_request_keeps_voice_and_exact_operator_script(tmp_path):
     long_script = ' '.join(f'यह वाक्य {i} बहुत लंबा है।' for i in range(45))
     exact = build_kahani_request(short.model_copy(update={'narration': long_script}), settings)
     assert exact.exact_script and exact.operator_script == long_script and exact.script_fit_notes == ()
-    assert '"profile": "kahani"' in result.notes[0]
+    # Pipeline routing stays in the typed request; writer notes contain the
+    # creative brief rather than duplicate routing/publishing configuration.
+    import json
+    brief = json.loads(result.notes[0].split(': ', 1)[1])
+    assert brief == {'title': 'Story', 'concept': 'The story'}
     assert build_batch_request(short, settings) == result
     assert build_kahani_request(short.model_copy(update={'length_s': 60}), settings).target_duration_seconds == 60
     with pytest.raises(ValueError, match='30 and 60'):

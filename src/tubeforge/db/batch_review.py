@@ -104,6 +104,7 @@ class BatchReviewRepository:
                 'decision': review.get('decision') if current else None, 'reviewed_identity': identity,
                 'checksum': checksums.get('final'), 'reviewed_checksums': checksums, 'export_url': f'/api/batch-plans/{options["batch_plan"]["id"]}/export' if export_ok else None, 'available': available, 'error': error,
                 'qa': qa, 'qa_ok': qa_ok, 'script': package, 'thumbnail_result': options.get('batch_thumbnail'),
+                'draft_preparation': options.get('draft_preparation'),
                 'preview_url': f'/api/jobs/{job.id}/artifacts/final' if available else None,
                 'thumbnail_url': f'/api/jobs/{job.id}/artifacts/thumbnail' if thumbnail and 'thumbnail' in checksums else None}
 
@@ -150,6 +151,13 @@ class BatchReviewRepository:
                 if type(disclosure_required) is not bool:
                     raise ValueError('choose whether platform AI disclosure is required for this exact video')
                 options['batch_disclosure'] = {**record, 'platform_disclosure_required': disclosure_required, 'reviewed_identity': identity, 'actor': actor}
+                if options['batch_plan'].get('prepare_draft_after_review'):
+                    options['draft_preparation'] = {
+                        'state': 'pending', 'token': uuid4().hex, 'reviewed_identity': identity,
+                        'account_ids': options['batch_plan'].get('destination_account_ids', []),
+                        'destination_identities': options['batch_plan'].get('destination_identities', {}),
+                        'actor': actor, 'requested_at': datetime.now(UTC).isoformat(),
+                    }
                 state, decision = 'approved', 'approved'
             elif action == 'ready':
                 if not current['disclosure']['eligible'] or type(current['disclosure']['platform_disclosure_required']) is not bool:
@@ -186,6 +194,8 @@ class BatchReviewRepository:
                 state, decision = 'needs_review', 'regenerated'
             else:
                 raise ValueError('unknown review action')
+            if action in {'reject', 'regenerate'}:
+                options.pop('draft_preparation', None)
             options['batch_review'] = {'state': state, 'decision': decision, 'identity': identity if action != 'regenerate' else None,
                                        'checksum': current['checksum'], 'actor': actor, 'at': datetime.now(UTC).isoformat()}
             row.options_json = json.dumps(options, sort_keys=True)

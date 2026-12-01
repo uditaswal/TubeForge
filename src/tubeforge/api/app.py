@@ -18,6 +18,7 @@ import threading
 import time
 import wave
 from uuid import uuid4
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Request, status
@@ -98,6 +99,12 @@ class SceneRevisionRequest(BaseModel):
     visual_elements: tuple[str, ...] | None = Field(default=None, max_length=4)
     actor: str = Field(default="local-dashboard", min_length=1, max_length=200)
 
+class ScriptAIRevisionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    instruction: str = Field(min_length=1, max_length=4000)
+    expected_checksum: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
 class ScriptRevisionPromptRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     instruction: str = Field(min_length=1, max_length=4000)
@@ -134,6 +141,7 @@ class VideoBriefRequest(BaseModel):
     visual_source: str = Field(default="generated", pattern=r"^(generated|stock)$")
     review_mode: str | None = Field(default=None, pattern=r"^(manual|auto)$")
     mcp_servers: tuple[str, ...] | None = None
+    language: str = Field(default="en", pattern=r"^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$")
     audience: str = Field(default="general", min_length=1, max_length=200)
     voice_id: str | None = Field(default=None, min_length=1, max_length=200)
     source_url: str | None = Field(default=None, max_length=2_000)
@@ -411,7 +419,7 @@ def _video_request(value: VideoBriefRequest, settings: Settings, *, available_mu
         show_source_credit=value.show_source_credit, show_mascot=value.show_mascot, channel_watermark=_watermark(value.channel_watermark), watermark_style=value.watermark_style,
         channel_identity=channel, channel_voice_profile=profile,
         topic=value.title, angle=value.angle.strip() if value.angle and value.angle.strip() else "\n".join(notes), target_duration_seconds=duration,
-        language="en", audience=value.audience, prompt_version=preset.prompt_version or settings.pipeline.codex.prompt_template_version,
+        language=value.language, audience=value.audience, prompt_version=preset.prompt_version or settings.pipeline.codex.prompt_template_version,
         sources=tuple(sources),
         notes=notes, review_mode=value.review_mode or preset.review_mode,
         captions_enabled=preset.captions_enabled if value.captions_enabled is None else value.captions_enabled,
@@ -622,10 +630,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # duplicate work when two browser tabs request the same new sample at once.
     voice_preview_lock = threading.Lock()
     voice_preview_text = "Welcome to TubeForge Studio. This is a local voice preview."
+    hindi_preview_text = "यह हिंदी कहानी की आवाज़ का नमूना है। धर्म और साहस की यह कहानी सुनिए।"
+    from typing import get_args
+    from tubeforge.rendering.kahani.schema import Voice as KahaniVoice
+    from tubeforge.providers.voice.kokoro import KokoroVoiceProvider
+    hindi_voice_ids = get_args(KahaniVoice)
+    kokoro_config = application_settings.pipeline.kokoro
+    hindi_preview_provider = (KokoroVoiceProvider(kokoro_config.model_copy(update={
+        'voices': tuple(dict.fromkeys((*kokoro_config.voices, *hindi_voice_ids)))}))
+        if kokoro_config.enabled and kokoro_config.model_path and kokoro_config.voices_path else None)
 
     def cached_voice_preview_path(voice_id: str) -> Path:
+        hindi = voice_id in hindi_voice_ids
+        sample = hindi_preview_text if hindi else voice_preview_text
+        voice_config = kokoro_config if hindi or voice_id != 'piper' else application_settings.pipeline.piper
+        models = []
+        for key in ('model_path', 'voices_path'):
+            configured = getattr(voice_config, key, None)
+            if configured is not None:
+                path = KokoroVoiceProvider._path(configured)
+                stamp = path.stat() if path.is_file() else None
+                models.append((str(path), stamp.st_size if stamp else None, stamp.st_mtime_ns if stamp else None))
         key = hashlib.sha256(
-            f"voice-preview-v1\\0{voice_id}\\0{voice_preview_text}".encode("utf-8")
+            json.dumps({'version':2, 'voice':voice_id, 'language':'hi' if hindi else 'en',
+                        'sample':sample, 'provider':'kokoro' if hindi else application_settings.pipeline.voice_provider,
+                        'models':models, 'speed':getattr(voice_config, 'speed', None)}, sort_keys=True).encode('utf-8')
         ).hexdigest()
         return Path(runtime.orchestrator.artifact_root) / "voice-previews" / f"{key}.wav"
 
@@ -1083,6 +1112,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "asset_sha256": asset.sha256 if asset else None,
                 "video_url": f"/api/publishing/assets/{post.asset_id}/video",
                 "reviewed_identity": manual_posts.review_identity(post.id),
+                "dispatch_deadline": json.loads(post.metadata_json).get("dispatch_deadline"),
+                "dispatch_preferences": json.loads(post.metadata_json).get("dispatch_preferences"),
                 "created_at": _as_ist(post.created_at),
                 "submitted_at": _as_ist(post.submitted_at) if post.submitted_at else None,
                 "scheduled_for": _as_ist(post.scheduled_at) if post.scheduled_at else None,
@@ -1310,6 +1341,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return routing_policy.apply(build_batch_request(short, application_settings))
     runtime.scheduler.batch_request_factory = batch_request
     register_batch_routes(app, runtime, batch_request)
+    from tubeforge.api.story_profiles import register_story_profile_routes
+    register_story_profile_routes(app, runtime)
     from tubeforge.api.publishing_schedule import register_publishing_schedule_routes
     register_publishing_schedule_routes(app, runtime, publisher_presence, manual_posts, delivery_queue)
     from tubeforge.api.runtime_settings import register_settings_routes
@@ -1467,9 +1500,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
           const previewStatus=document.createElement('span'); previewStatus.className='sub'; previewStatus.style.marginLeft='8px'; previewStatus.setAttribute('aria-live','polite');
           voiceSelect.append(Object.assign(document.createElement('option'),{value:'',textContent:'Default local voice'})); voiceLabel.append(voiceSelect,voicePreview,previewStatus);
           form.querySelector('button[type="submit"]').before(voiceLabel);
-          fetch('/api/voices').then(response=>response.ok?response.json():[]).then(voices=>voices.forEach(voice=>voiceSelect.append(Object.assign(document.createElement('option'),{value:voice.id,textContent:voice.label+(voice.provider==='kokoro'?' — natural':'')}))));
+          const voiceScope=document.createElement('select');voiceScope.id='voicePreviewProfile';voiceScope.setAttribute('aria-label','Voice sample pipeline');voiceScope.append(new Option('Configured Studio voices','standard'),new Option('Hindi Kahani samples','kahani'));voiceScope.hidden=location.hash!=='#media';voiceLabel.prepend(voiceScope);let standardVoice='',voiceLoad=0;
+          async function loadVoiceChoices(scope,selected=''){const version=++voiceLoad;const response=await fetch('/api/voices?profile='+encodeURIComponent(scope));if(!response.ok){previewStatus.textContent='Could not load local voice choices.';return;}const voices=await response.json();if(version!==voiceLoad)return;voiceSelect.replaceChildren(new Option(scope==='kahani'?'Choose a Hindi voice sample':'Default local voice',''));for(const voice of voices)voiceSelect.append(new Option(voice.label+(voice.provider==='kokoro'?' — natural':''),voice.id));voiceSelect.value=selected;if(!voices.length)previewStatus.textContent='No local voices configured for this pipeline.';}
+          voiceSelect.addEventListener('change',()=>{if(voiceScope.value==='standard')standardVoice=voiceSelect.value;});
+          voiceScope.onchange=()=>{previewStatus.textContent=voiceScope.value==='kahani'?'Hindi samples are for the Kahani profile in Batch plans.':'';loadVoiceChoices(voiceScope.value,voiceScope.value==='standard'?standardVoice:'');};
+          window.addEventListener('hashchange',()=>{voiceScope.hidden=location.hash!=='#media';if(voiceScope.hidden&&voiceScope.value!=='standard'){voiceScope.value='standard';previewStatus.textContent='';loadVoiceChoices('standard',standardVoice);}});
+          loadVoiceChoices('standard');
           const musicLabel=document.createElement('label');musicLabel.textContent='Background music';const musicSelect=document.createElement('select');musicSelect.name='music_track';musicSelect.id='musicSelect';musicLabel.append(musicSelect);
-          const musicPreviewRow=document.createElement('div');musicPreviewRow.style.marginTop='8px';const musicPreviewButton=Object.assign(document.createElement('button'),{type:'button',id:'musicPreviewButton',className:'secondary',textContent:'▶ Preview'});const musicPreviewAudio=Object.assign(document.createElement('audio'),{id:'musicPreviewAudio',controls:true});musicPreviewAudio.style.display='none';musicPreviewAudio.style.verticalAlign='middle';musicPreviewAudio.style.marginLeft='8px';musicPreviewRow.append(musicPreviewButton,musicPreviewAudio);musicLabel.append(musicPreviewRow);
+          const musicPreviewRow=document.createElement('div');musicPreviewRow.style.marginTop='8px';musicPreviewRow.style.display='flex';musicPreviewRow.style.flexWrap='wrap';musicPreviewRow.style.gap='8px';const musicPreviewButton=Object.assign(document.createElement('button'),{type:'button',id:'musicPreviewButton',className:'secondary',textContent:'▶ Preview'});const musicPreviewAudio=Object.assign(document.createElement('audio'),{id:'musicPreviewAudio',controls:true});musicPreviewAudio.style.display='none';musicPreviewAudio.style.verticalAlign='middle';musicPreviewAudio.style.maxWidth='100%';musicPreviewRow.append(musicPreviewButton,musicPreviewAudio);musicLabel.append(musicPreviewRow);
           form.querySelector('button[type="submit"]').before(musicLabel);
           let musicIndex={};
           function updateMusicPreviewButton(){const track=musicIndex[musicSelect.value];const previewable=track&&track.previewable;musicPreviewButton.disabled=!previewable;musicPreviewButton.title=previewable?'Listen to this track before you pick it':'Nothing to preview — '+(track?track.license_name:'');musicPreviewAudio.style.display='none';musicPreviewAudio.pause();musicPreviewAudio.removeAttribute('src');}
@@ -1479,7 +1517,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
           loadMusic();
           const musicPanel=document.createElement('fieldset');musicPanel.style.marginTop='18px';musicPanel.style.border='1px solid #31415f';musicPanel.style.borderRadius='9px';musicPanel.innerHTML='<legend>Add music</legend><p class="sub">Source and rights details are optional; unknown rights are shown as not recorded.</p><label>Track name<input id="musicName" maxlength="200"></label><label>Audio file<input id="musicFile" type="file" accept="audio/*"></label><label>Source URL (optional)<input id="musicSource" type="url" placeholder="https://…"></label><label>Licence name (optional)<input id="musicLicenseName" placeholder="e.g. CC BY 4.0"></label><label>Licence terms URL (optional)<input id="musicLicenseUrl" type="url" placeholder="https://…"></label><label class="checkbox"><input id="musicAttributionRequired" type="checkbox"> Attribution is required</label><label>Attribution text<textarea id="musicAttribution" placeholder="Creator and required credit line"></textarea></label><button id="musicUpload" type="button" class="secondary">Upload track</button><div id="musicStatus" class="notice" role="status"></div>';
           form.append(musicPanel);
-          document.querySelector('#musicUpload').onclick=async()=>{const file=document.querySelector('#musicFile').files[0],status=document.querySelector('#musicStatus');if(!file){status.textContent='Choose an audio file.';return;}const query=new URLSearchParams({name:document.querySelector('#musicName').value,filename:file.name,source_url:document.querySelector('#musicSource').value,license_name:document.querySelector('#musicLicenseName').value,license_url:document.querySelector('#musicLicenseUrl').value,attribution_required:String(document.querySelector('#musicAttributionRequired').checked),attribution:document.querySelector('#musicAttribution').value,publishing_allowed:String(document.querySelector('#musicPublishingAllowed').checked)});status.textContent='Validating and uploading…';const response=await fetch('/api/music?'+query,{method:'POST',headers:{'content-type':'application/octet-stream'},body:file});const data=response.ok?await response.json():null;status.textContent=response.ok?'Track added to the catalog.':'Could not add track: '+await response.text();if(data){await loadMusic();musicSelect.value=data.name;updateMusicPreviewButton();}};
+          document.querySelector('#musicUpload').onclick=async()=>{const file=document.querySelector('#musicFile').files[0],status=document.querySelector('#musicStatus');if(!file){status.textContent='Choose an audio file.';return;}const query=new URLSearchParams({name:document.querySelector('#musicName').value,filename:file.name,source_url:document.querySelector('#musicSource').value,license_name:document.querySelector('#musicLicenseName').value,license_url:document.querySelector('#musicLicenseUrl').value,attribution_required:String(document.querySelector('#musicAttributionRequired').checked),attribution:document.querySelector('#musicAttribution').value});status.textContent='Validating and uploading…';const response=await fetch('/api/music?'+query,{method:'POST',headers:{'content-type':'application/octet-stream'},body:file});const data=response.ok?await response.json():null;status.textContent=response.ok?'Track added to the catalog.':'Could not add track: '+await response.text();if(data){await loadMusic();musicSelect.value=data.name;updateMusicPreviewButton();}};
           voicePreview.onclick=async()=>{const voice=voiceSelect.value;if(!voice){previewStatus.textContent='Choose a voice first.';return;}voicePreview.disabled=true;voicePreview.textContent='Loading preview…';previewStatus.textContent='';try{const audio=new Audio(`/api/voices/${encodeURIComponent(voice)}/preview`);await audio.play();previewStatus.textContent='Playing local sample.';audio.onended=()=>previewStatus.textContent='';audio.onerror=()=>previewStatus.textContent='Voice preview could not be played.';}catch(_){previewStatus.textContent='Voice preview could not be loaded.';}finally{voicePreview.disabled=false;voicePreview.textContent='Preview voice';}};
         })();
         </script>"""
@@ -1559,22 +1597,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
           const csrfHeaders=()=>({'content-type':'application/json','x-csrf-token':decodeURIComponent((document.cookie.match(/(?:^|; )tubeforge_csrf=([^;]+)/)||[])[1]||'')});
           function addScheduleControls(details,draft){
             const box=document.createElement('section');box.className='schedule-box';box.style.cssText='margin:16px 0;padding:14px;border:1px solid #31415f;border-radius:9px';
-            const heading=document.createElement('h4');heading.textContent='Schedule this reviewed draft';const note=document.createElement('p');note.className='sub';note.textContent='Choose a slot in India time. While the YouTube API audit is pending, the upload stays private and is not scheduled for public release.';
+            const heading=document.createElement('h4');heading.textContent='Schedule this reviewed draft';const note=document.createElement('p');note.className='sub';note.textContent='Choose a slot in India time. Public YouTube scheduling requires an audited connection and explicit authorization below; otherwise delivery remains private.';
             const dateLabel=document.createElement('label');dateLabel.textContent='Date';const date=document.createElement('input');date.type='date';dateLabel.append(date);
             const slotLabel=document.createElement('label');slotLabel.textContent='Available slots · Asia/Kolkata';const slots=document.createElement('select');slots.disabled=true;slotLabel.append(slots);
+            const publicLabel=document.createElement('label');const publicRelease=document.createElement('input');publicRelease.type='checkbox';publicLabel.append(publicRelease,document.createTextNode(' Authorize this exact YouTube post to become public at the selected slot (requires an audited connection).'));
             const reviewLabel=document.createElement('label');reviewLabel.className='checkbox';const reviewed=document.createElement('input');reviewed.type='checkbox';reviewLabel.append(reviewed,document.createTextNode(' I reviewed this exact video, destination and post details for this slot.'));
-            const submit=document.createElement('button');submit.type='button';submit.className='small';submit.textContent='Schedule private upload';submit.disabled=true;
+            const submit=document.createElement('button');submit.type='button';submit.className='small';submit.textContent='Schedule reviewed delivery';submit.disabled=true;
             const message=document.createElement('p');message.className='sub';message.setAttribute('role','status');let override=false,warningButton=null;const clearWarning=()=>{override=false;if(warningButton){warningButton.remove();warningButton=null;}};
             const update=()=>{submit.disabled=!reviewed.checked||!slots.value||!workerReady;};reviewed.onchange=update;slots.onchange=()=>{clearWarning();message.textContent='';update();};
-            date.onchange=async()=>{clearWarning();slots.replaceChildren();slots.disabled=true;update();if(!date.value)return;message.textContent='Loading slots…';try{const response=await fetch('/api/publishing/slots?day='+encodeURIComponent(date.value));if(!response.ok)throw Error('Could not load slots.');const data=await response.json();for(const time of data.slots){const option=document.createElement('option');option.value=time;option.textContent=new Date(time).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'});slots.append(option);}slots.disabled=!data.slots.length;message.textContent=data.slots.length?'':'No slots available for this date.';update();}catch(e){message.textContent=e.message;}};
-            submit.onclick=async()=>{if(!reviewed.checked||!slots.value)return;submit.disabled=true;message.textContent='Checking and saving schedule…';try{const response=await fetch('/api/publishing/drafts/'+encodeURIComponent(draft.id)+'/schedule',{method:'POST',headers:csrfHeaders(),body:JSON.stringify({reviewed_identity:draft.reviewed_identity,scheduled_for:slots.value,cadence_override:override,confirmed_public_accounts:[],allow_future_public_youtube:false})});const data=await response.json();if(!response.ok){if(response.status===409&&data.detail?.warnings){message.textContent='Cadence warning: '+data.detail.warnings.map(x=>typeof x==='string'?x:JSON.stringify(x)).join('; ');const confirm=document.createElement('button');confirm.type='button';confirm.className='small secondary';confirm.textContent='Override warning and schedule';confirm.onclick=()=>{override=true;confirm.remove();warningButton=null;submit.click();};if(warningButton)warningButton.remove();warningButton=confirm;message.after(confirm);update();return;}throw Error(typeof data.detail==='string'?data.detail:'Could not schedule this draft.');}status.textContent='Schedule saved. Waiting for the publisher worker.';await loadDrafts();}catch(e){message.textContent=e.message;update();}};
-            box.append(heading,note,dateLabel,slotLabel,reviewLabel,submit,message);details.append(box);
+            date.onchange=async()=>{clearWarning();slots.replaceChildren();slots.disabled=true;update();if(!date.value)return;message.textContent='Loading slots…';try{const response=await fetch('/api/publishing/slots?day='+encodeURIComponent(date.value)+'&post_id='+encodeURIComponent(draft.id));if(!response.ok)throw Error('Could not load slots.');const data=await response.json();slotLabel.firstChild.textContent='Available slots · '+data.timezone;for(const time of data.slots){const option=document.createElement('option');option.value=time;option.textContent=new Date(time).toLocaleTimeString('en-IN',{timeZone:data.timezone,hour:'2-digit',minute:'2-digit'});slots.append(option);}slots.disabled=!data.slots.length;message.textContent=data.slots.length?'':'No slots available for this date.';update();}catch(e){message.textContent=e.message;}};
+            submit.onclick=async()=>{if(!reviewed.checked||!slots.value)return;submit.disabled=true;message.textContent='Checking and saving schedule…';try{const response=await fetch('/api/publishing/drafts/'+encodeURIComponent(draft.id)+'/schedule',{method:'POST',headers:csrfHeaders(),body:JSON.stringify({reviewed_identity:draft.reviewed_identity,scheduled_for:slots.value,cadence_override:override,confirmed_public_accounts:draft.destinations.filter(item=>item.platform==='instagram'&&item.metadata.confirm_public===true).map(item=>item.account_id),allow_future_public_youtube:publicRelease.checked})});const data=await response.json();if(!response.ok){if(response.status===409&&data.detail?.warnings){message.textContent='Cadence warning: '+data.detail.warnings.map(x=>typeof x==='string'?x:JSON.stringify(x)).join('; ');const confirm=document.createElement('button');confirm.type='button';confirm.className='small secondary';confirm.textContent='Override warning and schedule';confirm.onclick=()=>{override=true;confirm.remove();warningButton=null;submit.click();};if(warningButton)warningButton.remove();warningButton=confirm;message.after(confirm);update();return;}throw Error(typeof data.detail==='string'?data.detail:'Could not schedule this draft.');}status.textContent='Schedule saved. Waiting for the publisher worker.';await loadDrafts();}catch(e){message.textContent=e.message;update();}};
+            const deadlineLabel=document.createElement('label');deadlineLabel.textContent='Automatic dispatch deadline (your browser timezone)';const deadline=document.createElement('input');deadline.type='datetime-local';deadlineLabel.append(deadline);
+            if(draft.dispatch_preferences?.scheduled_for){const stamp=draft.dispatch_preferences.scheduled_for;slots.append(new Option('Episode release · '+new Date(stamp).toLocaleString(),stamp));slots.value=stamp;slots.disabled=false;if(draft.dispatch_preferences.execute_at){const time=new Date(draft.dispatch_preferences.execute_at);deadline.value=new Date(time.getTime()-time.getTimezoneOffset()*60000).toISOString().slice(0,16);}}
+            const arm=document.createElement('button');arm.type='button';arm.className='small secondary';arm.textContent='Automatically submit this reviewed draft at deadline';
+            const deadlineState=document.createElement('p');deadlineState.className='sub';deadlineState.setAttribute('role','status');deadlineState.textContent=draft.dispatch_deadline?('Deadline: '+draft.dispatch_deadline.state+' · '+draft.dispatch_deadline.execute_at+(draft.dispatch_deadline.error?' · '+draft.dispatch_deadline.error:'')):'Manual dispatch. No automatic deadline configured.';
+            arm.onclick=async()=>{if(!reviewed.checked||!slots.value||!deadline.value){deadlineState.textContent='Review the draft and choose a publication slot and earlier dispatch deadline.';return;}arm.disabled=true;try{const response=await fetch('/api/publishing/drafts/'+encodeURIComponent(draft.id)+'/deadline',{method:'PUT',headers:csrfHeaders(),body:JSON.stringify({reviewed_identity:draft.reviewed_identity,scheduled_for:slots.value,execute_at:new Date(deadline.value).toISOString(),cadence_override:override,confirmed_public_accounts:draft.destinations.filter(item=>item.platform==='instagram'&&item.metadata.confirm_public===true).map(item=>item.account_id),allow_future_public_youtube:publicRelease.checked})});const data=await response.json();if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:JSON.stringify(data.detail));deadlineState.textContent='Automatic dispatch armed for '+data.execute_at+'. The saved reviewed metadata will be used.';await loadDrafts();}catch(error){deadlineState.textContent='Could not arm deadline: '+error.message;}finally{arm.disabled=false;}};
+            const manual=document.createElement('button');manual.type='button';manual.className='small secondary';manual.textContent='Return to manual dispatch';manual.disabled=draft.dispatch_deadline?.state!=='armed';manual.onclick=async()=>{manual.disabled=true;try{const response=await fetch('/api/publishing/drafts/'+encodeURIComponent(draft.id)+'/deadline',{method:'DELETE',headers:csrfHeaders()});if(!response.ok)throw Error(await response.text());deadlineState.textContent='Automatic deadline cancelled. Manual dispatch selected.';await loadDrafts();}catch(error){deadlineState.textContent='Could not cancel: '+error.message;manual.disabled=false;}};
+            box.append(heading,note,dateLabel,slotLabel,publicLabel,reviewLabel,submit,deadlineLabel,arm,manual,deadlineState,message);details.append(box);
           }
           function addPendingControls(details,item){
             for(const [action,label,enabled] of [['pause','Pause pending',item.can_pause_pending],['resume','Resume pending',item.can_resume_pending&&item.state!=='quota_paused'],['cancel','Cancel pending',item.can_cancel_pending]]){if(!enabled)continue;const button=document.createElement('button');button.type='button';button.className='small secondary';button.textContent=label;button.onclick=async()=>{if(action==='cancel'&&!window.confirm('Cancel this pending destination?'))return;button.disabled=true;status.textContent='Saving '+action+'…';try{const response=await fetch('/api/publishing/deliveries/'+encodeURIComponent(item.id)+'/pending-action',{method:'POST',headers:csrfHeaders(),body:JSON.stringify({action})});const data=await response.json();if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:'Action failed.');status.textContent='Destination moved to '+data.state.replaceAll('_',' ')+'.';await loadDrafts();}catch(e){status.textContent='Could not '+action+': '+e.message;button.disabled=false;}};details.append(button);}
           }
           async function requestDeliveryAction(item,action,button){if(action==='resume'&&!window.confirm('Continue only this saved remote upload session? No new session will be opened.'))return;button.disabled=true;status.textContent=action==='inspect'?'Requesting read-only remote inspection…':action==='resume'?'Requesting saved-session continuation…':'Checking the reconnected destination…';try{const response=await fetch('/api/publishing/deliveries/'+encodeURIComponent(item.id)+'/actions',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action})});if(!response.ok)throw Error(await response.text());const result=await response.json();status.textContent=action==='retry_after_reconnect'?'Destination moved to '+result.state.replaceAll('_',' ')+'. Refresh activity for the worker result.':'Action queued. Refresh publishing activity to see the durable result.';await loadDrafts();}catch(error){status.textContent='Could not request action: '+error.message;button.disabled=false;}}
           async function resumeQuota(item,button){button.disabled=true;status.textContent='Requesting a quota retry…';try{const response=await fetch('/api/publishing/deliveries/'+encodeURIComponent(item.id)+'/pending-action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'resume'})});if(!response.ok)throw Error(await response.text());const result=await response.json();status.textContent='Destination moved to '+result.state.replaceAll('_',' ')+'.';await loadDrafts();}catch(error){status.textContent='Could not resume destination: '+error.message;button.disabled=false;}}
+          function addMetadataEditor(details,draft,item){
+            const form=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent='Edit '+item.platform+' post details';form.append(legend);const fields={};
+            for(const key of item.platform==='youtube'?['title','caption','tags','hashtags']:['caption','hashtags']){const label=document.createElement('label');label.textContent=key==='caption'?'Description / caption':key==='tags'?'YouTube keyword tags (comma separated)':key==='hashtags'?'Hashtags (comma separated)':key;const input=document.createElement(key==='caption'?'textarea':'input');input.value=Array.isArray(item.metadata[key])?item.metadata[key].join(', '):(item.metadata[key]||'');label.append(input);form.append(label);fields[key]=input;}
+            const button=document.createElement('button');button.type='button';button.className='small secondary';button.textContent='Save post details';const message=document.createElement('p');message.setAttribute('role','status');button.onclick=async()=>{button.disabled=true;try{const patch={};for(const [key,input] of Object.entries(fields))patch[key]=['tags','hashtags'].includes(key)?input.value.split(',').map(s=>s.trim()).filter(Boolean):input.value.trim();const response=await fetch('/api/publishing/drafts/'+encodeURIComponent(draft.id)+'/metadata',{method:'PATCH',headers:csrfHeaders(),body:JSON.stringify({reviewed_identity:draft.reviewed_identity,destination_updates:{[item.account_id]:patch}})});if(!response.ok)throw Error(await response.text());message.textContent='Saved. Review the new metadata before scheduling or arming a deadline.';await loadDrafts();}catch(error){message.textContent='Could not save: '+error.message;}finally{button.disabled=false;}};form.append(button,message);details.append(form);
+          }
           async function loadDrafts(){try{
             const response=await fetch('/api/publishing/drafts');if(!response.ok)throw Error();const drafts=await response.json();history.replaceChildren();
             if(!drafts.length){history.textContent='No publishing drafts yet.';return;}
@@ -1587,7 +1637,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
               const identity=document.createElement('p');identity.className='sub';identity.style.overflowWrap='anywhere';identity.textContent='Video SHA-256: '+draft.asset_sha256;details.append(identity);
               for(const item of draft.destinations){
                 const account=document.createElement('p');account.style.overflowWrap='anywhere';account.textContent=item.platform+' · '+item.external_account_id+' · '+item.state.replaceAll('_',' ')+' · '+item.attempt_count+' attempt(s)';details.append(account);
-                const metadata=document.createElement('p');metadata.style.whiteSpace='pre-wrap';metadata.style.overflowWrap='anywhere';const m=item.metadata;metadata.textContent=[m.title?'Title: '+m.title:null,'Description: '+m.caption,m.tags?.length?'Tags: '+m.tags.join(', '):null,item.platform==='youtube'?'Synthetic media disclosure: '+(m.contains_synthetic_media===true?'yes':m.contains_synthetic_media===false?'no':'not reviewed'):null].filter(Boolean).join('\\n');details.append(metadata);
+                const metadata=document.createElement('p');metadata.style.whiteSpace='pre-wrap';metadata.style.overflowWrap='anywhere';const m=item.metadata;metadata.textContent=[m.title?'Title: '+m.title:null,'Description: '+m.caption,m.tags?.length?'Tags: '+m.tags.join(', '):null,item.platform==='youtube'?'Synthetic media disclosure: '+(m.contains_synthetic_media===true?'yes':m.contains_synthetic_media===false?'no':'not reviewed'):null].filter(Boolean).join('\\n');details.append(metadata);if(draft.state==='draft')addMetadataEditor(details,draft,item);
                 if(item.error_message){const error=document.createElement('p');error.className='failure';error.style.overflowWrap='anywhere';error.textContent=item.error_message;details.append(error);}
                 if(item.remote_id){const remote=document.createElement('p');remote.className='sub';remote.textContent='Remote ID: '+item.remote_id;details.append(remote);}
                 if(item.remote_url){try{const url=new URL(item.remote_url);if(url.protocol==='https:'){const link=document.createElement('a');link.href=url.href;link.rel='noopener noreferrer';link.target='_blank';link.textContent='View remote post';details.append(link);}}catch(_){}}
@@ -1605,7 +1655,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 const reviewLabel=document.createElement('label');reviewLabel.className='checkbox';const reviewed=document.createElement('input');reviewed.type='checkbox';reviewLabel.append(reviewed,document.createTextNode(' I reviewed this exact video and every destination detail'));details.append(reviewLabel);
                 const submit=document.createElement('button');submit.type='button';submit.className='small';submit.textContent=draft.destinations.some(item=>item.platform==='instagram')?'Submit (Instagram posts are public)':'Submit private YouTube post';submit.dataset.submitDraft='true';submit.disabled=true;details.append(submit);
                 reviewed.onchange=()=>{submit.dataset.reviewed=reviewed.checked?'true':'false';submit.disabled=!reviewed.checked||!workerReady;};
-                submit.onclick=async()=>{submit.disabled=true;submit.textContent='Submitting…';status.textContent='Queueing the exact reviewed private post…';try{const result=await fetch('/api/publishing/drafts/'+encodeURIComponent(draft.id)+'/submit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({reviewed_identity:draft.reviewed_identity})});if(!result.ok)throw Error(await result.text());status.textContent='Post queued. Waiting for durable destination results.';await loadDrafts();}catch(error){status.textContent='Could not submit post: '+error.message;submit.disabled=!reviewed.checked||!workerReady;}finally{submit.textContent=draft.destinations.some(item=>item.platform==='instagram')?'Submit (Instagram posts are public)':'Submit private YouTube post';}};
+                submit.onclick=async()=>{submit.disabled=true;submit.textContent='Submitting…';status.textContent='Queueing the exact reviewed private post…';try{const result=await fetch('/api/publishing/drafts/'+encodeURIComponent(draft.id)+'/submit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({reviewed_identity:draft.reviewed_identity,confirmed_public_accounts:draft.destinations.filter(item=>item.platform==='instagram'&&item.metadata.confirm_public===true).map(item=>item.account_id)})});if(!result.ok)throw Error(await result.text());status.textContent='Post queued. Waiting for durable destination results.';await loadDrafts();}catch(error){status.textContent='Could not submit post: '+error.message;submit.disabled=!reviewed.checked||!workerReady;}finally{submit.textContent=draft.destinations.some(item=>item.platform==='instagram')?'Submit (Instagram posts are public)':'Submit private YouTube post';}};
               }else if(draft.state==='draft'){const unavailable=document.createElement('p');unavailable.className='sub';unavailable.textContent='Submission is unavailable for this destination selection.';details.append(unavailable);}
               if(draft.state==='draft'&&supported)addScheduleControls(details,draft);
               row.append(details);history.append(row);
@@ -1663,7 +1713,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             currentJob=jobId; scriptNotice.textContent='Loading script…'; sections.replaceChildren(); sources.replaceChildren(); creativeChecks.replaceChildren(); dialog.showModal();
             const response=await fetch(`/api/jobs/${jobId}/script`);
             if(!response.ok){scriptNotice.textContent='Could not load script: '+await response.text();return;}
-            const reviewData=await response.json(); window.__reviewedScripts=window.__reviewedScripts||{};window.__reviewedScripts[jobId]=reviewData.reviewed_identity;scriptEditable=Boolean(editable && reviewData.editable!==false);currentPackage=reviewData.package; document.querySelector('#codexInstruction').parentElement.hidden=reviewData.editable===false;document.querySelector('#copyCodexPrompt').hidden=reviewData.editable===false;renderCreativeChecks(currentPackage,reviewData.skill_checks);document.querySelector('#skillReview').textContent=JSON.stringify({channel:currentPackage.request.channel_identity,voice:currentPackage.request.channel_voice_profile,scenes:currentPackage.scene_plans,reference_scenes:currentPackage.reference_short?.scenes||[],metadata:currentPackage.metadata,thumbnail:currentPackage.thumbnail_brief,skill_checks:reviewData.skill_checks},null,2); scriptNotice.textContent=scriptEditable?'Review the sources, creative checks and narration, then save or approve it.':reviewData.editable===false?'Review this Kahani script and sources. Editing is not available here; approve the reviewed script from the job card.':'This saved script and its source packet are read-only because this generation has already moved past script review.';
+            const reviewData=await response.json(); window.__reviewedScripts=window.__reviewedScripts||{};window.__reviewedScripts[jobId]=reviewData.reviewed_identity;scriptEditable=Boolean(editable && reviewData.editable!==false);dialog.dataset.aiRevisionAllowed=String(scriptEditable||reviewData.ai_revision_allowed===true);aiRevise.hidden=dialog.dataset.aiRevisionAllowed!=='true';currentPackage=reviewData.package;dialog.dataset.scriptChecksum=reviewData.reviewed_identity; document.querySelector('#codexInstruction').parentElement.hidden=reviewData.editable===false&&!reviewData.ai_revision_allowed;document.querySelector('#copyCodexPrompt').hidden=reviewData.editable===false;renderCreativeChecks(currentPackage,reviewData.skill_checks);document.querySelector('#skillReview').textContent=JSON.stringify({channel:currentPackage.request.channel_identity,voice:currentPackage.request.channel_voice_profile,scenes:currentPackage.scene_plans,reference_scenes:currentPackage.reference_short?.scenes||[],metadata:currentPackage.metadata,thumbnail:currentPackage.thumbnail_brief,skill_checks:reviewData.skill_checks},null,2); scriptNotice.textContent=scriptEditable?'Review the sources, creative checks and narration, then save or approve it.':reviewData.editable===false?'Review this Kahani script and sources. Manual editing is not available here; request an AI revision or approve the reviewed script from the job card.':'This saved script and its source packet are read-only because this generation has already moved past script review.';
             currentPackage.request.sources.forEach(source=>{const card=document.createElement('div');card.className='event';const title=document.createElement('div');title.className='event-type';title.textContent=source.title;const link=document.createElement('a');link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=source.url;const excerpt=document.createElement('div');excerpt.className='event-detail';excerpt.textContent=source.excerpt||'No excerpt was stored.';card.append(title,link,excerpt);if(source.content_sha256){const checksum=document.createElement('div');checksum.className='sub';checksum.textContent='SHA-256 '+source.content_sha256;card.append(checksum);}sources.append(card);});
             currentPackage.script_sections.forEach((section,index)=>{const label=document.createElement('label');label.textContent=`Section ${index+1}`;const area=document.createElement('textarea');area.className='script-narration';area.value=section.narration;area.dataset.index=index;area.disabled=!scriptEditable;area.style.minHeight='130px';label.append(area);sections.append(label);});window.__scriptTargetSeconds=currentPackage.request.target_duration_seconds||reviewData.target_duration_seconds;document.dispatchEvent(new Event('tubeforge:script-loaded'));
             document.querySelector('#scriptForm button[type="submit"]').hidden=!scriptEditable;
@@ -1682,6 +1732,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
           document.querySelector('#scriptClose').onclick=()=>dialog.close(); document.querySelector('#scriptCancel').onclick=()=>dialog.close();
           document.querySelector('#scriptForm').onsubmit=async event=>{event.preventDefault();if(!scriptEditable||!currentJob||!currentPackage)return;const narrations=[...document.querySelectorAll('.script-narration')].map(area=>area.value.trim());if(narrations.some(value=>!value)){scriptNotice.textContent='Every script section needs narration.';return;}scriptNotice.textContent='Saving revision…';const response=await fetch(`/api/jobs/${currentJob}/script-revision`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({narrations,actor:'local-dashboard'})});scriptNotice.textContent=response.ok?'Revision saved. Approve the updated script to continue.':'Could not save: '+await response.text();if(response.ok){currentPackage.script_sections.forEach((section,index)=>section.narration=narrations[index]);setTimeout(()=>dialog.close(),700);}};
           document.querySelector('#copyFullScript').onclick=async()=>{const status=document.querySelector('#copyScriptStatus');const areas=[...document.querySelectorAll('.script-narration')];if(!areas.length){status.textContent='Load a script first.';return;}const text=areas.map(area=>area.value.trim()).join('\\n\\n');try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);}else{const temp=document.createElement('textarea');temp.value=text;temp.style.position='fixed';temp.style.opacity='0';document.body.append(temp);temp.focus();temp.select();document.execCommand('copy');temp.remove();}status.textContent='Copied full script.';}catch(_){status.textContent='Could not copy — select and copy manually.';}setTimeout(()=>{status.textContent='';},4000);};
+          const aiRevise=document.createElement('button');aiRevise.type='button';aiRevise.className='small secondary';aiRevise.textContent='Ask AI to revise script';document.querySelector('#copyCodexPrompt').after(aiRevise);
+          aiRevise.onclick=async()=>{if((!scriptEditable&&dialog.dataset.aiRevisionAllowed!=='true')||!currentJob)return;const instruction=document.querySelector('#codexInstruction').value.trim();if(!instruction){scriptNotice.textContent='Describe the changes you want first.';return;}aiRevise.disabled=true;try{const csrf=decodeURIComponent((document.cookie.match(/(?:^|; )tubeforge_csrf=([^;]+)/)||[])[1]||'');const response=await fetch('/api/jobs/'+encodeURIComponent(currentJob)+'/ai-script-revision',{method:'POST',headers:{'content-type':'application/json','x-csrf-token':csrf},body:JSON.stringify({instruction,expected_checksum:dialog.dataset.scriptChecksum})});if(!response.ok)throw Error(await response.text());const result=await response.json();sessionStorage.setItem('tubeforge:focus-job',result.job_id);scriptEditable=false;dialog.dataset.aiRevisionAllowed="false";document.querySelector('#scriptForm button[type="submit"]').hidden=true;scriptNotice.textContent='AI revision queued as '+result.job_id+'. Open its generation to review the returned script. No approval has been carried over.';}catch(error){scriptNotice.textContent='Could not queue AI revision: '+error.message;}finally{aiRevise.disabled=false;}};
           document.querySelector('#copyCodexPrompt').onclick=async()=>{if(!currentPackage||!currentJob){scriptNotice.textContent='Load a script first.';return;}const button=document.querySelector('#copyCodexPrompt');button.disabled=true;scriptNotice.textContent='Preparing revision prompt…';try{const response=await fetch(`/api/jobs/${currentJob}/script-revision-prompt`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({instruction:document.querySelector('#codexInstruction').value.trim()||'Improve clarity and pacing while preserving the source-supported payoff.'})});if(!response.ok)throw new Error(await response.text());const data=await response.json();await navigator.clipboard.writeText(data.prompt);scriptNotice.textContent='Revision prompt copied with the writing skill and approved sources. Review the returned narration, save it, and approve the new revision.';}catch(error){scriptNotice.textContent='Could not copy revision prompt: '+error.message;}finally{button.disabled=false;}};
           const originalRefresh=window.setInterval; decorate(); originalRefresh(decorate,1000);
         })();
@@ -1994,9 +2046,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"default_identity": config.default_channel_identity, "script_models": models, "all_script_models": all_models, "default_script_model": default_model, "profiles": [{"identity": name, "uses_default": name not in config.voice_profiles} for name in identities]}
 
     @app.get("/api/voices", tags=["voices"])
-    def list_voices() -> list[dict[str, str]]:
+    def list_voices(profile: Literal['standard', 'kahani'] = 'standard') -> list[dict[str, str]]:
         """Expose only configured local voices; no remote voice service is used."""
         pipeline = application_settings.pipeline
+        if profile == 'kahani':
+            return ([{'id':voice, 'label':'Hindi · '+voice, 'provider':'kokoro', 'language':'hi'}
+                     for voice in hindi_voice_ids] if hindi_preview_provider is not None else [])
         options = [
             {"id": voice, "label": voice.replace("_", " ").title(), "provider": "kokoro"}
             for voice in pipeline.kokoro.voices
@@ -2096,17 +2151,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/voices/{voice_id}/preview", tags=["voices"])
     def preview_voice(voice_id: str) -> FileResponse:
         """Return one persistent local sample for the selected configured voice."""
-        available = {item["id"] for item in list_voices()}
+        available = {item["id"] for item in [*list_voices(), *list_voices('kahani')]}
         if voice_id not in available:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="voice is not available")
         path = cached_voice_preview_path(voice_id)
         with voice_preview_lock:
             if not valid_voice_preview(path):
                 try:
-                    runtime.orchestrator.voice.synthesize(
+                    provider = hindi_preview_provider if voice_id in hindi_voice_ids else runtime.orchestrator.voice
+                    provider.synthesize(
                         VoiceRequest(
-                            text=speech_text.prepare(voice_preview_text, "en"),
-                            language="en",
+                            text=speech_text.prepare(hindi_preview_text if voice_id in hindi_voice_ids else voice_preview_text, "hi" if voice_id in hindi_voice_ids else "en"),
+                            language="hi" if voice_id in hindi_voice_ids else "en",
                             voice_id=voice_id,
                             section_id="dashboard-preview",
                             phrase_id="dashboard-preview-v1",
@@ -2278,6 +2334,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     raise HTTPException(status_code=409, detail="Kahani script package is invalid") from error
                 return {"package": package, "reviewed_identity": artifact.checksum_sha256,
                         "skill_checks": None, "direction": None, "editable": False,
+                        "ai_revision_allowed": job.state is JobState.SCRIPT_APPROVAL_REQUIRED and job.claim_owner is None,
                         "target_duration_seconds": job.request.target_duration_seconds}
             package = ContentPackage.model_validate_json(Path(artifact.path).read_text(encoding="utf-8"))
             checks = None
@@ -2303,6 +2360,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "skill_checks": checks, "direction": direction_report(package, context)}
         except KeyError as error:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="job not found") from error
+
+    @app.post('/api/jobs/{job_id}/ai-script-revision', status_code=201, tags=['jobs'])
+    def ai_script_revision(job_id: str, value: ScriptAIRevisionRequest, request: Request):
+        login = runtime.auth.session(request.cookies.get('tubeforge_session'))
+        if login is None:
+            raise HTTPException(401, detail='Studio sign-in is required')
+        from tubeforge.pipeline.ai_script_revision import queue_ai_script_revision
+        try:
+            child = queue_ai_script_revision(runtime, job_id, instruction=value.instruction,
+                expected_checksum=value.expected_checksum, actor=login.user_id,
+                request_transform=lambda value: _fit_prompt(value, application_settings))
+            return {'job_id': child, 'parent_job_id':job_id, 'state':JobState.CONTENT_GENERATING.value}
+        except KeyError as error:
+            raise HTTPException(404, detail=str(error)) from error
+        except (ValueError, ProviderValidationError) as error:
+            raise HTTPException(409, detail=str(error)) from error
 
     @app.post("/api/jobs/{job_id}/script-revision-prompt", tags=["jobs"])
     def script_revision_prompt(job_id: str, revision: ScriptRevisionPromptRequest) -> dict[str, object]:

@@ -1,39 +1,27 @@
 """Shared normal Studio request expansion for manual and automatic batch intake."""
-import hashlib
 import json
 
 
 def rotated_music_track(short, settings):
-    """Choose a tagged track only when the brief explicitly asks for a matching mood.
-
-    Selection happens before the request is persisted, so retries retain the same track.
-    A topic or character alone is not evidence that a dramatic score fits.
-    """
-    import re
+    """Delegate metadata ranking to the existing library and retain registered identities."""
     from pathlib import Path
+    from tubeforge.music_library import catalog
     from tubeforge.pipeline.music import MusicCatalog
-
-    text = ' '.join(str(getattr(short, field, '') or '') for field in ('title', 'concept')).casefold()
-    if re.search(r'\b(explain|explanation|explained|overview|educational|simple|analysis|history)\b', text):
-        return None
-    phrases = {
-        'war': ('battle music', 'war music', 'battle scene', 'war scene', 'battle sequence', 'war sequence'),
-        'grief': ('grief', 'grieving', 'sorrow', 'tragic', 'sad', 'mourning'),
-        'romance': ('romance', 'romantic', 'love story'),
-        'joy': ('joyful', 'celebration', 'celebratory', 'happy'),
-        'devotional': ('devotional', 'prayer', 'meditation'),
-    }
-    matches = [theme for theme, words in phrases.items() if any(re.search(r'(?<!\w)' + re.escape(word) + r'(?!\w)', text) for word in words)]
-    if len(matches) != 1:
-        return None
     root = Path(settings.pipeline.voice.artifact_root).parent / 'music'
-    catalog = MusicCatalog(root, settings.pipeline.video_generation.music_catalog)
-    eligible = sorted((track.name for track in catalog.list() if matches[0] in track.themes and (not track.collection or (track.collection == 'mahabharata' and re.search(r'\bmahabharat(?:a)?\b', text)))), key=str.casefold)
-    if not eligible:
+    library = root / 'library.json'
+    if not library.is_file():
         return None
-    day = short.publish_at.date().isoformat() if short.publish_at else 'unscheduled'
-    digest = hashlib.sha256(f'{day}:{short.id}'.encode()).digest()
-    return eligible[int.from_bytes(digest[:4], 'big') % len(eligible)]
+    query = catalog.infer_query(short.title + ' ' + short.concept)
+    if not query.get('moods'):
+        return None
+    ranked = catalog.suggest(catalog.load(library), **query, seconds=short.length_s)
+    if not ranked:
+        return None
+    chosen = ranked[0]
+    # Use the existing publishing catalogue's registered identity; never import or mix media here.
+    path = (root / chosen['file']).resolve()
+    return next((track.name for track in MusicCatalog(root, settings.pipeline.video_generation.music_catalog).list()
+                 if Path(track.path).resolve() == path), None)
 
 
 def thumbnail_guidance(short):
@@ -74,7 +62,7 @@ def build_kahani_request(short, settings):
     return ContentRequest.model_validate({**base.model_dump(mode='json'), 'prompt_version': KAHANI_PROFILE,
                                           'language': 'hi', 'voice_id': short.voice_id or 'hf_beta',
                                           'exact_script': bool(exact), 'script_fit_notes': (),
-                                          'target_duration_seconds': short.length_s, 'music_track': None})
+                                          'target_duration_seconds': short.length_s})
 
 
 def _build_base_request(short, settings, *, preserve_exact=False):
@@ -89,14 +77,20 @@ def _build_base_request(short, settings, *, preserve_exact=False):
     if payload.get('voice_id') is None:
         payload.pop('voice_id', None)
     brief = dict(title=short.title,
-        notes=('Unverified operator batch brief: ' + json.dumps(payload, ensure_ascii=False),),
+        notes=('Unverified operator batch brief: ' + json.dumps(short.model_dump(mode='json', include={'title','concept','beats','hook','cta','claims_to_verify','sources','thumbnail','tags'}, exclude_defaults=True, exclude_none=True), ensure_ascii=False),),
         angle=short.concept, duration_seconds=short.length_s, preset=preset,
+        voice_id=short.voice_id, script_model=short.script_model,
+        captions_enabled=short.captions_enabled, language=short.language,
         review_mode='manual', ending=short.ending, channel_identity=short.channel,
         operator_script=(short.narration or '').strip() or None,
         exact_script=False if preserve_exact else {'exact': True, 'assist': False}.get(short.script_mode),
-        video_style='story',  # the approved look; Classic is the legacy renderer
-        music_track=rotated_music_track(short, settings),
-        thumbnail_guidance=thumbnail_guidance(short))
+        music_track=short.music_track if short.music_track is not None else rotated_music_track(short, settings),
+        thumbnail_guidance=short.thumbnail_guidance or thumbnail_guidance(short),
+        audience=short.audience, visual_style=short.visual_style, visual_source=short.visual_source,
+        show_source_credit=short.show_source_credit, show_mascot=short.show_mascot,
+        channel_watermark=short.channel_watermark)
+    if short.ai_guidance.strip():
+        brief['notes'] += ('Operator script/visual editing guidance: ' + short.ai_guidance.strip(),)
     from pathlib import Path
     from tubeforge.pipeline.music import MusicCatalog
     available_music = (MusicCatalog(Path(settings.pipeline.voice.artifact_root).parent / "music", settings.pipeline.video_generation.music_catalog).names()

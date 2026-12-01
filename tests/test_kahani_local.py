@@ -45,3 +45,17 @@ def test_preflight_requires_local_models_and_renderer_dependencies(tmp_path, mon
     (node / 'esbuild/package.json').unlink()
     with pytest.raises(ProviderValidationError, match='React and esbuild'):
         producer.preflight()
+
+
+def test_browser_environment_is_unique_and_cleaned_without_changing_home():
+    import os
+    from pathlib import Path
+    from tubeforge.pipeline.kahani_local import browser_environment
+    original_home=os.environ.get('HOME')
+    with browser_environment() as first:
+        with browser_environment() as second:
+            assert first['TMPDIR'] != second['TMPDIR']
+            assert os.environ.get('HOME') == original_home and 'HOME' not in first
+            assert all(Path(value).is_dir() for value in first.values())
+        assert not Path(second['TMPDIR']).exists()
+    assert not Path(first['TMPDIR']).exists()

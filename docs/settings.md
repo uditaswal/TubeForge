@@ -115,6 +115,12 @@ current value and how to change it (edit the file and restart; some are locked o
 variables that change how runs behave. Secrets show only "set" or "not set". Add new settings by the rules in `AGENTS.md`
 ("Settings page upkeep").
 
+## Series profile scheduling preferences (review branch)
+
+Batch plans exposes per-profile timezone, daily release slots, dispatch mode and upload lead time (1–10080 minutes). These are versioned content-profile settings stored with the episode at import, not process-global limits. They prefill publishing draft scheduling; editing a profile does not rewrite imported episodes or grant approval to new videos. Draft automatic deadlines are separately armed/cancelled in Publishing and consumed by the existing publisher without a restart. See [series profile workflow](storyline-profiles.md). Signed-in acceptance is pending.
+
+`script.ai_revision_limit` controls operator-requested AI revision rounds along one script's chain (default 2, editable 1–10). It is checked transactionally when queuing the next revision, so changes need no restart. It does not reset a writer's exhausted generation allowance. Revision requests are accepted only from an unclaimed script-review job; failures/exhausted jobs cannot use this action as a retry bypass.
+
 The bounded editor is implemented on the migration branch. These settings govern durable admission and worker execution; the shared dashboard still needs the reviewed branch deployed. The maximum editable duration can be set between 3 and 180 seconds. Invalid minimum/maximum combinations refuse edits with a Settings error. The worker persists the actual render start time and rechecks bounds and admission before rendering.
 
 ### Early clip previews
@@ -122,3 +128,13 @@ The bounded editor is implemented on the migration branch. These settings govern
 `clips.early_previews` (default false) opts clip analyses whose plan is created after enabling into one provisional preview during transcript analysis. `clips.early_preview_seconds` (default 15, range 3–60) bounds that excerpt without changing final clip length. Both values are read when building clip_plan and remain frozen across job restarts. Completed windows and the final ranking are reused; unresolved dispatches stop for inspection. These settings never raise or reset the existing clip/shared allowance. Provisional media uses a separate source-clip-preview-v1 QA profile and cannot satisfy final selection or rights review.
 
 Known non-English clip sources require an installed multilingual Whisper small/base snapshot beside the configured speech-model cache. **Use the larger speech-to-text model** prefers small when enabled and base when disabled, with the other installed multilingual model as fallback. Missing models stop before paid clip selection. Unknown-language recordings retain the configured model behavior.
+
+`publishing.deadline_batch_limit` limits how many exact reviewed drafts may be armed together from Batch plans → Reviewed series delivery (default 30, editable 1–200). The deadline service reads the value on every request without a restart. The selection is atomic: if one review identity is stale, the action arms none. This setting never authorizes unseen videos or enables Instagram.
+
+Batch plans has a per-plan **Resume missed production days after downtime** checkbox under Overnight production (`catch_up_missed`, default off). It applies on the next scheduler cycle without a restart and uses the existing persisted schedule/run history. Enabled: one oldest saved target per cycle. Off: skipped target-date ranges appear in the last-run report. Saving only the recovery preference preserves the due date. This does not catch up publishing or alter approvals.
+
+`publishing.draft_prepare_limit` limits opt-in exact-approved videos prepared as local drafts per existing publisher cycle (default 1, editable 1–20). Read on every cycle, without restart. The per-profile/episode **Prepare a publishing draft after exact video approval** checkbox queues work only after exact approval; errors stop for attention. Neither control grants post submission or arms a deadline.
+
+`kahani.music_decode_timeout_seconds` bounds decoding of an explicit local catalogue track (default 60 seconds, editable 5–600). The existing reader uses the value at the next music stage without restart. Changed or missing selected files fail rather than substitute music.
+
+`HYPERFRAMES_BROWSER_PATH` selects an already installed Chromium executable for HyperFrames capture; restart the worker after changing it. This avoids a managed-browser download when running under an arbitrary container UID. Child browser config/cache directories use task-local scratch and are cleaned after production; HOME is unchanged.

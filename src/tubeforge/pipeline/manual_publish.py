@@ -10,7 +10,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from tubeforge.db.models import DestinationDeliveryRecord, PublishJobRecord, PublishingAssetRecord, SocialAccountRecord
+from tubeforge.db.models import DestinationDeliveryRecord, PublishJobRecord, PublishingAssetRecord, SocialAccountRecord, TopicRecord
 from tubeforge.db.batch_review import BatchReviewRepository
 from tubeforge.pipeline.youtube_review import reviewed_youtube_disclosure
 from tubeforge.pipeline.channel_reports import ChannelSafetyConfig
@@ -22,7 +22,7 @@ class ManualPublishService:
         self.session_factory = session_factory
         self.review_repository = review_repository or BatchReviewRepository(session_factory)
 
-    def create_draft(self, asset_id: str, destination_metadata: dict[str, dict[str, object]], *, source_review_identity: str | None = None) -> PublishJobRecord:
+    def create_draft(self, asset_id: str, destination_metadata: dict[str, dict[str, object]], *, source_review_identity: str | None = None, dispatch_preferences: dict | None = None, expected_destination_identities: dict[str, str] | None = None) -> PublishJobRecord:
         if not destination_metadata:
             raise ValueError("select at least one destination")
         now = datetime.now(UTC)
@@ -37,11 +37,22 @@ class ManualPublishService:
                     state="draft", metadata_json=json.dumps({"source_job_id": asset.source_job_id, "sha256": asset.sha256, "source_review_identity": source_review_identity}, sort_keys=True),
                     scheduled_at=None, created_at=now, updated_at=now,
                 )
+                if dispatch_preferences is None and asset.source_job_id:
+                    topic = session.scalar(select(TopicRecord).where(TopicRecord.generation_job_id == asset.source_job_id))
+                    if topic:
+                        from tubeforge.pipeline.publication_deadline import episode_dispatch_preferences
+                        dispatch_preferences = episode_dispatch_preferences(json.loads(topic.options_json).get('batch_plan', {}))
+                if dispatch_preferences is not None:
+                    data = json.loads(post.metadata_json)
+                    data['dispatch_preferences'] = dispatch_preferences
+                    post.metadata_json = json.dumps(data, sort_keys=True)
                 session.add(post)
                 for account_id, metadata in destination_metadata.items():
                     account = session.get(SocialAccountRecord, account_id)
                     if account is None or account.disabled or account.status != "connected" or account.last_validated_at is None or not account.external_account_id or not account.credential_ciphertext:
                         raise ValueError(f"destination account is not verified: {account_id}")
+                    if expected_destination_identities is not None and expected_destination_identities.get(account_id) != account.external_account_id:
+                        raise ValueError('saved destination identity changed; review account selection again')
                     if account.platform not in {"youtube", "instagram"}:
                         raise ValueError("destination platform does not support publishing")
                     self._validate_metadata(account.platform, metadata)
@@ -83,7 +94,49 @@ class ManualPublishService:
                 raise ValueError("publish draft is incomplete")
             return self._review_identity(asset, deliveries)
 
-    def submit(self, post_id: str, *, reviewed_identity: str, actor: str, supported_platforms: set[str], confirmed_public_accounts: frozenset[str] = frozenset(), scheduled_for: datetime | None = None, cadence_override: bool = False, safety_config: ChannelSafetyConfig | None = None, youtube_api_audited: bool = False, allow_future_public_youtube: bool = False, now: datetime | None = None) -> PublishJobRecord:
+    def edit_metadata(self, post_id, *, reviewed_identity, destination_updates, actor):
+        """Edit only unsubmitted text; invalidate any armed automatic dispatch."""
+        if not destination_updates or not actor:
+            raise ValueError('provide metadata updates and an operator')
+        with self.session_factory() as session:
+            session.execute(text('BEGIN IMMEDIATE'))
+            post = session.get(PublishJobRecord, post_id)
+            if post is None:
+                raise KeyError(post_id)
+            deliveries = list(session.scalars(select(DestinationDeliveryRecord).where(DestinationDeliveryRecord.publish_job_id == post_id)))
+            asset = session.get(PublishingAssetRecord, post.asset_id)
+            if post.state != 'draft' or any(item.state != 'draft' for item in deliveries):
+                raise ValueError('submitted posts cannot be edited; inspect their delivery state')
+            if asset is None or reviewed_identity != self._review_identity(asset, deliveries):
+                raise ValueError('draft changed; reload before editing')
+            by_account = {item.account_id: item for item in deliveries}
+            if set(destination_updates) - set(by_account):
+                raise ValueError('unknown destination account')
+            pending = []
+            for account_id, patch in destination_updates.items():
+                row = by_account[account_id]
+                allowed = {'title', 'caption', 'tags', 'hashtags'} if row.platform == 'youtube' else {'caption', 'hashtags'}
+                if not isinstance(patch, dict) or set(patch) - allowed:
+                    raise ValueError('edit description, title and tags only')
+                metadata = json.loads(row.metadata_json)
+                candidate = {key: value for key, value in metadata.items() if key in {'title', 'caption', 'tags', 'hashtags', 'visibility', 'thumbnail_sha256', 'confirm_public'}}
+                candidate.update(patch)
+                self._validate_metadata(row.platform, candidate)
+                pending.append((row, {**metadata, **patch}))
+            for row, metadata in pending:
+                row.metadata_json = json.dumps(metadata, sort_keys=True)
+            data = json.loads(post.metadata_json)
+            if data.get('dispatch_deadline', {}).get('state') == 'armed':
+                data['dispatch_deadline'].update(state='needs_review', error='post details edited; review and arm again')
+            data['last_metadata_edit'] = {'actor': actor, 'at': datetime.now(UTC).isoformat()}
+            post.metadata_json = json.dumps(data, sort_keys=True)
+            post.reviewed_identity = None
+            post.updated_at = datetime.now(UTC)
+            identity = self._review_identity(asset, deliveries)
+            session.commit()
+            return {'id': post_id, 'reviewed_identity': identity, 'state': 'draft'}
+
+    def submit(self, post_id: str, *, reviewed_identity: str, actor: str, supported_platforms: set[str], confirmed_public_accounts: frozenset[str] = frozenset(), scheduled_for: datetime | None = None, cadence_override: bool = False, safety_config: ChannelSafetyConfig | None = None, youtube_api_audited: bool = False, allow_future_public_youtube: bool = False, now: datetime | None = None, expected_dispatch_grant: dict | None = None) -> PublishJobRecord:
         """Queue the exact reviewed artifact and destination snapshots atomically."""
         if not actor or len(actor) > 64 or not supported_platforms:
             raise ValueError("operator and live destination worker are required")
@@ -98,6 +151,8 @@ class ManualPublishService:
             post = session.get(PublishJobRecord, post_id)
             if post is None:
                 raise KeyError(post_id)
+            if expected_dispatch_grant is not None and json.loads(post.metadata_json).get('dispatch_deadline') != expected_dispatch_grant:
+                raise ValueError('dispatch deadline changed or was cancelled')
             if post.state != "draft":
                 raise ValueError("only a draft can be submitted")
             asset = session.get(PublishingAssetRecord, post.asset_id)

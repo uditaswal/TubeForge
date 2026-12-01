@@ -44,6 +44,18 @@ class DeliveryQueue:
         with self.session_factory.begin() as session:
             session.execute(text("BEGIN IMMEDIATE"))
             self._recover_expired(session, now)
+            # Upgrade old scheduled-private receipts to read-only public verification.
+            scheduled_receipts = session.scalars(select(DestinationDeliveryRecord).where(
+                DestinationDeliveryRecord.platform == 'youtube',
+                DestinationDeliveryRecord.state == 'published',
+                DestinationDeliveryRecord.youtube_schedule_audited.is_(True),
+                DestinationDeliveryRecord.scheduled_for <= now,
+                DestinationDeliveryRecord.claim_owner.is_(None),
+                or_(DestinationDeliveryRecord.observed_visibility.is_(None), DestinationDeliveryRecord.observed_visibility != 'public'),
+            )).all()
+            for receipt in scheduled_receipts:
+                receipt.state, receipt.next_retry_at, receipt.updated_at = 'verifying', now, now
+                self._refresh_parent(session, receipt.publish_job_id, now)
             missed = session.scalars(select(DestinationDeliveryRecord).where(
                 DestinationDeliveryRecord.claim_owner.is_(None),
                 DestinationDeliveryRecord.scheduled_for.is_not(None),
@@ -70,6 +82,13 @@ class DeliveryQueue:
                 eligibility.append(DestinationDeliveryRecord.platform.in_(platforms))
             rows = session.scalars(select(DestinationDeliveryRecord).where(*eligibility).order_by(DestinationDeliveryRecord.created_at, DestinationDeliveryRecord.id).limit(20)).all()
             for row in rows:
+                # Read-only reconciliation must proceed even while an earlier episode is blocked.
+                if row.state in {'pending', 'retry_wait', 'container_ready'}:
+                    from tubeforge.pipeline.series_release import predecessor_blocker
+                    blocker = predecessor_blocker(session, row)
+                    if blocker:
+                        row.error_message, row.updated_at = blocker, now
+                        continue
                 same_account_claim = session.scalar(select(DestinationDeliveryRecord.id).where(
                     DestinationDeliveryRecord.account_id == row.account_id,
                     DestinationDeliveryRecord.id != row.id,
@@ -450,7 +469,7 @@ class DeliveryQueue:
             attempt.remote_id, attempt.state, attempt.finished_at = remote_id, "accepted", now
             self._refresh_parent(session, row.publish_job_id, now)
 
-    def verified_published(self, claim: DeliveryClaim, *, remote_url: str | None = None, now: datetime | None = None) -> None:
+    def verified_published(self, claim: DeliveryClaim, *, remote_url: str | None = None, observed_visibility: str | None = None, now: datetime | None = None) -> None:
         if claim.kind != "verify":
             raise ValueError("publication needs a read-only verification claim")
         now = now or datetime.now(UTC)
@@ -459,6 +478,7 @@ class DeliveryQueue:
             if not row.remote_id or row.remote_id != claim.remote_id:
                 raise ValueError("remote publication identity changed")
             row.state = "published"
+            row.observed_visibility = observed_visibility
             if remote_url:
                 row.remote_url = remote_url
             self._release(row, now)
