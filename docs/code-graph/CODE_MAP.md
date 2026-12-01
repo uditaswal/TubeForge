@@ -1,7 +1,6 @@
 # TubeForge code map (read this before opening source files)
 
-Built **2026-11-30** from `dev` commit `94bec84` (`STAMP.json` has the exact numbers: 401 files, 8,325 symbols, 22,884 links, structural only,
-no model calls). It is a map, not the code: when a name here disagrees with the source, the source wins and this map is stale.
+Built **2026-12-01** from `feat/speech-pipeline` commit `02ad27e` (`STAMP.json`: 403 files, 8,356 symbols, 22,936 links, structural only, no model calls). It is a map, not the code: when a name here disagrees with the source, the source wins and this map is stale.
 Rebuild after you add or move modules: `scripts/code_graph.sh build` (1–2 minutes, zero tokens), then update the date in `AGENTS.md`.
 
 ## How to use it without burning tokens
