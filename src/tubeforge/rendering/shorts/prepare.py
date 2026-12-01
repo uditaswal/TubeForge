@@ -138,7 +138,8 @@ def synthesize(topic, settings, output, voice, channel_speed_scale=1.0):
                 parts.append(delivery.render(segments, synth, lambda: state["rate"]))
             audio, sr, result, warning = np.concatenate(parts), state["rate"], state["result"], state["warning"]
         else:
-            audio, sr, result, warning = speak(spoken_text)
+            from tubeforge.media import speech
+            audio, sr, result, warning = speech.speak_plain(spoken_text, speak)   # one call, or chunks when over the limit
             audio = compress_pauses(audio, sr, pacing.max_pause_seconds)
         raw = output / f"voice-group-{first:02d}-raw.wav"
         sf.write(raw, audio, sr, subtype="PCM_16")

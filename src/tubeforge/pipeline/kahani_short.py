@@ -21,7 +21,7 @@ import soundfile as sf
 
 from tubeforge.pipeline.channel_safety import DISCLOSURE_TEXT
 from tubeforge.providers.content import kahani as writer
-from tubeforge.media import finish, mastering, mix as narration
+from tubeforge.media import finish, mastering, mix as narration, speech
 from tubeforge.media import word_timing as alignment
 from tubeforge.rendering.kahani import captions
 from tubeforge.rendering.shorts import audio_health
@@ -30,7 +30,7 @@ from tubeforge.rendering.shorts.audio import synth_music
 
 SR = 48_000
 LEAD_S = 0.5
-LINE_GAP_S = 0.30
+LINE_GAP_S = speech.LINE_GAP_S
 SCENE_GAP_S = 0.55
 TAIL_S = 0.8   # the narration stem must have no silent gap of 1 s or more (om-video-quality audio-silence)
 SCENE_LEAD_S = 0.45
@@ -89,26 +89,21 @@ def kokoro_hindi_tts(model_path: Path, voices_path: Path) -> Tts:
     return shared_voice.kokoro_tts(model_path, voices_path, speed=1.08, lang="hi")
 
 
-def _trim(samples: np.ndarray, rate: int, threshold: float = 0.012) -> np.ndarray:
-    voiced = np.where(np.abs(samples) > threshold)[0]
-    if not len(voiced):
-        return samples
-    return samples[max(voiced[0] - int(0.02 * rate), 0): voiced[-1] + int(0.05 * rate)]
-
-
 def synthesize(plan: KahaniPlan, tts: Tts, *, ffmpeg: str, cancelled: Callable[[], bool]) -> tuple[np.ndarray, list[alignment.LineSpan]]:
-    """One TTS pass per sentence; sentences are placed with fixed gaps so every line's start and end are exact."""
+    """One shared speech pass per scene (``media.speech``: chunks of 100-200 tokens, never a lone fragment); lines are placed with
+    fixed gaps so every line's start and end are exact."""
+    from tubeforge.rendering.shorts.encode import RenderCancelled
+
+    speaker = speech.Speaker(tts, rate=SR, lang="hi",
+                             resample=lambda x, a, b: mastering.resample_soxr(x, a, b, ffmpeg=ffmpeg, cancelled=cancelled),
+                             cancelled=cancelled, cancel_error=RenderCancelled)
     clips: list[tuple[int, str, np.ndarray]] = []
     for scene_index, scene in enumerate(plan.scenes):
-        for sentence in writer.sentences(scene.narration):
-            if cancelled():
-                from tubeforge.rendering.shorts.encode import RenderCancelled
-                raise RenderCancelled("cancelled during voice synthesis")
-            samples, rate = tts(sentence, plan.voice)
-            clip = _trim(mastering.resample_soxr(np.asarray(samples, dtype=np.float32), rate, SR, ffmpeg=ffmpeg, cancelled=cancelled), SR)
-            if len(clip) < SR // 5:
-                raise KahaniError(f"the voice returned almost no audio for scene {scene_index + 1}: {sentence[:30]!r}")
-            clips.append((scene_index, sentence, clip))
+        try:
+            for clip in speaker.say(scene.narration, plan.voice):
+                clips.append((scene_index, clip.text, clip.samples))
+        except speech.SpeechError as error:
+            raise KahaniError(f"{error} (scene {scene_index + 1})") from error
     total = LEAD_S + sum(len(c) / SR for _, _, c in clips) + LINE_GAP_S * len(clips) + SCENE_GAP_S * len(plan.scenes) + TAIL_S
     voice = np.zeros(int(total * SR) + SR, dtype=np.float32)
     spans: list[alignment.LineSpan] = []

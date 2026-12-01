@@ -89,6 +89,12 @@ pages could push the assembled prompt over the ceiling, and the job used to fail
 now runs when the request is built (Studio, Batch plans, and "retry as new job"), trims excerpts before they are
 hashed into the source packet, and logs what it cut (`tubeforge.prompt_budget`).
 
+## Voice (all videos)
+
+`speech.chunk_chars` (200-600, default 400): the longest piece of text spoken in one go by any video voice (Story, Kahani, Docu). Long
+text is split at sentence ends and very short sentences are joined, because Kokoro rushes on long text and is weak on fragments. Read
+when a voice-over starts; applies to the next one. See `docs/speech-pipeline.md`.
+
 ## Video pipelines (read-only)
 
 A panel lists every video pipeline (Story, Kahani, Docu, Long-form script, Clips, Live clips and the retired 16:9 boxes):

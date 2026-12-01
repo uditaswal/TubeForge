@@ -20,7 +20,7 @@ The graph covers `src/tubeforge/` only: no tests (`tests/test_<module>.py` mirro
 | Area | Files / lines | What it does | Start here |
 |---|---|---|---|
 | `pipeline/` | 71 / 12.3k | The job engine and everything a job does after the script: voice, timing, render hand-off, QA, publishing prep, delivery queue | `orchestrator.py` (state machine, one `_run_stage`), `registry.py` (which pipeline a request belongs to), `reference_short.py` (Story Shorts), `kahani_short.py` + `kahani_local.py` (Hindi Kahani), `delivery_queue.py` / `delivery_executor.py` (uploads) |
-| `media/` | 6 / 0.6k | **Shared narrated-video stages** used by Story, Kahani, Docu: Kokoro voice, word timing, mix, mastering, finish | `voice.py`, `word_timing.py`, `mix.py`, `mastering.py`, `finish.py` |
+| `media/` | 8 / 0.9k | **Shared narrated-video stages** used by Story, Kahani, Docu: the one speech path (text prep, chunking, Speaker), Kokoro engine, word timing, mix, mastering, finish | `speech_text.py`, `speech.py`, `voice.py`, `word_timing.py`, `mix.py`, `mastering.py`, `finish.py` |
 | `rendering/` | 43 / 7.5k | Pictures: `shorts/` (Story look, HyperFrames), `kahani/` (React/SVG reel), `hyperframes_proto/` (CLI wrapper), retired 16:9 `preview.py` + `animated_*.py` | `shorts/story.py`, `kahani/hyperframes_renderer.py` (`build_project`), `loudness.py` |
 | `providers/` | 43 / 6.3k | Adapters: `content/` (Codex, Claude host runner, prompts, craft checks), `voice/` (Kokoro, Piper, Google), `media/` (Pixabay, Wikimedia, local graphics), `publishing/` (YouTube, Instagram) | `content/factory.py` (`ScriptOwnerRouter`), `content/prompts.py`, `content/output.py`, `voice/factory.py` |
 | `api/` | 34 / 6.7k | FastAPI app and every dashboard page/API | `app.py` (`create_app`, Studio), `batch*.py` (Batch plans, Day review), `runtime_settings.py` (Settings + `/api/pipelines`), `publishing_schedule.py`, `*_ui.py` (pages) |
@@ -48,7 +48,7 @@ The graph covers `src/tubeforge/` only: no tests (`tests/test_<module>.py` mirro
 | `clips`, `live-clips` | `production_mode source_clip`; live recorder | `clips/` | implemented |
 | `legacy-boxes` | prompts v1–v7 | `rendering/preview.py` | retired, kept (operator decision) |
 
-**Duplication rule:** a new look is a new renderer entry that reuses `media/`. Never copy voice, word timing, mixing, mastering,
+**Duplication rule (voice too):** all narration goes through `media/speech.py`. A new look is a new renderer entry that reuses `media/`. Never copy voice, word timing, mixing, mastering,
 mux or thumbnail code into a new module, script or `reels/` folder (`AGENTS.md`, "One production spine").
 
 ## Where do I find…
@@ -60,6 +60,7 @@ mux or thumbnail code into a new module, script or `reels/` folder (`AGENTS.md`,
 | How a Batch plan becomes jobs | `batch_plans.py` → `db/batch_plans.py::produce` → `scheduling/batch_requests.py::build_batch_request` |
 | Script writers, retries, the two-attempt allowance | `providers/content/` (`factory.py`, `host_runner.py`, `output.py`, `craft.py`), `db/script_routing.py` |
 | Exact-script mode | `providers/content/exact_script.py`, `pipeline/exact_fit.py` |
+| Voice: text rules, chunking, speed, which engine | `media/speech_text.py` (clean, spoken form, chunks), `media/speech.py` (`Speaker`), `media/voice.py` (engine), `docs/speech-pipeline.md` |
 | Loudness / mastering / music bed | `media/mastering.py`, `media/mix.py`, `rendering/shorts/audio.py` (Story master + SFX) |
 | Word timing (Hindi / English) | `media/word_timing.py` (Hindi), `pipeline/alignment.py` (English Story) |
 | Day review, approval identity | `api/batch_review_ui.py`, `db/batch_review.py`, `pipeline/publication.py` |

@@ -29,6 +29,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from tubeforge.core.app_logging import configure_logging, request_id_var
 from tubeforge.core.config import Settings, load_settings, validate_selected_provider
+from tubeforge.media import speech_text
 from tubeforge.api.scene_ui import SCENE_CONTROLS
 from tubeforge.api.design_system import STATIC_PREFIX, register_design_assets
 from tubeforge.api.link_intake_ui import LINK_INTAKE_SCRIPT
@@ -2095,7 +2096,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 try:
                     runtime.orchestrator.voice.synthesize(
                         VoiceRequest(
-                            text=voice_preview_text,
+                            text=speech_text.prepare(voice_preview_text, "en"),
                             language="en",
                             voice_id=voice_id,
                             section_id="dashboard-preview",

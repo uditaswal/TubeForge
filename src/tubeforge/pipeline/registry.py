@@ -15,7 +15,8 @@ LONG_FORM_PROMPT = "m6-content-long-v1"
 STORY_PROMPT = "m6-content-v8"
 
 # Shared stage names (see tubeforge.media and the shared pipeline modules)
-VOICE = "voice"                # media.voice / providers.voice (local Kokoro, Piper; optional Google)
+VOICE = "voice"                # the one speech path, see VOICE_PATH
+VOICE_PATH = "media.speech_text (clean, spoken form, chunks) → media.speech (Speaker) → media.voice (one Kokoro engine); Piper fallback and optional Google sit behind it"
 WORD_TIMING = "word timing"    # media.word_timing (Hindi, multilingual) or pipeline.alignment (English Story)
 MIX = "mix"                    # media.mix / media.mastering
 MASTER = "master"              # media.mastering two-pass, Shorts gate -15..-13 LUFS, TP <= -1.5
