@@ -1,0 +1,17 @@
+{
+  "path": "agent-kit/skills/improve-animations",
+  "files": [
+    {
+      "path": "AUDIT.md",
+      "sha256": "551c8473e20e5f4774680bc24d45e1c68e50992582720905c6b077756b7b5a55"
+    },
+    {
+      "path": "PLAN-TEMPLATE.md",
+      "sha256": "0a08ac8e23fd2082d7ffb86aeed7b789de77328c3cf874b16f1a755f2ef0a6ad"
+    },
+    {
+      "path": "SKILL.md",
+      "sha256": "d99e42e32e75cf94a798dc3a35c8ff6ef254917404caa679b3f7f1a8155df7f0"
+    }
+  ]
+}

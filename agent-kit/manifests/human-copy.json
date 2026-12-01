@@ -1,0 +1,33 @@
+{
+  "path": "agent-kit/skills/human-copy",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "86d0105e9e684cbb290b2b6b80ed81931fc71db0c18d6af6f58b7d442f386d68"
+    },
+    {
+      "path": "assets/VOICE.template.md",
+      "sha256": "3d533375425e036536fed7d4a445b1b2582fb265b43e5f1d5a1ea6075c538e0f"
+    },
+    {
+      "path": "references/game-text.md",
+      "sha256": "0500d9fc446ab96ec283db94eaf1275850766e3930bf7764fb931ef301550a65"
+    },
+    {
+      "path": "references/tells.md",
+      "sha256": "16599c9726ec22763d09b07a1c5fa3791b54ec970c352e20cddc46433a3eb7e2"
+    },
+    {
+      "path": "references/web-copy.md",
+      "sha256": "6f3e4e1bb5c1358aee0f0a76417fad8b34a75e4acb960fbe57559830d2b2282c"
+    },
+    {
+      "path": "scripts/rules.py",
+      "sha256": "3421f815841a6143bb9e8e9a358c2c714af060a7d65fc18906bb988a82f40ab3"
+    },
+    {
+      "path": "scripts/slopcheck.py",
+      "sha256": "b9ac9f3e6f38d83526e2631a6e13acb0c5bfd4f8e9d7c77d95875fd9b806a2e6"
+    }
+  ]
+}

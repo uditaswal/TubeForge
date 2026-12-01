@@ -15,6 +15,7 @@ Inspect and edit repo files, add tests, install Python packages in the project e
 ## Branches (hook-enforced: `scripts/check_branch_name.sh`)
 - Names are `<type>/<topic>`: `feat/`, `feature/`, `fix/`, `chore/`, `docs/`, `exp/`, `backup/`, `release/`. **Never `claude/`, `codex/` or any tool name**, including branches created by a tool's worktree feature — rename with `git branch -m` before the first commit.
 - Work on `dev` or a feature branch/worktree; one agent per branch. Post a review (changes + validation evidence). Remove the branch and worktree after merging.
+- Every merge into `dev` needs fresh explicit operator approval. Permission to push a feature branch is not permission to merge it.
 
 ## Before you start
 - `git status`, `git log -5 --oneline`, read `docs/HANDOFF.md`. Work only on the HANDOFF "Current focus" or what the operator asked; do not start frozen items.
@@ -37,6 +38,8 @@ Inspect and edit repo files, add tests, install Python packages in the project e
 - **Voice:** all narration goes through `media/speech.py` and `media/speech_text.py` (clean, spoken form, chunking); read `docs/speech-pipeline.md` before touching voice, speed or text rules. Never call Kokoro or write a TTS helper elsewhere.
 - After two failed attempts or at the agreed budget: stop, show rejected scripts and reasons, ask Codex, Claude or a revised brief.
 - Before any script, skill, research or scene-plan work read `doc-internal/CONTENT_SKILLS_CONTRACT.md`. `yt-script` is the only production narration skill. Never fabricate analytics, trends, sources or tool execution. Installed wheels must hash-match `.agents/skills`.
+- Shared user/coding skills and cross-agent setup live in `agent-kit/README.md` and its catalogue. Load only relevant skills; third-party guidance never overrides the production spine, approvals or host limits.
+- For the reusable Shri Hanuman ji mountain-flight illustration, read `examples/reel-art-hanuman-ji/ASSET_CARD.md`; reuse pinned SVG assets and a short recipe instead of regenerating geometry. It is one reviewed still-study pose, not an approved video or complete character rig.
 
 ## Mahabharata music intake
 

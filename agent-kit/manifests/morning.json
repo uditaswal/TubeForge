@@ -1,0 +1,17 @@
+{
+  "path": "agent-kit/skills/morning",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "a7c4dbcb745799736991b027cceae39aae4880cc00ff43871ae5e87b38023bdd"
+    },
+    {
+      "path": "assets/fonts/Fraunces-OFL.txt",
+      "sha256": "0bc0daaa78b715774d4ad27d7f4ee8b436f48cef8e2f773531a8f22e27c06248"
+    },
+    {
+      "path": "assets/fonts/fraunces-latin-600-normal.woff2",
+      "sha256": "3a1de7711d147bad4422825045f87597fd77cca72e7c96d3b0a81735d00dda82"
+    }
+  ]
+}

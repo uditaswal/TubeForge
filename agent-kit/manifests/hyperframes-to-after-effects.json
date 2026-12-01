@@ -1,0 +1,61 @@
+{
+  "path": "agent-kit/skills/hyperframes-to-after-effects",
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "1e657a8416c6a7f99c8f106db669218f04907ba02735a3a155b93a3b5e624e92"
+    },
+    {
+      "path": "SKILL.md",
+      "sha256": "c7f4cf8ea8a7b62960b81c11b5bfce21ebcce749c5796fa36e9c4f91eb62cc73"
+    },
+    {
+      "path": "references/how-it-works.md",
+      "sha256": "82e32875df3f87ffdbfe37d8a951994d7cbe43aa62f15eca139f5cf951950477"
+    },
+    {
+      "path": "references/troubleshooting.md",
+      "sha256": "116229330f148580f6b6701714ae884f398c6c21b07f108bb55398bdb4f82c34"
+    },
+    {
+      "path": "scripts/ae/build.jsx",
+      "sha256": "77a21c085d45165ba4f8c20e3ebc7c27080a7267fa0a31db8a4d1f0ef3eac5bd"
+    },
+    {
+      "path": "scripts/hf2ae.mjs",
+      "sha256": "0b23b3517c12295a3e3ba131ddab21bc58187350acf5b8cfbe89d031606b6ffc"
+    },
+    {
+      "path": "scripts/lib/ae.mjs",
+      "sha256": "c9cb0ce58eddbd4ba1df1ac3e528f41b6f58d01127bbf5286373ebeaf56f273f"
+    },
+    {
+      "path": "scripts/lib/env.mjs",
+      "sha256": "5c19f6285d8b7dc48b5a16fab0c57219f5e75741ad896fad6455a85d4b1a7281"
+    },
+    {
+      "path": "scripts/lib/export.mjs",
+      "sha256": "45d9a24aa79017d360d753de3f1419714a10b7d3d755828bd2ae612678bd0917"
+    },
+    {
+      "path": "scripts/lib/fonts.mjs",
+      "sha256": "c1ec7dee66a6c583d35624eaebee216607dfcbc6ff5dd1a52b74428d5508d285"
+    },
+    {
+      "path": "scripts/lib/page.mjs",
+      "sha256": "2a2926195e6caff08dafc1e9f8684e590b979f7a44be9d5b9df4fd44bfc16211"
+    },
+    {
+      "path": "scripts/lib/sampler.js",
+      "sha256": "fb6ea41779af6fee731325274f30d22c3ae32e4f8db3a926753dd8f501971918"
+    },
+    {
+      "path": "scripts/lib/text.mjs",
+      "sha256": "97472690261e56f2b112dd758d3f696484d1673e0b89e3f8b80cb969ae8f1e17"
+    },
+    {
+      "path": "scripts/lib/verify.mjs",
+      "sha256": "89f77733ecde3922c6dd25cdd1f1a0d734429ac15780a43663eb4c0e9b1506e7"
+    }
+  ]
+}

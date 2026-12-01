@@ -1,0 +1,9 @@
+{
+  "path": ".agents/skills/om-social-delivery",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "5d258c0afcb59bf45ccd238b6a1c29d6e27b320f49a638a603a30552877dc9a0"
+    }
+  ]
+}

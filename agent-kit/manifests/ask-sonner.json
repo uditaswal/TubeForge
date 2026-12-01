@@ -1,0 +1,13 @@
+{
+  "path": "agent-kit/skills/ask-sonner",
+  "files": [
+    {
+      "path": "API.md",
+      "sha256": "4bb06f482c5757529e3d7a672a30fbeed42d24919a63e2571384a9ce1549aa7f"
+    },
+    {
+      "path": "SKILL.md",
+      "sha256": "e30fe066ec0c1905a9116b36c6b8f6021bf8fc5682c39567464d6f2575241fc8"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "medium": "three static PNG illustrations",
+  "paid_generation_calls": 0,
+  "video_generated": false,
+  "library_sha256": "2406188c6433853408606b332f8525f751875cb2935b6a8b96115203f0375d37",
+  "sketch_sha256": "f70ae9eb60797167edb312a437a98e7ffe03f18aee18a744eeffbfafe1bc86da",
+  "images": [
+    {
+      "scene": "choice",
+      "width": 720,
+      "height": 1280,
+      "seed": 20261201,
+      "library": "p5.brush 3.3.2 standalone",
+      "elapsed_ms": 102881,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "file": "01-hanuman-ji-the-herbs.png",
+      "sha256": "33fc616d697628effd8db87975a3a614f8a30fa029c3dce81fdaa497f8d97360"
+    },
+    {
+      "scene": "lift",
+      "width": 720,
+      "height": 1280,
+      "seed": 20261201,
+      "library": "p5.brush 3.3.2 standalone",
+      "elapsed_ms": 85035,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "file": "02-hanuman-ji-the-lift.png",
+      "sha256": "ba9917a356401f690bd1cdfbc995f8f83a4defa60d24050c04a5d2d3789cf1b2"
+    },
+    {
+      "scene": "flight",
+      "width": 720,
+      "height": 1280,
+      "seed": 20261201,
+      "library": "p5.brush 3.3.2 standalone",
+      "elapsed_ms": 78367,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "file": "03-hanuman-ji-the-flight.png",
+      "sha256": "30c75fa8ec84cb0910dbf585b573c39912115b65971b0f90f6350fbd697e97fa"
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "path": "agent-kit/skills/real-sound",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "4810cd9a42676d927ca3cee29933bdbf2ddb92976e869fa439f38531bbc59a0e"
+    },
+    {
+      "path": "references/design-format.md",
+      "sha256": "d02b5163f1add9df79101b15493979b4afb0abd40221a63f78fb606cddbf7c24"
+    },
+    {
+      "path": "references/licences.md",
+      "sha256": "b3148cc87015d54ce30e0e0ac7117e1092cb3b64f034eca31e5ce8101a348374"
+    },
+    {
+      "path": "references/process.md",
+      "sha256": "10bac9eed994ead133699e22f5010f1fcb7a426c3037959abded7b77ee69d49b"
+    },
+    {
+      "path": "references/sound-design.md",
+      "sha256": "199c18ada0ff8a5782479bd41eb90fd2011eafa188a251a837f95b94bb5f5389"
+    },
+    {
+      "path": "references/troubleshooting.md",
+      "sha256": "15459cbac0dfb0b060ba0521f81e21ebc4aea9d3df09606e3ce1f4708daa2963"
+    },
+    {
+      "path": "scripts/analyze.py",
+      "sha256": "b3d450d895d74214656c290e9240848ac49ed03175451598f8e59a7872ced208"
+    },
+    {
+      "path": "scripts/arrange.py",
+      "sha256": "e90d919d0a9d3835e9a822ef5324d41afce74e39af7c2507b8e73fcb079c8552"
+    },
+    {
+      "path": "scripts/audit.py",
+      "sha256": "6c65d730dd98e25a3bea447ac21cd3ce0b5c0d29637a26ecfcfb9f0c43afd01b"
+    },
+    {
+      "path": "scripts/credits.py",
+      "sha256": "35f84bf5890adafb58bc0628f4208f80347468fd82fa805d66a25968ee28f545"
+    },
+    {
+      "path": "scripts/licences.py",
+      "sha256": "f45281439ef379828391cb68332c6555101a6297facd1180c38fbccc20af92b4"
+    },
+    {
+      "path": "scripts/master.py",
+      "sha256": "77a1f133ecc372c5166399ec3849826130c5be82faffd2236708522caaa28798"
+    },
+    {
+      "path": "scripts/mix.py",
+      "sha256": "4c3d5b94e6141a8bd8942ff6e95c28cd791361b0aeb3c08eea46c24c274256d5"
+    },
+    {
+      "path": "scripts/mux.mjs",
+      "sha256": "b387c76f5f940451a3af10c3535d00bd085fad017652e64b1344b719092c15bc"
+    },
+    {
+      "path": "scripts/qa.py",
+      "sha256": "0244b29ac1d3b7c891698889e20aa21ebef107b7a30a084c76f9ae77a90d2aa1"
+    },
+    {
+      "path": "scripts/variant.py",
+      "sha256": "39c5c35548c853c8b45da4436b4b6a11a1cdfe4b4dbedf490b9846f5c511772b"
+    },
+    {
+      "path": "templates/SOUND_BRIEF.md",
+      "sha256": "4f4f7fb073a93764b5f2dd1c26b3ef5f86992d60c9b532cd3b2c58db8279e808"
+    },
+    {
+      "path": "templates/arc.json",
+      "sha256": "25f36746c18468f38fe9dade8b4cfbdd9eacef6dd43b3bce8e61fa97d32ee902"
+    },
+    {
+      "path": "templates/audit_entry.json",
+      "sha256": "cc4dc8fa1fff459d60223a71f82f6c249c1cca97f6542ea2b906ff8c1b0ae4fe"
+    },
+    {
+      "path": "templates/cues.json",
+      "sha256": "8b4b60bef715948a3400a765937c5209ee98c3258fa35132f7b97b3d8a6ee303"
+    },
+    {
+      "path": "templates/design_fragment.json",
+      "sha256": "1388f4ebe4c08930f8b6db454497a5f7c873797e0821b697200a3d9288b601de"
+    },
+    {
+      "path": "templates/manifest_entry.json",
+      "sha256": "124447d4f563f8541518dc2bd10561e9d4b87a4137b74991197d191883edd93b"
+    },
+    {
+      "path": "templates/prompts/critic_director.md",
+      "sha256": "52840ae7b9cbbe8d6587a6a4f8a985ccf7537270abc1cdd4727983dc9597b6dd"
+    },
+    {
+      "path": "templates/prompts/critic_edges.md",
+      "sha256": "b23957fcb7b1e375fe319cb7ab49a26b5bf9d6f00f68eb4ebbc6bb054586c342"
+    },
+    {
+      "path": "templates/prompts/critic_masking.md",
+      "sha256": "96cedc89296263fa6cb3318328217ef29f0220655ff5975f19afe1d10809ac59"
+    },
+    {
+      "path": "templates/prompts/critic_sync.md",
+      "sha256": "607072d2858080a102a4d28c8b95160c8aa2c6f34590c03de52ea7ac4b648f17"
+    },
+    {
+      "path": "templates/prompts/critic_tonal.md",
+      "sha256": "32f52f61b31e67b4f16bb8bff37a64c55fd30b873f8ccb6839224c03edd002df"
+    },
+    {
+      "path": "templates/prompts/designer.md",
+      "sha256": "e077b95dc39d4e2feae6007cdc877529b3f66c018cc06717ccbe25e7435fd1c8"
+    },
+    {
+      "path": "templates/prompts/fixer.md",
+      "sha256": "619141714e4648cb3c90032ede95fa2438931e753a657a9c11481e70627a1a65"
+    },
+    {
+      "path": "templates/prompts/licence_audit.md",
+      "sha256": "a7c8aee51fe30bd06c4aef53ab83f6587310359db5418a7c374a3cbe1a3d8f96"
+    },
+    {
+      "path": "templates/prompts/music_supervisor.md",
+      "sha256": "a9fed9c3075ae1769717932e456b0b379940c264a951d6ccc563a6a41d1471ca"
+    },
+    {
+      "path": "templates/prompts/sourcing.md",
+      "sha256": "a05c61567e707187b6eb81a667931a4344b9374734ce3f8988e8d4f0ba76eac9"
+    },
+    {
+      "path": "templates/sounddesign.json",
+      "sha256": "cda74dd778db5ca0ebf6f51d62efef8545c1f39688a10b264a73d73391c26da5"
+    }
+  ]
+}

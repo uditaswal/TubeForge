@@ -1,0 +1,9 @@
+{
+  "path": ".agents/skills/yt-audit",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "0e7b7420eb3636fdb0dc0c1763aed3f3673b4c33bcf659712e3b97f2d5a95b65"
+    }
+  ]
+}

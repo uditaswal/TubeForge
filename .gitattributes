@@ -1,0 +1,5 @@
+# Imported skill corpora retain upstream whitespace; do not rewrite their bodies on import.
+# Secret/large-file guards still run. GitHub collapses vendor diffs, which remain inspectable.
+agent-kit/skills/** linguist-vendored -whitespace
+agent-kit/skills/openverse-media/** whitespace
+agent-kit/skills/shared-agent-kit/** whitespace

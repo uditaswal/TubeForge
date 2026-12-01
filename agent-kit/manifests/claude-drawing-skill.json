@@ -1,0 +1,1393 @@
+{
+  "path": "agent-kit/skills/claude-drawing-skill",
+  "files": [
+    {
+      "path": ".gitignore",
+      "sha256": "cc0bf909b531e1160011869c8a4867550172d13d4e89425d87b5dd2ce3f9bad1"
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "cf492d512a99a4a448596b0ee4f66c56896a3afa257a8e07465b8afbfae50c42"
+    },
+    {
+      "path": "README.md",
+      "sha256": "9097c69b942d349f49515e519a708c440eb2672454e80a7fbb2abaa31a368a94"
+    },
+    {
+      "path": "SKILL.md",
+      "sha256": "9f5d22be6e5becd9f119a68f61a64970263b32fab48c95492464225cc322fe85"
+    },
+    {
+      "path": "docs/GALLERY.md",
+      "sha256": "31967c881485d20fef00957f0880cf8234b24a64f70209de706cd5a2f18f7d87"
+    },
+    {
+      "path": "docs/GIFS.md",
+      "sha256": "eeb1f1a89e4ceacde6e41238c35e433cf294684baecc9e7c386ec6102a3ff01e"
+    },
+    {
+      "path": "docs/PRINCIPLES.md",
+      "sha256": "e6a980e3a53d07b379607e291d83c6c54ba89cc994cd4fdb1c3befc623c1b75d"
+    },
+    {
+      "path": "docs/PRINCIPLES.zh.md",
+      "sha256": "f4dd94540022da27eaf4375f159ae10c1c54307b32c9ccdd2484378f6aeef419"
+    },
+    {
+      "path": "docs/STYLES.md",
+      "sha256": "1b3b63754c1129589e19a15da88b659594a24fa945ecc556c123d507321c122c"
+    },
+    {
+      "path": "docs/STYLES.zh.md",
+      "sha256": "cc0bf8413d02f3d5bbd834bb5f576052655652e4f58ba3dee76a37aef6a101af"
+    },
+    {
+      "path": "docs/USAGE.md",
+      "sha256": "4fc91e1ed29ad06c4065aecc16df34746d840ab3bf3a07bc13a9b89520f5e6b0"
+    },
+    {
+      "path": "docs/hero.jpg",
+      "sha256": "485dc63fd99875d197edd77a40f6aef20ea300d1c98346482346f8709942bc88"
+    },
+    {
+      "path": "docs/thumbs/anime_summer.jpg",
+      "sha256": "495fcc6dc9f176f0f0ac2d315b5c34df55cacb0aede94517b2c687fc00056d30"
+    },
+    {
+      "path": "docs/thumbs/artdeco_express.jpg",
+      "sha256": "279ab69b9e98b4dd9fe8bc10c373b5569f1379ddced480e093ad14afcd04e587"
+    },
+    {
+      "path": "docs/thumbs/aurora_morning.jpg",
+      "sha256": "43aaa6f1e852988ddcba8282fa3008a109d21549279751b40d43c1b72b074a1f"
+    },
+    {
+      "path": "docs/thumbs/ballpoint_board_game.jpg",
+      "sha256": "38091b972f6caac9095c13a837f1a75daf1226146866013edd2a877cff7dd750"
+    },
+    {
+      "path": "docs/thumbs/bauhaus_form_colour.jpg",
+      "sha256": "0139c5a18556b1836a91b28c9d768b0b429ca60437c7d7dce743accd191baa0a"
+    },
+    {
+      "path": "docs/thumbs/bawansiqian.jpg",
+      "sha256": "e590fdf3d0c5ac759ff6d0ac5619df2768825567038ec90f7064a6e66fba00b2"
+    },
+    {
+      "path": "docs/thumbs/blackfigure_games.jpg",
+      "sha256": "8586a40b92d6b7b3f00a5e1d9a6b8d4278fb2da12306d2afa44539929df23f5b"
+    },
+    {
+      "path": "docs/thumbs/bluebook_shared_umbrella.jpg",
+      "sha256": "e301807e24eebcba1fb47be4ec3de3b87a15d82cfec41338ca5e12022ea98be0"
+    },
+    {
+      "path": "docs/thumbs/blueprint_lighthouse.jpg",
+      "sha256": "83328f67838b0583549fe60c7de87b4759cfda29ef6594beb58e2afe0bec0f72"
+    },
+    {
+      "path": "docs/thumbs/canvasboard_moving_plan.jpg",
+      "sha256": "0afda6467148278e145cbc941bbddfa63f45bbb972e3939479a635f4013d4ff9"
+    },
+    {
+      "path": "docs/thumbs/cartoon_toaster.jpg",
+      "sha256": "d8708433f89d424e055be1370945124687a2c71e0f47f6df2bd91f5bc3f81677"
+    },
+    {
+      "path": "docs/thumbs/cave_hunt.jpg",
+      "sha256": "d7b21753fbb3347e327e549b8a65b95ad8fb1dedadc82b31f063aa222347f0ba"
+    },
+    {
+      "path": "docs/thumbs/chalk_lesson.jpg",
+      "sha256": "b1271bb23f570417169a0893526a2cb79bed90049813e7d76b25d4f29d262934"
+    },
+    {
+      "path": "docs/thumbs/clay_lighthouse.jpg",
+      "sha256": "1ac57becda717003a97ac8c3b72f437acf242015a9cb67bd9c514908668cbe73"
+    },
+    {
+      "path": "docs/thumbs/codex_ornithopter.jpg",
+      "sha256": "245abd98c51f209a5b16b0b07130c0b9dbdc2ab25c442dca7260342ee74359d2"
+    },
+    {
+      "path": "docs/thumbs/colorpencil_dessert.jpg",
+      "sha256": "d162ddc07d46bb35e9658a334bba55da47cdb37e105c120fd446a8e7182ef9c3"
+    },
+    {
+      "path": "docs/thumbs/colortown_festival_steps.jpg",
+      "sha256": "45b037320b39570db56a3c036b60325242b0f711a069956b1b2b451453c77dbf"
+    },
+    {
+      "path": "docs/thumbs/comic_rocket.jpg",
+      "sha256": "63398f341fdc2aebe85ff852bcc9ae84e766e3b8f7397b7b10306a7bcdfb726d"
+    },
+    {
+      "path": "docs/thumbs/constructivism_radio.jpg",
+      "sha256": "b2c0dde2820c9f6112394bbc6dd83c11626e4be3668afec19e326470033b5462"
+    },
+    {
+      "path": "docs/thumbs/crayon_picnic.jpg",
+      "sha256": "d2a53de0aac62332775be774db7ad85405dd08228645ece8437afed371f3f85c"
+    },
+    {
+      "path": "docs/thumbs/crt_weather.jpg",
+      "sha256": "1e9360191a96d088282ba35ca3dafcb7005a5db95ae21a0195f11614bdccea02"
+    },
+    {
+      "path": "docs/thumbs/cyanotype_botanicals.jpg",
+      "sha256": "e2b19cec687c58d41ddf4a74fa491b97b2c1b4f9efc4ef5ef84e30d2dceb3f76"
+    },
+    {
+      "path": "docs/thumbs/cyberpunk_neon_street.jpg",
+      "sha256": "1d216a9e5d68d3627bc9655dd998435241ac5399ad32cd1869e0446327d5e6ca"
+    },
+    {
+      "path": "docs/thumbs/delft_canal.jpg",
+      "sha256": "5b63d373ff364c9844841a09b732a5d7c03e67ad37640a3410634905b23713c9"
+    },
+    {
+      "path": "docs/thumbs/dreamhills_long_walk.jpg",
+      "sha256": "6d56c62ee01a6513deac6d826d642c9f3690246d4894d028791c682a97e58cbd"
+    },
+    {
+      "path": "docs/thumbs/drybrush_noodle_counter.jpg",
+      "sha256": "a9d286a2eb7da974effbc5fecae3461271e7f0880154720dab66244013e0cd8b"
+    },
+    {
+      "path": "docs/thumbs/editorial_ideas.jpg",
+      "sha256": "6f8791eddb2524f4692a6dcaa35b0595b2575c81be1233a4f2a7460e2f87bedc"
+    },
+    {
+      "path": "docs/thumbs/flatvector_night_camp.jpg",
+      "sha256": "f052dfafec68857537bae48617a839720f5168abf05f4a451ac26cb1682ef308"
+    },
+    {
+      "path": "docs/thumbs/flexoki_pour_over.jpg",
+      "sha256": "6a03daa46d2a2e0788d60f988a60da61c9a6e629d3f330dd30e6e9c02964d53a"
+    },
+    {
+      "path": "docs/thumbs/gouache_rainy_day.jpg",
+      "sha256": "b5bdf7ed79bbda4f10a2c82c7c4a91beadb57260b26474b7905d381da2cfdf58"
+    },
+    {
+      "path": "docs/thumbs/grading_math_quiz.jpg",
+      "sha256": "e8bddfbe4f11667a143b538ff857c8c9fa2b0af86f7232aa01dcbabbf0c49c92"
+    },
+    {
+      "path": "docs/thumbs/grainbook_snow_walk.jpg",
+      "sha256": "bded6a2ee4fd9e7fb2a75ce4f49b7c0b8f83a557a75745fd40d05b427c718d26"
+    },
+    {
+      "path": "docs/thumbs/graphite_bicycle.jpg",
+      "sha256": "bf3d2abea13fb41dd76915eb8b8a1f7af6c4bf0cdd966a42c1330d4246a8693b"
+    },
+    {
+      "path": "docs/thumbs/illuminated_starchart.jpg",
+      "sha256": "a4aea0b647de068b1ad892e617dca4c2970ad88c135fa89560a7a44db8a1dd2e"
+    },
+    {
+      "path": "docs/thumbs/isometric_weather_island.jpg",
+      "sha256": "f8c946d9cb1e8c01caa7b73fa9a5df4a246396c575a9ade1cf6eb072ca7d1065"
+    },
+    {
+      "path": "docs/thumbs/jiangnan_spring_water.jpg",
+      "sha256": "f15f1002375c18a418bf4de272845892d324bba75ec046813707b7d3a7f26380"
+    },
+    {
+      "path": "docs/thumbs/letterpress_circus.jpg",
+      "sha256": "27c436fd1c5d472a8047a3d96f5bd540572883e14d6bdc71f6f6e5527851cf39"
+    },
+    {
+      "path": "docs/thumbs/lineart_paper_plane.jpg",
+      "sha256": "af9f2915928e31e9a694e5b7137720dce8c8f171884977325278ecb48e58c6c1"
+    },
+    {
+      "path": "docs/thumbs/lineprinter_launch.jpg",
+      "sha256": "d3b55e4b1f662004bee49aa1ca1661a820f13935cf20be3079234eef951cbbf9"
+    },
+    {
+      "path": "docs/thumbs/linocut_snowy_village.jpg",
+      "sha256": "8f05dfd41c2b2fd1e3e2be0ce352f6e087ffd4dec40d18d31d6d443abaec2995"
+    },
+    {
+      "path": "docs/thumbs/lowpoly_canyon.jpg",
+      "sha256": "bed768d1077d1513c99f4b3391f945a9f5e62877f6e02c8dc1c5ae24621d5901"
+    },
+    {
+      "path": "docs/thumbs/macpaint_garden.jpg",
+      "sha256": "a28bb4a059298bf3912292e9adcd3ec1b60e22ab9ea0a74c5bbdb638daa103f2"
+    },
+    {
+      "path": "docs/thumbs/morph_water_cycle.jpg",
+      "sha256": "2f98b0000df9a36cdb13e190927407103723e51cac3ebffb66af1bb0d73b1a24"
+    },
+    {
+      "path": "docs/thumbs/mosaic_harbor.jpg",
+      "sha256": "1b2be670f00d47cdb06ecb0b9034ac5bdf3184d90d46668cf84e178754e0cce1"
+    },
+    {
+      "path": "docs/thumbs/newscollage_curiosity.jpg",
+      "sha256": "e4e27ea9f82fe1e8a991472cf9b8ffad979610860205e8d556a16a73972a9e0e"
+    },
+    {
+      "path": "docs/thumbs/nocturne_lava_sea.jpg",
+      "sha256": "c2bc856bd72435ed476b6e1b7827de2c7be47f08e487629f27a160312cb531cf"
+    },
+    {
+      "path": "docs/thumbs/notebook_brewing.jpg",
+      "sha256": "b1272b526df3ce7b88d5e61326e10adf298fd215797291917003790017e611ba"
+    },
+    {
+      "path": "docs/thumbs/obsidianui_reading_notes.jpg",
+      "sha256": "3da10299ccb89455a2e3b154a075624b882f404b3898085c5dc007e97a20c6d3"
+    },
+    {
+      "path": "docs/thumbs/oil_wheatfield.jpg",
+      "sha256": "33c44af191b1bfd0666aa238a9d169f1c26b5a941fc1cffbb0da993dd2db9508"
+    },
+    {
+      "path": "docs/thumbs/oilpastel_warm_cup.jpg",
+      "sha256": "f4767a9ea096050b649ddf91d5e19192125a437df282b3e8bc4903a2d18db90a"
+    },
+    {
+      "path": "docs/thumbs/overlay_city_map.jpg",
+      "sha256": "657c5b6d371d49bb394db008d7ad0c17c124574cfa290fa0583c0f4f84fbe258"
+    },
+    {
+      "path": "docs/thumbs/panel_radio.jpg",
+      "sha256": "1f68b83e52c76d649e4b7ed2924ba5541e2b580def2c4687acc6f3db4a3750f6"
+    },
+    {
+      "path": "docs/thumbs/papercut_balloons.jpg",
+      "sha256": "b496ba15600b1c15fd596fe7501089be4ff6940d7f9acd947fd290702e3d8d08"
+    },
+    {
+      "path": "docs/thumbs/pastelui_packing.jpg",
+      "sha256": "645b642f68899a0cb13c786c742dfeb7b159493dcf9cd84dabf879848bb84bd6"
+    },
+    {
+      "path": "docs/thumbs/pastelvignette_marmalade_scarf.jpg",
+      "sha256": "06e9e57aacb41617b94b283b4712c8b6ab813e9d626445dd62894a57271d1c08"
+    },
+    {
+      "path": "docs/thumbs/patch_camping.jpg",
+      "sha256": "8e2dbebca5faaa14a9165e1da32640a37d3f29e3cb876b53e4554ccf397adbce"
+    },
+    {
+      "path": "docs/thumbs/pencilbook_tortoise_crossing.jpg",
+      "sha256": "6a1e3e4cae56d52cfa1cde39cd6d0c4e42ed9cfcbf1c40ca97bbf6ab3b5f7a3b"
+    },
+    {
+      "path": "docs/thumbs/penwash_neighbours.jpg",
+      "sha256": "e8a134e39881430747c437d654b3fe12b0a86f73444ab7bafb0dfd8ede60de8d"
+    },
+    {
+      "path": "docs/thumbs/perler_strawberry_coaster.jpg",
+      "sha256": "0e54905853ae212afc07a84bb630cf2225c76a3fb49d54bf76403cd87cb34cbe"
+    },
+    {
+      "path": "docs/thumbs/petroglyph_migration.jpg",
+      "sha256": "a4a06f3d6dc9064565619ed8e2ca7553bff2e7654d37db17af9d92ceabd6aec4"
+    },
+    {
+      "path": "docs/thumbs/pixel_rainy_cafe.jpg",
+      "sha256": "1dd301f34497c2356dd4e74963e5553aed6b30abfa48dc5ea2c49fb83b2cc982"
+    },
+    {
+      "path": "docs/thumbs/poetichalloween_ghost_jar.jpg",
+      "sha256": "ef0a7f27d0753ec1879b585d207918a2e29c4ab6e49650fec63f8dba0c391008"
+    },
+    {
+      "path": "docs/thumbs/popart_cat_moods.jpg",
+      "sha256": "dd531a01f713bbac1159149038fcc0f446590a817905746200ce676919c870e0"
+    },
+    {
+      "path": "docs/thumbs/rubberhose_morning.jpg",
+      "sha256": "9e498fdd61eddb307e935c1e0510cd9405ad9447cb23d2a0a7f1263de4f2f0b7"
+    },
+    {
+      "path": "docs/thumbs/shadowpuppet_cuju.jpg",
+      "sha256": "a49ba234771af68ed8a5e63c064be8150596c5f3d68dcb3ffab559d228343215"
+    },
+    {
+      "path": "docs/thumbs/silhouette_family.jpg",
+      "sha256": "814796a97bc052cd3efd64e01ca85856c42ab19b33611db190aa578d56e0ee43"
+    },
+    {
+      "path": "docs/thumbs/sketchbook_reading_hour.jpg",
+      "sha256": "0c6d05d9a1478aca897f73a19b2f8dd106937787f90421f99fe7d5c1984f7908"
+    },
+    {
+      "path": "docs/thumbs/soft3d_rise.jpg",
+      "sha256": "0c894c748de39b6316ac4de1f5c61b6cde6f20cc2dd9ecc55ed60eb22aea54af"
+    },
+    {
+      "path": "docs/thumbs/spotillo_rainy_saturday_wide.jpg",
+      "sha256": "e42c91b6ea9924448dabb9a31729a2872cc9713a106f51f774e16629babc21a2"
+    },
+    {
+      "path": "docs/thumbs/stainedglass_seasons.jpg",
+      "sha256": "a604d0290f7ec5e0f5f1e235946d2a82ff0fe0bf9cb496c442139ff4b4ece137"
+    },
+    {
+      "path": "docs/thumbs/stencil_kite.jpg",
+      "sha256": "6163078abc29bf23b3c9337e6778c951ca49806db0d024b64372c1c99271af00"
+    },
+    {
+      "path": "docs/thumbs/sticker_market.jpg",
+      "sha256": "4940bf2a5790b0bf1b41e9518fdf6fe58467521eb9454a3068b70d56d68cf95e"
+    },
+    {
+      "path": "docs/thumbs/stitch_sampler.jpg",
+      "sha256": "344944ea18d6751212aab82d1ffda4ff653d749c83d68ad0f9ecf7f8e928e249"
+    },
+    {
+      "path": "docs/thumbs/storybook_acorn.jpg",
+      "sha256": "40eb83e0a69d14b8873256b7dd2f2f006d16542b31d6a79bd04e5cd2cac2688b"
+    },
+    {
+      "path": "docs/thumbs/sunlitgreen_window_seat.jpg",
+      "sha256": "03d0b1653d82abcb6734c5acef682eb0caaedd0a6cc30b46bada2e762ba5c3dc"
+    },
+    {
+      "path": "docs/thumbs/synthwave_coastline.jpg",
+      "sha256": "4ae1abd6d9c7f375f11fc02b9715167b0dd3a017b03eda68fbf2ec74bd9f3c84"
+    },
+    {
+      "path": "docs/thumbs/thermal_kitchen.jpg",
+      "sha256": "34bcbc163cbb93e3b6f798b43c1b44945a1a0732eb04a33dfdabddd9464bf1a1"
+    },
+    {
+      "path": "docs/thumbs/tomb_harvest.jpg",
+      "sha256": "afbc5f24a8ed201a348cd4baefa52703153a1a4732393051626f8330a6680c22"
+    },
+    {
+      "path": "docs/thumbs/twilight_paper_kite.jpg",
+      "sha256": "8b380c6d4b54fc76136fa5d0f673138168e1e6a8370dccb7f1ff7317d18e86cb"
+    },
+    {
+      "path": "docs/thumbs/ukiyoe_fuji.jpg",
+      "sha256": "ea9785cad8b9882ecb65437d5c75a34f17d8958d678c0834a56989b41ba98acb"
+    },
+    {
+      "path": "docs/thumbs/vhs_birthday.jpg",
+      "sha256": "f88f37c3a473fe9c1c69f0e3a53fe00305949ba5228f6b5dc57ed8a655e7e21c"
+    },
+    {
+      "path": "docs/thumbs/watercolor_autumn.jpg",
+      "sha256": "8c8cad24c3869564368ff1db6b190f7280c7b34baa33d342a0ea339999e9f324"
+    },
+    {
+      "path": "docs/thumbs/xray_luggage.jpg",
+      "sha256": "b009c0a59b84318330f645eeb1e798b27a76e1dc98110b8a3244c6a0beb2d524"
+    },
+    {
+      "path": "examples/anime_summer.jpg",
+      "sha256": "5227da9961dd2050411563e2543ee52f09b7995244634504e4dd3e4178361561"
+    },
+    {
+      "path": "examples/anime_summer.py",
+      "sha256": "9429f8331eb6b1c15aaea2d93233741c5037adb7f0917bcd6b4413adc4bc54ec"
+    },
+    {
+      "path": "examples/artdeco_express.jpg",
+      "sha256": "dd6b1ab8d81284cfcee2bee4655a542b120795acde0d648cbae4e8b4ee55ac78"
+    },
+    {
+      "path": "examples/artdeco_express.py",
+      "sha256": "f40b3dce45e4ac95b4d4c5b8e976b074ed98e646269fe01bf2dd07366c918e9b"
+    },
+    {
+      "path": "examples/aurora_morning.jpg",
+      "sha256": "28e6c7dbd6276764e27d5ad76f73daac1fabba88581d552c006ea1bb43ce2f9b"
+    },
+    {
+      "path": "examples/aurora_morning.py",
+      "sha256": "567bfa0f5b3f4cc3a94a011a788b44ee6ba0e2219a9012bfd1b5952d1e45baf2"
+    },
+    {
+      "path": "examples/ballpoint_board_game.jpg",
+      "sha256": "11477800d68a3fa2e689bf5a668d7340885f76d7e87b0315ff98f3089f7e508d"
+    },
+    {
+      "path": "examples/ballpoint_board_game.py",
+      "sha256": "bdefa36db99e346ccbe8fbcf1a46c3fde18f1649467bc45cd94edb57c561f291"
+    },
+    {
+      "path": "examples/bauhaus_form_colour.jpg",
+      "sha256": "e423695ea83228f35d23a684e161384f24b1171d984400ea878ac22d91a082c1"
+    },
+    {
+      "path": "examples/bauhaus_form_colour.py",
+      "sha256": "34e1f77992be69b270118768b7f15db15409904730606012924a5831c9d94142"
+    },
+    {
+      "path": "examples/bawansiqian.jpg",
+      "sha256": "5ab4ea13561e3384bc035fba05d4ac375d3ba18cb2d1d7391f9cdba365dabf14"
+    },
+    {
+      "path": "examples/bawansiqian.py",
+      "sha256": "669dabe86d8653d281487d5d25ae99a05edab03e38cff9370a7ec9387e8e969b"
+    },
+    {
+      "path": "examples/blackfigure_games.jpg",
+      "sha256": "c11c67ba54983cd62cb0bd91a2727c739c5ab1a9e0b99b1c80cdd81168251b10"
+    },
+    {
+      "path": "examples/blackfigure_games.py",
+      "sha256": "e41410a60c740fe6edbe7130741a1b506ff712afa1cd5512b14c8674f60e5592"
+    },
+    {
+      "path": "examples/bluebook_shared_umbrella.jpg",
+      "sha256": "2248902489d64ce10cd79ec565afabbfe3eb3640cc207fd50a7001f2489345f9"
+    },
+    {
+      "path": "examples/bluebook_shared_umbrella.py",
+      "sha256": "59b1ab6dadbd0ef699c278c28380dd5cb0efba1006b9a91ef7bfe4b38109f364"
+    },
+    {
+      "path": "examples/blueprint_lighthouse.jpg",
+      "sha256": "38161280a483d0aedc5a21d525be715dd6883cffc0d0d6184b47d92046ca6c9e"
+    },
+    {
+      "path": "examples/blueprint_lighthouse.py",
+      "sha256": "595b899fa120c3f068c031a5179041111f0d96707acbb3408432c8c140bc8c73"
+    },
+    {
+      "path": "examples/canvasboard_moving_plan.jpg",
+      "sha256": "5c634deabf0c36ce9459723140323703f26dd19ae2abce4f124b28b595477dfb"
+    },
+    {
+      "path": "examples/canvasboard_moving_plan.py",
+      "sha256": "1f28f52e5862d4b4c0c081b4e328fc6da133dbf6cd0d02ecc50785c5cd61ad6b"
+    },
+    {
+      "path": "examples/cartoon_toaster.jpg",
+      "sha256": "79fb725d4b25bbf0e8e91f8376a50603047c7d4714010524f429bd98620083dc"
+    },
+    {
+      "path": "examples/cartoon_toaster.py",
+      "sha256": "291aabfcc649589cf7e8f175d491dd8c65de7f01721d0e7fb787498c2467da1b"
+    },
+    {
+      "path": "examples/cave_hunt.jpg",
+      "sha256": "4d36e94ad9584e7f2f1906d0d57ab7312e4f59e5976026097c62455e8601bf01"
+    },
+    {
+      "path": "examples/cave_hunt.py",
+      "sha256": "cc251bdb2315ee2fdb12a133515fd4e37d94336812b7fb6f92c418addbbeb01d"
+    },
+    {
+      "path": "examples/chalk_lesson.jpg",
+      "sha256": "1f6c2b409ba4dc64cfb9a681210d708579ddc9a4a27d06482ca82d0db73a02b2"
+    },
+    {
+      "path": "examples/chalk_lesson.py",
+      "sha256": "3be7c750d4de8aa5b266fbfde7f2982e85bb860cabb3e8c6b9f58f7622a94ab6"
+    },
+    {
+      "path": "examples/clay_lighthouse.jpg",
+      "sha256": "e9bce6533a8b7ad08ad495da5522888fdd42868ea2a5d9814dbd6e00da6b2042"
+    },
+    {
+      "path": "examples/clay_lighthouse.py",
+      "sha256": "266a5c0f4c0553067d3f46df26f99458b4776b3043bb341515fc4fb21f488412"
+    },
+    {
+      "path": "examples/codex_ornithopter.jpg",
+      "sha256": "f1ff3372cbff9ab2b030cebcc5c5fd512fd7efcfcc07c652b27890e611e2e25d"
+    },
+    {
+      "path": "examples/codex_ornithopter.py",
+      "sha256": "64b3d2878d724a5a723afefe294f7db307d8fa20e1575cf68524c5c5d44896d3"
+    },
+    {
+      "path": "examples/colorpencil_dessert.jpg",
+      "sha256": "5fd8ca3ebfced5bbbb506e59d7ca929c309eca22a2852a621967d26a5fdb0432"
+    },
+    {
+      "path": "examples/colorpencil_dessert.py",
+      "sha256": "8267b90247561a06659817fbfdd420bd05101a5943b981b76a960c21852528ab"
+    },
+    {
+      "path": "examples/colortown_festival_steps.py",
+      "sha256": "75f21556fa93d479ee045f5ccb762c638deaddf87aacc3dc0c0b7ad5a88eabc7"
+    },
+    {
+      "path": "examples/comic_rocket.py",
+      "sha256": "c3975ccb9720de752f004a15957f513d9b72a2ff1ceabcc16ad3e78e2d1acf6d"
+    },
+    {
+      "path": "examples/constructivism_radio.jpg",
+      "sha256": "3da77bc70404446d95fea38563f1c45536d76e404a1db4737390c6f7cd0ded15"
+    },
+    {
+      "path": "examples/constructivism_radio.py",
+      "sha256": "9dbdd8e3403643d90ad36cfd99dfd9463cff7593ae1c5c9d4680019d02476453"
+    },
+    {
+      "path": "examples/crayon_picnic.py",
+      "sha256": "5c36e3a1f0588ecca755fce15db809c42896e6b7fdd4720b7942177ef5261846"
+    },
+    {
+      "path": "examples/crt_weather.jpg",
+      "sha256": "23f78659304aa9104bf2f68acd7f52420502a5b186f6a1ae17174db101b97d5c"
+    },
+    {
+      "path": "examples/crt_weather.py",
+      "sha256": "0073d2abf0b3b8010c4da1fff8b167efed34062fc194fab43d100dbeecf58969"
+    },
+    {
+      "path": "examples/cyanotype_botanicals.jpg",
+      "sha256": "5fd3fcbea0036d29b48c91d45ca11d63480d9e07de98076f30473913541d5f96"
+    },
+    {
+      "path": "examples/cyanotype_botanicals.py",
+      "sha256": "7341056de49d60f8a4da907782645d4be6167e04bdb10ff90ad42478fcd488e1"
+    },
+    {
+      "path": "examples/cyberpunk_neon_street.jpg",
+      "sha256": "41d6aaba475886536867bc7d01a4e6420bc2f7fbd75777fceaa4c13000caf37c"
+    },
+    {
+      "path": "examples/cyberpunk_neon_street.py",
+      "sha256": "81d4ac54ef2ac15e7fa9eccf065537da4f922ca266c54b282575fba533126a93"
+    },
+    {
+      "path": "examples/delft_canal.jpg",
+      "sha256": "1a12f7a8d0c02eb30d46ae31cd5e82f9bad6ab6a3db40260d6a0fe5145191378"
+    },
+    {
+      "path": "examples/delft_canal.py",
+      "sha256": "08f98caad2b314d6cb8b19c2fb848a702b504f058ae7fdf71d8a5dfffa9d02c0"
+    },
+    {
+      "path": "examples/dreamhills_long_walk.py",
+      "sha256": "0f17a1a38d3408c31579bcb4e632ae578d36d85464deb887ae0e81de2a43dff4"
+    },
+    {
+      "path": "examples/drybrush_noodle_counter.jpg",
+      "sha256": "65e6e2f534f17f4a8712162859b5e0a234d8dac3e2ef9871312e982ddc9c828d"
+    },
+    {
+      "path": "examples/drybrush_noodle_counter.py",
+      "sha256": "c57eb544d1e311bb580e61fd0464591e6fd0256c9e85c4242d03a800bd62f936"
+    },
+    {
+      "path": "examples/editorial_ideas.jpg",
+      "sha256": "0438b6d22ac102dae7fab1087d07fa8eaa8b69e24b8da83af0b148b7b426da8a"
+    },
+    {
+      "path": "examples/editorial_ideas.py",
+      "sha256": "76632a462c4638988f3ad662709590caa07661394e51b6e147dd8179c432aa5f"
+    },
+    {
+      "path": "examples/flatvector_night_camp.jpg",
+      "sha256": "9dc48301082f72bd680b09b579dfc107911dcbb990daa6825ddad3e5bc0eefb3"
+    },
+    {
+      "path": "examples/flatvector_night_camp.py",
+      "sha256": "6a87087c65e25cb0920fb4450aa2b1df59276b2d11b17147fa532935a9c51284"
+    },
+    {
+      "path": "examples/flexoki_pour_over.jpg",
+      "sha256": "dc14fc527bcc033083918e5cdeaa51a753dfaef1256c284ac31380f098389783"
+    },
+    {
+      "path": "examples/flexoki_pour_over.py",
+      "sha256": "e0867fa85ddeea3c49c2f10bec6ec290939f650bb089ca82fc21501b603a8926"
+    },
+    {
+      "path": "examples/gouache_rainy_day.jpg",
+      "sha256": "3bfb11140e45d13d224dae1776a4da87c49434c67b65bf9b76886b879217a43d"
+    },
+    {
+      "path": "examples/gouache_rainy_day.py",
+      "sha256": "15f8281ec6c35b205ffee66aeefa35022b9436b4b8daafcc572bb9fad169402d"
+    },
+    {
+      "path": "examples/grading_math_quiz.jpg",
+      "sha256": "6efcb25743efdfb840d40cbe9857844fefabb2a51f50dda9f1682c23d30a2a10"
+    },
+    {
+      "path": "examples/grading_math_quiz.py",
+      "sha256": "7d6b5d9b072515f59116c812403319ad2c4a26b2a67fc2bb7641bd65aa417b2a"
+    },
+    {
+      "path": "examples/grainbook_duck_pond.py",
+      "sha256": "37728d88248fb6db90bd27c5b6377bb1623e7d1ce6377fa6db69bf07177b5046"
+    },
+    {
+      "path": "examples/grainbook_snow_walk.py",
+      "sha256": "1bbd14d73261f0406355d2d1d9860ee7f3be9aefa965d6e7a2b8322d32f3ccbe"
+    },
+    {
+      "path": "examples/graphite_bicycle.jpg",
+      "sha256": "a3161736f2d7e7357a8ab35f8b292b5f37c831f139491b9f57bd62862af90554"
+    },
+    {
+      "path": "examples/graphite_bicycle.py",
+      "sha256": "18cf677a76b26abcdb9b5e9417231a583790c764051741f3f991b5a2722a5fdb"
+    },
+    {
+      "path": "examples/illuminated_starchart.jpg",
+      "sha256": "ddb494ec009e5bb2c3b074aa955d871402b50d620f02ec30f83612402e2607f0"
+    },
+    {
+      "path": "examples/illuminated_starchart.py",
+      "sha256": "b3277460390dbdda8e1fd94246d80d176efc434dc1d1d1a2f0be775e794371db"
+    },
+    {
+      "path": "examples/isometric_weather_island.jpg",
+      "sha256": "fb3cdac5d759854d7456eca9da8234dfe87a453559f32d4bcb424dda3ff0f872"
+    },
+    {
+      "path": "examples/isometric_weather_island.py",
+      "sha256": "94a6b4e60e7cb2552f57d337267affc4fac52edfd3e1555c79d2197a04f9ee8d"
+    },
+    {
+      "path": "examples/jiangnan_spring_water.jpg",
+      "sha256": "d4378f64f154c8a228912799e52d715eaec0f0533a036432035175a89ad46379"
+    },
+    {
+      "path": "examples/jiangnan_spring_water.py",
+      "sha256": "c56e67da714fd8234ee44e2f3222fd7f82cc29df4cd4b959b9ede93ce3882c1e"
+    },
+    {
+      "path": "examples/letterpress_circus.jpg",
+      "sha256": "a801e281b028ca488906354f736a94ed8a8e4317c41bd6ca4409b242a8965e74"
+    },
+    {
+      "path": "examples/letterpress_circus.py",
+      "sha256": "a36934627f7057bad54a751060dd301a463ccb722bcfc56223ca312cbe884743"
+    },
+    {
+      "path": "examples/lineart_paper_plane.jpg",
+      "sha256": "3fef55c2238fb04574381e1384497c48ef843f7cb72b0b002349137ce82e6094"
+    },
+    {
+      "path": "examples/lineart_paper_plane.py",
+      "sha256": "e3a833c9139352199a6d58df3de7110dc1764bb86b5c055b3d98001bed506033"
+    },
+    {
+      "path": "examples/lineprinter_launch.jpg",
+      "sha256": "0bfe4dd8f31c606b0fb1794363fbf434a85dd1f0f6421f58bcd96224005737b0"
+    },
+    {
+      "path": "examples/lineprinter_launch.py",
+      "sha256": "59a005a9ec112d153a1ae57153e46f2127abc716e1ffb90ef6462f2161bfd195"
+    },
+    {
+      "path": "examples/linocut_snowy_village.jpg",
+      "sha256": "b1806e302102b6e9ac6f288f207e74b8a3f10d0dac23c4dc045d1ed7d4b0c2e3"
+    },
+    {
+      "path": "examples/linocut_snowy_village.py",
+      "sha256": "fc11289c8a8213e634bc1ae27a6a0e69bc0cf15e67cbf9d3eec8da9e3e43d194"
+    },
+    {
+      "path": "examples/lowpoly_canyon.jpg",
+      "sha256": "5419661e4d9101f14794c00a9906ffd5bbc39aa81b107eae4b73f4905cf76e96"
+    },
+    {
+      "path": "examples/lowpoly_canyon.py",
+      "sha256": "d5935c6267d01a0de15f5b6aa055ffc6d2a9193c1ad9d2fbc26245826935e898"
+    },
+    {
+      "path": "examples/macpaint_garden.jpg",
+      "sha256": "9c4e6aaf674b5e8f2cedd797942b8dbe3ae9087d3a142d4db242dbd4fbdc65c8"
+    },
+    {
+      "path": "examples/macpaint_garden.py",
+      "sha256": "84e3b1452ce7fc687e9c4c37b373ffd61cf32835d6b519fe1bcc8bcdd0a90a90"
+    },
+    {
+      "path": "examples/moon_river.jpg",
+      "sha256": "2547a063ce0d3b05c4d44ff2972e219dec7404cd48cb8c9bef6b4509dcd2e56c"
+    },
+    {
+      "path": "examples/moon_river.py",
+      "sha256": "03f6fa152d41b569079f8171635acc2970c3307f84a3f2fcef3ffb93280e40b5"
+    },
+    {
+      "path": "examples/morph_water_cycle.jpg",
+      "sha256": "966603bcf73a2d179387aae6c0c5c584eba0e33e9e148c7ab446159819c702b9"
+    },
+    {
+      "path": "examples/morph_water_cycle.py",
+      "sha256": "8869b30dacf312e60a063a0553741a2dfe915ce589a5f2a8c576d347088d6fb3"
+    },
+    {
+      "path": "examples/mosaic_harbor.py",
+      "sha256": "bfb0a6005bc9c87cd7f3d9dc95f8eba5b2e72da6cddc826d15d771f7aebfab44"
+    },
+    {
+      "path": "examples/newscollage_curiosity.jpg",
+      "sha256": "1ea4e3d1608d2707998a3b00c31ea0be3eff5232ace00083d7bfce480bfb6d57"
+    },
+    {
+      "path": "examples/newscollage_curiosity.py",
+      "sha256": "797924cce829310b75b51f6b65d0c21860eba5dc4bde3e88a53a5e5cd8a0e389"
+    },
+    {
+      "path": "examples/nocturne_lava_sea.jpg",
+      "sha256": "7c5bc4fb4018b28834d3af999827be01f60f073700d7dbf97464a87360e05408"
+    },
+    {
+      "path": "examples/nocturne_lava_sea.py",
+      "sha256": "c9484284b58088c6d9cb27d5dc0c346902a9474672a2a2fb9bca1ca37668e3a8"
+    },
+    {
+      "path": "examples/notebook_brewing.jpg",
+      "sha256": "5bf02847eee936b1b75b00983d9cafed0661d3a55984a1baef8d5d0c489ce4b7"
+    },
+    {
+      "path": "examples/notebook_brewing.py",
+      "sha256": "8bf79a52a91952085605b88ff3b169a99a6a685c82b0ef547101ffdd4f3f75c0"
+    },
+    {
+      "path": "examples/obsidianui_reading_notes.jpg",
+      "sha256": "5df5308cd1a59f40d6010ec2664d5f786c81df73c795cf3ce7a5e187cfdfb37f"
+    },
+    {
+      "path": "examples/obsidianui_reading_notes.py",
+      "sha256": "f875b8246a30045a3368899b9c9bc49907caead890a3f8354ae3b31b44f8c842"
+    },
+    {
+      "path": "examples/oil_wheatfield.jpg",
+      "sha256": "7c081ac8dfd681ca952a6a6560ce6c302d5b7551683dbe33e2a1056f897702b2"
+    },
+    {
+      "path": "examples/oil_wheatfield.py",
+      "sha256": "0a4959d7bbef76676247873a93dcd1a7a03bc1b1fbc9276dfb1bf1663a2b10eb"
+    },
+    {
+      "path": "examples/oilpastel_warm_cup.py",
+      "sha256": "5fb8d57b0fcde672e6b0acddfad1d3692d8910d62ab3e14cd6278f63fa837bfb"
+    },
+    {
+      "path": "examples/overlay_city_map.jpg",
+      "sha256": "8f7c13d9b88a82a73f1ec2b5adf801c5849a40743b5d8fce8ebb443eaf9a060c"
+    },
+    {
+      "path": "examples/overlay_city_map.py",
+      "sha256": "1b968c05c1cea64fe013e548f4eabdcba61383edd2e81695a5e9f829c3d6da86"
+    },
+    {
+      "path": "examples/panel_radio.jpg",
+      "sha256": "b07c5ab89252f50626d17ab7a754a269a6862da1343f229e14cf8970182ed6b2"
+    },
+    {
+      "path": "examples/panel_radio.py",
+      "sha256": "eb5717f3382d24d145f18693bef3ab23771a99d5c849058a082f9d3edaa8ccbc"
+    },
+    {
+      "path": "examples/papercut_balloons.jpg",
+      "sha256": "faa1628c98bc362f542aabe9b21a7d2ac2805a401a0e84b7a87faa31110c2c8a"
+    },
+    {
+      "path": "examples/papercut_balloons.py",
+      "sha256": "6fa5913e90b858a05017bdc29a0b44148714a69ce91e48e5be26e17e582ec141"
+    },
+    {
+      "path": "examples/pastelui_packing.jpg",
+      "sha256": "2371cc32801d24d5d5785149c6e6b8bca07d0f49fed3f2fdf93dcea259fa4009"
+    },
+    {
+      "path": "examples/pastelui_packing.py",
+      "sha256": "6f919ee8f5f4b5ee879ef2d53473250a1ef02a144e5d0a8a3fcea693c0404f72"
+    },
+    {
+      "path": "examples/pastelvignette_marmalade_scarf.jpg",
+      "sha256": "3ad75ce0098667497cd16e3da528b73b318895549fd41eb28460ea9ba2945ee1"
+    },
+    {
+      "path": "examples/pastelvignette_marmalade_scarf.py",
+      "sha256": "0162d1ad5abcbf5f0880538a63e58d4aae56515716ca850bf6911d83fe98a265"
+    },
+    {
+      "path": "examples/patch_camping.py",
+      "sha256": "376a2bcaf4d5457ba842439d4e999a18963c348060508e3e323cc7b1b8ad3054"
+    },
+    {
+      "path": "examples/pencilbook_tortoise_crossing.py",
+      "sha256": "d84e8f5a92370a8dd373a7b8f330fd674de6cbaaeeae3682643a49dbc26ee6ca"
+    },
+    {
+      "path": "examples/penwash_neighbours.jpg",
+      "sha256": "cbee860cd3a7c1021001bef66c974b18d9eb146b21722cd9d6c846c270acca57"
+    },
+    {
+      "path": "examples/penwash_neighbours.py",
+      "sha256": "16c348601834c0c4b417a8989f5d19081ffc691770c20ea03f61686e6371d3cb"
+    },
+    {
+      "path": "examples/perler_strawberry_coaster.jpg",
+      "sha256": "06010d4956561286c2c975bba2d8d37d0d8fef537ea1034a62f9130a8e73ee39"
+    },
+    {
+      "path": "examples/perler_strawberry_coaster.py",
+      "sha256": "cbbed2ce1a6ff693581b3b077955621c3f5779ece2354f62aad32b61afc88770"
+    },
+    {
+      "path": "examples/petroglyph_migration.jpg",
+      "sha256": "8268e6279d049452c5712e218f4c78c6781673fae85a18b9ce06b3e19f213320"
+    },
+    {
+      "path": "examples/petroglyph_migration.py",
+      "sha256": "8413ff72c1120655d2a4101e3f133b40a1b365d0f187c06492eea66fc2a908a6"
+    },
+    {
+      "path": "examples/pixel_rainy_cafe.png",
+      "sha256": "e904ffe3905aa3c823bd0b27fdfe402234f358c1e9d123e2b089e94b530e5017"
+    },
+    {
+      "path": "examples/pixel_rainy_cafe.py",
+      "sha256": "4f3cf12a650677d24b344dcdf168b5193491c69eb66c2fbe7c3307fd922d2f03"
+    },
+    {
+      "path": "examples/poetichalloween_ghost_jar.jpg",
+      "sha256": "ab353bbb35d448ea313d7d748c121aca0664b747c8abe7546c26c2cc3c0003ff"
+    },
+    {
+      "path": "examples/poetichalloween_ghost_jar.py",
+      "sha256": "a3e6706558bf51fd39c2b715260427a21edece265a8691a8b7824dd03518caff"
+    },
+    {
+      "path": "examples/popart_cat_moods.jpg",
+      "sha256": "d2fc731aec98b2c7f59edb34e794231b54d0e125df624829a785249ec2be3290"
+    },
+    {
+      "path": "examples/popart_cat_moods.py",
+      "sha256": "aae79c804c299a15e2e60a454cd9cd4bc78bfc548b530a2fc35c0441936a4c6f"
+    },
+    {
+      "path": "examples/rubberhose_morning.jpg",
+      "sha256": "80bb4a16c6ac810fb6c3181edc04a38e6821d6b7ab742e2096ea46c1096eff13"
+    },
+    {
+      "path": "examples/rubberhose_morning.py",
+      "sha256": "e16c16af0cb410715fb6905b6c3cbdfb87244c277d4804dc02bd5436a9c3a33c"
+    },
+    {
+      "path": "examples/shadowpuppet_cuju.jpg",
+      "sha256": "716e9ad479ac8948747fd8f0be92e8fdab6feeabad37a9a79847fb2e7d574190"
+    },
+    {
+      "path": "examples/shadowpuppet_cuju.py",
+      "sha256": "68f0da084b07eeb3c58d8aeef8c73e70df93018afa549871ffca5cd188793670"
+    },
+    {
+      "path": "examples/silhouette_family.jpg",
+      "sha256": "9251c719fea4f121cc16bf1a2d73dd9c4c9b298d343b725ee41b8650d44b368e"
+    },
+    {
+      "path": "examples/silhouette_family.py",
+      "sha256": "73fb08c1611c07501204ca841e572b1c8da4efe93a810441119c3247b0963937"
+    },
+    {
+      "path": "examples/sketchbook_kite_day.jpg",
+      "sha256": "2efae44d7655618d8f1c6e7fab4686e0d5cb8b0caba1ed86fa7cfc5d763f1b1c"
+    },
+    {
+      "path": "examples/sketchbook_kite_day.py",
+      "sha256": "4ead412375720338352ab7056dfd809627532c29d80302a0a6a7dc260eb97d23"
+    },
+    {
+      "path": "examples/sketchbook_reading_hour.jpg",
+      "sha256": "66d45a25b4dfd0b2be4d2c698b2d46d8f51a5434c579b98ddb7cb6ce9f882896"
+    },
+    {
+      "path": "examples/sketchbook_reading_hour.py",
+      "sha256": "91ad327562b85092d8148bce6243fa4ddfa0e6fd459008e083b9ae48205d736a"
+    },
+    {
+      "path": "examples/soft3d_rise.jpg",
+      "sha256": "b0b7ef6353d650d4d1e878fc934f7f23cf479a73164d719ac2ac48af10c739fc"
+    },
+    {
+      "path": "examples/soft3d_rise.py",
+      "sha256": "1c496477b4ff2a43e465018c115a7d0a9e89390dfdb4cf44327c099f19a766d6"
+    },
+    {
+      "path": "examples/spotillo_rainy_saturday.jpg",
+      "sha256": "b34febc41a0fe17adb3e664ebd178ced2e538046518a0a729c956848bcee0e54"
+    },
+    {
+      "path": "examples/spotillo_rainy_saturday.py",
+      "sha256": "a37267c0ca17737359dab5b164c8415c695f6e1176779b4f44b729c88c198a3d"
+    },
+    {
+      "path": "examples/spotillo_rainy_saturday_wide.jpg",
+      "sha256": "a7cbca2e39868e86e362bf590f17a8cdef666269e7310d548139d3a4c6c81fe9"
+    },
+    {
+      "path": "examples/stainedglass_seasons.jpg",
+      "sha256": "c3f0a94726ae94e05d8e1903a554a114bdd50d7eb7430cb4b7a563a652a4f5ba"
+    },
+    {
+      "path": "examples/stainedglass_seasons.py",
+      "sha256": "9dcc052932bef8c8ebfa5b70270da6d43c81e45f964d53480e8a5084e91c4e11"
+    },
+    {
+      "path": "examples/stencil_kite.jpg",
+      "sha256": "42a5fd15456a9a7799b8a88372d76567181bf20aa911032bbe1ae9c42de56131"
+    },
+    {
+      "path": "examples/stencil_kite.py",
+      "sha256": "25e37b59eb57dccf3f5ae0886f4f9f5cacc844289da3d0f20d8fcf5617396540"
+    },
+    {
+      "path": "examples/sticker_market.jpg",
+      "sha256": "505950274225b5e3a5a4135df033667b077e6799c9b29ea291a2b2a06044d7ac"
+    },
+    {
+      "path": "examples/sticker_market.py",
+      "sha256": "d3ac96b9bcf7152aa9b5ce7483c9ca22c2e930698ed2a0b5a121c648cae1369a"
+    },
+    {
+      "path": "examples/stitch_sampler.jpg",
+      "sha256": "acf1e42b937b4104caad0413a8bebaf1413dd5e1fb48061fdaa373cb5033c39c"
+    },
+    {
+      "path": "examples/stitch_sampler.py",
+      "sha256": "53fc211f3b1ace6dd83eec743261c634dedc6c2659ca5dedf0b8df5c01763e77"
+    },
+    {
+      "path": "examples/storybook_acorn.jpg",
+      "sha256": "3547fd24d691bc8851c86a7ec3c92084fdc97a5eb99ede5f49acb75face9d95c"
+    },
+    {
+      "path": "examples/storybook_acorn.py",
+      "sha256": "a1727887eb6da531ff000bded6f7d24e04286520030236f75505f31eb9e96f41"
+    },
+    {
+      "path": "examples/sunlitgreen_stream_steps.jpg",
+      "sha256": "852051898ab934a922191cbbcdb09d458d107217a5ac5fc3bce1152c43699125"
+    },
+    {
+      "path": "examples/sunlitgreen_stream_steps.py",
+      "sha256": "a97133ef509655b9d0b352e428c261c6d99f55f2e2bf969df8aac8eddf0375cb"
+    },
+    {
+      "path": "examples/sunlitgreen_window_seat.jpg",
+      "sha256": "33b56ad6746fa60599d93a2f663fabddb3763119287cf33e5bc58f52c795ad94"
+    },
+    {
+      "path": "examples/sunlitgreen_window_seat.py",
+      "sha256": "88c6539e5805c597cac30fc6915b81b2b56e1d2072f2c1453e15d047e4c6a2e4"
+    },
+    {
+      "path": "examples/synthwave_coastline.jpg",
+      "sha256": "793d5b98e45ee0f606f336cd0d7e19a14fe82e8dce612c33b665afbde9a03198"
+    },
+    {
+      "path": "examples/synthwave_coastline.py",
+      "sha256": "c10d07ac512823064d17f46c1d385fb31e8282afa097a7ec2d03612093552603"
+    },
+    {
+      "path": "examples/thermal_kitchen.jpg",
+      "sha256": "74458395fb9f069625b6fd10e90e4fcddbc66c59cd8308e3058871d31863cef5"
+    },
+    {
+      "path": "examples/thermal_kitchen.py",
+      "sha256": "a5b356881478b7ef46b4633b699a4f1763b8ee963bce50a9de401f379360c1ce"
+    },
+    {
+      "path": "examples/tomb_harvest.jpg",
+      "sha256": "e0dd13021a06f9c7663a7badc99635ebc39c1d604423c4c7b0ea3ef9eb2feda9"
+    },
+    {
+      "path": "examples/tomb_harvest.py",
+      "sha256": "3957b65fd94662196a3be84e4f2e973115120e7347a4424bef977e7fc2258810"
+    },
+    {
+      "path": "examples/twilight_paper_kite.jpg",
+      "sha256": "cf4f026cacea7d84b218312814ef5beff8c3eaac45984faa4666a291c379d750"
+    },
+    {
+      "path": "examples/twilight_paper_kite.py",
+      "sha256": "811a23baae4d3ba2582ca5ba8c4c000521d052cf10f713dd70b1155445b4b01d"
+    },
+    {
+      "path": "examples/ukiyoe_fuji.jpg",
+      "sha256": "bcf7a2a18e0afe6fb854a141914a52730f20ab81a7f0326e793e95da69a69785"
+    },
+    {
+      "path": "examples/ukiyoe_fuji.py",
+      "sha256": "3361bae14c793fcc4e4f4ab6bea06b9a89142b206744311fa8b65dd5c5a2a7b6"
+    },
+    {
+      "path": "examples/vhs_birthday.jpg",
+      "sha256": "795899fdccc9fb10dd959c794ce4c9d5b92e53d5e799760590dd711eb384784a"
+    },
+    {
+      "path": "examples/vhs_birthday.py",
+      "sha256": "344700da9770e43573cc1f8fba40a2bc8ec6d837c2c36deda44285af7c3f6f41"
+    },
+    {
+      "path": "examples/watercolor_autumn.jpg",
+      "sha256": "9664157accb9fed716cd0fd117a107f229b56bd9026d107ae45a51ec9957ad80"
+    },
+    {
+      "path": "examples/watercolor_autumn.py",
+      "sha256": "32a4d6d4fe918f2c41e129653079705d06cd6d2b33002303eae2082d238c604a"
+    },
+    {
+      "path": "examples/watercolor_washes.jpg",
+      "sha256": "c76882de13bac05168ef0e4fe7c8488eb05dfef2784ad0e548d5673416890d36"
+    },
+    {
+      "path": "examples/watercolor_washes.py",
+      "sha256": "98d931f7cf96d86bce915ab282d8c576c31a8745b06550302f83a65621417eeb"
+    },
+    {
+      "path": "examples/xray_luggage.jpg",
+      "sha256": "52e88bb1a80142a489880fb470c55784868f0e042e7010a85c632cb1001b527f"
+    },
+    {
+      "path": "examples/xray_luggage.py",
+      "sha256": "dcefe31de6d7548987208e38754de6dde9bfaf991c544216d79568c3cb3b9aa7"
+    },
+    {
+      "path": "lib/anime.py",
+      "sha256": "8231d606190df9ad53bb4da09d7407aa9f2bebb12f08002be05be7bee6b3e43c"
+    },
+    {
+      "path": "lib/artdeco.py",
+      "sha256": "0feaa177a71d51699a1ece4d5b388f7c889288236669c3a755a5206dfc224a13"
+    },
+    {
+      "path": "lib/aurora.py",
+      "sha256": "9e7e36416b9593b99598c9dc579669c9a4d97e0d609add6f9659a0984a8b0894"
+    },
+    {
+      "path": "lib/ballpoint.py",
+      "sha256": "80ed0c5292efa5c75ba843d140b2aaa02ec5a4b472ad180025ebeb682ddb32db"
+    },
+    {
+      "path": "lib/bauhaus.py",
+      "sha256": "81ed0819591f0fc0ea33b86c67fde15a04eaacae6946701cbbe24d42e7e3a601"
+    },
+    {
+      "path": "lib/blackfigure.py",
+      "sha256": "fcc7b7f252bb32322f2a9398158e37b21dee1c1bd61f3ac22922b8394bfb722b"
+    },
+    {
+      "path": "lib/bluebook.py",
+      "sha256": "4107cd9f7d77e1324c67785d299c47cd49b8ecfdb06e555cbf5810ba82693ab3"
+    },
+    {
+      "path": "lib/blueprint.py",
+      "sha256": "dc1f638c8b27849bf04f53afb6a722ee264ed0bf677f429ee7c0c967155e7cb3"
+    },
+    {
+      "path": "lib/canvasboard.py",
+      "sha256": "76058f126180b9e96a0c676199ebe742c2567d9f9bd4e83f390b1049f53c2727"
+    },
+    {
+      "path": "lib/cartoon.py",
+      "sha256": "847f7a94f0f27e289afc38d2049599d6a4248d2d96e7b43a6123439ba2f91266"
+    },
+    {
+      "path": "lib/cave.py",
+      "sha256": "e92d2d54eb585cde13f52e9bfd897b45177203f2f23754813fe17ef2d22ec8bc"
+    },
+    {
+      "path": "lib/chalk.py",
+      "sha256": "d65c13ad259a9119dcb736f416be2b55c8c63608c5554cefbf7a7169c7d7e88b"
+    },
+    {
+      "path": "lib/clay.py",
+      "sha256": "86b976fe134252e9a67d0918a19535bfe9e361d8dbb1e4db908d5f4dba44b17b"
+    },
+    {
+      "path": "lib/codex.py",
+      "sha256": "7f840eba7e1a86570da27f663df4132bce090c37747cde2f2bac8e20ea1528b6"
+    },
+    {
+      "path": "lib/colorpencil.py",
+      "sha256": "7cc65ced7ae9f7846ab1f4f58e52d2baf8189beb2bb6212e90abd4d237df7fbf"
+    },
+    {
+      "path": "lib/colortown.py",
+      "sha256": "d44ee4c5e20e27d01e7fb57ff1fc5e0200945f3a44eeea88c81df80ad763afb9"
+    },
+    {
+      "path": "lib/comic.py",
+      "sha256": "f3f26e0c0ebda6913a98da502d80c4b46252e1b7a82b695c5909826b386e651b"
+    },
+    {
+      "path": "lib/constructivism.py",
+      "sha256": "9c6bc9b31ddb40b867c53c0d37cc3c4324279c9740919225bd5285edbaa0f820"
+    },
+    {
+      "path": "lib/core.py",
+      "sha256": "67d023bcea6c028fbffb3d6e4bb2e9f8313dded2d63bbee1b7a8b89b7e67936f"
+    },
+    {
+      "path": "lib/crayon.py",
+      "sha256": "7c6e32439cce317c33ceb59804bd146bb3c3abe64a91d920e55b014cb4f28333"
+    },
+    {
+      "path": "lib/crt.py",
+      "sha256": "c864c565837720f6d1a5ef185b1462eb1d9c7447cae0f6d9988ffcbf880fb102"
+    },
+    {
+      "path": "lib/cyanotype.py",
+      "sha256": "55f74024b0f89a058086af07e00c28f3212483fde932eaea19b55d46fcd0b43c"
+    },
+    {
+      "path": "lib/cyberpunk.py",
+      "sha256": "04ed5a58acc7400053c69ed2c89c2f71c27b1740470191c0a22c8ca416fc1a8e"
+    },
+    {
+      "path": "lib/delft.py",
+      "sha256": "1850871e8f5c6dfc80fb3b1a7a51e96bb1b3497dc5d0e3d435560420b85d0d63"
+    },
+    {
+      "path": "lib/dreamhills.py",
+      "sha256": "b93f73e2439decbc1698ec7b496e3d39becae3d0c23ee7edb152f07d8f5a9e26"
+    },
+    {
+      "path": "lib/drybrush.py",
+      "sha256": "bf5c1f9861eb326e5946a121d6a3657a4f16ff62b28098d3ef50473d6d547416"
+    },
+    {
+      "path": "lib/editorial.py",
+      "sha256": "1a0c375f545325a1a975b0cdae8cd8b6292185bcfb7543b904978e877874ba85"
+    },
+    {
+      "path": "lib/flatvector.py",
+      "sha256": "741d10a8699caaba56223f826049e8f079757c1c06de82ee93b7c3ddc0c51967"
+    },
+    {
+      "path": "lib/flexoki.py",
+      "sha256": "876838443eaa9edbf66c00ab919d483343a389ea4f20516acd909381e7cf2991"
+    },
+    {
+      "path": "lib/gouache.py",
+      "sha256": "849a11e9da8e256f53d87a3a1b1b961356d5ad8ec521d9f3092bc157713170e5"
+    },
+    {
+      "path": "lib/grading.py",
+      "sha256": "2a67cb20a464553d93aaa8a764e09490b004091b304bb532a774635efdbb8678"
+    },
+    {
+      "path": "lib/grainbook.py",
+      "sha256": "dfbcf850ed6354fe84315f2fa184b45a748b2e3a57dc1861ce08005f98b5206b"
+    },
+    {
+      "path": "lib/graphite.py",
+      "sha256": "e51c16259bb4d5352120356d7f6a01d1774d31afaec051fcf4d933c250937c36"
+    },
+    {
+      "path": "lib/illuminated.py",
+      "sha256": "5b442046617631e644d17bf71c9964f2f33102b4a62222dc0af81b9a8ca84b49"
+    },
+    {
+      "path": "lib/inkpaint.py",
+      "sha256": "c8fed5dc7c78b32461794985e360e659af231a92ed3f2a1e397d8ff8e1b76aab"
+    },
+    {
+      "path": "lib/isometric.py",
+      "sha256": "d560cbf2785cc9f0cee93a18f6ae4d6892fe1e68607ff78db0cfbf53ba84fbc1"
+    },
+    {
+      "path": "lib/jiangnan.py",
+      "sha256": "f83d835e1804f58822f151759b353a5089b1e7a159e3a6a99b83526e0e876742"
+    },
+    {
+      "path": "lib/letterpress.py",
+      "sha256": "f2105b14d1bb61a01b03a225b3162281f0b111804e4a6d3086f2fe14a2a3facf"
+    },
+    {
+      "path": "lib/lineart.py",
+      "sha256": "5291e25ccaa86284a4cae56663a0f66cf6c40e46689d7da0472172c91b7467c0"
+    },
+    {
+      "path": "lib/lineprinter.py",
+      "sha256": "15c43fc3ebbbcc3f6e4070c71f8de1abb4ba66f021776ea643ad47d269864b18"
+    },
+    {
+      "path": "lib/linocut.py",
+      "sha256": "0214aed359be469918bb6bdf73bef945610901db0a90091466fbf423029e9a94"
+    },
+    {
+      "path": "lib/lowpoly.py",
+      "sha256": "f9c04c31f33f69c54d59342e3076d74e0bfb8f51e5ee15434914411c4ce3dd36"
+    },
+    {
+      "path": "lib/macpaint.py",
+      "sha256": "06b87aaac6a80641de0fd9c84259d3c7f7ad2055a419dd7f3812e8ca45a5c991"
+    },
+    {
+      "path": "lib/morph.py",
+      "sha256": "d4be1c0214aaf590ddee75196d36b18b4260eafa616b41e0bc2a0b1247ad2dca"
+    },
+    {
+      "path": "lib/mosaic.py",
+      "sha256": "161de8ed95467152521b2dfd4084b3c439bf73575125c15dc911d93d412b4e46"
+    },
+    {
+      "path": "lib/newscollage.py",
+      "sha256": "84301a5fc060db15f5b5f04b8939ba8fcdd22b287937dbe4282c3ed0b846082e"
+    },
+    {
+      "path": "lib/nocturne.py",
+      "sha256": "2d5f49c9b2067f6a85e78d296bc8fb345477aeb7786da8b3ccfdf5f3a55243b2"
+    },
+    {
+      "path": "lib/notebook.py",
+      "sha256": "5d1e4d6da51139f19e33248f7520d5d897e73f5542df82ae677c482f799ca068"
+    },
+    {
+      "path": "lib/obsidianui.py",
+      "sha256": "ac573f43935cf7deac82e770ac07eab3d75af31badfee2027a9d92f187392133"
+    },
+    {
+      "path": "lib/oilpaint.py",
+      "sha256": "69b779f67c326b1a96e3a4b2f26a623b312c5319fe29434ba288a461e883f481"
+    },
+    {
+      "path": "lib/oilpastel.py",
+      "sha256": "170232279667eb186fd9be2915bb495fd9666312887c7a3d60c044140744af64"
+    },
+    {
+      "path": "lib/overlay.py",
+      "sha256": "79e84728e82250f8e990b0c2175d2ef8a594082513805e75b5e8740915def1bf"
+    },
+    {
+      "path": "lib/panel.py",
+      "sha256": "06d202760beb70aff575b87e4ab8cccbcadd76d0998db798d15b88f32eeb3402"
+    },
+    {
+      "path": "lib/papercut.py",
+      "sha256": "759a9a44dadef255eab41ed8181ccc2af7b965abafbc4d40929592f5d8017ea5"
+    },
+    {
+      "path": "lib/pastelui.py",
+      "sha256": "7c3b492c45f283111a131406b2420d8dfa3c79a11d98efc202336d816abdc2e1"
+    },
+    {
+      "path": "lib/pastelvignette.py",
+      "sha256": "9ba97fabe86973dfe36c3971289073aafa05a0bd80455fcc1941e92fb48169a7"
+    },
+    {
+      "path": "lib/patch.py",
+      "sha256": "8dcf746191026afb151b81e7888845727cf6df0797974fa61cfa489c44fc4757"
+    },
+    {
+      "path": "lib/pencilbook.py",
+      "sha256": "a692f02e7aa914e5991188cf70567fe31b1b7e226b67e85799c3d313ed281440"
+    },
+    {
+      "path": "lib/penwash.py",
+      "sha256": "5e6e8e0fd57b0894dc237321244f213c7fff8544389bba1de957d9550fb1dc3c"
+    },
+    {
+      "path": "lib/perler.py",
+      "sha256": "2848f0fff93707dd0a89cfe2b00e54eefd8a03e87d17df7a4a9b4d8694f5c788"
+    },
+    {
+      "path": "lib/petroglyph.py",
+      "sha256": "aa73a93eb28ef27fa6fee2de722d45408f4f3af148a1e729eae2f4651fc91f8c"
+    },
+    {
+      "path": "lib/pixelart.py",
+      "sha256": "36b45632f4458aceb5424b0b141d721071434ddf7bba84c0e0b2403e6a97961a"
+    },
+    {
+      "path": "lib/poetichalloween.py",
+      "sha256": "de4cbd905a4883fdab2451864c55c3df365e0b841c010d52b67816ce1b408f46"
+    },
+    {
+      "path": "lib/popart.py",
+      "sha256": "01a2b21c1a4d429320efe95b74e14cd1a12a6ab3a2a8bfd1db3d037913a3869a"
+    },
+    {
+      "path": "lib/rubberhose.py",
+      "sha256": "17f05657d4957f6b95e70ad199def5fb2e4c21a6b5b1b27dcc0ae704b5f4e6f4"
+    },
+    {
+      "path": "lib/shadowpuppet.py",
+      "sha256": "2c3367ca1c735a6f9a2b2f55e5113379f98c675df7fc3eb8bf12973b22817782"
+    },
+    {
+      "path": "lib/silhouette.py",
+      "sha256": "1af5113d043a094de75f4a27da680180aa736d0a52843bf7e94131d1cfb75141"
+    },
+    {
+      "path": "lib/sketchbook.py",
+      "sha256": "d2aca855bcaa2b47919c49f1cee8cca86ad5ae87cf3638754c26c11aa985ea27"
+    },
+    {
+      "path": "lib/soft3d.py",
+      "sha256": "7cbaf1dad7dc4feae1aa52650695d44a7e60a71c785f2f3a627fd8c5c36c4b8d"
+    },
+    {
+      "path": "lib/spotillo.py",
+      "sha256": "98753da99407251cd4bd2c078a5265aaa7d926755b94ace77ccf10f86f397e2b"
+    },
+    {
+      "path": "lib/stainedglass.py",
+      "sha256": "a6e5f14be7331d5d1f18145147477fc6c86c3c561a188a08561ed56a2b8cc655"
+    },
+    {
+      "path": "lib/stencil.py",
+      "sha256": "55c7351e844ae46599d5433fe42547bc603c8636050f481b1261e4de3559c612"
+    },
+    {
+      "path": "lib/sticker.py",
+      "sha256": "dc8c08a9332e1846ed9f5f7c3b5dc048b81e1cee2b064d410acc47917ad84b5c"
+    },
+    {
+      "path": "lib/stitch.py",
+      "sha256": "a5e552ae5145ffeaf8b51d5c34952f70edf9e77648d72c69601a85fff4f44e27"
+    },
+    {
+      "path": "lib/storybook.py",
+      "sha256": "5456b84953e2a1fbe3aa1552a2a931c5f7d47f0a044e50973721f0aff8f1a84a"
+    },
+    {
+      "path": "lib/sunlitgreen.py",
+      "sha256": "4d629763b0c744dc8a187c8835f6cc95b7d996e620d5ade72c50ec29a79a016e"
+    },
+    {
+      "path": "lib/synthwave.py",
+      "sha256": "b627b1a5427cb45a145995d0d54c889b591e50eb68bb60d811012e74a19c790f"
+    },
+    {
+      "path": "lib/thermal.py",
+      "sha256": "3a4d9ed8c4e47d2cf16398712afa6a5dd8b4f588e4baea039c4bef8608f15d80"
+    },
+    {
+      "path": "lib/tomb.py",
+      "sha256": "0a6a2bb2335f8c42b3be0b0c6053bb005254bfda0540541b754c949b329f5e26"
+    },
+    {
+      "path": "lib/twilight.py",
+      "sha256": "ceb1a02b4fe210439bd6517b249cc11aa51aa886e4617431b8aa8e3fd20af26f"
+    },
+    {
+      "path": "lib/ukiyoe.py",
+      "sha256": "98781c72173dfe0e0e264d9ff5c6eb809d4caff0418d8dfeaabf39a6f65a6c1e"
+    },
+    {
+      "path": "lib/vhs.py",
+      "sha256": "525f96c83606da1e63a75926ea4ede3da15e27bb3f4a49e25b5cc4117fbcfd1b"
+    },
+    {
+      "path": "lib/watercolor.py",
+      "sha256": "1a535e36bddea324421031aca3ee24f0e40f138fa6635a8c771339c711ca5959"
+    },
+    {
+      "path": "lib/xray.py",
+      "sha256": "099ca6631f722590ef402d223079a541958c6b88528e1048a9fee012f10c1f1f"
+    },
+    {
+      "path": "requirements.txt",
+      "sha256": "b33aa44f85c8328d9c34d37fe5ed9e1073c11fd2a11ac302d887167b2e0a3ba7"
+    }
+  ]
+}

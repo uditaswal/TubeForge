@@ -1,0 +1,9 @@
+{
+  "path": "agent-kit/skills/threejs-interaction",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "46f60f3235aa11f2b89320cc2fb5b0adc167f3e8f0c717ba60ad1b006b41621f"
+    }
+  ]
+}

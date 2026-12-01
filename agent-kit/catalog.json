@@ -1,0 +1,1307 @@
+{
+  "format": 1,
+  "entries": [
+    {
+      "name": "om-short-production",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/om-short-production-project.json",
+      "manifest_sha256": "c970098c6c84937b68f775a9e4f747973885bb7d59a772c9d2349049635ad612",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "om-social-delivery",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/om-social-delivery-project.json",
+      "manifest_sha256": "00b479ab63246a5311299e775af34192e4a853eb81c972fba98c3e90732b109d",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "om-storyboard",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/om-storyboard-project.json",
+      "manifest_sha256": "8acc388a9d31bea6a9befeb5c84cebc7fd68b1bbcd7cfcbfa268841fa02587f5",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "om-thumbnail-craft",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/om-thumbnail-craft-project.json",
+      "manifest_sha256": "9c59c479053a24551ddcec63cbbb5756bd18a7b51ce89495f409df220a41fd10",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "om-video-quality",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/om-video-quality-project.json",
+      "manifest_sha256": "26afce86b9dcb36dfd6e32c019bfaeb91009d97994293727d86d1cc49a0f0c5f",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "viral-short-form",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/viral-short-form-project.json",
+      "manifest_sha256": "5905934ef712a0a1f20b426f88a28fa83349fdf2998c70604675e99a4d11e90e",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "yt-audit",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/yt-audit-project.json",
+      "manifest_sha256": "4c846a2da7d94adc351c2dd631522c2dffa5a4a29e5aed5da3b1fd501dda8e64",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "yt-chapters",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/yt-chapters-project.json",
+      "manifest_sha256": "55d24ced3f5e53545c867047860a3eab5297b60b59f3983313297ca3ba5055a0",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "yt-comment",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/yt-comment-project.json",
+      "manifest_sha256": "e16100b3d0c305e1a76973f7bbd302b389356c903f63f9a95d628545066f4674",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "yt-edit",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/yt-edit-project.json",
+      "manifest_sha256": "51ea45a9f0f1fb2a4819e0a20337cb6bc96933c4ff3d0ff491c64e6f812824b9",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "yt-package",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/yt-package-project.json",
+      "manifest_sha256": "6f3aac0c3d3f40141f80ab1a743dc74b6755c1e1edea9d1d81b1f738a6cf425b",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "yt-plan",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/yt-plan-project.json",
+      "manifest_sha256": "91a4a41bc88e967dde81fe5c4aee78faae2eb931af66bb5665c889f6fae65b60",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "yt-retention",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/yt-retention-project.json",
+      "manifest_sha256": "8ec765b4d5ba3edab91355191fb8bc42d7aec79c2847a6bc3cd306d7e4789b79",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "yt-script",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/yt-script-project.json",
+      "manifest_sha256": "f58afa9000b63b06e3fe975d597029cce5bc13fc036e69d2a2dca9fd93b16109",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "yt-seo",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/yt-seo-project.json",
+      "manifest_sha256": "b41606698c90202507853136a3fc43fc2c94e9fdb55798bc3ad46cb063fc552d",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "yt-shorts",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/yt-shorts-project.json",
+      "manifest_sha256": "a9cfb994c75cd4393178ed3c288bf4a31502b6621345065c0a651cde14f1ebf5",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "yt-viral",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/yt-viral-project.json",
+      "manifest_sha256": "472838a0c8ed48a8201f28fe7c9593bc1d241b24a3fc42e2f829aa785fb4f0d5",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "_jutsu",
+      "scope": "shared",
+      "kind": "resource",
+      "manifest": "manifests/_jutsu.json",
+      "manifest_sha256": "7c120ea73b5b63379bb4dd011e5281146a8e7144936eafc6cfeb852e9cc3300e",
+      "source": {
+        "repository": "AThevon/genjutsu",
+        "revision": "a22540b623590505879d6489dd03d7f3072bce05",
+        "path": "skills/_jutsu"
+      }
+    },
+    {
+      "name": "algorithmic-art",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/algorithmic-art.json",
+      "manifest_sha256": "d569a6123f88ffc112b04afdb7df586c188f4c9848e9b5cafab72f69dff07914",
+      "source": {
+        "repository": "anthropics/skills",
+        "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+        "path": "skills/algorithmic-art"
+      }
+    },
+    {
+      "name": "animate",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/animate.json",
+      "manifest_sha256": "1e86ad27390eff33c708abff788c520ba1242257fa397c5bb7d00aa6a05adedf",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "animate-expo",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/animate-expo.json",
+      "manifest_sha256": "7a2919ee1d25d1b35ab9d8b275a8dcb07196c6feb6f58365dda83a3183faa1ef",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "animation-performance",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/animation-performance.json",
+      "manifest_sha256": "fdef70055a442f98b08965836ac7c83b0ae6d0e3a861e97048b9668eeb83513b",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "animation-vocabulary",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/animation-vocabulary.json",
+      "manifest_sha256": "5ef01d31fac9c31139bdb9589dc909e19db48080e192d0303127d53202a5b0a7",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "apple-design",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/apple-design.json",
+      "manifest_sha256": "821a5ae4b9bd3c28b133af6f8113b1c1dcc29570337851ab33d44a2b222432de",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "ask-sonner",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/ask-sonner.json",
+      "manifest_sha256": "ac2fa62ddafb2edf0985fae28a853c1e33bea520e8f056222d5ad6de27ea25e4",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "bang-motion",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/bang-motion.json",
+      "manifest_sha256": "2ba55af3eda9c01ae083b2bec4abf1da25fb91c91c3866e801ed6f90e8c9c8f0",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "banner-design",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/banner-design.json",
+      "manifest_sha256": "47c2a4aeedbfc0e65cca2273e108a776974b6937e111fa4ceea40c012f7b032f",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "brand",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/brand.json",
+      "manifest_sha256": "cde99fdd0889026a751f95285cd7c4aca23187197c5fd76f9150ad609bac536d",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "break-ui",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/break-ui.json",
+      "manifest_sha256": "5ab946acf2e2f149f08a0a5eab4aca635ea342cfb7cd974dd733d3d15e5ec460",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "built-in-browser",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/built-in-browser.json",
+      "manifest_sha256": "25cfddffc08636e8d413174982cc00e121246782d20f570d29cdd03ab95f94d9",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "bunshin",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/bunshin.json",
+      "manifest_sha256": "7a7dc67b170cb4db422c9f101ba6a8daa2a2f969477e49e41e40783aacb8fdf9",
+      "source": {
+        "repository": "AThevon/genjutsu",
+        "revision": "a22540b623590505879d6489dd03d7f3072bce05",
+        "path": "skills/bunshin"
+      }
+    },
+    {
+      "name": "canvas-design",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/canvas-design.json",
+      "manifest_sha256": "0606a1c3246248a76d6bab30056e610b552d5e10be92b07a8912d3401af3e201",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "cast",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/cast.json",
+      "manifest_sha256": "312da222838573cab85b596a7849c2e32a669ea01c35ac2d384f0fe28d47f9e9",
+      "source": {
+        "repository": "AThevon/genjutsu",
+        "revision": "a22540b623590505879d6489dd03d7f3072bce05",
+        "path": "skills/cast"
+      }
+    },
+    {
+      "name": "chrome-browser",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/chrome-browser.json",
+      "manifest_sha256": "03c35a85e3952a8676c88b2f1e1009c3919d023e69ad92930696c80d63814189",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "claude-drawing-skill",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/claude-drawing-skill.json",
+      "manifest_sha256": "68e1307549e8716ac69607f721b6e1ad0a166d4c436e3a05cf68b71e0db3407c",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "computer-use",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/computer-use.json",
+      "manifest_sha256": "d96c36f51a1d7c6ef7d989763335a93e977cdd24a887c004ee514e43801ba7d7",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "deep-research",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/deep-research.json",
+      "manifest_sha256": "3a719deebbaa39833b83087bd6cdf4abf9c9e583f3e74c62bddbe82f150be19c",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "deploy-to-vercel",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/deploy-to-vercel.json",
+      "manifest_sha256": "a6a418977ab904aefe463707401d13a28293136deca5013deba3e6741c2a94fc",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "design",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/design.json",
+      "manifest_sha256": "ed24e4a443940931da3e86ef96d54de79bafdc1dab9795a007fa416a63ec6679",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "design-dna",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/design-dna.json",
+      "manifest_sha256": "f933deab9d299c50b88a2ce851cdf899b295871078118382d1bfe11c68ab1b68",
+      "source": {
+        "repository": "zanwei/design-dna",
+        "revision": "593e39bc9e3652734653bd75544a333d7d43615e",
+        "path": "."
+      }
+    },
+    {
+      "name": "design-reference-library",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/design-reference-library.json",
+      "manifest_sha256": "698c122f4f4a4711dd0ee982b7166092e849de287cf63ccfcadfb18fc10e168f",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "design-system",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/design-system.json",
+      "manifest_sha256": "6889edddcdc93dcf7ae5226033187e16c6947a14993cb5f4eac17d513c6948ae",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "design-taste-frontend",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/design-taste-frontend.json",
+      "manifest_sha256": "4f10bb6fe89070f62f56a5906a00b114f5620346677ff0ef010b825277174952",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "docs",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/docs.json",
+      "manifest_sha256": "d31b15f60132c329f3622d97df1606bc5e55640aef6b3ef3066eb2309e03ff18",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "docx",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/docx.json",
+      "manifest_sha256": "7d5a622b43afcb80db10208d73a94de51ea34f8f953cc5cf95048987c0470486",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "earshot",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/earshot.json",
+      "manifest_sha256": "135cd411e68f08cc4f106d9503453ee942eed0428ceb7da0db6546f1492f554d",
+      "source": {
+        "repository": "Leonxlnx/earshot",
+        "revision": "7a7f7c5c70d4a763a1eca4b3666af7c77e313f97",
+        "path": "skills/earshot"
+      }
+    },
+    {
+      "name": "emil-design-eng",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/emil-design-eng.json",
+      "manifest_sha256": "79da2d4d296bdc82437d490bdcbbea3759a999a65170eacebcf13f8f54b0bd4a",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "expo-animation",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/expo-animation.json",
+      "manifest_sha256": "3ca600034fe12b18072adac2cca88e794b25e1305609d2ca4c31fbe9be1897e0",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "expo-data-fetching",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/expo-data-fetching.json",
+      "manifest_sha256": "503924d7dbda6566f8df2bb4a893eebef419839249e59e61d6ba9dcf07c8d2bc",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "expo-design-system",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/expo-design-system.json",
+      "manifest_sha256": "bcdc11e194b9aa510f44be17f4daf60a035f7da2c20e46fd03cc8a649bb701cc",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "expo-dev-client",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/expo-dev-client.json",
+      "manifest_sha256": "9bdddb30893df6f4e0e11f3c29f8ed5d1d7838ab4eaa52b1b6c597e02187f7e0",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "expo-native-ui",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/expo-native-ui.json",
+      "manifest_sha256": "64f11187e5a9ec8b4a1b7a6c92ee07c14b6d23c02e17d7760ea9a1233de15c02",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "expo-overview",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/expo-overview.json",
+      "manifest_sha256": "30a898948e755d6106d539bd5decb9658d04a5bcc0153a4d6eac3535a2300653",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "expo-project-structure",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/expo-project-structure.json",
+      "manifest_sha256": "bfdbb31a2d1c60dc8a2cfeb960401c4b2446fc4e86dc4631870a8ceb73ebd618",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "expo-router",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/expo-router.json",
+      "manifest_sha256": "4b4e45ca87d5081d5aeacdc3969f01f4e81c19e50b65c2261465f97975431abb",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "expo-ui",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/expo-ui.json",
+      "manifest_sha256": "967d6133286dc368456918dc3b65f26b27095fe84535a5bb78c87ce15c042505",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "expo-upgrade",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/expo-upgrade.json",
+      "manifest_sha256": "ecce7f5c6fb8c17f40daf7eb9d67aa1c55316bc045a09a073fe1181c67154bf2",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "fastify-best-practise",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/fastify-best-practise.json",
+      "manifest_sha256": "0d952cf339ddadeccae17de3853c84f1d7b26cb5c57bdedb7e3c490ba66d3dba",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "find-animation-opportunities",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/find-animation-opportunities.json",
+      "manifest_sha256": "ed6cdc11ebdeeb0d00a1eaef2ec0d9776945f4fc5a700acef64c655ee47a16dd",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "google-workspace",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/google-workspace.json",
+      "manifest_sha256": "6ad83c7dd0eefacc471468c8c4d67f6fddde8d298ea9c77e787b71f1e5fc5e01",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "graphify",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/graphify.json",
+      "manifest_sha256": "29acb1c76843b94c65adb7be8f1245dd888aa404320c42dd3ce5078d15b7587f",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "gsap-core",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/gsap-core.json",
+      "manifest_sha256": "29525d57f7e8cb1005a25ec3bf0e3e46222bed0d99c8e775836cc0f601941ec8",
+      "source": {
+        "repository": "greensock/gsap-skills",
+        "revision": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+        "path": "skills/gsap-core"
+      }
+    },
+    {
+      "name": "gsap-frameworks",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/gsap-frameworks.json",
+      "manifest_sha256": "6e27bc8eda983750b016f352d21655d66c977c5beb95cac87abe69cff4f08131",
+      "source": {
+        "repository": "greensock/gsap-skills",
+        "revision": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+        "path": "skills/gsap-frameworks"
+      }
+    },
+    {
+      "name": "gsap-performance",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/gsap-performance.json",
+      "manifest_sha256": "c8bb947a9e3b2572476312c38d2c9ea66726c8874b163fd3f84f86fcf4636bae",
+      "source": {
+        "repository": "greensock/gsap-skills",
+        "revision": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+        "path": "skills/gsap-performance"
+      }
+    },
+    {
+      "name": "gsap-plugins",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/gsap-plugins.json",
+      "manifest_sha256": "d19c19522057cd82d335a4259723507805262abefb2a2d2ec4cde46857a2eeb2",
+      "source": {
+        "repository": "greensock/gsap-skills",
+        "revision": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+        "path": "skills/gsap-plugins"
+      }
+    },
+    {
+      "name": "gsap-react",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/gsap-react.json",
+      "manifest_sha256": "3251e141817f7a068ec6af0047f5786f6c42042e6fa45c44c7c058900041a88b",
+      "source": {
+        "repository": "greensock/gsap-skills",
+        "revision": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+        "path": "skills/gsap-react"
+      }
+    },
+    {
+      "name": "gsap-scrolltrigger",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/gsap-scrolltrigger.json",
+      "manifest_sha256": "81e2321ae47751f846950ef5ee3de793c3d0440c6a9a8e80cc800252736666a0",
+      "source": {
+        "repository": "greensock/gsap-skills",
+        "revision": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+        "path": "skills/gsap-scrolltrigger"
+      }
+    },
+    {
+      "name": "gsap-timeline",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/gsap-timeline.json",
+      "manifest_sha256": "369ced0a06c21676f5b513824c8ff68b7efec58be0ab5450f70bfc21c312812b",
+      "source": {
+        "repository": "greensock/gsap-skills",
+        "revision": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+        "path": "skills/gsap-timeline"
+      }
+    },
+    {
+      "name": "gsap-utils",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/gsap-utils.json",
+      "manifest_sha256": "f75777738abfcc7e6b8648132bc22e74351895f8bfefae0244e656e141eef712",
+      "source": {
+        "repository": "greensock/gsap-skills",
+        "revision": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+        "path": "skills/gsap-utils"
+      }
+    },
+    {
+      "name": "huashu-art-motion",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/huashu-art-motion.json",
+      "manifest_sha256": "54bdb26abfa5200a5b78a2c393c8f3694272edfd9ee4aa23cd85604dd8cc2dfc",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "human-copy",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/human-copy.json",
+      "manifest_sha256": "df9c0e76cfa839f6e63039fbe687fc9da4c3f5d599efb1aaab5ba7a45bd05547",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "hyperframes-to-after-effects",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/hyperframes-to-after-effects.json",
+      "manifest_sha256": "833fa89564259830de319bcdf1193bb6b5c57a34baba9988deb24078059cf6e9",
+      "source": {
+        "repository": "Clipwing/skills",
+        "revision": "edbefcbc3474869e6cc1e8a7ca583b0efd0dab7e",
+        "path": "skills/hyperframes-to-after-effects"
+      }
+    },
+    {
+      "name": "illustration-plan",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/illustration-plan.json",
+      "manifest_sha256": "85de43e3a3a63d5d2829292d8fc160c6935b8685b83dedf5a2fbc7fd6c092ac4",
+      "source": {
+        "repository": "syi0808/svg-skills",
+        "revision": "61265b82d7800728a0c6521eb4cd89bc2b9451c2",
+        "path": "illustration-plan"
+      }
+    },
+    {
+      "name": "image-to-svg",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/image-to-svg.json",
+      "manifest_sha256": "e08384bcd954e9ba19fe15b29a075be968d59e2b35c8a1baffb23568aa43da7c",
+      "source": {
+        "repository": "syi0808/svg-skills",
+        "revision": "61265b82d7800728a0c6521eb4cd89bc2b9451c2",
+        "path": "image-to-svg"
+      }
+    },
+    {
+      "name": "impeccable",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/impeccable.json",
+      "manifest_sha256": "101fb3e0b557ae7590da728e3b20ce5f445956c6b78921719a31e3837b48e066",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "import-memory",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/import-memory.json",
+      "manifest_sha256": "adced4e76b6e74c2e01d50f798133ed94c67bebb2fbeae507cb1994a831a95f2",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "improve-animations",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/improve-animations.json",
+      "manifest_sha256": "d7e2b355d7e8493bba91c6986e2ef51032579ee548dabfc0da291a7deec9456a",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "maestro",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/maestro.json",
+      "manifest_sha256": "ba525e99c744cf92b1372284254a7d818c4434f979242321a1845a9436c71ac1",
+      "source": {
+        "repository": "leobbaroni/maestro",
+        "revision": "64e1d6ba443dc477547ad646c8b090afd15a0c04",
+        "path": "skills/maestro"
+      }
+    },
+    {
+      "name": "mobile-native",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/mobile-native.json",
+      "manifest_sha256": "47547ee184945110246a4c7c26e6c27f6a53b04c92aba2e2ec9f32fa1fe59d7c",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "morning",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/morning.json",
+      "manifest_sha256": "2142909f2c6ee1f57bb98fd1126a06f1e86f85ec2695b5120a9c62894fc3e721",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "motion",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/motion.json",
+      "manifest_sha256": "088b81e7454e2bd312103a221e5932cf7b1b69276b5489ab74535799141171c6",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "openverse-media",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/openverse-media.json",
+      "manifest_sha256": "89a6e0e8e02cbff9b4d5d84f7b106c307e32eae737a9ce8bc2397e4c984de6bb",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "p5-brush",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/p5-brush.json",
+      "manifest_sha256": "a45fa6dc5e4f49766f54fd7796869320f5c93a492f6e5b42270a0cb3203cff09",
+      "source": {
+        "repository": "digster/p5-brush",
+        "revision": "6339918228b989a223b97d72c459407ac392ee19",
+        "path": "."
+      }
+    },
+    {
+      "name": "paint",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/paint.json",
+      "manifest_sha256": "da285692a964f57f1cd4c8c8927360f6610f2c9ba3b3354ee1307bda9f64dbd8",
+      "source": {
+        "repository": "AThevon/genjutsu",
+        "revision": "a22540b623590505879d6489dd03d7f3072bce05",
+        "path": "skills/paint"
+      }
+    },
+    {
+      "name": "pdf",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/pdf.json",
+      "manifest_sha256": "7f2d47418a25262aa2c97edf28be03a0ab41b4bee4da39a277258eda8e447823",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "pick-ui-library",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/pick-ui-library.json",
+      "manifest_sha256": "259e224735790d3e88d07a6ffdb71b6de47898ec8ee891a52ccb5fd26e7513cc",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "pptx",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/pptx.json",
+      "manifest_sha256": "9f46081f359c22325125730a5db0cfef62da2241452def536e901a53046b6e59",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "prototype",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/prototype.json",
+      "manifest_sha256": "85cc7919c582767e7297313766ff80a5d06aa85fab9a5118c6a5a9e49898d035",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "real-sfx",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/real-sfx.json",
+      "manifest_sha256": "7a389311d4702c2ea4e6ffb69bd77cda8238f1290a9bafe2ff14941f9d8cdaae",
+      "source": {
+        "repository": "Clipwing/skills",
+        "revision": "edbefcbc3474869e6cc1e8a7ca583b0efd0dab7e",
+        "path": "skills/real-sfx"
+      }
+    },
+    {
+      "name": "real-sound",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/real-sound.json",
+      "manifest_sha256": "9c5278ccd8eef1f2f9f1a7c2e399efdee12e9120ab20a0447b444abd334e9013",
+      "source": {
+        "repository": "Leonxlnx/earshot",
+        "revision": "7a7f7c5c70d4a763a1eca4b3666af7c77e313f97",
+        "path": "skills/real-sound"
+      }
+    },
+    {
+      "name": "review-animations",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/review-animations.json",
+      "manifest_sha256": "8bd5bfbd276cdff410bd4f22802177a27e89ed90a62b5d284b69a37ef9b2386d",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "security-best-practices",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/security-best-practices.json",
+      "manifest_sha256": "20a0e0f7a5cf997af5af16e3ab7462f3875a19f3f882c73515aebedf07eb12c3",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "security-threat-model",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/security-threat-model.json",
+      "manifest_sha256": "9c027b1694078c070014d8aa0e8d562d219ee4e1a37ed2d18cfdac0e29bcc2cb",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "shared-agent-kit",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/shared-agent-kit.json",
+      "manifest_sha256": "436c26bb9c5943af52cbc868030adec55c2c2493eeebc8d33570c6a835fec346",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "skill-creator",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/skill-creator.json",
+      "manifest_sha256": "58557185e9821f2dc83d0e85f5533a1c5c2ddf48d43c1171de1bcf5819f38995",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "slides",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/slides.json",
+      "manifest_sha256": "15a8486811d7e6f5abba3729cba09ca6e0cfcea7ad6ad0ebaaa94b4f45d62734",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "taste-skill",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/taste-skill.json",
+      "manifest_sha256": "fea2bcc7b323fdf0836ec189af3725e38d33dbb76785e01547dd04090c2b2e7e",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "threejs-animation",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/threejs-animation.json",
+      "manifest_sha256": "22c5903efa440a12275368563c6b2c2783aede765453769c7a7675482b134d74",
+      "source": {
+        "repository": "cloudai-x/threejs-skills",
+        "revision": "0e181866f095b5f06d005133876e926515390d95",
+        "path": "skills/threejs-animation"
+      }
+    },
+    {
+      "name": "threejs-asset-pipeline",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/threejs-asset-pipeline.json",
+      "manifest_sha256": "b6dc7d235b152bf52aba82673fb294ff47abb5e14fd646f629f1a6e957061e85",
+      "source": {
+        "repository": "cloudai-x/threejs-skills",
+        "revision": "0e181866f095b5f06d005133876e926515390d95",
+        "path": "skills/threejs-asset-pipeline"
+      }
+    },
+    {
+      "name": "threejs-fundamentals",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/threejs-fundamentals.json",
+      "manifest_sha256": "15a564af6eda0911bdbb69da3bfeab7394d64958972a990ccaaafa01bd46c6c2",
+      "source": {
+        "repository": "cloudai-x/threejs-skills",
+        "revision": "0e181866f095b5f06d005133876e926515390d95",
+        "path": "skills/threejs-fundamentals"
+      }
+    },
+    {
+      "name": "threejs-geometry",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/threejs-geometry.json",
+      "manifest_sha256": "7d3a3401350c8486acbdba09e40d2c215288d0dcca0170ce8bd076bfaf7e663a",
+      "source": {
+        "repository": "cloudai-x/threejs-skills",
+        "revision": "0e181866f095b5f06d005133876e926515390d95",
+        "path": "skills/threejs-geometry"
+      }
+    },
+    {
+      "name": "threejs-interaction",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/threejs-interaction.json",
+      "manifest_sha256": "e1f16d4e767358500e4895f3eff91e42f4c97c3b00778c7f884ac8607c02dd9d",
+      "source": {
+        "repository": "cloudai-x/threejs-skills",
+        "revision": "0e181866f095b5f06d005133876e926515390d95",
+        "path": "skills/threejs-interaction"
+      }
+    },
+    {
+      "name": "threejs-lighting",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/threejs-lighting.json",
+      "manifest_sha256": "d2c0da470721743491a42392fafb6e710accc7466ce32cdaec16708a6f96de73",
+      "source": {
+        "repository": "cloudai-x/threejs-skills",
+        "revision": "0e181866f095b5f06d005133876e926515390d95",
+        "path": "skills/threejs-lighting"
+      }
+    },
+    {
+      "name": "threejs-loaders",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/threejs-loaders.json",
+      "manifest_sha256": "798c0cc654210fed6927160d2bb6c2689abd9f982c38e2f38ac1284298222a97",
+      "source": {
+        "repository": "cloudai-x/threejs-skills",
+        "revision": "0e181866f095b5f06d005133876e926515390d95",
+        "path": "skills/threejs-loaders"
+      }
+    },
+    {
+      "name": "threejs-materials",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/threejs-materials.json",
+      "manifest_sha256": "6253c4b99fccfa4cee72b9402a7162b33dd9d2e8b1a8d4f22bd946167b369d03",
+      "source": {
+        "repository": "cloudai-x/threejs-skills",
+        "revision": "0e181866f095b5f06d005133876e926515390d95",
+        "path": "skills/threejs-materials"
+      }
+    },
+    {
+      "name": "threejs-performance",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/threejs-performance.json",
+      "manifest_sha256": "f267fe92668f56aecd12c397482c4e1450c42d802f6bfeeeaa6d99ef3f4b1ea1",
+      "source": {
+        "repository": "cloudai-x/threejs-skills",
+        "revision": "0e181866f095b5f06d005133876e926515390d95",
+        "path": "skills/threejs-performance"
+      }
+    },
+    {
+      "name": "threejs-postprocessing",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/threejs-postprocessing.json",
+      "manifest_sha256": "82b3554e7d477648614055ce7bff2b47189df94cced79c4ca8c32289be58e671",
+      "source": {
+        "repository": "cloudai-x/threejs-skills",
+        "revision": "0e181866f095b5f06d005133876e926515390d95",
+        "path": "skills/threejs-postprocessing"
+      }
+    },
+    {
+      "name": "threejs-react-three-fiber",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/threejs-react-three-fiber.json",
+      "manifest_sha256": "2e591298740259d4f60da074ed6d9600ea274297404f060a33b1a473e409e47e",
+      "source": {
+        "repository": "cloudai-x/threejs-skills",
+        "revision": "0e181866f095b5f06d005133876e926515390d95",
+        "path": "skills/threejs-react-three-fiber"
+      }
+    },
+    {
+      "name": "threejs-shaders",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/threejs-shaders.json",
+      "manifest_sha256": "741d0300932261e5a4f73818773a684335be62584bf8aca48248b6c9016f540e",
+      "source": {
+        "repository": "cloudai-x/threejs-skills",
+        "revision": "0e181866f095b5f06d005133876e926515390d95",
+        "path": "skills/threejs-shaders"
+      }
+    },
+    {
+      "name": "threejs-textures",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/threejs-textures.json",
+      "manifest_sha256": "eefb4e5619cec885e8720892839fb725e0e60906e9c9d4141de79f62a3a1ce3a",
+      "source": {
+        "repository": "cloudai-x/threejs-skills",
+        "revision": "0e181866f095b5f06d005133876e926515390d95",
+        "path": "skills/threejs-textures"
+      }
+    },
+    {
+      "name": "ui-styling",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/ui-styling.json",
+      "manifest_sha256": "adcb3d7558864d16db8360bc30e3abe061248e395095ed81dd2eb0401b8b930f",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "ui-ux-pro-max",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/ui-ux-pro-max.json",
+      "manifest_sha256": "598b6ddadb9652d8189ad1ae9603af21dcacfd9964ad086802a6028901c7f257",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "user-ui-ux-pro-max",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/user-ui-ux-pro-max.json",
+      "manifest_sha256": "fb768f47872fe84db0456e1e573675be5719e90e0e8a31ffba899147d519fc1c",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "vector-illustration",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/vector-illustration.json",
+      "manifest_sha256": "7e43eb16f96afbeb383c255b5059a0d2e230b99081fce41496d7d7276cdd40a5",
+      "source": {
+        "repository": "syi0808/svg-skills",
+        "revision": "61265b82d7800728a0c6521eb4cd89bc2b9451c2",
+        "path": "vector-illustration"
+      }
+    },
+    {
+      "name": "vercel-cli-with-tokens",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/vercel-cli-with-tokens.json",
+      "manifest_sha256": "419009dd1976339330befa92cb61b6f207221e47b64cdd8608257cf1546bf4de",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "vercel-optimize",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/vercel-optimize.json",
+      "manifest_sha256": "6d0508c177edab96595b2dde6602bda2e3a1e04a592db9dca2d781860443559d",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "vercel-react-best-practices",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/vercel-react-best-practices.json",
+      "manifest_sha256": "1599377dfb821efc936e3447eb257904c0b905179fc912bc59177903da7f6e96",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "vercel-react-view-transitions",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/vercel-react-view-transitions.json",
+      "manifest_sha256": "c731d0e006b7fdc62b01599ef6eb34156cec967c5eeeb0b649038b46cf951890",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "vox-director",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/vox-director.json",
+      "manifest_sha256": "45863033cd18dd17195da1b377d7fe0d8d1f57a5393520d9de3992ca40544311",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "web-design-guidelines",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/web-design-guidelines.json",
+      "manifest_sha256": "30eaab15012e759bf4c27d1e11c1a8e1dcc039c7eaa87b13ac65f75e7f6410dd",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "write-swift",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/write-swift.json",
+      "manifest_sha256": "c5d8fccea1598bae889cf61a92df8de348818d72136ef6635ed72fb52d53002a",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "writing-guidelines",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/writing-guidelines.json",
+      "manifest_sha256": "08d95838d9ec06eb4e210c86d7e7564e30db4268facd27eae085e5d5e0514e06",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "xlsx",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/xlsx.json",
+      "manifest_sha256": "4b029a2be2feda2a7a758cfe3aa783ead1c71ab2041f2d29161d9f05ed8878c3",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "path": "agent-kit/skills/deep-research",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "46ae8d5a0b95efad0329ac287ea5248c19fbbe195d8270231c4a78ba6217c024"
+    },
+    {
+      "path": "references/report-writer.md",
+      "sha256": "832f4f7867e550cd211cdbeb05a58d2f590a9f626fa92fd0e66ea23544461731"
+    },
+    {
+      "path": "references/researcher.md",
+      "sha256": "29a8c709c7714f89687495c0ff572ac686be2eb43df3c2a704abae2294686a11"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "path": "agent-kit/skills/graphify",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "75ce4bddb9e118a9d72ded3e7f8281d670943dce853ac5886f2b99a2d8726e5b"
+    },
+    {
+      "path": "references/add-watch.md",
+      "sha256": "1e77351815547334c7e030f018dba513b303d397bf73d11fac47df03ace3b3f4"
+    },
+    {
+      "path": "references/exports.md",
+      "sha256": "c39a2f8062be9a5ac319220d6e66ca586ed0b0798292b1321206834be74c1b33"
+    },
+    {
+      "path": "references/extraction-spec.md",
+      "sha256": "214c474186ed26f47fafd5be941b29c3524d5e8a362814587f1c5d9883795d7c"
+    },
+    {
+      "path": "references/github-and-merge.md",
+      "sha256": "e5ebd90c7686f50363ff7a535556bc2f596d4c47ec1e6c8b95e11e36a0dfea2b"
+    },
+    {
+      "path": "references/hooks.md",
+      "sha256": "b9a4e9f66813c6fc720589f1071d1a03c95756ab7101447e14e57291fe7844e5"
+    },
+    {
+      "path": "references/query.md",
+      "sha256": "e99011beeff0cf40dc1775b1e0cd2eab0e5f950deeeb8353ae01cbe57adbff00"
+    },
+    {
+      "path": "references/transcribe.md",
+      "sha256": "676a1e39aa6d43cdfcc416ec56616e36f7bad74066a82bd33a9485515b9a865c"
+    },
+    {
+      "path": "references/update.md",
+      "sha256": "c76b855ef9380d766b1a0b271b49bc7b40cf5b5b72558be1a021f99f9a9ea1cc"
+    }
+  ]
+}

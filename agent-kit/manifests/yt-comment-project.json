@@ -1,0 +1,9 @@
+{
+  "path": ".agents/skills/yt-comment",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "82fd8fc5ad41c510dbeff45fe57df59b24f99a60c74d413b3a2318cbeda68200"
+    }
+  ]
+}

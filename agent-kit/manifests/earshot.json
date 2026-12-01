@@ -1,0 +1,9 @@
+{
+  "path": "agent-kit/skills/earshot",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "770dbd23f73bd58f3ae1cad5c1d38085789ed739c940e7ad231cabd2a3c695eb"
+    }
+  ]
+}
