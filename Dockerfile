@@ -40,7 +40,7 @@ RUN --mount=type=cache,target=/root/.npm npm install -g react@18.3.1 react-dom@1
 
 # Project source last. Compose bind-mounts ./src over /app/src, so these copies only matter for a
 # bare `docker run`; installing with --no-deps is fast and provides the `tubeforge` CLI.
-COPY readme.md ./
+COPY readme.md LICENSE ./
 COPY src ./src
 COPY reels/rani-lakshmibai/src ./reels/rani-lakshmibai/src
 COPY .agents/skills ./.agents/skills
