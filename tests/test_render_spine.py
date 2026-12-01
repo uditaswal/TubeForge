@@ -194,14 +194,15 @@ def test_docu_make_render_wires_every_shared_audio_hook(tmp_path, monkeypatch):
         mix, stem = polish(np.full(4800, 0.1, np.float32), 48_000)
         seen["mix"], seen["stem"] = mix.shape, stem.shape
         seen["master"] = master(tmp_path / "raw.wav", tmp_path / "mix.wav")
+        seen["watermark"] = kwargs.get("watermark")        # off unless --watermark / --watermark-text is given
         return SimpleNamespace(report={}, final=out / "final.mp4")
 
     monkeypatch.setattr(docu_run, "run", fake_run)
     args = argparse.Namespace(plan=tmp_path / "plan.json", out=tmp_path, fake_voice=True, no_whisper=True, no_captions=True, no_music=False,
                               music=None, provider="placeholder", allow_short=True, draft=False, portrait=True, min_seconds=10,
                               max_seconds=300, music_credit="", speed=1.0, lang=None, kokoro_model=None, voices=None,
-                              max_images=1, workers=1, codex="codex")
-    assert module.cmd_render(args) == 0
+                              max_images=1, workers=1, codex="codex", watermark=False, watermark_text=None, watermark_position="top-left")
+    assert module.cmd_render(args) == 0 and seen.get("watermark", "unset") is None
     assert seen["resampled"] > 0 and seen["mix"] == (4800,) and seen["stem"] == (4800,) and seen["master"] == {"mastering": "fake"}
 
 

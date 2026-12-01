@@ -53,17 +53,19 @@ OPTIONS_FILE = "render_options.json"
 
 
 def write_options(directory: Path, *, show_sources: bool, watermark: str | None, mascot: bool = False,
-                  style: str = "classic", design_tokens: VideoDesignTokens | dict | None = None) -> None:
+                  style: str = "classic", design_tokens: VideoDesignTokens | dict | None = None,
+                  watermark_style: dict | None = None) -> None:
     """Persist the operator's display choices beside the timeline; defaults leave no file (older jobs unchanged)."""
     path = directory / OPTIONS_FILE
     tokens = VideoDesignTokens.from_data(design_tokens) if design_tokens is not None else None
-    if not show_sources and not watermark and not mascot and style == "classic" and tokens is None:
+    if not show_sources and not watermark and not mascot and style == "classic" and tokens is None and not watermark_style:
         path.unlink(missing_ok=True)
         return
     directory.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"show_sources": bool(show_sources), "watermark": watermark or None, **({"mascot": True} if mascot else {}),
                                 **({"style": style} if style != "classic" else {}),
-                                **({"design_tokens": tokens.to_data()} if tokens else {})}, sort_keys=True))
+                                **({"design_tokens": tokens.to_data()} if tokens else {}),
+                                **({"watermark_style": watermark_style} if watermark_style else {})}, sort_keys=True))
 
 
 def load_options(directory: Path) -> RenderOptions:
@@ -72,7 +74,8 @@ def load_options(directory: Path) -> RenderOptions:
     except (OSError, ValueError):
         return RenderOptions()
     return RenderOptions(show_sources=bool(data.get("show_sources")), watermark=data.get("watermark") or None, mascot=bool(data.get("mascot")),
-                         design_tokens=VideoDesignTokens.from_data(data["design_tokens"]) if "design_tokens" in data else None)
+                         design_tokens=VideoDesignTokens.from_data(data["design_tokens"]) if "design_tokens" in data else None,
+                         watermark_style=data.get("watermark_style") or None)
 
 
 def load_style(directory: Path) -> str:

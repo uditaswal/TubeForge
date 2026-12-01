@@ -22,6 +22,7 @@ import soundfile as sf
 from tubeforge.pipeline.channel_safety import DISCLOSURE_TEXT
 from tubeforge.providers.content import kahani as writer
 from tubeforge.media import delivery as delivery_module, finish, mastering, mix as narration, speech
+from tubeforge.media import watermark as watermark_module
 from tubeforge.media import word_timing as alignment
 from tubeforge.rendering.kahani import captions
 from tubeforge.rendering.shorts import audio_health
@@ -257,6 +258,11 @@ def produce(
     check_cancelled()
     silent = out / "silent.mp4"
     renderer(RenderPlan(plan, timings, tuple(aligned.words), tuple(chunks), video_duration, width, height, fps), silent)
+    mark = watermark_module.resolve()   # off unless the operator turned it on in Settings -> Watermark
+    if mark is not None:
+        marked = out / "silent-marked.mp4"
+        watermark_module.apply(silent, marked, mark, windows=[(t.start, t.end) for t in timings], ffmpeg=ffmpeg, cancelled=cancelled)
+        marked.replace(silent)
     check_cancelled()
     final = out / "final.mp4"
     try:
