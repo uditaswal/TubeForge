@@ -1,8 +1,12 @@
 # Licensing and attribution
 
-**TubeForge's own code is MIT** (`LICENSE`, `pyproject.toml`). MIT applies to what the TubeForge author wrote. It does not relicense anything
-copied from elsewhere: every third-party file keeps its original licence, notice and copyright line, and the MIT terms only reach it where the
-original licence allows redistribution.
+**TubeForge's own code is PolyForm Noncommercial 1.0.0** (`LICENSE`, `pyproject.toml`): non-commercial use is free, commercial use (including hosting it
+as a service) needs the author's permission. It applies only to what the TubeForge author wrote and does not relicense anything copied from elsewhere:
+every third-party file keeps its original licence, notice and copyright line. Accepting outside contributions needs a written contributor agreement
+(CLA) so the author can still license commercially.
+
+Commercial caution: before selling TubeForge, ship only third-party material whose licence allows commercial redistribution and whose notices are
+complete. Remove or replace everything marked UNVERIFIED or declared-only in `THIRD_PARTY_NOTICES.md`.
 
 ## How to keep attribution correct
 
@@ -23,5 +27,6 @@ original licence allows redistribution.
 * History: the removed skills are still in earlier commits, including the public branch `origin/chore/shared-agent-skills`. Removing files does not
   remove them from history. Purging needs `git filter-repo` plus a force-push and a GitHub support cache purge; do not push without deciding this.
 * The 39 UNVERIFIED and 15 declared-only skills: verify upstream licences or drop them from the public repo.
-* Copyright line in `LICENSE` reads "TubeForge contributors"; replace with your legal name if you want personal attribution.
+* The `Required Notice` line in `LICENSE` names Udit Aswal (the git author); change it if you want a different legal name.
+* PolyForm is source-available, not open source: say so in the README (done) and have a lawyer review before selling.
 * IBM Plex (dashboard UI, `src/tubeforge/assets/ui/fonts`) lacks its SIL OFL text beside the files; add it from the upstream release.
