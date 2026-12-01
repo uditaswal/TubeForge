@@ -26,6 +26,7 @@ def request(*, exact=None, voice=None):
 def test_binds_trusted_voice_and_rejects_unknown_source():
     data = plan_data()
     assert bind_kahani_output(data, request(voice='hf_alpha')).voice == 'hf_alpha'
+    assert bind_kahani_output(data, request(voice='hm_omega')).voice == 'hm_omega'
     data['scenes'][2]['source_ids'] = ['invented']
     with pytest.raises(ValueError, match='absent from the trusted request'):
         bind_kahani_output(data, request())

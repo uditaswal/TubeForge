@@ -66,21 +66,17 @@ def test_built_in_music_beds_are_not_catalog_tracks():
     assert catalog_track(SimpleNamespace(resolve=lambda name: f"record:{name}"), "Real Track") == "record:Real Track"
 
 
-def test_batch_requests_render_in_the_story_style(settings):
-    assert build_batch_request(short(sources=[]), settings).video_style == "story"
+def test_batch_requests_use_the_registered_standard_pipeline(settings):
+    from tubeforge.pipeline import registry
+    request=build_batch_request(short(sources=[]), settings)
+    assert registry.for_request(request).key == registry.for_batch_profile('standard').key
 
 
-def test_music_selection_requires_an_explicit_compatible_mood(settings, monkeypatch):
-    tracks = [SimpleNamespace(name="Battle", themes=("war",), collection="mahabharata"),
-              SimpleNamespace(name="Sad", themes=("grief",), collection="mahabharata")]
-    monkeypatch.setattr("tubeforge.pipeline.music.MusicCatalog.list", lambda self: tracks)
-    assert rotated_music_track(short(title="Mahabharata war explained", concept="A simple explanation"), settings) is None
-    assert rotated_music_track(short(title="Mahabharata battle scene", concept="A story"), settings) == "Battle"
-    assert rotated_music_track(short(title="Mahabharata tragic story", concept="A story"), settings) == "Sad"
-    assert rotated_music_track(short(title="Another battle scene", concept="A story"), settings) is None
-    assert rotated_music_track(short(title="Mahabharata battle scene", concept="a tragic story"), settings) is None
-    request = build_batch_request(short(title="Mahabharata battle scene", concept="A story", sources=[]), settings)
-    assert request.music_track == "Battle"
+def test_missing_shared_library_metadata_leaves_pipeline_music_default(settings, tmp_path):
+    settings.pipeline.voice.artifact_root = tmp_path / 'artifacts'
+    episode = short(title='Mahabharata battle scene', concept='A story', sources=[])
+    assert rotated_music_track(episode, settings) is None
+    assert build_batch_request(episode, settings).music_track is None
 
 
 def test_music_rotation_is_actually_wired_into_the_batch_request(settings, monkeypatch):
@@ -89,3 +85,48 @@ def test_music_rotation_is_actually_wired_into_the_batch_request(settings, monke
     # stays unset, same as before M-AU4, and resolves to the synthesized bed at render time.
     request = build_batch_request(short(sources=[], publish_at="2026-11-04T09:00:00+05:30"), settings)
     assert request.music_track is None
+
+
+def test_batch_operator_choices_reach_existing_studio_request(settings):
+    request = build_batch_request(short(sources=[], music_track=NO_MUSIC_NAME,
+        script_model='gpt-sol', captions_enabled=False, language='hi',
+        ai_guidance='Keep the explanation calm and preserve the source-backed ending.'), settings)
+    assert request.music_track == NO_MUSIC_NAME
+    assert request.script_owner == 'codex'
+    assert request.language == 'hi'
+    assert request.captions_enabled is False
+    assert any('Keep the explanation calm' in note for note in request.notes)
+    from tubeforge.pipeline import registry
+    assert registry.for_request(request).key == 'story'
+
+
+def test_batch_rejects_unavailable_selected_music(settings):
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException) as error:
+        build_batch_request(short(sources=[], music_track='missing-track'), settings)
+    assert error.value.status_code == 422
+
+
+def test_batch_studio_creative_options_reach_same_request_without_publishing_prompt_noise(settings):
+    request = build_batch_request(short(sources=[], audience='Hindi epic newcomers', visual_source='stock',
+        visual_style='paper-illustration', show_source_credit=True, show_mascot=True, channel_watermark='Series',
+        thumbnail_guidance='Show the family tree', description='Private publishing description'), settings)
+    assert request.audience == 'Hindi epic newcomers' and request.visual_source == 'stock'
+    assert request.visual_style == 'paper-illustration'
+    assert request.show_source_credit and request.show_mascot and request.channel_watermark == 'Series'
+    assert any('Show the family tree' in note for note in request.notes)
+    assert all('Private publishing description' not in note for note in request.notes)
+
+
+def test_series_music_selection_delegates_to_existing_library(settings, tmp_path, monkeypatch):
+    from tubeforge.music_library import catalog
+    settings.pipeline.voice.artifact_root=tmp_path/'artifacts'
+    root=tmp_path/'music';root.mkdir();(root/'library.json').write_text('{}')
+    seen=[]
+    monkeypatch.setattr(catalog,'load',lambda path:['existing-library-track'])
+    def suggest(tracks,**query):
+        seen.append((tracks,query));return [{'file':'epic.mp3'}]
+    monkeypatch.setattr(catalog,'suggest',suggest)
+    monkeypatch.setattr('tubeforge.pipeline.music.MusicCatalog.list',lambda self:[SimpleNamespace(name='Existing track',path=root/'epic.mp3')])
+    assert rotated_music_track(short(title='War story',concept='A battle'),settings)=='Existing track'
+    assert seen[0][0]==['existing-library-track'] and seen[0][1]['moods']==['epic']

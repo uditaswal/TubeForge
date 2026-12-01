@@ -170,6 +170,7 @@ class DestinationDeliveryRecord(Base):
     metadata_json: Mapped[str] = mapped_column(Text, nullable=False)
     remote_id: Mapped[str | None] = mapped_column(String(500))
     remote_url: Mapped[str | None] = mapped_column(Text)
+    observed_visibility: Mapped[str | None] = mapped_column(String(32))
     remote_session_id: Mapped[str | None] = mapped_column(Text)
     remote_session_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     remote_container_id: Mapped[str | None] = mapped_column(String(500))
@@ -787,6 +788,17 @@ class LongFormWritingEventRecord(Base):
     details_json:Mapped[str]=mapped_column(Text,nullable=False)
     created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),nullable=False)
 
+
+class StoryProfileRevisionRecord(Base):
+    """Immutable series settings; credentials remain in social_accounts."""
+    __tablename__ = 'story_profile_revisions'
+    __table_args__ = (UniqueConstraint('profile_id', 'revision', name='uq_story_profile_revision'),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    profile_id: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    settings_json: Mapped[str] = mapped_column(Text, nullable=False)
+    actor: Mapped[str] = mapped_column(String(128), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 class ClipEditHeadRecord(Base):
     """Serialize edits of one retained clip without changing its original final."""

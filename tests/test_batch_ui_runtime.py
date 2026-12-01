@@ -43,7 +43,7 @@ def runtime(client, html):
     context.add_callable('_error', lambda message: errors.append(message))
     cookie = 'tubeforge_csrf=' + client.cookies.get('tubeforge_csrf', '')
     context.eval(DOM.replace('COOKIE', json.dumps(cookie)))
-    script = re.search(r'<script>(.*?)</script>', html, re.S).group(1)
+    script = next(script for script in re.findall(r'<script>(.*?)</script>', html, re.S) if "const form=document.querySelector('#batchForm')" in script)
     context.eval(script)
     def run(expression=None):
         if expression:
@@ -103,10 +103,10 @@ def test_automatic_production_settings_and_hold_use_signed_in_api(tmp_path):
         assert client.put('/api/batch-plans/hold', json={'hold':True}).status_code == 403
         context, run = runtime(client, client.get('/batch').text)
         assert context.eval('setting("autoEnabled").checked') is False
-        context.eval('setting("autoEnabled").checked=true;setting("autoTime").value="22:00";setting("autoZone").value="Asia/Kolkata";setting("autoOffset").value="1"')
+        context.eval('setting("autoEnabled").checked=true;setting("autoTime").value="22:00";setting("autoZone").value="Asia/Kolkata";setting("autoOffset").value="1";setting("autoCatchUp").checked=true')
         run('setting("saveAutomation").onclick()')
         saved = client.get('/api/batch-plans/automation/default').json()
-        assert saved['enabled'] and saved['next_run_at']
+        assert saved['enabled'] and saved['next_run_at'] and saved['catch_up_missed']
         assert context.eval('setting("automationState").textContent.includes("Enabled")')
         context.eval('setting("batchHold").checked=true')
         run('setting("saveHold").onclick()')

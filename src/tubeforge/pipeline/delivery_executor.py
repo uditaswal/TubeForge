@@ -173,7 +173,12 @@ class DeliveryExecutor:
             elif observation.state == "missing":
                 self.queue.remote_missing(claim)
             elif observation.state == "published" and self._matches(claim, metadata, observation):
-                self.queue.verified_published(claim, remote_url=observation.remote_url)
+                if metadata.get('expect_publish_at') and observation.privacy != 'public':
+                    # A valid private scheduled upload still needs a public observation.
+                    due = _as_utc(datetime.fromisoformat(str(metadata['scheduled_for']).replace('Z', '+00:00')))
+                    self.queue.verification_pending(claim, retry_at=max(due, datetime.now(UTC) + timedelta(minutes=2)))
+                else:
+                    self.queue.verified_published(claim, remote_url=observation.remote_url, observed_visibility=observation.privacy)
             else:
                 self.queue.verification_attention(claim, "remote publication does not match the reviewed destination or metadata")
             return claim.delivery_id
@@ -465,9 +470,20 @@ class DeliveryExecutor:
         if observation.external_account_id != claim.external_account_id:
             return False
         if claim.platform == "youtube":
-            if not (observation.title == metadata.get("title") and observation.caption == metadata.get("caption") and observation.privacy == metadata.get("visibility", "private")):
+            if observation.title != metadata.get('title') or observation.caption != metadata.get('caption'):
                 return False
             scheduled = metadata.get("scheduled_for")
+            if scheduled and metadata.get('expect_publish_at') and observation.privacy == 'public':
+                try:
+                    due = _as_utc(datetime.fromisoformat(str(scheduled).replace('Z', '+00:00')))
+                    # Never treat an unexpectedly early public post as the requested schedule.
+                    if datetime.now(UTC) < due:
+                        return False
+                    return observation.publish_at is None or _as_utc(datetime.fromisoformat(observation.publish_at.replace('Z', '+00:00'))) == due
+                except ValueError:
+                    return False
+            if observation.privacy != metadata.get('visibility', 'private'):
+                return False
             if scheduled and metadata.get("expect_publish_at"):
                 if not observation.publish_at:
                     return False
