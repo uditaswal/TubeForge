@@ -18,15 +18,16 @@ complete. Remove or replace everything marked UNVERIFIED or declared-only in `TH
    Apache-2.0 also needs the NOTICE file and a statement of changes if you modified them (`metadata-adaptations.json` records header edits).
 4. **Not allowed:** anything whose terms forbid copying, derivative works or redistribution. The `--check` mode fails on the Anthropic
    "ADDITIONAL RESTRICTIONS" text. `computer-use`, `chrome-browser` and `built-in-browser` were removed for this reason; they remain usable inside Claude.
-5. **Unknown origin = not redistributable until proven.** Skills marked UNVERIFIED were copied from local tools. Confirm the upstream licence, add
-   its text, then regenerate; otherwise keep them out of the public repository (install them per user, not from this repo).
+5. **Unknown or reserved rights = not in the repository.** Skills without a verified licence live in the git-ignored `agent-kit/local-skills/`
+   (`python agent-kit/tools/local_skills.py move`), are listed in `agent-kit/local-skills.md`, and travel between machines with a private pack
+   (`docs/moving-machines.md`). A disclaimer folder inside git would still be redistribution; only keeping the files out of git avoids it.
 6. **Private use is separate:** having a skill on your machine for your own use is governed by the provider's terms, not by this repository.
 
 ## Open items (operator decisions)
 
 * History: the removed skills are still in earlier commits, including the public branch `origin/chore/shared-agent-skills`. Removing files does not
   remove them from history. Purging needs `git filter-repo` plus a force-push and a GitHub support cache purge; do not push without deciding this.
-* The 39 UNVERIFIED and 15 declared-only skills: verify upstream licences or drop them from the public repo.
+* The 54 skills now in `agent-kit/local-skills/` stay in git history until it is purged; to bring one back, verify its upstream licence and copy the text in.
 * The `Required Notice` line in `LICENSE` names Udit Aswal (the git author); change it if you want a different legal name.
 * PolyForm is source-available, not open source: say so in the README (done) and have a lawyer review before selling.
 * IBM Plex (dashboard UI, `src/tubeforge/assets/ui/fonts`) lacks its SIL OFL text beside the files; add it from the upstream release.

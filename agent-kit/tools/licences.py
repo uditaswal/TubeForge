@@ -80,11 +80,13 @@ def render():
              'Summary: ' + ', '.join(f'{k} {v}' for k, v in sorted(counts.items())) + '.', '',
              '* **licence file**: a licence text ships in the skill folder (upstream copies are also under `agent-kit/licenses/`).',
              '* **declared**: only a `license:` frontmatter field; the licence text and copyright line still need to be added from the upstream source.',
-             '* **UNVERIFIED**: origin and terms not established. These were copied from local tools; do not rely on a right to redistribute them until',
-             '  the upstream licence is confirmed. They are not TubeForge code and the PolyForm licence does not apply to them.', '',
+             '* **UNVERIFIED**: origin and terms not established; such skills are not kept in this repository (see below).', '',
              '| Skill | Origin | Status | Terms |', '| --- | --- | --- | --- |']
     lines += [f'| `{n}` | {o} | {s} | {d} |' for n, o, s, d in data]
-    lines += ['', '## Third-party material inside project folders', '',
+    lines += ['', '## Skills kept out of the repository', '',
+              'Skills with no verified licence, or with only a declared one, are not redistributed here. They live in the git-ignored',
+              '`agent-kit/local-skills/` and are listed in `agent-kit/local-skills.md`; their authors keep all rights.',
+              '', '## Third-party material inside project folders', '',
               '* `.agents/skills/viral-short-form`: by Vyral, declared MIT. The upstream copyright line and licence text are not preserved here; restore them from the source.',
               '* `.agents/skills/om-thumbnail-craft`: adapted from NanoThumbnail `references/craft.md` (Yoan Bernabeu, MIT, 2025); keep the attribution in its SKILL.md.',
               '* `examples/p5-brush-hanuman-ji/vendor/`: p5.brush, MIT (`vendor/LICENSE.md`).',

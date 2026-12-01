@@ -1,9 +1,0 @@
-{
-  "path": "agent-kit/skills/deploy-to-vercel",
-  "files": [
-    {
-      "path": "SKILL.md",
-      "sha256": "7d6bbd19c90f878321de878b60527411652b6055d3495ffec7c0eb4dd099ff4c"
-    }
-  ]
-}

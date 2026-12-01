@@ -17,6 +17,10 @@ class Licences(unittest.TestCase):
         for name in ('computer-use', 'chrome-browser', 'built-in-browser'):
             self.assertFalse((module.KIT / 'skills' / name).exists(), name)
 
+    def test_no_unverified_or_declared_only_skill_is_tracked(self):
+        _, data = module.render()
+        self.assertEqual([n for n, _, status, _ in data if status in ('UNVERIFIED', 'declared')], [])
+
     def test_notices_are_current(self):
         text, _ = module.render()
         self.assertEqual(module.OUTPUT.read_text(), text)

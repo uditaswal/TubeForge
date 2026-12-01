@@ -131,3 +131,7 @@ design/node_modules/
 
 # graphify working copy (unpacked from docs/code-graph/graph.json.gz by scripts/code_graph.sh)
 graphify-out/
+
+# Skills whose redistribution rights are not established (agent-kit/tools/local_skills.py); never commit
+agent-kit/local-skills/
+*.local-skills.tar.gz
