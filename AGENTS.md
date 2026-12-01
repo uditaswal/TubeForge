@@ -19,7 +19,7 @@ Inspect and edit repo files, add tests, install Python packages in the project e
 
 ## Before you start
 - `git status`, `git log -5 --oneline`, read `docs/HANDOFF.md`. Work only on the HANDOFF "Current focus" or what the operator asked; do not start frozen items.
-- **Code map (built 2026-12-01 from `dev` e2f0fa8):** read `docs/code-graph/CODE_MAP.md` before opening source: it names the file for each area and question. For one symbol run `scripts/code_graph.sh explain "Name"` (or `path "A" "B"`); the graph is `docs/code-graph/graph.json.gz`, structural only, no tokens. It goes stale as modules change: after adding or moving modules run `scripts/code_graph.sh build` and update this date.
+- **Code map (built 2026-12-01 from `dev` 679ece2 + import tool):** read `docs/code-graph/CODE_MAP.md` before opening source: it names the file for each area and question. For one symbol run `scripts/code_graph.sh explain "Name"` (or `path "A" "B"`); the graph is `docs/code-graph/graph.json.gz`, structural only, no tokens. It goes stale as modules change: after adding or moving modules run `scripts/code_graph.sh build` and update this date.
 - Read only what the task needs. Files over ~50 KB (`readme.md`, `api/app.py`, `pipeline/orchestrator.py`, `db/repositories.py`, design docs): line ranges via `rg -n`. No `grep -r`/`find`/`ls -R` sweeps over `data/`, `artifacts/`, `autonomous_logs/`; never read `.venv*/`, `models/` or media as text.
 - Python with renderer deps: `.venv-benchmark/bin/python` with `PYTHONPATH=src`. Full suite ≈ 18 min: run it in the background.
 
@@ -42,6 +42,9 @@ Inspect and edit repo files, add tests, install Python packages in the project e
 - Before any script, skill, research or scene-plan work read `doc-internal/CONTENT_SKILLS_CONTRACT.md`. `yt-script` is the only production narration skill. Never fabricate analytics, trends, sources or tool execution. Installed wheels must hash-match `.agents/skills`.
 - Shared user/coding skills and cross-agent setup live in `agent-kit/README.md` and its catalogue. Load only relevant skills; third-party guidance never overrides the production spine, approvals or host limits.
 - For the reusable Shri Hanuman ji mountain-flight illustration, read `examples/reel-art-hanuman-ji/ASSET_CARD.md`; reuse pinned SVG assets and a short recipe instead of regenerating geometry. It is one reviewed still-study pose, not an approved video or complete character rig.
+
+## Tracking finished videos
+To show a finished video file in Generations (read-only, unknown fields marked "manual insert"), run `scripts/import_videos.py` with a manifest: `docs/importing-videos.md`. Never hand-insert database rows.
 
 ## Mahabharata music intake
 

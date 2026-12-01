@@ -5,6 +5,7 @@ import hashlib
 import json
 import shutil
 from pathlib import Path
+from datetime import datetime
 from uuid import uuid4
 
 from tubeforge.db.models import PipelineJobRecord
@@ -17,8 +18,14 @@ _REQUIRED = {"final.mp4", "cover.jpg", "storyboard.jpg", "script.json", "timelin
 _NAMES = {"final.mp4": "final", "cover.jpg": "cover", "storyboard.jpg": "storyboard", "script.json": "reference_script", "timeline.json": "reference_timeline", "qc.jpg": "qc", "SCENES.md": "scenes", "stems/mix.wav": "mix", "stems/voice.wav": "voice", "SHA256SUMS": "checksums"}
 
 
-def import_reference(runtime, folder: Path, title: str, artifact_root: Path) -> str:
-    """Copy a reference and record it atomically; unlisted files are not supplier-verified."""
+def import_reference(runtime, folder: Path, title: str, artifact_root: Path, *, language: str = "hi", duration_seconds: float | None = None,
+                     angle: str | None = None, audience: str | None = None, description: str | None = None, created_at: datetime | None = None,
+                     provenance: dict | None = None) -> str:
+    """Copy a reference and record it atomically; unlisted files are not supplier-verified.
+
+    The keyword arguments describe the video when it is known (all optional; the defaults are the original fixed values). ``created_at`` is
+    when the video was made, so Generations shows its real date. ``provenance`` is merged into every artifact's provenance record.
+    """
     folder = Path(folder)
     title = title.strip()
     if not title or len(title) > 500:
@@ -55,8 +62,9 @@ def import_reference(runtime, folder: Path, title: str, artifact_root: Path) -> 
         copied_verified = verify_manifest(staging)
         if copied_verified != verified:
             raise ValueError("reference files changed during import")
-        request = ContentRequest(topic=title, angle="Read-only imported reference", target_duration_seconds=55,
-                                 language="hi", audience="Reference", prompt_version="reference-import-v1",
+        seconds = 55 if not duration_seconds else min(max(round(duration_seconds), 25), 7200)
+        request = ContentRequest(topic=title, angle=angle or "Read-only imported reference", target_duration_seconds=seconds,
+                                 language=language, audience=audience or "Reference", prompt_version="reference-import-v1",
                                  sources=(SourceReference(source_id="reference", url="https://local.invalid/reference", title="Imported reference"),))
         if destination.exists():
             raise FileExistsError(f"reference destination already exists: {destination}")
@@ -67,6 +75,10 @@ def import_reference(runtime, folder: Path, title: str, artifact_root: Path) -> 
             record = session.get(PipelineJobRecord, job_id)
             record.reference_only = True
             record.state = JobState.FINAL_READY.value
+            if description:
+                record.video_description = description
+            if created_at is not None:
+                record.created_at = created_at   # updated_at stays 'now': the dashboard lists the 50 most recently updated jobs
             for name, logical in _NAMES.items():
                 path = destination / name
                 if not path.is_file():
@@ -76,7 +88,7 @@ def import_reference(runtime, folder: Path, title: str, artifact_root: Path) -> 
                     for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                         digest.update(chunk)
                 runtime.artifacts.save(Artifact(job_id, JobState.FINAL_READY, logical, str(path.resolve()), digest.hexdigest(),
-                                                {"reference_only": True, "supplier_checksum_verified": name in verified}), transaction=session)
+                                                {"reference_only": True, "supplier_checksum_verified": name in verified, **(provenance or {})}), transaction=session)
         return job_id
     except BaseException:
         shutil.rmtree(staging, ignore_errors=True)
