@@ -8,7 +8,7 @@
     python agent-kit/tools/local_skills.py unpack IN.tar.gz    # restore it into agent-kit/local-skills/, hash-checked
 
 The folder is git-ignored because other people own these skills and have not granted redistribution. The tracked list is
-``agent-kit/local-skills.md``. See docs/licensing.md and docs/moving-machines.md.
+``agent-kit/local-skills.md``. See docs/licensing.md and docs/migration-notes.md.
 """
 import argparse
 import hashlib
@@ -69,7 +69,7 @@ def write_list(index):
     lines = ['# Skills kept out of this repository', '',
              'These skills are used locally but are **not redistributed here**: their authors keep all rights, or their terms could not be',
              'verified. They are owned by their respective authors and are not covered by TubeForge\'s licence. Nothing in this repository',
-             'grants any right to them. Install each from its own source, or restore your private pack (`docs/moving-machines.md`).', '',
+             'grants any right to them. Install each from its own source, or restore your private pack (`docs/migration-notes.md`).', '',
              '| Skill | Where it came from | Status |', '| --- | --- | --- |']
     for name in sorted(index):
         item = index[name]

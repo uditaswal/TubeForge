@@ -20,5 +20,5 @@ complete. Remove or replace everything marked UNVERIFIED or declared-only in `TH
    "ADDITIONAL RESTRICTIONS" text. `computer-use`, `chrome-browser` and `built-in-browser` were removed for this reason; they remain usable inside Claude.
 5. **Unknown or reserved rights = not in the repository.** Skills without a verified licence live in the git-ignored `agent-kit/local-skills/`
    (`python agent-kit/tools/local_skills.py move`), are listed in `agent-kit/local-skills.md`, and travel between machines with a private pack
-   (`docs/moving-machines.md`). A disclaimer folder inside git would still be redistribution; only keeping the files out of git avoids it.
+   (`docs/migration-notes.md`). A disclaimer folder inside git would still be redistribution; only keeping the files out of git avoids it.
 6. **Private use is separate:** having a skill on your machine for your own use is governed by the provider's terms, not by this repository.

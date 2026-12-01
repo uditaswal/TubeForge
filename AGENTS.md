@@ -45,7 +45,7 @@ Inspect and edit repo files, add tests, install Python packages in the project e
 - For the reusable Shri Hanuman ji mountain-flight illustration, read `examples/reel-art-hanuman-ji/ASSET_CARD.md`; reuse pinned SVG assets and a short recipe instead of regenerating geometry. It is one reviewed still-study pose, not an approved video or complete character rig.
 
 ## Licensing
-TubeForge code is PolyForm Noncommercial 1.0.0; third-party skills keep their own terms. Never add a skill, font or asset without its licence text; skills without verified rights go in the git-ignored `agent-kit/local-skills/`. Run `python agent-kit/tools/licences.py --check` after changing `agent-kit/`. Decisions, machine moves and open items: `docs/licensing.md`, `docs/moving-machines.md`.
+TubeForge code is PolyForm Noncommercial 1.0.0; third-party skills keep their own terms. Never add a skill, font or asset without its licence text; skills without verified rights go in the git-ignored `agent-kit/local-skills/`. Run `python agent-kit/tools/licences.py --check` after changing `agent-kit/`. Decisions, machine moves and open items: `docs/licensing.md`, `docs/migration-notes.md`.
 
 ## Tracking finished videos
 To show a finished video file in Generations (read-only, unknown fields marked "manual insert"), run `scripts/import_videos.py` with a manifest: `docs/importing-videos.md`. Never hand-insert database rows.

@@ -2,7 +2,7 @@
 
 These skills are used locally but are **not redistributed here**: their authors keep all rights, or their terms could not be
 verified. They are owned by their respective authors and are not covered by TubeForge's licence. Nothing in this repository
-grants any right to them. Install each from its own source, or restore your private pack (`docs/moving-machines.md`).
+grants any right to them. Install each from its own source, or restore your private pack (`docs/migration-notes.md`).
 
 | Skill | Where it came from | Status |
 | --- | --- | --- |
