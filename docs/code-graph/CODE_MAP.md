@@ -1,6 +1,6 @@
 # TubeForge code map (read this before opening source files)
 
-Built **2026-12-01** from `feat/reel-delivery` commit `7de1ed6` (`STAMP.json`: 404 files, 8,375 symbols, 22,968 links, structural only, no model calls). It is a map, not the code: when a name here disagrees with the source, the source wins and this map is stale.
+Built **2026-12-01** from `feat/watermark` commit `8967d67` (`STAMP.json`: 406 files, 8,435 symbols, 23,094 links, structural only, no model calls). It is a map, not the code: when a name here disagrees with the source, the source wins and this map is stale.
 Rebuild after you add or move modules: `scripts/code_graph.sh build` (1–2 minutes, zero tokens), then update the date in `AGENTS.md`.
 
 ## How to use it without burning tokens
