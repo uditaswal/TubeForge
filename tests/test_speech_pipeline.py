@@ -214,7 +214,9 @@ def test_story_group_is_one_call_when_short_and_chunked_when_long():
 
 def test_studio_voice_preview_hears_the_prepared_text():
     source = (Path(__file__).resolve().parents[1] / "src" / "tubeforge" / "api" / "app.py").read_text()
-    assert "speech_text.prepare(voice_preview_text" in source
+    import re
+    # English and Hindi preview text both go through the one text preparation step
+    assert re.search(r"speech_text\.prepare\(.*voice_preview_text", source) and "hindi_preview_text" in source
 
 
 def test_the_registry_names_the_one_speech_path():
