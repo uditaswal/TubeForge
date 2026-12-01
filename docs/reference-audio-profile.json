@@ -1,0 +1,28 @@
+{
+ "seconds": 47.47,
+ "body_seconds": 43.46,
+ "lufs": -13.9,
+ "lra": 4.2,
+ "true_peak_db": 0.0,
+ "bands_percent": {
+  "sub_40_120": 10.6,
+  "low_120_250": 22.6,
+  "lowmid_250_500": 36.4,
+  "mid_500_2k": 25.6,
+  "presence_2k_6k": 3.8,
+  "air_6k_16k": 0.9
+ },
+ "level_std_db": 2.05,
+ "mean_level_db": -16.9,
+ "side_below_mid_db": 14.0,
+ "closing": {
+  "silence_before_s": 0.61,
+  "hit_start_s": 44.07,
+  "hit_seconds": 0.99,
+  "hit_peak": 0.999,
+  "hit_centroid_hz": 141,
+  "hit_share_under_200hz": 0.938
+ },
+ "words": 138,
+ "words_per_second": 3.18
+}

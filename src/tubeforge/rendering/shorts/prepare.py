@@ -32,27 +32,7 @@ from .timeline import SceneTiming, Timeline, Word
 LOG = logging.getLogger(__name__)
 
 
-def compress_pauses(audio, sr, max_pause, threshold=.004, frame_seconds=.01):
-    """Shorten every internal silence longer than ``max_pause`` to exactly that length."""
-    frame = max(1, round(frame_seconds * sr))
-    count = len(audio) // frame
-    if count == 0:
-        return audio
-    quiet = np.abs(audio[:count * frame]).reshape(count, frame).max(axis=1) < threshold
-    keep, limit, index = [], max(1, round(max_pause / frame_seconds)), 0
-    while index < count:
-        end = index
-        while end < count and quiet[end] == quiet[index]:
-            end += 1
-        if quiet[index] and end - index > limit and index > 0 and end < count:
-            half = limit // 2
-            keep.append((index * frame, (index + half) * frame))
-            keep.append(((end - (limit - half)) * frame, end * frame))
-        else:
-            keep.append((index * frame, end * frame))
-        index = end
-    keep.append((count * frame, len(audio)))
-    return np.concatenate([audio[start:stop] for start, stop in keep])
+from tubeforge.media.speech import compress_pauses  # noqa: E402,F401  (one implementation, shared with Kahani; kept importable from here)
 
 
 def _delivery_identity(pacing) -> str:

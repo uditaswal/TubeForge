@@ -7,6 +7,8 @@ description: Apply TubeForge's reviewed short-form production standard when turn
 
 Use after the canonical `yt-script` narration has passed its source and exact-script gate. This skill applies TubeForge's topic-independent short-form production standard. It does not predict performance, replace `yt-script`, or authorize a provider, approval, or publication action.
 
+For voice, pacing, music bed, sound effects or the ending of a narrated video, load `om-audio-delivery` first (one speech path, measured reel delivery, verification).
+
 Read `docs/SHORT_FORM_VIDEO_RULEBOOK.md` before acting. Consult `docs/DOCKER_SHORT_BENCHMARK_REVIEW.md` only when the task concerns that specific benchmark. Use `om-storyboard` for a full storyboard and `om-video-quality` after a rendered artifact exists.
 
 For `reference-short-v1`, apply the newer reviewed profile in

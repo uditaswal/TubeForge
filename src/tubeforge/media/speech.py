@@ -48,6 +48,29 @@ def trim(samples: np.ndarray, rate: int, *, threshold: float = TRIM_THRESHOLD, l
     return samples[max(voiced[0] - int(lead * rate), 0): voiced[-1] + int(tail * rate)]
 
 
+def compress_pauses(audio, sr, max_pause, threshold=.004, frame_seconds=.01):
+    """Shorten every internal silence longer than ``max_pause`` to exactly that length."""
+    frame = max(1, round(frame_seconds * sr))
+    count = len(audio) // frame
+    if count == 0:
+        return audio
+    quiet = np.abs(audio[:count * frame]).reshape(count, frame).max(axis=1) < threshold
+    keep, limit, index = [], max(1, round(max_pause / frame_seconds)), 0
+    while index < count:
+        end = index
+        while end < count and quiet[end] == quiet[index]:
+            end += 1
+        if quiet[index] and end - index > limit and index > 0 and end < count:
+            half = limit // 2
+            keep.append((index * frame, (index + half) * frame))
+            keep.append(((end - (limit - half)) * frame, end * frame))
+        else:
+            keep.append((index * frame, end * frame))
+        index = end
+    keep.append((count * frame, len(audio)))
+    return np.concatenate([audio[start:stop] for start, stop in keep])
+
+
 def configured_chunk_chars() -> int:
     from tubeforge.core import runtime_settings
 
@@ -57,10 +80,11 @@ def configured_chunk_chars() -> int:
 class Speaker:
     def __init__(self, tts: Tts, *, rate: int, resample: Resample, lang: str = "en", chunk_chars: int | None = None,
                  lexicon: dict[str, str] | None = None, cancelled: Callable[[], bool] = lambda: False,
-                 cancel_error: Callable[[str], Exception] | None = None) -> None:
+                 cancel_error: Callable[[str], Exception] | None = None, max_pause: float | None = None) -> None:
         self.tts, self.rate, self.resample, self.lang = tts, rate, resample, lang
         self.chunk_chars = chunk_chars if chunk_chars is not None else configured_chunk_chars()
         self.lexicon, self.cancelled, self.cancel_error = lexicon or {}, cancelled, cancel_error
+        self.max_pause = max_pause   # seconds; None keeps the voice's own pauses, a value shortens every internal silence longer than it
         self.seconds = 0.0
 
     def say(self, text: str, voice: str, *, prepare: bool = True) -> list[Clip]:
@@ -79,6 +103,8 @@ class Speaker:
             if not len(samples) or float(np.max(np.abs(samples))) <= TRIM_THRESHOLD:
                 raise SpeechError(f"the voice returned almost no audio (silence) for {chunk[:30]!r}")
             samples = trim(samples, self.rate)
+            if self.max_pause is not None:
+                samples = compress_pauses(samples, self.rate, self.max_pause)
             if len(samples) < int(MIN_CLIP_S * self.rate):
                 raise SpeechError(f"the voice returned almost no audio for {chunk[:30]!r}")
             self.seconds += time.monotonic() - started

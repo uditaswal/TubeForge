@@ -1,6 +1,6 @@
 # TubeForge code map (read this before opening source files)
 
-Built **2026-12-01** from `feat/speech-pipeline` commit `02ad27e` (`STAMP.json`: 403 files, 8,356 symbols, 22,936 links, structural only, no model calls). It is a map, not the code: when a name here disagrees with the source, the source wins and this map is stale.
+Built **2026-12-01** from `feat/reel-delivery` commit `7de1ed6` (`STAMP.json`: 404 files, 8,375 symbols, 22,968 links, structural only, no model calls). It is a map, not the code: when a name here disagrees with the source, the source wins and this map is stale.
 Rebuild after you add or move modules: `scripts/code_graph.sh build` (1–2 minutes, zero tokens), then update the date in `AGENTS.md`.
 
 ## How to use it without burning tokens
@@ -19,7 +19,7 @@ The graph covers `src/tubeforge/` only: no tests (`tests/test_<module>.py` mirro
 | Area | Files / lines | What it does | Start here |
 |---|---|---|---|
 | `pipeline/` | 71 / 12.3k | The job engine and everything a job does after the script: voice, timing, render hand-off, QA, publishing prep, delivery queue | `orchestrator.py` (state machine, one `_run_stage`), `registry.py` (which pipeline a request belongs to), `reference_short.py` (Story Shorts), `kahani_short.py` + `kahani_local.py` (Hindi Kahani), `delivery_queue.py` / `delivery_executor.py` (uploads) |
-| `media/` | 8 / 0.9k | **Shared narrated-video stages** used by Story, Kahani, Docu: the one speech path (text prep, chunking, Speaker), Kokoro engine, word timing, mix, mastering, finish | `speech_text.py`, `speech.py`, `voice.py`, `word_timing.py`, `mix.py`, `mastering.py`, `finish.py` |
+| `media/` | 9 / 1.2k | **Shared narrated-video stages** used by Story, Kahani, Docu: the one speech path (text prep, chunking, Speaker), Kokoro engine, word timing, mix, mastering, finish | `speech_text.py`, `speech.py`, `voice.py`, `word_timing.py`, `mix.py`, `mastering.py`, `finish.py`, `delivery.py` (reel preset: drone bed, closing boom) |
 | `rendering/` | 43 / 7.5k | Pictures: `shorts/` (Story look, HyperFrames), `kahani/` (React/SVG reel), `hyperframes_proto/` (CLI wrapper), retired 16:9 `preview.py` + `animated_*.py` | `shorts/story.py`, `kahani/hyperframes_renderer.py` (`build_project`), `loudness.py` |
 | `providers/` | 43 / 6.3k | Adapters: `content/` (Codex, Claude host runner, prompts, craft checks), `voice/` (Kokoro, Piper, Google), `media/` (Pixabay, Wikimedia, local graphics), `publishing/` (YouTube, Instagram) | `content/factory.py` (`ScriptOwnerRouter`), `content/prompts.py`, `content/output.py`, `voice/factory.py` |
 | `api/` | 34 / 6.7k | FastAPI app and every dashboard page/API | `app.py` (`create_app`, Studio), `batch*.py` (Batch plans, Day review), `runtime_settings.py` (Settings + `/api/pipelines`), `publishing_schedule.py`, `*_ui.py` (pages) |
@@ -59,6 +59,7 @@ mux or thumbnail code into a new module, script or `reels/` folder (`AGENTS.md`,
 | How a Batch plan becomes jobs | `batch_plans.py` → `db/batch_plans.py::produce` → `scheduling/batch_requests.py::build_batch_request` |
 | Script writers, retries, the two-attempt allowance | `providers/content/` (`factory.py`, `host_runner.py`, `output.py`, `craft.py`), `db/script_routing.py` |
 | Exact-script mode | `providers/content/exact_script.py`, `pipeline/exact_fit.py` |
+| Audio delivery: reel preset, reference profile, how to verify | `.agents/skills/om-audio-delivery/SKILL.md`, `media/delivery.py`, `scripts/audio_profile.py`, `docs/reference-audio-analysis.md` |
 | Voice: text rules, chunking, speed, which engine | `media/speech_text.py` (clean, spoken form, chunks), `media/speech.py` (`Speaker`), `media/voice.py` (engine), `docs/speech-pipeline.md` |
 | Loudness / mastering / music bed | `media/mastering.py`, `media/mix.py`, `rendering/shorts/audio.py` (Story master + SFX) |
 | Word timing (Hindi / English) | `media/word_timing.py` (Hindi), `pipeline/alignment.py` (English Story) |

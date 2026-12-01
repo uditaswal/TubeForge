@@ -7,7 +7,21 @@ you choose the story shape, the words, the scene templates and where the beats l
 
 ## Narration (Devanagari, 30-60 seconds, 87-174 words, aim for 110-140)
 - The first sentence of scene 1 is a question the viewer wants answered. No greeting, no "नमस्कार", no "आज हम". The answer arrives near the end.
-- Seven beats across 6-8 scenes: question, setting, problem, turn, choice, answer, legacy or next. One idea per sentence, 8-14 words, a calm storyteller.
+- Seven beats across 6-8 scenes: question, setting, problem, turn, choice, answer, legacy or next. One idea per sentence.
+- **Reel narrator style** (measured on a reference Hindi story reel, `docs/reference-audio-analysis.md`: about 3.2 words a second including its pauses, 25 lines in 43 seconds,
+  median line 4 words). Write for that pace:
+  - **Line shape.** Mix long and short on purpose: one to three setup lines of 10-15 words, then run the action in lines of 2-6 words (average about 6 overall, never over 20).
+    A short line is a beat, not a fragment: it still carries one fact or one reaction.
+  - **Stakes in the question.** Scene 1's first sentence is still a question (the application checks it), but make it carry the crisis, not a riddle:
+    "एक ही वार में पूरी सेना गिर गई, अब बचाएगा कौन?" Then answer by moving, not by explaining.
+  - **Dialogue as small scenes.** Name the speaker, give the line, give a one-line reaction ("नल ने कहा, पत्थर तैरेंगे। सेना हँस पड़ी।"). Write it as reported speech:
+    no quotation marks (the application refuses them without an attribution source). A surprising question from one character is worth more than a paragraph of description.
+  - **Escalation ladder.** Problem, then a counter-intuitive question or condition, then an instruction with a concrete number or place ("चार जड़ी-बूटियाँ", "दो पहाड़ों के बीच"),
+    then an obstacle, then a bold solution, then the payoff, then a short grace note. Each rung is a new fact; never restate the last one.
+  - **Honorifics, not exclamations.** Use जी for deities and elders the way a storyteller would, repeatedly. At most two "!" in the whole Short.
+  - **The closing line.** The last sentence is a quotable maxim of at most 10 words that the story has just earned, standing alone ("जहाँ भरोसा होता है, वहाँ रास्ता बन जाता है।").
+    The application follows it with a beat of silence and, when the operator has enabled the reel delivery, one deep boom: do not write a sound cue, a "समाप्त", or a call to action after it.
+  - **No filler.** No scene-setting adjectives that the picture already shows, no list of more than three names, no recap of earlier scenes.
 - Pauses are punctuation only: a comma or danda before the twist. Never "..." or stage directions.
 - Write every number as words ("अठारह सौ तिरपन", never "1853"): the voice misreads digits. Names as they are spoken.
 - End every scene's narration with sentence punctuation (। ? !). Scene narrations read straight through as one story.

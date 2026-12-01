@@ -16,7 +16,7 @@ from pathlib import Path
 CARD_HEADING_LIMIT = 30          # rendering/animated_card.py
 TARGET_TOLERANCE = 0.40          # core/config.py target_duration_tolerance_ratio
 SHORTS_SECONDS = (30.0, 120.0)   # reference-short-v1 profile (30-120 s, default 60)
-WORDS_PER_SECOND = (1.9, 3.2)    # Kokoro ~2.3, Piper ~2.7
+WORDS_PER_SECOND = (1.9, 3.5)    # Kokoro ~2.3, Piper ~2.7; the measured reference reel runs 3.2 (docs/reference-audio-analysis.md)
 LOUDNESS = {"reference": (-15.0, -13.0, -1.5), "legacy": (-16.5, -12.5, -1.0)}  # min LUFS, max LUFS, max true peak
 # HyperFrames craft thresholds, ported from its own check (video-quality review §4.1/§4.6):
 # a line meant to be read holds 0.5s + 0.3s/word; warn under 75% of that. A scene holding the
@@ -35,6 +35,22 @@ def load(path: Path):
 
 def content(text: str) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9']+", text.casefold()) if w not in STOP}
+
+
+REEL_MIN_WORDS_PER_SECOND = 3.0  # the reference reel runs 3.18 words/s including its pauses (its pauses themselves cannot be measured: the bed fills them)
+
+
+def silence_share(wav: Path) -> float | None:
+    """Share of a narration stem spent in silences of 0.15 s or more (-38 dB), via ffmpeg silencedetect. None when it cannot be measured."""
+    try:
+        out = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-i", str(wav), "-af", "silencedetect=noise=-38dB:d=0.15", "-f", "null", "-"],
+                             capture_output=True, text=True, timeout=120).stderr
+        match = re.search(r"Duration: (\d+):(\d+):([\d.]+)", out)
+        total = int(match.group(1)) * 3600 + int(match.group(2)) * 60 + float(match.group(3))
+        silent = sum(float(v) for v in re.findall(r"silence_duration: ([\d.]+)", out))
+        return silent / total if total else None
+    except (OSError, AttributeError, ValueError, subprocess.SubprocessError):
+        return None
 
 
 def duration(video: Path) -> float | None:
@@ -75,8 +91,10 @@ def check(job: Path, profile: str | None = None) -> list[tuple[str, str, str]]:
         elif target:
             ok = abs(seconds - target) <= target * TARGET_TOLERANCE
             add("PASS" if ok else "FAIL", "duration", f"{seconds:.1f}s vs target {target:.0f}s (±{TARGET_TOLERANCE:.0%})")
+        speaking_rate = None
         if words:
             rate = words / seconds
+            speaking_rate = rate
             ok = WORDS_PER_SECOND[0] <= rate <= WORDS_PER_SECOND[1]
             add("PASS" if ok else "WARN", "speaking-rate", f"{words} words / {seconds:.1f}s = {rate:.2f} words/s (expect {WORDS_PER_SECOND[0]}–{WORDS_PER_SECOND[1]})")
     contract = load(job / "scene_contract.json") or {}
@@ -177,6 +195,17 @@ def check(job: Path, profile: str | None = None) -> list[tuple[str, str, str]]:
                 add("FAIL", "sfx-peak", f"measured sound-effect peak {peak:.3f} exceeds 0.35 — louder than the modest, caused-SFX design intends")
         elif audio_provenance is not None and sfx_enabled:
             add("WARN", "sfx-variety", "audio-provenance.json has no sound_effects list (renderer predates the caused-SFX pipeline)")
+        delivery = (audio_provenance or {}).get("delivery")
+        share = silence_share(job / "reference" / "mix" / "voice.wav") if (job / "reference" / "mix" / "voice.wav").is_file() else None
+        if share is not None:
+            add("PASS", "pause-share", f"{share * 100:.0f}% of the narration stem is silence in gaps of 0.15 s or more ({delivery or 'standard'} delivery; informational: the reference's own pauses cannot be measured)")
+        if delivery == "reel" and speaking_rate is not None:
+            add("PASS" if speaking_rate >= REEL_MIN_WORDS_PER_SECOND else "WARN", "reel-pace",
+                f"{speaking_rate:.2f} words/s; the measured reference runs 3.18 including its pauses (reel delivery expects at least {REEL_MIN_WORDS_PER_SECOND})")
+        if delivery == "reel":
+            booms = [c for c in (cues or []) if c.get("cue") == "closing-boom"]
+            add("PASS" if booms else "WARN", "closing-beat",
+                f"closing boom at {booms[0].get('at_seconds')} s after a beat of silence" if booms else "reel delivery recorded no closing boom (music fade, silence, boom)")
         audio_licenses = (audio_provenance or {}).get("audio_licenses")
         if audio_licenses is not None:
             add("PASS", "audio-licence-trail", f"{len(audio_licenses)} audio asset(s) recorded with source/licence (M-AU4)")
