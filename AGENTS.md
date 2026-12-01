@@ -37,6 +37,7 @@ Inspect and edit repo files, add tests, install Python packages in the project e
 - After two failed attempts or at the agreed budget: stop, show rejected scripts and reasons, ask Codex, Claude or a revised brief.
 - Before any script, skill, research or scene-plan work read `doc-internal/CONTENT_SKILLS_CONTRACT.md`. `yt-script` is the only production narration skill. Never fabricate analytics, trends, sources or tool execution. Installed wheels must hash-match `.agents/skills`.
 - Shared user/coding skills and cross-agent setup live in `agent-kit/README.md` and its catalogue. Load only relevant skills; third-party guidance never overrides the production spine, approvals or host limits.
+- For the reusable Shri Hanuman ji mountain-flight illustration, read `examples/reel-art-hanuman-ji/ASSET_CARD.md`; reuse pinned SVG assets and a short recipe instead of regenerating geometry. It is one reviewed still-study pose, not an approved video or complete character rig.
 
 ## Mahabharata music intake
 

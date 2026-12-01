@@ -1,0 +1,1118 @@
+{
+  "version": 2,
+  "phase": "bound",
+  "intent": "Respectful reusable vertical-reel illustration of Shri Hanuman ji carrying the mountain",
+  "canvas": {
+    "viewBox": [
+      0,
+      0,
+      540,
+      960
+    ],
+    "background": "moonlit"
+  },
+  "art_direction": {
+    "description": "Devotional painted-vector illustration, sculpted warm forms, restrained gold detail and cool atmospheric depth"
+  },
+  "elements": [
+    {
+      "id": "background",
+      "tag": "g",
+      "parent": null,
+      "role": "background"
+    },
+    {
+      "id": "background.detail-001",
+      "tag": "rect",
+      "parent": "background",
+      "role": "background detail-001"
+    },
+    {
+      "id": "background.detail-002",
+      "tag": "ellipse",
+      "parent": "background",
+      "role": "background detail-002"
+    },
+    {
+      "id": "background.detail-003",
+      "tag": "g",
+      "parent": "background",
+      "role": "background detail-003"
+    },
+    {
+      "id": "background.detail-003.detail-001",
+      "tag": "circle",
+      "parent": "background.detail-003",
+      "role": "background detail-003 detail-001"
+    },
+    {
+      "id": "background.detail-003.detail-002",
+      "tag": "circle",
+      "parent": "background.detail-003",
+      "role": "background detail-003 detail-002"
+    },
+    {
+      "id": "background.detail-003.detail-003",
+      "tag": "circle",
+      "parent": "background.detail-003",
+      "role": "background detail-003 detail-003"
+    },
+    {
+      "id": "background.detail-003.detail-004",
+      "tag": "circle",
+      "parent": "background.detail-003",
+      "role": "background detail-003 detail-004"
+    },
+    {
+      "id": "background.detail-003.detail-005",
+      "tag": "circle",
+      "parent": "background.detail-003",
+      "role": "background detail-003 detail-005"
+    },
+    {
+      "id": "background.detail-003.detail-006",
+      "tag": "circle",
+      "parent": "background.detail-003",
+      "role": "background detail-003 detail-006"
+    },
+    {
+      "id": "background.detail-003.detail-007",
+      "tag": "circle",
+      "parent": "background.detail-003",
+      "role": "background detail-003 detail-007"
+    },
+    {
+      "id": "background.detail-003.detail-008",
+      "tag": "circle",
+      "parent": "background.detail-003",
+      "role": "background detail-003 detail-008"
+    },
+    {
+      "id": "background.detail-003.detail-009",
+      "tag": "circle",
+      "parent": "background.detail-003",
+      "role": "background detail-003 detail-009"
+    },
+    {
+      "id": "background.detail-004",
+      "tag": "path",
+      "parent": "background",
+      "role": "background detail-004"
+    },
+    {
+      "id": "background.detail-005",
+      "tag": "path",
+      "parent": "background",
+      "role": "background detail-005"
+    },
+    {
+      "id": "background.detail-006",
+      "tag": "path",
+      "parent": "background",
+      "role": "background detail-006"
+    },
+    {
+      "id": "background.detail-007",
+      "tag": "path",
+      "parent": "background",
+      "role": "background detail-007"
+    },
+    {
+      "id": "background.detail-008",
+      "tag": "path",
+      "parent": "background",
+      "role": "background detail-008"
+    },
+    {
+      "id": "background.clouds",
+      "tag": "g",
+      "parent": "background",
+      "role": "background clouds"
+    },
+    {
+      "id": "background.clouds.detail-001",
+      "tag": "path",
+      "parent": "background.clouds",
+      "role": "background clouds detail-001"
+    },
+    {
+      "id": "background.clouds.detail-002",
+      "tag": "path",
+      "parent": "background.clouds",
+      "role": "background clouds detail-002"
+    },
+    {
+      "id": "background.clouds.detail-003",
+      "tag": "path",
+      "parent": "background.clouds",
+      "role": "background clouds detail-003"
+    },
+    {
+      "id": "character",
+      "tag": "g",
+      "parent": null,
+      "role": "character"
+    },
+    {
+      "id": "character.halo",
+      "tag": "g",
+      "parent": "character",
+      "role": "character halo"
+    },
+    {
+      "id": "character.halo.detail-001",
+      "tag": "circle",
+      "parent": "character.halo",
+      "role": "character halo detail-001"
+    },
+    {
+      "id": "character.halo.detail-002",
+      "tag": "circle",
+      "parent": "character.halo",
+      "role": "character halo detail-002"
+    },
+    {
+      "id": "character.halo.detail-003",
+      "tag": "circle",
+      "parent": "character.halo",
+      "role": "character halo detail-003"
+    },
+    {
+      "id": "character.tail",
+      "tag": "g",
+      "parent": "character",
+      "role": "character tail"
+    },
+    {
+      "id": "character.tail.detail-001",
+      "tag": "path",
+      "parent": "character.tail",
+      "role": "character tail detail-001"
+    },
+    {
+      "id": "character.tail.detail-002",
+      "tag": "path",
+      "parent": "character.tail",
+      "role": "character tail detail-002"
+    },
+    {
+      "id": "character.tail.detail-003",
+      "tag": "path",
+      "parent": "character.tail",
+      "role": "character tail detail-003"
+    },
+    {
+      "id": "character.scarf.back",
+      "tag": "g",
+      "parent": "character",
+      "role": "character scarf back"
+    },
+    {
+      "id": "character.scarf.back.detail-001",
+      "tag": "path",
+      "parent": "character.scarf.back",
+      "role": "character scarf back detail-001"
+    },
+    {
+      "id": "character.scarf.back.detail-002",
+      "tag": "path",
+      "parent": "character.scarf.back",
+      "role": "character scarf back detail-002"
+    },
+    {
+      "id": "character.scarf.back.detail-003",
+      "tag": "path",
+      "parent": "character.scarf.back",
+      "role": "character scarf back detail-003"
+    },
+    {
+      "id": "character.leg.back",
+      "tag": "g",
+      "parent": "character",
+      "role": "character leg back"
+    },
+    {
+      "id": "character.leg.back.detail-001",
+      "tag": "path",
+      "parent": "character.leg.back",
+      "role": "character leg back detail-001"
+    },
+    {
+      "id": "character.leg.back.detail-002",
+      "tag": "path",
+      "parent": "character.leg.back",
+      "role": "character leg back detail-002"
+    },
+    {
+      "id": "character.leg.back.detail-003",
+      "tag": "path",
+      "parent": "character.leg.back",
+      "role": "character leg back detail-003"
+    },
+    {
+      "id": "character.leg.back.detail-004",
+      "tag": "path",
+      "parent": "character.leg.back",
+      "role": "character leg back detail-004"
+    },
+    {
+      "id": "character.leg.back.detail-005",
+      "tag": "path",
+      "parent": "character.leg.back",
+      "role": "character leg back detail-005"
+    },
+    {
+      "id": "character.leg.front",
+      "tag": "g",
+      "parent": "character",
+      "role": "character leg front"
+    },
+    {
+      "id": "character.leg.front.detail-001",
+      "tag": "path",
+      "parent": "character.leg.front",
+      "role": "character leg front detail-001"
+    },
+    {
+      "id": "character.leg.front.detail-002",
+      "tag": "path",
+      "parent": "character.leg.front",
+      "role": "character leg front detail-002"
+    },
+    {
+      "id": "character.leg.front.detail-003",
+      "tag": "path",
+      "parent": "character.leg.front",
+      "role": "character leg front detail-003"
+    },
+    {
+      "id": "character.leg.front.detail-004",
+      "tag": "path",
+      "parent": "character.leg.front",
+      "role": "character leg front detail-004"
+    },
+    {
+      "id": "character.leg.front.detail-005",
+      "tag": "path",
+      "parent": "character.leg.front",
+      "role": "character leg front detail-005"
+    },
+    {
+      "id": "character.leg.front.detail-006",
+      "tag": "path",
+      "parent": "character.leg.front",
+      "role": "character leg front detail-006"
+    },
+    {
+      "id": "character.arm.raised",
+      "tag": "g",
+      "parent": "character",
+      "role": "character arm raised"
+    },
+    {
+      "id": "character.arm.raised.detail-001",
+      "tag": "path",
+      "parent": "character.arm.raised",
+      "role": "character arm raised detail-001"
+    },
+    {
+      "id": "character.arm.raised.detail-002",
+      "tag": "path",
+      "parent": "character.arm.raised",
+      "role": "character arm raised detail-002"
+    },
+    {
+      "id": "character.arm.raised.detail-003",
+      "tag": "path",
+      "parent": "character.arm.raised",
+      "role": "character arm raised detail-003"
+    },
+    {
+      "id": "character.arm.raised.detail-004",
+      "tag": "path",
+      "parent": "character.arm.raised",
+      "role": "character arm raised detail-004"
+    },
+    {
+      "id": "character.arm.raised.detail-005",
+      "tag": "path",
+      "parent": "character.arm.raised",
+      "role": "character arm raised detail-005"
+    },
+    {
+      "id": "character.hand.support",
+      "tag": "g",
+      "parent": "character.arm.raised",
+      "role": "character hand support"
+    },
+    {
+      "id": "character.hand.support.detail-001",
+      "tag": "path",
+      "parent": "character.hand.support",
+      "role": "character hand support detail-001"
+    },
+    {
+      "id": "character.hand.support.detail-002",
+      "tag": "path",
+      "parent": "character.hand.support",
+      "role": "character hand support detail-002"
+    },
+    {
+      "id": "character.torso",
+      "tag": "g",
+      "parent": "character",
+      "role": "character torso"
+    },
+    {
+      "id": "character.torso.detail-001",
+      "tag": "path",
+      "parent": "character.torso",
+      "role": "character torso detail-001"
+    },
+    {
+      "id": "character.torso.detail-002",
+      "tag": "path",
+      "parent": "character.torso",
+      "role": "character torso detail-002"
+    },
+    {
+      "id": "character.torso.detail-003",
+      "tag": "path",
+      "parent": "character.torso",
+      "role": "character torso detail-003"
+    },
+    {
+      "id": "character.torso.detail-004",
+      "tag": "path",
+      "parent": "character.torso",
+      "role": "character torso detail-004"
+    },
+    {
+      "id": "character.torso.detail-005",
+      "tag": "path",
+      "parent": "character.torso",
+      "role": "character torso detail-005"
+    },
+    {
+      "id": "character.torso.detail-006",
+      "tag": "path",
+      "parent": "character.torso",
+      "role": "character torso detail-006"
+    },
+    {
+      "id": "character.torso.detail-007",
+      "tag": "path",
+      "parent": "character.torso",
+      "role": "character torso detail-007"
+    },
+    {
+      "id": "character.arm.front",
+      "tag": "g",
+      "parent": "character",
+      "role": "character arm front"
+    },
+    {
+      "id": "character.arm.front.detail-001",
+      "tag": "path",
+      "parent": "character.arm.front",
+      "role": "character arm front detail-001"
+    },
+    {
+      "id": "character.arm.front.detail-002",
+      "tag": "path",
+      "parent": "character.arm.front",
+      "role": "character arm front detail-002"
+    },
+    {
+      "id": "character.arm.front.detail-003",
+      "tag": "path",
+      "parent": "character.arm.front",
+      "role": "character arm front detail-003"
+    },
+    {
+      "id": "character.arm.front.detail-004",
+      "tag": "path",
+      "parent": "character.arm.front",
+      "role": "character arm front detail-004"
+    },
+    {
+      "id": "character.arm.front.detail-005",
+      "tag": "path",
+      "parent": "character.arm.front",
+      "role": "character arm front detail-005"
+    },
+    {
+      "id": "character.gada",
+      "tag": "g",
+      "parent": "character",
+      "role": "character gada"
+    },
+    {
+      "id": "character.gada.detail-001",
+      "tag": "path",
+      "parent": "character.gada",
+      "role": "character gada detail-001"
+    },
+    {
+      "id": "character.gada.detail-002",
+      "tag": "path",
+      "parent": "character.gada",
+      "role": "character gada detail-002"
+    },
+    {
+      "id": "character.gada.detail-003",
+      "tag": "path",
+      "parent": "character.gada",
+      "role": "character gada detail-003"
+    },
+    {
+      "id": "character.gada.detail-004",
+      "tag": "path",
+      "parent": "character.gada",
+      "role": "character gada detail-004"
+    },
+    {
+      "id": "character.gada.detail-005",
+      "tag": "path",
+      "parent": "character.gada",
+      "role": "character gada detail-005"
+    },
+    {
+      "id": "character.gada.detail-006",
+      "tag": "path",
+      "parent": "character.gada",
+      "role": "character gada detail-006"
+    },
+    {
+      "id": "character.hand.front",
+      "tag": "g",
+      "parent": "character",
+      "role": "character hand front"
+    },
+    {
+      "id": "character.hand.front.detail-001",
+      "tag": "path",
+      "parent": "character.hand.front",
+      "role": "character hand front detail-001"
+    },
+    {
+      "id": "character.hand.front.detail-002",
+      "tag": "path",
+      "parent": "character.hand.front",
+      "role": "character hand front detail-002"
+    },
+    {
+      "id": "character.dhoti",
+      "tag": "g",
+      "parent": "character",
+      "role": "character dhoti"
+    },
+    {
+      "id": "character.dhoti.detail-001",
+      "tag": "path",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-001"
+    },
+    {
+      "id": "character.dhoti.detail-002",
+      "tag": "path",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-002"
+    },
+    {
+      "id": "character.dhoti.detail-003",
+      "tag": "path",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-003"
+    },
+    {
+      "id": "character.dhoti.detail-004",
+      "tag": "path",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-004"
+    },
+    {
+      "id": "character.dhoti.detail-005",
+      "tag": "path",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-005"
+    },
+    {
+      "id": "character.dhoti.detail-006",
+      "tag": "path",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-006"
+    },
+    {
+      "id": "character.dhoti.detail-007",
+      "tag": "path",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-007"
+    },
+    {
+      "id": "character.dhoti.detail-008",
+      "tag": "path",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-008"
+    },
+    {
+      "id": "character.dhoti.detail-009",
+      "tag": "circle",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-009"
+    },
+    {
+      "id": "character.dhoti.detail-010",
+      "tag": "circle",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-010"
+    },
+    {
+      "id": "character.dhoti.detail-011",
+      "tag": "circle",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-011"
+    },
+    {
+      "id": "character.dhoti.detail-012",
+      "tag": "circle",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-012"
+    },
+    {
+      "id": "character.dhoti.detail-013",
+      "tag": "circle",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-013"
+    },
+    {
+      "id": "character.dhoti.detail-014",
+      "tag": "circle",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-014"
+    },
+    {
+      "id": "character.dhoti.detail-015",
+      "tag": "circle",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-015"
+    },
+    {
+      "id": "character.dhoti.detail-016",
+      "tag": "circle",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-016"
+    },
+    {
+      "id": "character.dhoti.detail-017",
+      "tag": "circle",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-017"
+    },
+    {
+      "id": "character.dhoti.detail-018",
+      "tag": "circle",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-018"
+    },
+    {
+      "id": "character.dhoti.detail-019",
+      "tag": "circle",
+      "parent": "character.dhoti",
+      "role": "character dhoti detail-019"
+    },
+    {
+      "id": "character.sacred-thread",
+      "tag": "g",
+      "parent": "character",
+      "role": "character sacred-thread"
+    },
+    {
+      "id": "character.sacred-thread.detail-001",
+      "tag": "path",
+      "parent": "character.sacred-thread",
+      "role": "character sacred-thread detail-001"
+    },
+    {
+      "id": "character.sacred-thread.detail-002",
+      "tag": "path",
+      "parent": "character.sacred-thread",
+      "role": "character sacred-thread detail-002"
+    },
+    {
+      "id": "character.necklace",
+      "tag": "g",
+      "parent": "character",
+      "role": "character necklace"
+    },
+    {
+      "id": "character.necklace.detail-001",
+      "tag": "path",
+      "parent": "character.necklace",
+      "role": "character necklace detail-001"
+    },
+    {
+      "id": "character.necklace.detail-002",
+      "tag": "path",
+      "parent": "character.necklace",
+      "role": "character necklace detail-002"
+    },
+    {
+      "id": "character.necklace.detail-003",
+      "tag": "path",
+      "parent": "character.necklace",
+      "role": "character necklace detail-003"
+    },
+    {
+      "id": "character.necklace.detail-004",
+      "tag": "circle",
+      "parent": "character.necklace",
+      "role": "character necklace detail-004"
+    },
+    {
+      "id": "character.head",
+      "tag": "g",
+      "parent": "character",
+      "role": "character head"
+    },
+    {
+      "id": "character.head.detail-001",
+      "tag": "path",
+      "parent": "character.head",
+      "role": "character head detail-001"
+    },
+    {
+      "id": "character.head.detail-002",
+      "tag": "path",
+      "parent": "character.head",
+      "role": "character head detail-002"
+    },
+    {
+      "id": "character.head.detail-003",
+      "tag": "path",
+      "parent": "character.head",
+      "role": "character head detail-003"
+    },
+    {
+      "id": "character.head.detail-004",
+      "tag": "path",
+      "parent": "character.head",
+      "role": "character head detail-004"
+    },
+    {
+      "id": "character.head.detail-005",
+      "tag": "path",
+      "parent": "character.head",
+      "role": "character head detail-005"
+    },
+    {
+      "id": "character.head.detail-006",
+      "tag": "path",
+      "parent": "character.head",
+      "role": "character head detail-006"
+    },
+    {
+      "id": "character.head.detail-007",
+      "tag": "path",
+      "parent": "character.head",
+      "role": "character head detail-007"
+    },
+    {
+      "id": "character.head.detail-008",
+      "tag": "path",
+      "parent": "character.head",
+      "role": "character head detail-008"
+    },
+    {
+      "id": "character.head.detail-009",
+      "tag": "path",
+      "parent": "character.head",
+      "role": "character head detail-009"
+    },
+    {
+      "id": "character.head.detail-010",
+      "tag": "path",
+      "parent": "character.head",
+      "role": "character head detail-010"
+    },
+    {
+      "id": "character.head.detail-011",
+      "tag": "path",
+      "parent": "character.head",
+      "role": "character head detail-011"
+    },
+    {
+      "id": "character.head.detail-012",
+      "tag": "path",
+      "parent": "character.head",
+      "role": "character head detail-012"
+    },
+    {
+      "id": "character.head.detail-013",
+      "tag": "path",
+      "parent": "character.head",
+      "role": "character head detail-013"
+    },
+    {
+      "id": "character.head.detail-014",
+      "tag": "ellipse",
+      "parent": "character.head",
+      "role": "character head detail-014"
+    },
+    {
+      "id": "character.head.detail-015",
+      "tag": "ellipse",
+      "parent": "character.head",
+      "role": "character head detail-015"
+    },
+    {
+      "id": "character.head.detail-016",
+      "tag": "circle",
+      "parent": "character.head",
+      "role": "character head detail-016"
+    },
+    {
+      "id": "character.head.detail-017",
+      "tag": "circle",
+      "parent": "character.head",
+      "role": "character head detail-017"
+    },
+    {
+      "id": "character.head.detail-018",
+      "tag": "path",
+      "parent": "character.head",
+      "role": "character head detail-018"
+    },
+    {
+      "id": "character.head.detail-019",
+      "tag": "path",
+      "parent": "character.head",
+      "role": "character head detail-019"
+    },
+    {
+      "id": "character.head.detail-020",
+      "tag": "path",
+      "parent": "character.head",
+      "role": "character head detail-020"
+    },
+    {
+      "id": "character.head.detail-021",
+      "tag": "path",
+      "parent": "character.head",
+      "role": "character head detail-021"
+    },
+    {
+      "id": "character.head.detail-022",
+      "tag": "circle",
+      "parent": "character.head",
+      "role": "character head detail-022"
+    },
+    {
+      "id": "character.crown",
+      "tag": "g",
+      "parent": "character",
+      "role": "character crown"
+    },
+    {
+      "id": "character.crown.detail-001",
+      "tag": "path",
+      "parent": "character.crown",
+      "role": "character crown detail-001"
+    },
+    {
+      "id": "character.crown.detail-002",
+      "tag": "path",
+      "parent": "character.crown",
+      "role": "character crown detail-002"
+    },
+    {
+      "id": "character.crown.detail-003",
+      "tag": "path",
+      "parent": "character.crown",
+      "role": "character crown detail-003"
+    },
+    {
+      "id": "character.crown.detail-004",
+      "tag": "path",
+      "parent": "character.crown",
+      "role": "character crown detail-004"
+    },
+    {
+      "id": "character.crown.detail-005",
+      "tag": "path",
+      "parent": "character.crown",
+      "role": "character crown detail-005"
+    },
+    {
+      "id": "character.crown.detail-006",
+      "tag": "path",
+      "parent": "character.crown",
+      "role": "character crown detail-006"
+    },
+    {
+      "id": "character.crown.detail-007",
+      "tag": "g",
+      "parent": "character.crown",
+      "role": "character crown detail-007"
+    },
+    {
+      "id": "character.crown.detail-007.detail-001",
+      "tag": "path",
+      "parent": "character.crown.detail-007",
+      "role": "character crown detail-007 detail-001"
+    },
+    {
+      "id": "character.crown.detail-008",
+      "tag": "g",
+      "parent": "character.crown",
+      "role": "character crown detail-008"
+    },
+    {
+      "id": "character.crown.detail-008.detail-001",
+      "tag": "path",
+      "parent": "character.crown.detail-008",
+      "role": "character crown detail-008 detail-001"
+    },
+    {
+      "id": "character.crown.detail-008.detail-002",
+      "tag": "path",
+      "parent": "character.crown.detail-008",
+      "role": "character crown detail-008 detail-002"
+    },
+    {
+      "id": "character.crown.detail-008.detail-003",
+      "tag": "path",
+      "parent": "character.crown.detail-008",
+      "role": "character crown detail-008 detail-003"
+    },
+    {
+      "id": "character.crown.detail-009",
+      "tag": "circle",
+      "parent": "character.crown",
+      "role": "character crown detail-009"
+    },
+    {
+      "id": "character.crown.detail-010",
+      "tag": "path",
+      "parent": "character.crown",
+      "role": "character crown detail-010"
+    },
+    {
+      "id": "character.crown.detail-011",
+      "tag": "g",
+      "parent": "character.crown",
+      "role": "character crown detail-011"
+    },
+    {
+      "id": "character.crown.detail-011.detail-001",
+      "tag": "circle",
+      "parent": "character.crown.detail-011",
+      "role": "character crown detail-011 detail-001"
+    },
+    {
+      "id": "character.crown.detail-011.detail-002",
+      "tag": "circle",
+      "parent": "character.crown.detail-011",
+      "role": "character crown detail-011 detail-002"
+    },
+    {
+      "id": "character.crown.detail-011.detail-003",
+      "tag": "circle",
+      "parent": "character.crown.detail-011",
+      "role": "character crown detail-011 detail-003"
+    },
+    {
+      "id": "character.crown.detail-011.detail-004",
+      "tag": "circle",
+      "parent": "character.crown.detail-011",
+      "role": "character crown detail-011 detail-004"
+    },
+    {
+      "id": "character.crown.detail-011.detail-005",
+      "tag": "circle",
+      "parent": "character.crown.detail-011",
+      "role": "character crown detail-011 detail-005"
+    },
+    {
+      "id": "character.crown.detail-011.detail-006",
+      "tag": "circle",
+      "parent": "character.crown.detail-011",
+      "role": "character crown detail-011 detail-006"
+    },
+    {
+      "id": "character.crown.detail-012",
+      "tag": "circle",
+      "parent": "character.crown",
+      "role": "character crown detail-012"
+    },
+    {
+      "id": "character.crown.detail-013",
+      "tag": "circle",
+      "parent": "character.crown",
+      "role": "character crown detail-013"
+    },
+    {
+      "id": "character.crown.detail-014",
+      "tag": "circle",
+      "parent": "character.crown",
+      "role": "character crown detail-014"
+    },
+    {
+      "id": "character.crown.detail-015",
+      "tag": "circle",
+      "parent": "character.crown",
+      "role": "character crown detail-015"
+    },
+    {
+      "id": "character.crown.detail-016",
+      "tag": "circle",
+      "parent": "character.crown",
+      "role": "character crown detail-016"
+    },
+    {
+      "id": "character.crown.detail-017",
+      "tag": "circle",
+      "parent": "character.crown",
+      "role": "character crown detail-017"
+    },
+    {
+      "id": "character.crown.detail-018",
+      "tag": "circle",
+      "parent": "character.crown",
+      "role": "character crown detail-018"
+    },
+    {
+      "id": "character.crown.detail-019",
+      "tag": "circle",
+      "parent": "character.crown",
+      "role": "character crown detail-019"
+    },
+    {
+      "id": "character.crown.detail-020",
+      "tag": "circle",
+      "parent": "character.crown",
+      "role": "character crown detail-020"
+    },
+    {
+      "id": "character.crown.detail-021",
+      "tag": "circle",
+      "parent": "character.crown",
+      "role": "character crown detail-021"
+    },
+    {
+      "id": "character.crown.detail-022",
+      "tag": "circle",
+      "parent": "character.crown",
+      "role": "character crown detail-022"
+    },
+    {
+      "id": "character.crown.detail-023",
+      "tag": "circle",
+      "parent": "character.crown",
+      "role": "character crown detail-023"
+    },
+    {
+      "id": "mountain",
+      "tag": "g",
+      "parent": null,
+      "role": "mountain"
+    },
+    {
+      "id": "mountain.detail-001",
+      "tag": "path",
+      "parent": "mountain",
+      "role": "mountain detail-001"
+    },
+    {
+      "id": "mountain.detail-002",
+      "tag": "path",
+      "parent": "mountain",
+      "role": "mountain detail-002"
+    },
+    {
+      "id": "mountain.detail-003",
+      "tag": "path",
+      "parent": "mountain",
+      "role": "mountain detail-003"
+    },
+    {
+      "id": "mountain.detail-004",
+      "tag": "path",
+      "parent": "mountain",
+      "role": "mountain detail-004"
+    },
+    {
+      "id": "mountain.detail-005",
+      "tag": "path",
+      "parent": "mountain",
+      "role": "mountain detail-005"
+    },
+    {
+      "id": "mountain.herbs",
+      "tag": "g",
+      "parent": "mountain",
+      "role": "mountain herbs"
+    },
+    {
+      "id": "mountain.herbs.detail-001",
+      "tag": "path",
+      "parent": "mountain.herbs",
+      "role": "mountain herbs detail-001"
+    },
+    {
+      "id": "mountain.herbs.detail-002",
+      "tag": "g",
+      "parent": "mountain.herbs",
+      "role": "mountain herbs detail-002"
+    },
+    {
+      "id": "mountain.herbs.detail-002.detail-001",
+      "tag": "circle",
+      "parent": "mountain.herbs.detail-002",
+      "role": "mountain herbs detail-002 detail-001"
+    },
+    {
+      "id": "mountain.herbs.detail-002.detail-002",
+      "tag": "circle",
+      "parent": "mountain.herbs.detail-002",
+      "role": "mountain herbs detail-002 detail-002"
+    },
+    {
+      "id": "mountain.herbs.detail-002.detail-003",
+      "tag": "circle",
+      "parent": "mountain.herbs.detail-002",
+      "role": "mountain herbs detail-002 detail-003"
+    },
+    {
+      "id": "mountain.trees",
+      "tag": "g",
+      "parent": "mountain",
+      "role": "mountain trees"
+    },
+    {
+      "id": "mountain.trees.detail-001",
+      "tag": "path",
+      "parent": "mountain.trees",
+      "role": "mountain trees detail-001"
+    },
+    {
+      "id": "mountain.trees.detail-002",
+      "tag": "path",
+      "parent": "mountain.trees",
+      "role": "mountain trees detail-002"
+    },
+    {
+      "id": "mountain.trees.detail-003",
+      "tag": "path",
+      "parent": "mountain.trees",
+      "role": "mountain trees detail-003"
+    }
+  ],
+  "constraints": [
+    "Reserve top 80 and bottom 160 logical pixels for optional reel UI/captions; no text baked in",
+    "Retain exact reviewed character identity and mountain support contact"
+  ],
+  "assumptions": [
+    "Single authored flying pose; future poses require separate drawing and review"
+  ]
+}

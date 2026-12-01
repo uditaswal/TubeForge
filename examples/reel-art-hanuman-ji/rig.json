@@ -1,0 +1,80 @@
+{
+  "asset": "shri-hanuman-ji-mountain-v1",
+  "coordinate_system": "540x960 SVG user space",
+  "status": "Authored parts and planning anchors only; no motion implementation/acceptance",
+  "pose": "single flying pose",
+  "parts": {
+    "character.head": {
+      "pivot": [
+        247,
+        453
+      ]
+    },
+    "character.crown": {
+      "follow": "character.head"
+    },
+    "character.arm.raised": {
+      "pivot": [
+        303,
+        485
+      ],
+      "carry_together": [
+        "mountain"
+      ],
+      "contact": [
+        389,
+        299
+      ]
+    },
+    "character.arm.front": {
+      "pivot": [
+        193,
+        491
+      ],
+      "follow_parts": [
+        "character.hand.front",
+        "character.gada"
+      ]
+    },
+    "character.tail": {
+      "pivot": [
+        230,
+        636
+      ]
+    },
+    "character.scarf.back": {
+      "pivot": [
+        279,
+        482
+      ]
+    },
+    "character.dhoti": {
+      "pivot": [
+        254,
+        619
+      ]
+    },
+    "character.leg.front": {
+      "pivot": [
+        243,
+        633
+      ]
+    },
+    "character.leg.back": {
+      "pivot": [
+        276,
+        633
+      ]
+    },
+    "background.clouds": {
+      "role": "separate depth layer"
+    }
+  },
+  "future_motion_constraints": [
+    "Use existing HyperFrames/GSAP spine; no second video engine",
+    "Move raised arm and mountain with the same shoulder transform to preserve support",
+    "Keep head/crown/jewelry continuity; split mixed dhoti/scarf and joint masks before independent articulation",
+    "Current world-space paths are editable groups, not a finished jointed mesh or arbitrary-pose generator",
+    "Any video requires exact-artifact review; do not infer it from still acceptance"
+  ]
+}
