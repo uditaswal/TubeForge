@@ -3,7 +3,7 @@
 Start with the [project README](../readme.md). Current operational guides are linked below; plans and evidence describe their stated point in time and may not reflect the current release.
 
 - [Architecture, runners and integrations](architecture.md)
-- [Licensing, attribution and the decision log](licensing.md) and [migration note: moving machines, licensing decisions, open items](migration-notes.md)
+- [Licensing and attribution](licensing.md) and [moving to another machine](migration-notes.md)
 - [Content skills contract](content-skills-contract.md)
 - [Developer scripts](../scripts/README.md)
 - [Shared agent skills](../agent-kit/README.md)
