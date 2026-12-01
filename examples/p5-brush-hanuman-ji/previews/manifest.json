@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "medium": "three static PNG illustrations",
+  "paid_generation_calls": 0,
+  "video_generated": false,
+  "library_sha256": "2406188c6433853408606b332f8525f751875cb2935b6a8b96115203f0375d37",
+  "sketch_sha256": "f70ae9eb60797167edb312a437a98e7ffe03f18aee18a744eeffbfafe1bc86da",
+  "images": [
+    {
+      "scene": "choice",
+      "width": 720,
+      "height": 1280,
+      "seed": 20261201,
+      "pass": "cached-paint-plus-p5-brush-ink",
+      "library": "p5.brush 3.3.2 standalone",
+      "elapsed_ms": 5286,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "file": "01-hanuman-ji-the-herbs.png",
+      "sha256": "60f8da58f15998a6967d4fa19ad3d61d976c4e134abe41f63a394740808cec1b",
+      "base_sha256": "33fc616d697628effd8db87975a3a614f8a30fa029c3dce81fdaa497f8d97360"
+    },
+    {
+      "scene": "lift",
+      "width": 720,
+      "height": 1280,
+      "seed": 20261201,
+      "pass": "cached-paint-plus-p5-brush-ink",
+      "library": "p5.brush 3.3.2 standalone",
+      "elapsed_ms": 3698,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "file": "02-hanuman-ji-the-lift.png",
+      "sha256": "d7e63567da72c0d3fd5378c092b8b8edb52188b83e8c174bb6c41e023e28c4df",
+      "base_sha256": "ba9917a356401f690bd1cdfbc995f8f83a4defa60d24050c04a5d2d3789cf1b2"
+    },
+    {
+      "scene": "flight",
+      "width": 720,
+      "height": 1280,
+      "seed": 20261201,
+      "pass": "cached-paint-plus-p5-brush-ink",
+      "library": "p5.brush 3.3.2 standalone",
+      "elapsed_ms": 3691,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "file": "03-hanuman-ji-the-flight.png",
+      "sha256": "e3332813240314fe61b69b10bd5ddd4f9ae6a3be469cdb7666a66afc952e1cf0",
+      "base_sha256": "30c75fa8ec84cb0910dbf585b573c39912115b65971b0f90f6350fbd697e97fa"
+    }
+  ],
+  "pass": "compose",
+  "details_sha256": "8cf787722984b4129b79227fc09a78b409f7af288c52c5721817cf5aa6edd526"
+}

@@ -1,6 +1,6 @@
 # Portable shared agent skills
 
-Status: VERIFIED for local installation; feature-branch publication pending. Work is isolated on chore/shared-agent-skills, based on dev; no merge into dev is authorized. The operator explicitly authorized pushing this skills branch to GitHub on 1 December.
+Status: VERIFIED for local installation and feature-branch publication. Work is isolated on chore/shared-agent-skills, based on dev; no merge into dev is authorized. The operator explicitly authorized pushing this skills branch to GitHub on 1 December.
 
 1. Audit upstream packages and existing user/project skills. Outcome: pinned source inventory, application/library distinctions and dependency notes. Acceptance: all supplied repositories mapped; required sibling resources retained. No production pipeline or rendering changes.
 2. Assemble one versioned collection and installer. Outcome: Claude/Codex discover the same skills; future agents can link/export the same sources. Acceptance: integrity, collision/refusal and idempotent installation checks in an isolated home. No removal of existing skills, hooks, credentials or provider-managed packages.
@@ -18,4 +18,4 @@ The canonical TubeForge narration resources remain in .agents/skills; yt-script 
 - GSAP3.15.1 and Three.js0.187.0 installed in an isolated user Node runtime; no production dependencies or rendering pipeline changed.
 - Existing skill snapshots omit generated gallery media/cache and six oversized runtime fonts; exact omissions/hashes are in agent-kit/excluded-local-resources.json, existing installs remain intact. Provider-managed system/connectors are not republished.
 
-Next: commit/push this feature branch, verify its remote SHA, then make three p5.brush stills for the accepted Hanuman plan. The operator explicitly approved a bounded one-time software-WebGL exception for those stills only. No video,3Dscene,paid generation,upload or dev merge is authorized.
+Published skills commit: af63187ffb7aa2f4a18b0bdfc191281991e0545b; `git ls-remote origin refs/heads/chore/shared-agent-skills` matched exactly. Three p5.brush stills for the accepted Shri Hanuman ji plan are now VERIFIED as draft art studies; see examples/p5-brush-hanuman-ji/README.md and previews/manifest.json. Source, cached-base and output hashes pass; all three compositions and an enlarged face crop were inspected. No animation or production replacement is approved. Next: operator reviews the skills branch and the still-image direction. The operator explicitly approved a bounded one-time software-WebGL exception for those stills only. No video,3Dscene,paid generation,upload or dev merge is authorized.
