@@ -34,7 +34,7 @@ class RenderOptions:
     watermark: str | None = None    # very small channel name (top margin, or where watermark_style puts it)
     mascot: bool = False            # small static Chip sprite in a free corner of each scene
     design_tokens: VideoDesignTokens | None = None
-    watermark_style: dict | None = None   # {"position", "size"} from Settings -> Watermark; None keeps the old top-margin name
+    watermark_style: dict | None = None   # {"position", "size"} from Studio -> Watermark; None keeps the old top-margin name
 
 
 class LayoutError(ValueError):

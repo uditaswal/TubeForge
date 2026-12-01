@@ -11,13 +11,12 @@ from pydantic import BaseModel, ConfigDict
 from tubeforge.api.studio_shell import STUDIO_STATIC_MENU_SCRIPT, wrap_studio_page
 from tubeforge.core import runtime_settings as store_module
 from tubeforge.providers.voice import google_tts as gtts
-from tubeforge.api.watermark_ui import PANEL_HTML as _WATERMARK_HTML, PANEL_JS as _WATERMARK_JS, register_watermark_routes
 
 _MAIN_HTML = '''<main>
 <div class="studio-page-head"><div><h1>Settings</h1><p class="sub">Values you can change without a restart. A change applies to the next job. Everything else stays in <code>config/*.yaml</code>.</p></div></div>
 <p id="settingsStatus" class="sub" role="status" aria-live="polite">Loading settings…</p>
 <div id="settingsGroups"></div>
-''' + _WATERMARK_HTML + '''<section class="panel" id="pipelinesPanel"><h2>Video pipelines (read-only)</h2><p class="sub">Every kind of video TubeForge makes, how a job picks it, and which stages it shares. A new look is added as a renderer that reuses the shared stages; it never copies them.</p><p id="pipelineStatus" class="sub" role="status" aria-live="polite">Loading…</p><div id="pipelineList"></div></section>
+<section class="panel" id="pipelinesPanel"><h2>Video pipelines (read-only)</h2><p class="sub">Every kind of video TubeForge makes, how a job picks it, and which stages it shares. A new look is added as a renderer that reuses the shared stages; it never copies them.</p><p id="pipelineStatus" class="sub" role="status" aria-live="polite">Loading…</p><div id="pipelineList"></div></section>
 <section class="panel"><h2>Recent changes</h2><ul id="settingsAudit" class="audit"></ul></section>
 <section class="panel"><h2>Everything else (read-only)</h2><p class="sub">Every other value from <code>config/production.yaml</code>, and the environment variables that change how runs behave. They are listed so nothing is hidden. Changing one means editing the file (or the process environment) and restarting; some are locked on purpose.</p><div id="referenceGroups"><p class="sub">Loading…</p></div></section>
 <section class="panel"><h2>Not editable here</h2><p class="sub">The two-attempt limit per source packet is part of the safety contract and is not a setting: a rejected script is retried automatically using the remaining attempt, and a revised brief or new sources starts a fresh packet.</p></section>
@@ -84,7 +83,6 @@ async function loadGoogleVoice(){
       state.className='state ok';state.textContent=r.headers.get('x-google-cached')==='1'?'Played from the saved sample (nothing was sent to Google).':`Sample ready. ${r.headers.get('x-google-characters')} characters were sent to Google.`;
       show(await call('GET','/api/google-tts'))}catch(e){state.className='state bad';state.textContent=e.message}finally{play.disabled=info&&info.key!=='set'}};
 }
-'''+_WATERMARK_JS+r'''
 async function loadPipelines(){const holder=document.querySelector('#pipelineList'),status=document.querySelector('#pipelineStatus');
   try{const data=await call('GET','/api/pipelines');holder.replaceChildren();
     const tone={production:'ready',implemented:'pending','script only':'pending','cli only':'pending',retired:'failed'};
@@ -99,7 +97,6 @@ async function loadPipelines(){const holder=document.querySelector('#pipelineLis
 loadGoogleVoice();
 loadReference();
 loadPipelines();
-loadWatermark();
 load();
 ''' + STUDIO_STATIC_MENU_SCRIPT + '''
 </script>'''
@@ -215,8 +212,6 @@ def register_settings_routes(app, runtime):
     def actor(request: Request) -> str:
         session = runtime.auth.session(request.cookies.get("tubeforge_session"))
         return (runtime.auth.username_for(session.user_id) if session else None) or "operator"
-
-    register_watermark_routes(app, runtime, actor)
 
     @app.get("/api/runtime-settings", tags=["settings"])
     def list_settings():

@@ -102,10 +102,6 @@ when a voice-over starts; applies to the next one. See `docs/speech-pipeline.md`
 16 dB under the voice (20), and an ending of music fade, 0.5 s of true silence, then one deep synthesized boom (no recording, no licence). Read when a Short is
 produced; applies to the next one. Listen before leaving it on: QA reports more "music close to speech" stretches with the louder bed.
 
-## Watermark
-
-A panel (not a numeric setting) with its own saved file, `data/config/watermark.json`: a switch (**off by default**), the text (defaults to the connected YouTube channel's name), one of nine places or moving corners, and a strength, with a live preview of the platform-interface zones. Applies to the next Story, Kahani or Docu video. See `docs/watermark.md`.
-
 ## Video pipelines (read-only)
 
 A panel lists every video pipeline (Story, Kahani, Docu, Long-form script, Clips, Live clips and the retired 16:9 boxes):

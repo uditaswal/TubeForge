@@ -1,6 +1,6 @@
 # TubeForge code map (read this before opening source files)
 
-Built **2026-12-01** from `feat/watermark` commit `8967d67` (`STAMP.json`: 406 files, 8,435 symbols, 23,094 links, structural only, no model calls). It is a map, not the code: when a name here disagrees with the source, the source wins and this map is stale.
+Built **2026-12-01** from `feat/watermark-studio` commit `e2f0fa8` (`STAMP.json`: 407 files, 8,443 symbols, 23,108 links, structural only, no model calls). It is a map, not the code: when a name here disagrees with the source, the source wins and this map is stale.
 Rebuild after you add or move modules: `scripts/code_graph.sh build` (1–2 minutes, zero tokens), then update the date in `AGENTS.md`.
 
 ## How to use it without burning tokens
@@ -19,7 +19,7 @@ The graph covers `src/tubeforge/` only: no tests (`tests/test_<module>.py` mirro
 | Area | Files / lines | What it does | Start here |
 |---|---|---|---|
 | `pipeline/` | 71 / 12.3k | The job engine and everything a job does after the script: voice, timing, render hand-off, QA, publishing prep, delivery queue | `orchestrator.py` (state machine, one `_run_stage`), `registry.py` (which pipeline a request belongs to), `reference_short.py` (Story Shorts), `kahani_short.py` + `kahani_local.py` (Hindi Kahani), `delivery_queue.py` / `delivery_executor.py` (uploads) |
-| `media/` | 9 / 1.2k | **Shared narrated-video stages** used by Story, Kahani, Docu: the one speech path (text prep, chunking, Speaker), Kokoro engine, word timing, mix, mastering, finish | `speech_text.py`, `speech.py`, `voice.py`, `word_timing.py`, `mix.py`, `mastering.py`, `finish.py`, `delivery.py` (reel preset: drone bed, closing boom), `watermark.py` (channel watermark: config, safe-zone placement, ffmpeg overlay) |
+| `media/` | 9 / 1.2k | **Shared narrated-video stages** used by Story, Kahani, Docu: the one speech path (text prep, chunking, Speaker), Kokoro engine, word timing, mix, mastering, finish | `speech_text.py`, `speech.py`, `voice.py`, `word_timing.py`, `mix.py`, `mastering.py`, `finish.py`, `delivery.py` (reel preset: drone bed, closing boom), `watermark.py` (per-video watermark: fonts, drawing, safe-zone placement, ffmpeg overlay) |
 | `rendering/` | 43 / 7.5k | Pictures: `shorts/` (Story look, HyperFrames), `kahani/` (React/SVG reel), `hyperframes_proto/` (CLI wrapper), retired 16:9 `preview.py` + `animated_*.py` | `shorts/story.py`, `kahani/hyperframes_renderer.py` (`build_project`), `loudness.py` |
 | `providers/` | 43 / 6.3k | Adapters: `content/` (Codex, Claude host runner, prompts, craft checks), `voice/` (Kokoro, Piper, Google), `media/` (Pixabay, Wikimedia, local graphics), `publishing/` (YouTube, Instagram) | `content/factory.py` (`ScriptOwnerRouter`), `content/prompts.py`, `content/output.py`, `voice/factory.py` |
 | `api/` | 34 / 6.7k | FastAPI app and every dashboard page/API | `app.py` (`create_app`, Studio), `batch*.py` (Batch plans, Day review), `runtime_settings.py` (Settings + `/api/pipelines`), `publishing_schedule.py`, `*_ui.py` (pages) |
@@ -60,7 +60,7 @@ mux or thumbnail code into a new module, script or `reels/` folder (`AGENTS.md`,
 | Script writers, retries, the two-attempt allowance | `providers/content/` (`factory.py`, `host_runner.py`, `output.py`, `craft.py`), `db/script_routing.py` |
 | Exact-script mode | `providers/content/exact_script.py`, `pipeline/exact_fit.py` |
 | Audio delivery: reel preset, reference profile, how to verify | `.agents/skills/om-audio-delivery/SKILL.md`, `media/delivery.py`, `scripts/audio_profile.py`, `docs/reference-audio-analysis.md` |
-| Watermark: switch, text, place, preview | `media/watermark.py`, `api/watermark_ui.py`, `docs/watermark.md` |
+| Watermark: Studio fields, fonts, colours, preview | `domain/watermark_choices.py`, `media/watermark.py`, `api/watermark_ui.py`, `docs/watermark.md` |
 | Voice: text rules, chunking, speed, which engine | `media/speech_text.py` (clean, spoken form, chunks), `media/speech.py` (`Speaker`), `media/voice.py` (engine), `docs/speech-pipeline.md` |
 | Loudness / mastering / music bed | `media/mastering.py`, `media/mix.py`, `rendering/shorts/audio.py` (Story master + SFX) |
 | Word timing (Hindi / English) | `media/word_timing.py` (Hindi), `pipeline/alignment.py` (English Story) |
