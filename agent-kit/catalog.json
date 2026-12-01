@@ -2,6 +2,16 @@
   "format": 1,
   "entries": [
     {
+      "name": "om-audio-delivery",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/om-audio-delivery-project.json",
+      "manifest_sha256": "1b0ed41edc468d8007177ee5f4408648456e13f9f2cc8b718adbf95b06dbda5e",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
       "name": "om-short-production",
       "scope": "project",
       "kind": "skill",
@@ -296,16 +306,6 @@
       }
     },
     {
-      "name": "built-in-browser",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/built-in-browser.json",
-      "manifest_sha256": "25cfddffc08636e8d413174982cc00e121246782d20f570d29cdd03ab95f94d9",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
       "name": "bunshin",
       "scope": "shared",
       "kind": "skill",
@@ -340,31 +340,11 @@
       }
     },
     {
-      "name": "chrome-browser",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/chrome-browser.json",
-      "manifest_sha256": "03c35a85e3952a8676c88b2f1e1009c3919d023e69ad92930696c80d63814189",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
       "name": "claude-drawing-skill",
       "scope": "shared",
       "kind": "skill",
       "manifest": "manifests/claude-drawing-skill.json",
       "manifest_sha256": "68e1307549e8716ac69607f721b6e1ad0a166d4c436e3a05cf68b71e0db3407c",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "computer-use",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/computer-use.json",
-      "manifest_sha256": "d96c36f51a1d7c6ef7d989763335a93e977cdd24a887c004ee514e43801ba7d7",
       "source": {
         "repository": "existing reviewed local/project source"
       }
@@ -1299,16 +1279,6 @@
       "kind": "skill",
       "manifest": "manifests/xlsx.json",
       "manifest_sha256": "4b029a2be2feda2a7a758cfe3aa783ead1c71ab2041f2d29161d9f05ed8878c3",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "om-audio-delivery",
-      "scope": "project",
-      "kind": "skill",
-      "manifest": "manifests/om-audio-delivery-project.json",
-      "manifest_sha256": "1b0ed41edc468d8007177ee5f4408648456e13f9f2cc8b718adbf95b06dbda5e",
       "source": {
         "repository": "existing reviewed local/project source"
       }

@@ -151,4 +151,7 @@ The application is organised under `src/tubeforge/`, with the dashboard in `api/
 
 ## Licence
 
-TubeForge-authored code is available under the [MIT licence](LICENSE). Bundled third-party code, skills, models and media retain their own licences and notices; inclusion does not imply MIT terms or permission to redistribute them. Some bundled skills have restrictive terms and require a rights review before redistribution.
+TubeForge-authored code is available under the [MIT licence](LICENSE). Bundled third-party code, skills, fonts and media keep their own licences and
+copyright holders; the MIT licence does not apply to them and inclusion is not a grant of rights. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+lists every bundled skill with its origin and licence status, and [docs/licensing.md](docs/licensing.md) explains how to add third-party material
+and keep attribution. Skills whose terms forbid redistribution (for example Anthropic's computer-use and browser skills) must not be added.

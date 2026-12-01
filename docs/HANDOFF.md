@@ -43,7 +43,7 @@ Everything not listed under "Open" is frozen.
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
-Documentation/CI review is IMPLEMENTED on dev; Claude review is requested before any push or merge. MIT applies to TubeForge-authored code; bundled Anthropic browser/computer-use skill notices restrict distribution, so third-party rights review is BLOCKED pending operator review. See `docs/architecture.md`, `SECURITY.md`, and the working tree diff.
+Licence review: MIT covers TubeForge-authored code only. The three Anthropic browser/computer-use skills were removed (their licence forbids redistribution) on `fix/licensing-attribution`, awaiting operator approval; `THIRD_PARTY_NOTICES.md` lists 39 skills whose terms are UNVERIFIED and 15 with only a declared licence. The removed files are still in git history, including the public `origin/chore/shared-agent-skills`: purging needs the operator's decision. `docs/licensing.md`.
 Use /home/uditaswal/docker/tubeforge/tubeforge-dev for new work. YouTube adapter repair and deployment checks are complete; latest retained-footage rerun is complete; qualify a reachable active broadcast and live reconnect without paid calls (28 Nov source check timed out); docs/youtube-live-recorder.md. Improve Hindi transcription before another three-clip selection test; additional Claude calls require a new named call/cost approval. Keep the old migration checkout and its local files intact pending operator review. Main, remote push and publication remain unchanged.
 
 ## Gotchas
