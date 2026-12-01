@@ -2,6 +2,16 @@
   "format": 1,
   "entries": [
     {
+      "name": "om-audio-delivery",
+      "scope": "project",
+      "kind": "skill",
+      "manifest": "manifests/om-audio-delivery-project.json",
+      "manifest_sha256": "1b0ed41edc468d8007177ee5f4408648456e13f9f2cc8b718adbf95b06dbda5e",
+      "source": {
+        "repository": "existing reviewed local/project source"
+      }
+    },
+    {
       "name": "om-short-production",
       "scope": "project",
       "kind": "skill",
@@ -56,7 +66,7 @@
       "scope": "project",
       "kind": "skill",
       "manifest": "manifests/viral-short-form-project.json",
-      "manifest_sha256": "5905934ef712a0a1f20b426f88a28fa83349fdf2998c70604675e99a4d11e90e",
+      "manifest_sha256": "79a02afc262eae6b70ab4e07a25c0231745d0448072d5727c51d836a9b286477",
       "source": {
         "repository": "existing reviewed local/project source"
       }
@@ -196,111 +206,11 @@
       }
     },
     {
-      "name": "animate",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/animate.json",
-      "manifest_sha256": "1e86ad27390eff33c708abff788c520ba1242257fa397c5bb7d00aa6a05adedf",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "animate-expo",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/animate-expo.json",
-      "manifest_sha256": "7a2919ee1d25d1b35ab9d8b275a8dcb07196c6feb6f58365dda83a3183faa1ef",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "animation-performance",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/animation-performance.json",
-      "manifest_sha256": "fdef70055a442f98b08965836ac7c83b0ae6d0e3a861e97048b9668eeb83513b",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "animation-vocabulary",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/animation-vocabulary.json",
-      "manifest_sha256": "5ef01d31fac9c31139bdb9589dc909e19db48080e192d0303127d53202a5b0a7",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "apple-design",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/apple-design.json",
-      "manifest_sha256": "821a5ae4b9bd3c28b133af6f8113b1c1dcc29570337851ab33d44a2b222432de",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "ask-sonner",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/ask-sonner.json",
-      "manifest_sha256": "ac2fa62ddafb2edf0985fae28a853c1e33bea520e8f056222d5ad6de27ea25e4",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
       "name": "bang-motion",
       "scope": "shared",
       "kind": "skill",
       "manifest": "manifests/bang-motion.json",
       "manifest_sha256": "2ba55af3eda9c01ae083b2bec4abf1da25fb91c91c3866e801ed6f90e8c9c8f0",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "banner-design",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/banner-design.json",
-      "manifest_sha256": "47c2a4aeedbfc0e65cca2273e108a776974b6937e111fa4ceea40c012f7b032f",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "brand",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/brand.json",
-      "manifest_sha256": "cde99fdd0889026a751f95285cd7c4aca23187197c5fd76f9150ad609bac536d",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "break-ui",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/break-ui.json",
-      "manifest_sha256": "5ab946acf2e2f149f08a0a5eab4aca635ea342cfb7cd974dd733d3d15e5ec460",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "built-in-browser",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/built-in-browser.json",
-      "manifest_sha256": "25cfddffc08636e8d413174982cc00e121246782d20f570d29cdd03ab95f94d9",
       "source": {
         "repository": "existing reviewed local/project source"
       }
@@ -340,61 +250,11 @@
       }
     },
     {
-      "name": "chrome-browser",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/chrome-browser.json",
-      "manifest_sha256": "03c35a85e3952a8676c88b2f1e1009c3919d023e69ad92930696c80d63814189",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
       "name": "claude-drawing-skill",
       "scope": "shared",
       "kind": "skill",
       "manifest": "manifests/claude-drawing-skill.json",
       "manifest_sha256": "68e1307549e8716ac69607f721b6e1ad0a166d4c436e3a05cf68b71e0db3407c",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "computer-use",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/computer-use.json",
-      "manifest_sha256": "d96c36f51a1d7c6ef7d989763335a93e977cdd24a887c004ee514e43801ba7d7",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "deep-research",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/deep-research.json",
-      "manifest_sha256": "3a719deebbaa39833b83087bd6cdf4abf9c9e583f3e74c62bddbe82f150be19c",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "deploy-to-vercel",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/deploy-to-vercel.json",
-      "manifest_sha256": "a6a418977ab904aefe463707401d13a28293136deca5013deba3e6741c2a94fc",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "design",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/design.json",
-      "manifest_sha256": "ed24e4a443940931da3e86ef96d54de79bafdc1dab9795a007fa416a63ec6679",
       "source": {
         "repository": "existing reviewed local/project source"
       }
@@ -422,36 +282,6 @@
       }
     },
     {
-      "name": "design-system",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/design-system.json",
-      "manifest_sha256": "6889edddcdc93dcf7ae5226033187e16c6947a14993cb5f4eac17d513c6948ae",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "design-taste-frontend",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/design-taste-frontend.json",
-      "manifest_sha256": "4f10bb6fe89070f62f56a5906a00b114f5620346677ff0ef010b825277174952",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "docs",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/docs.json",
-      "manifest_sha256": "d31b15f60132c329f3622d97df1606bc5e55640aef6b3ef3066eb2309e03ff18",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
       "name": "docx",
       "scope": "shared",
       "kind": "skill",
@@ -474,151 +304,11 @@
       }
     },
     {
-      "name": "emil-design-eng",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/emil-design-eng.json",
-      "manifest_sha256": "79da2d4d296bdc82437d490bdcbbea3759a999a65170eacebcf13f8f54b0bd4a",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
       "name": "expo-animation",
       "scope": "shared",
       "kind": "skill",
       "manifest": "manifests/expo-animation.json",
       "manifest_sha256": "3ca600034fe12b18072adac2cca88e794b25e1305609d2ca4c31fbe9be1897e0",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "expo-data-fetching",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/expo-data-fetching.json",
-      "manifest_sha256": "503924d7dbda6566f8df2bb4a893eebef419839249e59e61d6ba9dcf07c8d2bc",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "expo-design-system",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/expo-design-system.json",
-      "manifest_sha256": "bcdc11e194b9aa510f44be17f4daf60a035f7da2c20e46fd03cc8a649bb701cc",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "expo-dev-client",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/expo-dev-client.json",
-      "manifest_sha256": "9bdddb30893df6f4e0e11f3c29f8ed5d1d7838ab4eaa52b1b6c597e02187f7e0",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "expo-native-ui",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/expo-native-ui.json",
-      "manifest_sha256": "64f11187e5a9ec8b4a1b7a6c92ee07c14b6d23c02e17d7760ea9a1233de15c02",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "expo-overview",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/expo-overview.json",
-      "manifest_sha256": "30a898948e755d6106d539bd5decb9658d04a5bcc0153a4d6eac3535a2300653",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "expo-project-structure",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/expo-project-structure.json",
-      "manifest_sha256": "bfdbb31a2d1c60dc8a2cfeb960401c4b2446fc4e86dc4631870a8ceb73ebd618",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "expo-router",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/expo-router.json",
-      "manifest_sha256": "4b4e45ca87d5081d5aeacdc3969f01f4e81c19e50b65c2261465f97975431abb",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "expo-ui",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/expo-ui.json",
-      "manifest_sha256": "967d6133286dc368456918dc3b65f26b27095fe84535a5bb78c87ce15c042505",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "expo-upgrade",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/expo-upgrade.json",
-      "manifest_sha256": "ecce7f5c6fb8c17f40daf7eb9d67aa1c55316bc045a09a073fe1181c67154bf2",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "fastify-best-practise",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/fastify-best-practise.json",
-      "manifest_sha256": "0d952cf339ddadeccae17de3853c84f1d7b26cb5c57bdedb7e3c490ba66d3dba",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "find-animation-opportunities",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/find-animation-opportunities.json",
-      "manifest_sha256": "ed6cdc11ebdeeb0d00a1eaef2ec0d9776945f4fc5a700acef64c655ee47a16dd",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "google-workspace",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/google-workspace.json",
-      "manifest_sha256": "6ad83c7dd0eefacc471468c8c4d67f6fddde8d298ea9c77e787b71f1e5fc5e01",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "graphify",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/graphify.json",
-      "manifest_sha256": "29acb1c76843b94c65adb7be8f1245dd888aa404320c42dd3ce5078d15b7587f",
       "source": {
         "repository": "existing reviewed local/project source"
       }
@@ -730,28 +420,6 @@
       }
     },
     {
-      "name": "human-copy",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/human-copy.json",
-      "manifest_sha256": "df9c0e76cfa839f6e63039fbe687fc9da4c3f5d599efb1aaab5ba7a45bd05547",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "hyperframes-to-after-effects",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/hyperframes-to-after-effects.json",
-      "manifest_sha256": "833fa89564259830de319bcdf1193bb6b5c57a34baba9988deb24078059cf6e9",
-      "source": {
-        "repository": "Clipwing/skills",
-        "revision": "edbefcbc3474869e6cc1e8a7ca583b0efd0dab7e",
-        "path": "skills/hyperframes-to-after-effects"
-      }
-    },
-    {
       "name": "illustration-plan",
       "scope": "shared",
       "kind": "skill",
@@ -776,36 +444,6 @@
       }
     },
     {
-      "name": "impeccable",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/impeccable.json",
-      "manifest_sha256": "101fb3e0b557ae7590da728e3b20ce5f445956c6b78921719a31e3837b48e066",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "import-memory",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/import-memory.json",
-      "manifest_sha256": "adced4e76b6e74c2e01d50f798133ed94c67bebb2fbeae507cb1994a831a95f2",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "improve-animations",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/improve-animations.json",
-      "manifest_sha256": "d7e2b355d7e8493bba91c6986e2ef51032579ee548dabfc0da291a7deec9456a",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
       "name": "maestro",
       "scope": "shared",
       "kind": "skill",
@@ -815,46 +453,6 @@
         "repository": "leobbaroni/maestro",
         "revision": "64e1d6ba443dc477547ad646c8b090afd15a0c04",
         "path": "skills/maestro"
-      }
-    },
-    {
-      "name": "mobile-native",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/mobile-native.json",
-      "manifest_sha256": "47547ee184945110246a4c7c26e6c27f6a53b04c92aba2e2ec9f32fa1fe59d7c",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "morning",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/morning.json",
-      "manifest_sha256": "2142909f2c6ee1f57bb98fd1126a06f1e86f85ec2695b5120a9c62894fc3e721",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "motion",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/motion.json",
-      "manifest_sha256": "088b81e7454e2bd312103a221e5932cf7b1b69276b5489ab74535799141171c6",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "openverse-media",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/openverse-media.json",
-      "manifest_sha256": "89a6e0e8e02cbff9b4d5d84f7b106c307e32eae737a9ce8bc2397e4c984de6bb",
-      "source": {
-        "repository": "existing reviewed local/project source"
       }
     },
     {
@@ -892,16 +490,6 @@
       }
     },
     {
-      "name": "pick-ui-library",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/pick-ui-library.json",
-      "manifest_sha256": "259e224735790d3e88d07a6ffdb71b6de47898ec8ee891a52ccb5fd26e7513cc",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
       "name": "pptx",
       "scope": "shared",
       "kind": "skill",
@@ -909,28 +497,6 @@
       "manifest_sha256": "9f46081f359c22325125730a5db0cfef62da2241452def536e901a53046b6e59",
       "source": {
         "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "prototype",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/prototype.json",
-      "manifest_sha256": "85cc7919c582767e7297313766ff80a5d06aa85fab9a5118c6a5a9e49898d035",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "real-sfx",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/real-sfx.json",
-      "manifest_sha256": "7a389311d4702c2ea4e6ffb69bd77cda8238f1290a9bafe2ff14941f9d8cdaae",
-      "source": {
-        "repository": "Clipwing/skills",
-        "revision": "edbefcbc3474869e6cc1e8a7ca583b0efd0dab7e",
-        "path": "skills/real-sfx"
       }
     },
     {
@@ -943,16 +509,6 @@
         "repository": "Leonxlnx/earshot",
         "revision": "7a7f7c5c70d4a763a1eca4b3666af7c77e313f97",
         "path": "skills/real-sound"
-      }
-    },
-    {
-      "name": "review-animations",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/review-animations.json",
-      "manifest_sha256": "8bd5bfbd276cdff410bd4f22802177a27e89ed90a62b5d284b69a37ef9b2386d",
-      "source": {
-        "repository": "existing reviewed local/project source"
       }
     },
     {
@@ -976,41 +532,11 @@
       }
     },
     {
-      "name": "shared-agent-kit",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/shared-agent-kit.json",
-      "manifest_sha256": "436c26bb9c5943af52cbc868030adec55c2c2493eeebc8d33570c6a835fec346",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
       "name": "skill-creator",
       "scope": "shared",
       "kind": "skill",
       "manifest": "manifests/skill-creator.json",
       "manifest_sha256": "58557185e9821f2dc83d0e85f5533a1c5c2ddf48d43c1171de1bcf5819f38995",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "slides",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/slides.json",
-      "manifest_sha256": "15a8486811d7e6f5abba3729cba09ca6e0cfcea7ad6ad0ebaaa94b4f45d62734",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "taste-skill",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/taste-skill.json",
-      "manifest_sha256": "fea2bcc7b323fdf0836ec189af3725e38d33dbb76785e01547dd04090c2b2e7e",
       "source": {
         "repository": "existing reviewed local/project source"
       }
@@ -1182,26 +708,6 @@
       }
     },
     {
-      "name": "ui-ux-pro-max",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/ui-ux-pro-max.json",
-      "manifest_sha256": "598b6ddadb9652d8189ad1ae9603af21dcacfd9964ad086802a6028901c7f257",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "user-ui-ux-pro-max",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/user-ui-ux-pro-max.json",
-      "manifest_sha256": "fb768f47872fe84db0456e1e573675be5719e90e0e8a31ffba899147d519fc1c",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
       "name": "vector-illustration",
       "scope": "shared",
       "kind": "skill",
@@ -1211,46 +717,6 @@
         "repository": "syi0808/svg-skills",
         "revision": "61265b82d7800728a0c6521eb4cd89bc2b9451c2",
         "path": "vector-illustration"
-      }
-    },
-    {
-      "name": "vercel-cli-with-tokens",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/vercel-cli-with-tokens.json",
-      "manifest_sha256": "419009dd1976339330befa92cb61b6f207221e47b64cdd8608257cf1546bf4de",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "vercel-optimize",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/vercel-optimize.json",
-      "manifest_sha256": "6d0508c177edab96595b2dde6602bda2e3a1e04a592db9dca2d781860443559d",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "vercel-react-best-practices",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/vercel-react-best-practices.json",
-      "manifest_sha256": "1599377dfb821efc936e3447eb257904c0b905179fc912bc59177903da7f6e96",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "vercel-react-view-transitions",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/vercel-react-view-transitions.json",
-      "manifest_sha256": "c731d0e006b7fdc62b01599ef6eb34156cec967c5eeeb0b649038b46cf951890",
-      "source": {
-        "repository": "existing reviewed local/project source"
       }
     },
     {
@@ -1264,51 +730,11 @@
       }
     },
     {
-      "name": "web-design-guidelines",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/web-design-guidelines.json",
-      "manifest_sha256": "30eaab15012e759bf4c27d1e11c1a8e1dcc039c7eaa87b13ac65f75e7f6410dd",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "write-swift",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/write-swift.json",
-      "manifest_sha256": "c5d8fccea1598bae889cf61a92df8de348818d72136ef6635ed72fb52d53002a",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "writing-guidelines",
-      "scope": "shared",
-      "kind": "skill",
-      "manifest": "manifests/writing-guidelines.json",
-      "manifest_sha256": "08d95838d9ec06eb4e210c86d7e7564e30db4268facd27eae085e5d5e0514e06",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
       "name": "xlsx",
       "scope": "shared",
       "kind": "skill",
       "manifest": "manifests/xlsx.json",
       "manifest_sha256": "4b029a2be2feda2a7a758cfe3aa783ead1c71ab2041f2d29161d9f05ed8878c3",
-      "source": {
-        "repository": "existing reviewed local/project source"
-      }
-    },
-    {
-      "name": "om-audio-delivery",
-      "scope": "project",
-      "kind": "skill",
-      "manifest": "manifests/om-audio-delivery-project.json",
-      "manifest_sha256": "1b0ed41edc468d8007177ee5f4408648456e13f9f2cc8b718adbf95b06dbda5e",
       "source": {
         "repository": "existing reviewed local/project source"
       }

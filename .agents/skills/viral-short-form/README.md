@@ -34,4 +34,4 @@ This free skill works from general patterns. The paid product at [vyralcontent.c
 
 ## License
 
-MIT. See [LICENSE](../../LICENSE).
+MIT, copyright the skill's author (Vyral; see `metadata.author` in SKILL.md). This is third-party material, not TubeForge code: the repository's top-level LICENSE does not apply to it. The upstream copyright line and licence text were not preserved when it was copied; restore them from the source before redistributing (tracked in `THIRD_PARTY_NOTICES.md`).

@@ -189,31 +189,10 @@
     "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
   },
   {
-    "name": "built-in-browser",
-    "kind": "existing-user-snapshot",
-    "path": "agent-kit/skills/built-in-browser",
-    "original": "existing-user:built-in-browser",
-    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
-  },
-  {
     "name": "canvas-design",
     "kind": "existing-user-snapshot",
     "path": "agent-kit/skills/canvas-design",
     "original": "existing-user:canvas-design",
-    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
-  },
-  {
-    "name": "chrome-browser",
-    "kind": "existing-user-snapshot",
-    "path": "agent-kit/skills/chrome-browser",
-    "original": "existing-user:chrome-browser",
-    "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
-  },
-  {
-    "name": "computer-use",
-    "kind": "existing-user-snapshot",
-    "path": "agent-kit/skills/computer-use",
-    "original": "existing-user:computer-use",
     "note": "Original local install preserved. Preview/cache omissions and runtime font dependencies are indexed separately."
   },
   {

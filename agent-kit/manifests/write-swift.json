@@ -1,9 +1,0 @@
-{
-  "path": "agent-kit/skills/write-swift",
-  "files": [
-    {
-      "path": "SKILL.md",
-      "sha256": "6e3fb15c216d945dbb53e4c653df36f4a58e0daf8dda08746863469c48b24708"
-    }
-  ]
-}

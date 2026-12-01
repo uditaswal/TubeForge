@@ -159,4 +159,9 @@ Media tools → Voice sample pipeline → **Hindi Kahani samples** previews the 
 
 ## Licence
 
-TubeForge-authored code is available under the [MIT licence](LICENSE). Bundled third-party code, skills, models and media retain their own licences and notices; inclusion does not imply MIT terms or permission to redistribute them. Some bundled skills have restrictive terms and require a rights review before redistribution.
+TubeForge-authored code is **source-available** under the [PolyForm Noncommercial License 1.0.0](LICENSE): you may read, run and modify it for
+non-commercial purposes (including evaluation and learning). Commercial use, including offering it as a service, needs the author's written
+permission. This is not an OSI open-source licence. Bundled third-party code, skills, fonts and media keep their own licences and copyright
+holders, which the PolyForm licence does not replace; [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists them with their status and
+[docs/licensing.md](docs/licensing.md) explains how to add third-party material and keep attribution. Skills whose terms forbid redistribution
+(for example Anthropic's computer-use and browser skills) must not be added.
