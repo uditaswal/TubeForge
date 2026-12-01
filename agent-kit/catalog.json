@@ -184,6 +184,18 @@
       }
     },
     {
+      "name": "algorithmic-art",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/algorithmic-art.json",
+      "manifest_sha256": "d569a6123f88ffc112b04afdb7df586c188f4c9848e9b5cafab72f69dff07914",
+      "source": {
+        "repository": "anthropics/skills",
+        "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+        "path": "skills/algorithmic-art"
+      }
+    },
+    {
       "name": "animate",
       "scope": "shared",
       "kind": "skill",
@@ -740,6 +752,30 @@
       }
     },
     {
+      "name": "illustration-plan",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/illustration-plan.json",
+      "manifest_sha256": "85de43e3a3a63d5d2829292d8fc160c6935b8685b83dedf5a2fbc7fd6c092ac4",
+      "source": {
+        "repository": "syi0808/svg-skills",
+        "revision": "61265b82d7800728a0c6521eb4cd89bc2b9451c2",
+        "path": "illustration-plan"
+      }
+    },
+    {
+      "name": "image-to-svg",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/image-to-svg.json",
+      "manifest_sha256": "e08384bcd954e9ba19fe15b29a075be968d59e2b35c8a1baffb23568aa43da7c",
+      "source": {
+        "repository": "syi0808/svg-skills",
+        "revision": "61265b82d7800728a0c6521eb4cd89bc2b9451c2",
+        "path": "image-to-svg"
+      }
+    },
+    {
       "name": "impeccable",
       "scope": "shared",
       "kind": "skill",
@@ -819,6 +855,18 @@
       "manifest_sha256": "89a6e0e8e02cbff9b4d5d84f7b106c307e32eae737a9ce8bc2397e4c984de6bb",
       "source": {
         "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "p5-brush",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/p5-brush.json",
+      "manifest_sha256": "a45fa6dc5e4f49766f54fd7796869320f5c93a492f6e5b42270a0cb3203cff09",
+      "source": {
+        "repository": "digster/p5-brush",
+        "revision": "6339918228b989a223b97d72c459407ac392ee19",
+        "path": "."
       }
     },
     {
@@ -1151,6 +1199,18 @@
       "manifest_sha256": "fb768f47872fe84db0456e1e573675be5719e90e0e8a31ffba899147d519fc1c",
       "source": {
         "repository": "existing reviewed local/project source"
+      }
+    },
+    {
+      "name": "vector-illustration",
+      "scope": "shared",
+      "kind": "skill",
+      "manifest": "manifests/vector-illustration.json",
+      "manifest_sha256": "7e43eb16f96afbeb383c255b5059a0d2e230b99081fce41496d7d7276cdd40a5",
+      "source": {
+        "repository": "syi0808/svg-skills",
+        "revision": "61265b82d7800728a0c6521eb4cd89bc2b9451c2",
+        "path": "vector-illustration"
       }
     },
     {

@@ -101,5 +101,11 @@
     "reason": "Secret guard matched an illustrative credential literal",
     "original_line_sha256": "ff386f870e3c8b39df8220646825ce3f6ce3fdc64ac5f23e33819d71284a9c88",
     "adaptation": "Replaced the non-live example literal with ellipsis; unsafe-example intent retained."
+  },
+  {
+    "skill": "p5-brush",
+    "reason": "Move Claude-only argument-hint/user-invocable into portable metadata",
+    "original_frontmatter": "name: p5-brush\ndescription: \"Generate generative art sketches using p5.js + p5.brush. Describe what you want to draw and get a standalone HTML file with natural, hand-drawn-style artwork.\"\nargument-hint: \"a stormy ocean in watercolor with heavy bleed\"\nuser-invocable: true\nallowed-tools:\n  - Read\n  - Write\n  - Edit\n  - Bash\n  - Glob\n  - Grep",
+    "adaptation": "Frontmatter only; upstream body and companion references preserved."
   }
 ]

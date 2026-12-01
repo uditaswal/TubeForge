@@ -1,6 +1,6 @@
 # One skill collection for coding agents
 
-This repository is the versioned source. Claude, Codex and future coding clients share one installed snapshot. `catalog.json` is the discovery index; `manifests/` records every included resource hash. TubeForge's 17 production/content skills stay canonical in `.agents/skills/`, indexed without duplication. There are 117 skill entrypoints plus Genjutsu's shared `_jutsu` resources.
+This repository is the versioned source. Claude, Codex and future coding clients share one installed snapshot. `catalog.json` is the discovery index; `manifests/` records every included resource hash. TubeForge's 17 production/content skills stay canonical in `.agents/skills/`, indexed without duplication. There are 122 skill entrypoints plus Genjutsu's shared `_jutsu` resources.
 
 ## Install and adapt
 
@@ -25,6 +25,9 @@ Ask it: “Read TubeForge's agent-kit README and catalogue; adapt discovery and 
 
 | Need | Use | Boundary |
 | --- | --- | --- |
+| Illustration planning / editable character parts | `illustration-plan`, `vector-illustration` | Direct SVG authoring and real rendered review; no image model required |
+| Reference-to-vector reconstruction | `image-to-svg` | Inspect the supplied reference; preserve semantic parts and report fidelity limits |
+| Brushwork / organic backgrounds | `p5-brush`, `algorithmic-art` | Match the actual library version; host software-GL restrictions still apply |
 | Visual direction / routing | `maestro` | Load a relevant module, not its entire library |
 | Motion / design systems / site orchestration | Genjutsu `cast`, `paint`, `bunshin` | `_jutsu` is retained; map Claude-specific orchestration to the actual harness |
 | GSAP APIs | Eight official `gsap-*` skills | Use the existing project engine |
@@ -60,7 +63,7 @@ python agent-kit/tools/openverse.py search audio 'forest ambience' --limit 3
 
 ## Sources and limits
 
-`upstream-sources.json` pins all seven requested skill repositories; `licenses/` and package notices retain terms. Clipwing's README states scripts are MIT and bundled uisfx sounds are CC0. `metadata-adaptations.json` records header-only compatibility changes: concise descriptions, valid YAML and optional fields moved under metadata. Bodies and required sibling modules are preserved.
+`upstream-sources.json` pins the requested skill repositories and researched illustration additions; `licenses/` and package notices retain terms. Clipwing's README states scripts are MIT and bundled uisfx sounds are CC0. `metadata-adaptations.json` records header-only compatibility changes: concise descriptions, valid YAML and optional fields moved under metadata. Bodies and required sibling modules are preserved.
 
 Existing user instructions, code and references are also archived. `excluded-local-resources.json` records omitted generated preview media/caches and six oversized legacy font files. Those fonts remain runtime dependencies for the optional old art engine; existing local installs retain them unchanged. Exact names/sizes/hashes are recorded rather than claiming they are bundled. Skills and heavyweight runtime packages/assets remain distinct; satisfy an optional engine's font/tool requirements before using it.
 
@@ -73,3 +76,9 @@ scripts/with_disk_tmp.sh python -m unittest discover -s agent-kit/tests -v
 ```
 
 Push a reviewed feature branch. **Every merge into dev requires fresh explicit operator approval.** Publishing this collection to GitHub does not authorize a dev/main merge, paid calls, live uploads, provider changes or service restarts. In TubeForge, `yt-script` remains the sole production narrator; third-party references never replace application media/publishing services.
+
+## Code-drawn illustration workflow
+
+Research and candidate comparisons: `docs/code-art-skills-research.md`. For Shri Hanuman ji artwork, plan a dignified expression and recognizable silhouette, construct carefully shaped editable parts, inspect a rendered still at phone size and enlarged face/hand crops, and fix proportions before adding texture. Existing GSAP skills cover future articulated motion; installation alone does not verify visual quality. Keep `yt-script` as the production narration owner.
+
+The vector helpers use CPU CairoSVG rather than WebGL. In this feature worktree a lightweight `.venv-code-art` has CairoSVG and Pillow; exact resolved versions are in `runtime/svg-preview-requirements.txt`. Recreate only when needed using `scripts/with_disk_tmp.sh uv venv --no-project --python python3.11 .venv-code-art`, then `scripts/with_disk_tmp.sh uv pip install --python .venv-code-art/bin/python -r agent-kit/runtime/svg-preview-requirements.txt`. Execute helper scripts with that interpreter. This is a local preview environment, not a new production renderer. The p5-brush skill's p5.js/v2 examples must be reconciled with any standalone v3.3.2 code before use.

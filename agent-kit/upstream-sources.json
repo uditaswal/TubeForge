@@ -71,5 +71,28 @@
     "paths": [
       "skills/maestro"
     ]
+  },
+  {
+    "repo": "syi0808/svg-skills",
+    "sha": "61265b82d7800728a0c6521eb4cd89bc2b9451c2",
+    "paths": [
+      "illustration-plan",
+      "vector-illustration",
+      "image-to-svg"
+    ]
+  },
+  {
+    "repo": "digster/p5-brush",
+    "sha": "6339918228b989a223b97d72c459407ac392ee19",
+    "paths": [
+      "."
+    ]
+  },
+  {
+    "repo": "anthropics/skills",
+    "sha": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+    "paths": [
+      "skills/algorithmic-art"
+    ]
   }
 ]
