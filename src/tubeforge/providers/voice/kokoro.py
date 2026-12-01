@@ -14,7 +14,7 @@ from tubeforge.pipeline.narration import normalize_narration_text
 
 
 class KokoroVoiceProvider:
-    """Create natural local English narration with one of a bounded voice set."""
+    """Create local narration with one of a bounded configured voice set."""
 
     provider_name = "kokoro"
 
@@ -38,9 +38,11 @@ class KokoroVoiceProvider:
             with path.open("rb") as stream:
                 return hashlib.file_digest(stream, "sha256").hexdigest()
         model_identity = (digest(model), digest(voices))
+        from tubeforge.media import voice as shared_voice
+        language = shared_voice.language_for(request.voice_id)
         key = hashlib.sha256(json.dumps({"text": text, "voice": request.voice_id, "provider": self.provider_name,
                                         "version": self.settings.adapter_version, "model": model_identity,
-                                        "speed": speed, "language": "en-us",
+                                        "speed": speed, "language": language,
                                         "request_settings": request.settings}, sort_keys=True).encode()).hexdigest()
         destination = Path(request.output_path) if request.output_path else self._path(self.settings.cache_root) / request.voice_id / f"{key}.wav"
         if self._valid_wave(destination):
@@ -60,7 +62,7 @@ class KokoroVoiceProvider:
             if blend_spec is not None:
                 from .voice_blend import resolve_blend
                 voice = resolve_blend(self._pipeline.get_voice_style, blend_spec)
-            samples, sample_rate = self._pipeline.create(text, voice=voice, speed=speed, lang="en-us")
+            samples, sample_rate = self._pipeline.create(text, voice=voice, speed=speed, lang=language)
             if sample_rate != self.settings.sample_rate:
                 raise ProviderValidationError(f"Kokoro returned unexpected sample rate: {sample_rate}")
             chunks = [float(value) for value in samples]

@@ -33,3 +33,19 @@ def test_model_and_voice_bytes_bind_cache_and_model_lifetime(tmp_path, monkeypat
     third = provider.synthesize(request)
     assert second.artifact_path != third.artifact_path
     assert len(constructions) == 3
+
+
+def test_hindi_voice_uses_shared_language_selection(tmp_path, monkeypatch):
+    seen = []
+    class Runtime:
+        def __init__(self, *paths): pass
+        def create(self, *args, **kwargs):
+            seen.append(kwargs['lang'])
+            return [.1, -.1] * 1000, 24000
+    monkeypatch.setitem(sys.modules, 'kokoro_onnx', SimpleNamespace(Kokoro=Runtime))
+    model, voices = tmp_path/'model.onnx', tmp_path/'voices.bin'
+    model.write_bytes(b'hindi model'); voices.write_bytes(b'hindi voices')
+    provider = KokoroVoiceProvider(KokoroProviderConfig(model_path=model, voices_path=voices,
+        voices=('hf_beta',), cache_root=tmp_path/'cache'))
+    result = provider.synthesize(VoiceRequest(text='यह हिंदी कहानी है।', language='hi', voice_id='hf_beta', section_id='preview'))
+    assert result.artifact_path and seen == ['hi']

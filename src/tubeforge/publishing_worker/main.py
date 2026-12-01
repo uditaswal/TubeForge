@@ -75,9 +75,30 @@ def main() -> None:
     presence.heartbeat(worker_id, active_platforms)
     heartbeat_thread = Thread(target=keep_presence, name="publisher-heartbeat", daemon=True)
     heartbeat_thread.start()
+    from tubeforge.pipeline.publication_deadline import PublicationDeadlineService
+    from tubeforge.pipeline.manual_publish import ManualPublishService
+    from tubeforge.db.batch_review import BatchReviewRepository
+    from tubeforge.pipeline.music import MusicCatalog
+    music_catalog = MusicCatalog(settings.pipeline.voice.artifact_root.parent / 'music',
+        settings.pipeline.video_generation.music_catalog, ffprobe=str(settings.pipeline.voice.ffprobe_executable))
+    reviews = BatchReviewRepository(database.session_factory, settings.pipeline.voice.artifact_root, music_catalog)
+    drafts = ManualPublishService(database.session_factory, review_repository=reviews)
+    deadlines = PublicationDeadlineService(database.session_factory, drafts)
+    from tubeforge.db.repositories import ArtifactRepository, JobRepository
+    from tubeforge.pipeline.publication_crosspost import DayReviewCrosspost
+    from tubeforge.pipeline.publishing_assets import PublishingAssetRegistry
+    from tubeforge.pipeline.reviewed_draft_preparation import ReviewedDraftPreparation
+    assets = PublishingAssetRegistry(database.session_factory, JobRepository(database.session_factory),
+        ArtifactRepository(database.session_factory), settings.pipeline.voice.artifact_root,
+        ffprobe=str(settings.pipeline.voice.ffprobe_executable), max_bytes=settings.pipeline.youtube.max_upload_bytes)
+    preparation = ReviewedDraftPreparation(database.session_factory, DayReviewCrosspost(database.session_factory, reviews, assets, drafts))
     try:
         while not stopping:
             try:
+                preparation.tick()
+                if executor is not None:
+                    deadlines.tick(supported_platforms=active_platforms, safety_config=settings.channel_safety,
+                        youtube_api_audited=settings.pipeline.youtube.youtube_api_audited)
                 delivery_id = executor.run_requested_action(worker_id) if executor is not None else None
                 if delivery_id is None and executor is not None:
                     delivery_id = executor.run_once(worker_id)

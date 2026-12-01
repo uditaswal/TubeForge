@@ -33,13 +33,14 @@ class BatchAutomationRepository:
     def get(self, plan_id):
         with self.sessions() as session:
             row = session.get(ScheduleRecord, self.schedule_id(plan_id))
-            default = {'enabled': False, 'start_time': '22:00', 'timezone': 'Asia/Kolkata', 'day_offset': 1, 'next_run_at': None, 'last_run': None}
+            default = {'enabled': False, 'start_time': '22:00', 'timezone': 'Asia/Kolkata', 'day_offset': 1, 'catch_up_missed': False, 'next_run_at': None, 'last_run': None}
             if row:
                 options = json.loads(row.options_json)
                 def local(value):
                     stamp = value.replace(tzinfo=UTC) if value.tzinfo is None else value
                     return stamp.astimezone(ZoneInfo(row.timezone)).isoformat()
                 default.update({key: options[key] for key in ['start_time', 'day_offset']})
+                default['catch_up_missed'] = options.get('catch_up_missed', False)
                 default.update(enabled=row.enabled, timezone=row.timezone, next_run_at=local(row.next_run_at) if row.enabled and row.next_run_at else None)
                 run = session.scalar(select(ScheduleRunRecord).where(ScheduleRunRecord.schedule_id == row.id).order_by(ScheduleRunRecord.started_at.desc(), ScheduleRunRecord.id.desc()).limit(1))
                 if run:
@@ -47,7 +48,7 @@ class BatchAutomationRepository:
                     default['last_run'] = {'state': run.state, 'started_at': local(run.started_at), 'finished_at': local(run.finished_at) if run.finished_at else None, 'result': details.get('result')}
             return {'plan_id': plan_id, 'hold': is_held(session), **default}
 
-    def configure(self, plan_id, *, enabled, start_time, timezone, day_offset, now=None):
+    def configure(self, plan_id, *, enabled, start_time, timezone, day_offset, catch_up_missed=False, now=None):
         from tubeforge.scheduling.service import next_run
         now = now or datetime.now(UTC)
         ZoneInfo(timezone)
@@ -64,9 +65,15 @@ class BatchAutomationRepository:
             active = session.scalar(select(ScheduleRunRecord).where(ScheduleRunRecord.schedule_id == row.id, ScheduleRunRecord.state == 'running'))
             if active:
                 raise ValueError('production submission is running; use hold before changing its configuration')
+            previous = json.loads(row.options_json)
+            keep_due = (row.enabled and enabled and row.next_run_at is not None
+                        and row.cron == cron and row.timezone == timezone
+                        and previous.get('day_offset') == day_offset)
             row.cron, row.timezone, row.enabled = cron, timezone, enabled
-            row.options_json = json.dumps({'batch_plan_id': plan_id, 'start_time': start_time, 'day_offset': day_offset})
-            row.next_run_at = next_run(cron, timezone, now) if enabled else None
+            row.options_json = json.dumps({'batch_plan_id': plan_id, 'start_time': start_time, 'day_offset': day_offset,
+                                          'catch_up_missed': catch_up_missed})
+            if not keep_due:
+                row.next_run_at = next_run(cron, timezone, now) if enabled else None
             row.updated_at = now
             session.commit()
         return self.get(plan_id)

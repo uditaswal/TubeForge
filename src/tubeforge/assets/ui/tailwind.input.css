@@ -36,6 +36,13 @@
   .studio-page-head .sub{@apply max-w-[720px] text-md text-tf-muted;}
   .sub{@apply text-sm text-tf-muted;}
   .panel{@apply grid min-w-0 gap-4 rounded-lg border border-tf-line bg-tf-surface p-5;}
+  .series-form{@apply grid min-w-0 gap-3;}
+  .series-form label{@apply grid min-w-0 gap-1;}
+  .series-form input:not([type=checkbox]),.series-form select,.series-form textarea{@apply w-full min-w-0 max-w-full;}
+  .series-form fieldset{@apply min-w-0;}
+  .audio-library>*{@apply min-w-0 max-w-full;}
+  .audio-library audio{@apply block w-full max-w-full;}
+  #episodeEditor{width:min(600px,calc(100vw - 32px));}
   .panel h2{@apply m-0;}
   a.button-link{@apply inline-flex h-9 items-center rounded-md border border-tf-line-strong bg-tf-raised px-4 text-base font-medium text-tf-text no-underline whitespace-nowrap hover:border-tf-muted;}
   .checkbox{@apply flex min-h-8 items-center gap-2 py-1 text-base text-tf-text;}

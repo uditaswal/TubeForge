@@ -35,7 +35,10 @@ class Thumbnail(BaseModel):
     visual: str = ""
 
 
-class BatchShort(BaseModel):
+from tubeforge.domain.studio_options import StudioCreativeOptions
+
+
+class BatchShort(StudioCreativeOptions):
     # An unknown field is noted and ignored, not rejected: the writer can work without it.
     model_config = ConfigDict(extra="ignore")
     id: str = Field(pattern=r"^[a-z0-9-]+$", max_length=120)
@@ -52,14 +55,35 @@ class BatchShort(BaseModel):
     sources: list[HttpUrl] = Field(default_factory=list)
     thumbnail: Thumbnail = Field(default_factory=Thumbnail)
     tags: list[str] = Field(default_factory=list)
+    series_id: str | None = Field(default=None, pattern=r'^[a-z0-9-]{1,80}$')
+    episode_number: int | None = Field(default=None, ge=1)
+    dispatch_mode: Literal['manual', 'deadline'] = 'manual'
+    prepare_draft_after_review: bool = False
+    dispatch_lead_minutes: int = Field(default=30, ge=1, le=10080)
+    account_group_id: str | None = Field(default=None, max_length=64)
+    profile_id: str | None = Field(default=None, pattern=r'^[a-z0-9-]{1,80}$')
+    profile_revision: int | None = Field(default=None, ge=1)
+    destination_identities: dict[str, str | None] = Field(default_factory=dict)
+    music_track: str | None = Field(default=None, max_length=200)
+    script_model: Literal["sonnet-medium", "opus", "gpt-sol"] | None = None
+    ai_guidance: str = Field(default="", max_length=4000)
+    description: str | None = Field(default=None, min_length=1, max_length=5000)
+    destination_account_ids: list[str] = Field(default_factory=list, max_length=20)
+    language: str = Field(default="en", pattern=r"^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$")
+    captions_enabled: bool = True
     narration: str | None = Field(default=None, max_length=12_000)
     # exact = use the script word for word (either writer): no rewriting, no writing checks.
     profile: Literal["standard", "kahani"] | None = None
-    voice_id: Literal["hf_alpha", "hf_beta"] | None = None  # Kahani voice; standard jobs keep their existing voice selection.
+    voice_id: str | None = Field(default=None, min_length=1, max_length=200)
     script_mode: Literal["assist", "exact"] | None = None   # None: the import's choice, then the Settings default
 
     @model_validator(mode="after")
     def exact_needs_a_script(self):
+        if self.profile == 'kahani' and self.voice_id is not None:
+            from typing import get_args
+            from tubeforge.rendering.kahani.schema import Voice
+            if self.voice_id not in get_args(Voice):
+                raise ValueError('choose a supported Kahani Hindi voice')
         if self.script_mode == "exact" and not (self.narration or "").strip():
             raise ValueError("script_mode: exact needs a script (or narration) in the same block")
         return self
