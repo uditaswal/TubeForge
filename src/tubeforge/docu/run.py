@@ -117,7 +117,7 @@ def description_text(plan: DocuPlan, tl: timeline.Timeline, credits: str = "") -
 
 def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts: Tts, resample: Resample,
         master: Callable[[Path, Path], dict], polish: Callable[[np.ndarray, int], np.ndarray] = lambda v, r: v,
-        aligner=None, allow_short: bool = False, allow_placeholders: bool = False, draft_substitute: bool = False, size: tuple[int, int] = (WIDTH, HEIGHT), captions: bool = True,
+        aligner=None, allow_short: bool = False, allow_placeholders: bool = False, draft_substitute: bool = False, size: tuple[int, int] = (WIDTH, HEIGHT), captions: bool = True, watermark=None,
         minimum: float = 570.0, maximum: float = 840.0, credits: str = "", runner: render.Runner = render.run_ffmpeg,
         ffmpeg: str = "ffmpeg", fonts_dir: Path | None = None, log: Callable[[str], None] = lambda message: None,
         cancelled: Callable[[], bool] = lambda: False) -> DocuOutputs:
@@ -174,6 +174,12 @@ def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts
     clips = render.render_shots(tl.shots, got, folder / "shots", runner=runner, ffmpeg=ffmpeg, cancelled=cancelled, size=size,
                                 progress=lambda done, total: log(f"shot {done}/{total}") if done % 10 == 0 or done == total else None)
     silent = render.concat(clips, folder / "silent.mp4", runner=runner, ffmpeg=ffmpeg)
+    if watermark is not None:   # a tubeforge.media.watermark.Watermark; one extra video pass
+        from tubeforge.media import watermark as watermark_module
+        marked = folder / "silent-marked.mp4"
+        windows = [(tl.scene_starts[s.id], tl.scene_starts[n.id] if n is not None else tl.duration) for s, n in zip(plan.scenes, [*plan.scenes[1:], None])]
+        watermark_module.apply(silent, marked, watermark, windows=windows, ffmpeg=ffmpeg, cancelled=cancelled)
+        marked.replace(silent)
     final = render.mux(silent, mastered, ass, folder / "final.mp4", runner=runner, ffmpeg=ffmpeg, fonts_dir=fonts_dir, size=size)
     silent.unlink(missing_ok=True)
 

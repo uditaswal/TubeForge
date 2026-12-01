@@ -598,8 +598,16 @@ def render_silent(timeline, destination: Path, *, draft: bool, cancelled: Callab
         width, height = (720, 1280) if draft else (1080, 1920)
         loop=timeline.topic.scenes[-1].template == "loop"
         video_filter=story_video_filter(width,height,round(timeline.duration*FPS),loop)
-        checked([ffmpeg, "-y", "-v", "error", "-i", str(clip), "-an", "-filter_complex",
-                 video_filter, "-map", "[v]", "-c:v", "libx264",
+        from tubeforge.media import watermark
+        options = getattr(getattr(timeline, "renderer", None), "options", None)
+        mark = watermark.from_options(getattr(options, "watermark", None), getattr(options, "watermark_style", None))
+        extra_input, final_label = [], "[v]"
+        if mark is not None:   # drawn in this same pass: no extra encode
+            png, picture = watermark.save_mark(mark, width, root)
+            video_filter += ";" + watermark.overlay_filter(mark, width, height, picture, [(t.start, t.end) for t in timeline.timings], source="[v]", output="[vw]")
+            extra_input, final_label = ["-i", str(png)], "[vw]"
+        checked([ffmpeg, "-y", "-v", "error", "-i", str(clip), *extra_input, "-an", "-filter_complex",
+                 video_filter, "-map", final_label, "-c:v", "libx264",
                  "-threads", "2", "-preset", "veryfast", "-crf", "20", "-r", str(FPS),
                  "-movflags", "+faststart", str(scaled)], deadline=deadline, cancelled=cancelled)
         checked([ffmpeg, "-v", "error", "-xerror", "-i", str(scaled), "-f", "null", "-"],
