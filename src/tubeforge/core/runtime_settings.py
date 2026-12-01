@@ -242,6 +242,11 @@ DEFINITIONS: tuple[Definition, ...] = (
     Definition("clips.qa_sync_tolerance_ms", "Clips", "Audio/video sync tolerance (milliseconds)",
                "Largest allowed difference in stream start or end times. Applies at the next quality check.",
                "int", lambda s: 250, 0, 2000),
+    Definition("speech.chunk_chars", "Voice (all videos)", "Longest piece of text spoken in one go (characters)",
+               "Every video voice (Story, Kahani, Docu) splits long text into pieces of at most this many characters at sentence ends, and joins "
+               "very short sentences together. The Kokoro voice is clearest at about 100-200 tokens (roughly 300-400 characters): it rushes and "
+               "drifts on longer text and is weak on fragments of a few words. Smaller values give steadier pace but more joins; larger values "
+               "risk rushing. Applies to the next voice-over.", "int", lambda s: 400, 200, 600),
     Definition("kahani.alignment_medium_model", "Kahani Shorts", "Use the larger Hindi timing model",
                "On: Hindi word timing uses Whisper medium, which places words more exactly but needs about 1.5 GB of memory and takes about three "
                "times as long as the default (small). Off: small. Applies to the next Short; English jobs are not affected.",
