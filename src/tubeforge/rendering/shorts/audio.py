@@ -36,6 +36,13 @@ def mood_for(title: str) -> tuple[str, int, int, tuple]:
     return MOODS[int(digest[:8], 16) % len(MOODS)]
 
 
+def _reel_bed_enabled() -> bool:
+    """The operator's Settings choice, read when a Short is produced (``story.reel_bed``, off by default)."""
+    from tubeforge.core import runtime_settings
+
+    return bool(runtime_settings.shared().value("story.reel_bed", False))
+
+
 def synth_music(count: int, title: str) -> tuple[np.ndarray, dict]:
     """Original reference pad/bass/plucks; no external sampled recording.
 
@@ -154,7 +161,10 @@ def master(narration: Path, scene_starts: tuple[float, ...], output: Path, *,
         sf.write(output / "voice.wav", voice, SR, subtype="FLOAT")
     n = len(voice)
     deadline = time.monotonic() + 240
-    if bed == "synthesized":
+    if bed == "synthesized" and _reel_bed_enabled():
+        from tubeforge.media import delivery
+        bed_audio, music_provenance = delivery.drone_bed(n, SR), {"mode": "synthesized", "bed": "reel-drone", "setting": "story.reel_bed"}
+    elif bed == "synthesized":
         bed_audio, music_provenance = synth_music(n, title)
     elif bed is None:
         bed_audio, music_provenance = np.zeros(n, np.float32), {"mode": "silence"}

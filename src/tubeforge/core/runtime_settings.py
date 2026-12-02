@@ -260,6 +260,11 @@ DEFINITIONS: tuple[Definition, ...] = (
                "a low synthesized drone replaces the chord-and-pluck bed (a little louder under the voice, still ducked), and the Short ends with the music fading "
                "out, a beat of true silence, then one deep boom. Modelled on a reference reel; nothing is recorded, so no licence applies. "
                "Applies to the next Short; listen before leaving it on.", "bool", lambda s: False),
+    Definition("story.reel_bed", "Story Shorts", "Use the reel drone bed under Story voice-overs",
+               "Off (default): the mood-varied synthesized bed. On: the same low synthesized drone the Kahani reel delivery uses (modelled on a reference reel; "
+               "nothing is recorded, so no licence applies), still ducked under the voice. Only a Story Short with the synthesized bed changes: a track you "
+               "chose or a silent bed stays as chosen. The closing boom is not part of this switch because it lengthens the picture. "
+               "Applies to the next Short; listen before leaving it on.", "bool", lambda s: False),
     Definition("kahani.alignment_medium_model", "Kahani Shorts", "Use the larger Hindi timing model",
                "On: Hindi word timing uses Whisper medium, which places words more exactly but needs about 1.5 GB of memory and takes about three "
                "times as long as the default (small). Off: small. Applies to the next Short; English jobs are not affected.",

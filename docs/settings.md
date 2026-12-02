@@ -102,6 +102,8 @@ when a voice-over starts; applies to the next one. See `docs/speech-pipeline.md`
 16 dB under the voice (20), and an ending of music fade, 0.5 s of true silence, then one deep synthesized boom (no recording, no licence). Read when a Short is
 produced; applies to the next one. Listen before leaving it on: QA reports more "music close to speech" stretches with the louder bed.
 
+`story.reel_bed` (off by default): Story Shorts with the synthesized bed use the same low synthesized drone as the Kahani reel delivery (no recording, no licence). A chosen track or a silent bed is never replaced, and the closing boom is not included because it lengthens the picture. Applies to the next Short; listen before leaving it on.
+
 ## Video pipelines (read-only)
 
 A panel lists every video pipeline (Story, Kahani, Docu, Long-form script, Clips, Live clips and the retired 16:9 boxes):
