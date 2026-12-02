@@ -20,7 +20,7 @@ import numpy as np
 import soundfile as sf
 
 from tubeforge.pipeline.channel_safety import DISCLOSURE_TEXT
-from tubeforge.providers.content import kahani as writer
+from tubeforge.providers.content import kahani as writer, virality
 from tubeforge.media import delivery as delivery_module, finish, mastering, mix as narration, speech
 from tubeforge.media import watermark as watermark_module
 from tubeforge.media import word_timing as alignment
@@ -190,6 +190,7 @@ def build_content_package(plan: KahaniPlan, sources: list[dict]) -> dict:
                                        for i, scene in enumerate(plan.scenes)]},
         "request": {"sources": sources, "language": "hi", "series": plan.series_name, "part": plan.part},
         "kahani_plan": plan.model_dump(mode="json"), "retelling_notes": plan.sources,
+        "virality": virality.score_plan(plan).as_dict(),
     }
 
 
