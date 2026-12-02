@@ -310,7 +310,9 @@ def produce(
     thumbnail = out / "thumbnail.jpg"
     check_cancelled()
     try:
-        finish.thumbnail(final, thumbnail, ffmpeg=ffmpeg, cancelled=cancelled)
+        from tubeforge.pipeline import thumbnail as thumbnail_picker
+        hero = thumbnail_picker.best_time(ffmpeg, final, video_duration)
+        finish.title_thumbnail(final, thumbnail, plan.title, at_seconds=hero, ffmpeg=ffmpeg, cancelled=cancelled)
     except FileNotFoundError as error:
         raise KahaniError(str(error)) from error
 
