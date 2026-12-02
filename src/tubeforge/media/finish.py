@@ -83,6 +83,11 @@ def compose_title_thumbnail(frame, title: str, *, size: tuple[int, int] = (1080,
     shade_height = round(height * 0.34)
     mask = Image.linear_gradient("L").resize((width, shade_height)).transpose(Image.Transpose.FLIP_TOP_BOTTOM).point(lambda v: int(v * 0.8))
     canvas.paste(Image.new("RGB", (width, shade_height), (10, 8, 24)), (0, 0), mask)
+    # The frame comes from the finished video, so its burned-in captions sit in the lower third: a scrim hides them (and gives a calm base).
+    ramp_top, ramp_bottom = round(height * 0.76), round(height * 0.795)
+    ramp = Image.linear_gradient("L").resize((width, ramp_bottom - ramp_top)).point(lambda v: int(v * 0.99))
+    canvas.paste(Image.new("RGB", ramp.size, (10, 8, 24)), (0, ramp_top), ramp)
+    canvas.paste(Image.new("RGB", (width, height - ramp_bottom), (10, 8, 24)), (0, ramp_bottom), Image.new("L", (width, height - ramp_bottom), 252))
     draw = ImageDraw.Draw(canvas)
     lines, pixels = _wrap_title(title, width - 150, draw, lambda px: load_font("inter", 800, px, title))
     face = load_font("inter", 800, pixels, title)

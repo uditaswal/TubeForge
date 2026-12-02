@@ -25,7 +25,9 @@ def test_compose_fills_the_canvas_shades_the_top_and_keeps_three_lines_at_most()
     frame = Image.new("RGB", (720, 1280), (200, 200, 60))
     image = finish.compose_title_thumbnail(frame, TITLE)
     assert image.size == (1080, 1920)
-    assert image.getpixel((540, 1500)) == (200, 200, 60)             # below the headline the picture is untouched
+    assert image.getpixel((540, 1000)) == (200, 200, 60)             # the middle of the picture is untouched
+    bottom = sum(image.getpixel((10, y))[0] for y in range(1850, 1900)) / 50
+    assert bottom < 60                                                # the caption zone is scrimmed so burned-in captions never show
     top = sum(image.getpixel((10, y))[0] for y in range(0, 40)) / 40
     assert top < 100                                                  # the top is darkened for legibility
     long = finish.compose_title_thumbnail(frame, "एक बहुत लंबा शीर्षक जो कई शब्दों से बना है और फिर भी तीन पंक्तियों में आना चाहिए")
