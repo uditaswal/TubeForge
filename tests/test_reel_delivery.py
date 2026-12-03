@@ -114,7 +114,10 @@ def test_reel_delivery_is_shorter_ends_with_silence_then_a_boom_and_stays_inside
     assert np.max(np.abs(tail[int(0.5 * rate):])) > 0.1                                     # then the hit
     assert -15.0 <= reel.report["lufs"] <= -13.0 and reel.report["true_peak_db"] <= -1.5   # the Shorts gate still holds with the boom in
     provenance = json.loads(reel.audio_provenance.read_text())
-    assert provenance["delivery"] == "reel" and provenance["sfx_enabled"] and provenance["sound_effects"][0]["cue"] == "closing-boom"
+    assert provenance["delivery"] == "reel" and provenance["sfx_enabled"] and provenance["sound_effects"][-1]["cue"] == "closing-boom"
+    cues = [e for e in provenance["sound_effects"] if e["cue"] != "closing-boom"]
+    assert cues and all(e["at_seconds"] <= len(mix) / rate - delivery.REEL.tail_extra_s for e in cues)       # beat cues sit inside the voice, never in the closing
+    assert all(any(item["asset"] == f"sfx:{e['cue']}" and item["mode"] == "licensed" and item["license"] for item in provenance["audio_licenses"]) for e in cues)
     assert any(item["asset"] == "sfx:closing-boom" and item["mode"] == "synthesized" for item in provenance["audio_licenses"])
     assert provenance["music"]["mood"] == "reel-drone"
     timeline = json.loads(reel.timeline.read_text())

@@ -30,6 +30,7 @@ class Delivery:
     max_pause_s: float | None = None    # cap on a silence inside a spoken line (the voice pauses at every comma and danda)
     closing_silence_s: float = 0.6      # true silence after the bed's fade, before the boom
     bed_fade_s: float = 0.6             # the bed fades to nothing over the last part of the voice tail
+    beat_cues: bool = False             # licensed hit/whoosh/chime cues placed on the plan's beats (Kahani), quiet and ducked under the voice
 
     @property
     def tail_extra_s(self) -> float:
@@ -38,7 +39,7 @@ class Delivery:
 
 
 STANDARD = Delivery("standard", STANDARD_LINE_GAP_S, STANDARD_SCENE_GAP_S, None, False, False)
-REEL = Delivery("reel", 0.10, 0.25, 16.0, True, True, voice_speed=1.2, max_pause_s=0.18)
+REEL = Delivery("reel", 0.10, 0.25, 16.0, True, True, voice_speed=1.2, max_pause_s=0.18, beat_cues=True)
 
 
 def current() -> Delivery:

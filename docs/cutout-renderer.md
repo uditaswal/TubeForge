@@ -1,0 +1,31 @@
+# Cut-out renderer (pilot, 3 Dec 2026)
+
+A Kahani picture stage that needs no per-story art direction: the **plan** already says who is in each scene (character, position, pose), where and when
+(place, time of day), which props and which beats fire on which word. The renderer maps that to a reusable **cast and background library** and animates it.
+Voice, word timing, mix, captions timing, thumbnail and QA files still come from `pipeline/kahani_short.produce` (the one production spine); this is a
+`Renderer` handed to it.
+
+## Parts
+- `rendering/cutout/library_build.py`: sheets (flat #00FF00 background, 3x2 poses) to keyed, despilled, 2x upscaled cut-outs + `manifest.json`; strips the carried
+  mountain for the flying pose. `scripts/build_cast_library.py --raw data/art/raw --out data/art/cast-library`.
+- `rendering/cutout/library.py`: lookups with fallbacks (pose to nearest pose, generic `soldier` to `vanara`, place/time to nearest background).
+- `rendering/cutout/stage.py`: scene setup and frame composition. Rules the plan's own vocabulary implies: a `journey` scene with Hanuman is a flight; `battle` +
+  `raise_sword` is the lift of the mountain, after which `journey`/`legacy` scenes carry it; all-`lie` casts are stacked; left/right positions face the middle.
+- `rendering/cutout/renderer.py`: `CutoutRenderer(library)(render_plan, silent_video)`, 720x1280 at 24 fps scaled by FFmpeg, phrase captions from the aligned chunks,
+  `cutout-report.json` (what each scene used). A character the library lacks raises `CutoutError` instead of being dropped.
+- `scripts/kahani_render_cutout.py --package <content_package.json> --library <dir> --out <dir> [--reel-delivery]`.
+- Reel audio now includes **beat cues** (`media/delivery.py` `beat_cues`): licensed cues from `assets/sfx` on the plan's beats (flash/raise_sword to impact, place_label to chime, petals
+  to sparkle, dissolve and journey scenes to whoosh), at most one per 1.2 s, quiet and eased under the voice, none in the closing; recorded in `audio-provenance.json`.
+
+## Library (local, not in git): `data/art/cast-library/`
+Hanuman (stand, point, kneel, crouch_lift, raise_mountain, fly_mountain, fly), Rama and Lakshmana (stand, lie, kneel), Jambavan (stand, point, kneel, lie), vanara (stand, lie);
+8 backgrounds (fort-night, field-night, field-dawn, hill-night, hill-dawn, hill-day, road-night, road-dawn). Eyes are open in every pose except `lie`.
+A new character is one pose sheet (one Codex image call, about 0.5 % of the 5-hour window); prompts in `docs/cutout-sheet-prompts.md`.
+
+## Measured (Sanjeevani plan, this machine)
+Plan to final file 502-528 s (Kokoro voice, Whisper alignment, render, mix, mastering, thumbnail), 49.0 s long, 1080x1920, -14.2 LUFS / -1.9 dBTP, 10 sound cues from
+5 distinct effects plus the boom, `qa_check.py` no FAIL. No Codex call per video once the library exists.
+
+## Limits (honest)
+Poses are held and breathe; there is no acting (drawing a bow, a chariot charge). Only the expressions generated exist (calm/determined, eyes open; lying figures closed).
+Characters outside the library need a sheet first. Not wired into the worker as a job kind yet: it runs from the script. Operator acceptance of the pilot is pending.

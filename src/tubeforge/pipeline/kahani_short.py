@@ -92,6 +92,53 @@ def kokoro_hindi_tts(model_path: Path, voices_path: Path, speed: float | None = 
     return shared_voice.kokoro_tts(model_path, voices_path, speed=speed if speed is not None else delivery_module.current().voice_speed, lang="hi")
 
 
+# ───────────────────────────── beat cues (reel delivery) ─────────────────
+BEAT_CUES = {"flash": "impact-bass-1", "raise_sword": "impact-bass-2", "cannon_fire": "impact-bass-1", "rear": "impact-bass-2",
+             "dissolve": "whoosh-cinematic", "petals": "sparkle", "place_label": "chime", "unroll_scroll": "whoosh-short"}
+BEAT_CUE_PEAK = 0.15
+BEAT_CUE_MIN_GAP_S = 1.2
+
+
+def _sfx_license(name: str) -> dict:
+    from tubeforge.rendering.shorts import sfx
+
+    return sfx.license_info(name)
+
+
+def beat_cue_events(plan: KahaniPlan, timings: list[SceneTiming], words, *, last_s: float) -> list[dict]:
+    """The sound cue for each beat that has one, at the word it fires on; a whoosh opens each journey scene. Quiet by design: at most one
+    cue every 1.2 s, none after ``last_s`` (the closing silence and boom belong to the delivery)."""
+    events: list[dict] = []
+    for timing, scene in zip(timings, plan.scenes):
+        window = [w for w in words if timing.start - 0.05 <= w.start < timing.end]
+        if scene.template == "journey":
+            events.append({"at_seconds": round(timing.start + 0.2, 3), "cue": "whoosh-cinematic", "reason": "journey scene"})
+        for beat in scene.beats:
+            cue = BEAT_CUES.get(beat.action)
+            if cue is None:
+                continue
+            target = normalize(beat.at_word)
+            hit = next((w for w in window if target and (target in normalize(w.word) or normalize(w.word) in target)), None)
+            events.append({"at_seconds": round(hit.start if hit else timing.start + 0.6, 3), "cue": cue, "reason": f"{beat.action} beat"})
+    kept: list[dict] = []
+    for event in sorted(events, key=lambda e: e["at_seconds"]):
+        if event["at_seconds"] <= last_s and (not kept or event["at_seconds"] - kept[-1]["at_seconds"] >= BEAT_CUE_MIN_GAP_S):
+            kept.append(event)
+    return kept
+
+
+def place_beat_cues(events: list[dict], voice: np.ndarray, *, ffmpeg: str, cancelled: Callable[[], bool]) -> np.ndarray:
+    """A stem the length of the voice with each cue placed, eased down while the voice speaks."""
+    from tubeforge.rendering.shorts import sfx
+
+    effects = np.zeros(len(voice), np.float32)
+    deadline = time.monotonic() + 120
+    for event in events:
+        cue = sfx.load(event["cue"], SR, ffmpeg=ffmpeg, deadline=deadline, cancelled=cancelled)
+        sfx.place(effects, cue, round(event["at_seconds"] * SR) - round(0.03 * SR), peak=BEAT_CUE_PEAK)
+    return (effects * mastering.duck_gain(voice, SR, depth_db=6.0)).astype(np.float32)
+
+
 def synthesize(plan: KahaniPlan, tts: Tts, *, ffmpeg: str, cancelled: Callable[[], bool], line_gap: float = LINE_GAP_S,
                scene_gap: float = SCENE_GAP_S, max_pause: float | None = None) -> tuple[np.ndarray, list[alignment.LineSpan]]:
     """One shared speech pass per scene (``media.speech``: chunks of 100-200 tokens, never a lone fragment); lines are placed with
@@ -279,12 +326,19 @@ def produce(
         bed, music, music_license = _music_bed(selection, len(voice), plan.title, ffmpeg=ffmpeg, cancelled=cancelled)
     mixed = narration.narration_mix(voice, SR, bed, ffmpeg=ffmpeg, cancelled=cancelled, bed_below_voice_db=style.bed_below_voice_db)
     polished, placed, bed_info, mix = mixed.voice, mixed.bed, mixed.info, mixed.mix
+    cue_events: list[dict] = []
+    effects = np.zeros(len(voice), np.float32)
+    if style.beat_cues:
+        cue_events = beat_cue_events(plan, timings, words, last_s=duration - 1.0)
+        effects = place_beat_cues(cue_events, polished, ffmpeg=ffmpeg, cancelled=cancelled)
     closing_at = None
     if style.closing_boom:
         # the bed fades out inside the voice tail, true silence follows, then one deep hit (measured on the reference reel)
         faded = delivery_module.fade_bed_tail(placed, SR, TAIL_S, style.bed_fade_s)
-        mix = np.concatenate([(polished + faded).astype(np.float32), delivery_module.closing(SR, style.closing_silence_s)])
+        mix = np.concatenate([(polished + faded + effects).astype(np.float32), delivery_module.closing(SR, style.closing_silence_s)])
         closing_at = round(duration + style.closing_silence_s, 3)
+    elif cue_events:
+        mix = (mix + effects).astype(np.float32)
     raw, mix_wav = mix_dir / "mix-raw.wav", mix_dir / "mix.wav"
     sf.write(raw, mix, SR, subtype="FLOAT")
     sf.write(mix_dir / "voice.wav", polished, SR, subtype="FLOAT")
@@ -337,11 +391,13 @@ def produce(
     voice_licenses = license_entries(kokoro_license) if callable(license_entries) else [kokoro_license]
     provenance = {
         "narration_health": health, "music_under_speech": audio_health.music_under_speech(polished, placed, SR),
-        "sfx_enabled": bool(closing_at), "sound_effects": ([{"cue": "closing-boom", "at_seconds": closing_at, "synthesized": True}] if closing_at else []),
+        "sfx_enabled": bool(closing_at or cue_events),
+        "sound_effects": [*cue_events, *([{"cue": "closing-boom", "at_seconds": closing_at, "synthesized": True}] if closing_at else [])],
         "delivery": style.name,
         "audio_licenses": [
             music_license,
             *([{"asset": "sfx:closing-boom", "mode": "synthesized", "note": "original synthesized signal, no sampled recording — no external licence applies"}] if closing_at else []),
+            *[{"asset": f"sfx:{name}", "mode": "licensed", **_sfx_license(name)} for name in sorted({e["cue"] for e in cue_events})],
             *voice_licenses,
         ],
         "music": music, "mix_chain": {"voice": mastering.VOICE_POLISH, "music_carve": mastering.MUSIC_CARVE, **bed_info},
