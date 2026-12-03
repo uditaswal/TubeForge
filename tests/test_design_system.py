@@ -71,9 +71,13 @@ def test_shared_design_files_are_public_and_the_shell_uses_them(tmp_path):
     )
     Base.metadata.create_all(create_database(settings.database).engine)
     with TestClient(create_app(settings)) as client:
+        login_page = client.get("/login")
+        assert login_page.status_code == 200
+        assert "/static/ui/tokens.css" in login_page.text and "tubeforge-theme" in login_page.text
         tokens = client.get("/static/ui/tokens.css")
         assert tokens.status_code == 200 and "--tf-bg:" in tokens.text
         assert client.get("/static/ui/tubeforge-ui.js").status_code == 200
+        assert client.get("/static/ui/overhaul.css").status_code == 200
         # Encoded traversal must not leave the static folder (the test client would normalise a plain "../").
         escaped = client.get("/static/ui/%2e%2e/%2e%2e/config/production.yaml", follow_redirects=False)
         assert escaped.status_code == 404 and "auth" not in escaped.text.lower()
@@ -88,6 +92,7 @@ def test_shared_design_files_are_public_and_the_shell_uses_them(tmp_path):
         assert "!grid-cols-1" in page, "legacy .grid collision guard missing from the shell"
         assert 'no-underline' in page
         assert 'id="signOutButton"' in page
+        assert 'data-theme-select' in page and 'value="black"' in page and 'value="navy"' in page
 
 
 def test_built_stylesheet_and_local_fonts_are_present_and_committed():

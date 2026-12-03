@@ -138,3 +138,8 @@ Batch plans has a per-plan **Resume missed production days after downtime** chec
 `kahani.music_decode_timeout_seconds` bounds decoding of an explicit local catalogue track (default 60 seconds, editable 5–600). The existing reader uses the value at the next music stage without restart. Changed or missing selected files fail rather than substitute music.
 
 `HYPERFRAMES_BROWSER_PATH` selects an already installed Chromium executable for HyperFrames capture; restart the worker after changing it. This avoids a managed-browser download when running under an arbitrary container UID. Child browser config/cache directories use task-local scratch and are cleaned after production; HOME is unchanged.
+
+
+### Dashboard appearance
+
+Use **Appearance** in the workspace navigation to switch between Black (default) and Navy. The choice is stored in this browser, so other browsers and devices can use their own appearance.

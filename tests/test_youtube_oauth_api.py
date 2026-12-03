@@ -49,6 +49,7 @@ def test_youtube_connection_requires_identity_confirmation(tmp_path: Path, monke
             callback = client.get("/oauth/youtube/callback", params={"state": state, "code": "code"}, follow_redirects=False)
         assert callback.status_code == 200
         assert "UC-verified" in callback.text
+        assert "/static/ui/tokens.css" in callback.text and "tubeforge-theme" in callback.text
         assert "secret-refresh" not in callback.text
         assert client.get("/api/social-accounts").json() == []
         confirmed = client.post("/api/oauth/youtube/confirm", json={"state": state}, headers={"x-csrf-token": csrf})

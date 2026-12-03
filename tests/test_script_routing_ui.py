@@ -18,7 +18,7 @@ form.append(ownerLabel,submitButton);ownerLabel.append(ownerSelect);form.querySe
 
 
 def editor(client):
-    return runtime(client,'<script>'+PREFACE+ROUTING_SCRIPT+'</script>')
+    return runtime(client,'<script>'+PREFACE+ROUTING_SCRIPT+'</script>', marker='const routingMode=')
 
 
 def test_mode_editor_saves_confirms_models_and_preserves_unsaved_generation_guard(tmp_path):

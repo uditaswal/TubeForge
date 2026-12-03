@@ -32,7 +32,7 @@ function fetch(url,options={}){const response=JSON.parse(_http(url,JSON.stringif
 '''
 
 
-def runtime(client, html):
+def runtime(client, html, marker="const form=document.querySelector('#batchForm')"):
     context = quickjs.Context()
     errors = []
     def http(url, options):
@@ -44,8 +44,8 @@ def runtime(client, html):
     cookie = 'tubeforge_csrf=' + client.cookies.get('tubeforge_csrf', '')
     context.eval(DOM.replace('COOKIE', json.dumps(cookie)))
     scripts = re.findall(r'<script>(.*?)</script>', html, re.S)
-    # the batch-plans page carries several scripts (pick the batch form's); the Day-review page has exactly one
-    script = next((item for item in scripts if "const form=document.querySelector('#batchForm')" in item), scripts[0])
+    # the batch-plans page carries several scripts (pick the one holding `marker`); the Day-review page has exactly one
+    script = next((item for item in scripts if marker in item), scripts[0])
     context.eval(script)
     def run(expression=None):
         if expression:

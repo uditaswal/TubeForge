@@ -17,7 +17,8 @@ LINK_INTAKE_SCRIPT = r"""<script>
     +'<button type="button" id="linkLong" class="small secondary">Long video</button></div>'
     +'<p class="sub" style="margin-top:10px"><b>Clip it</b> cuts highlights from the video (use only sources you may reuse). <b>Reference Short</b> captures its transcript and lets you write an original 60-second Short. <b>Long video</b> does the same for a 10-minute script.</p>'
     +'<div id="linkStatus" role="status" aria-live="polite"></div>';
-  page.prepend(panel);
+  const pageHeading=page.querySelector('.studio-page-head');
+  if(pageHeading)pageHeading.after(panel);else page.prepend(panel);
   const $=id=>panel.querySelector('#'+id), buttons=['linkClip','linkShort','linkLong'].map($);
   const csrf=()=>decodeURIComponent((document.cookie.match(/(?:^|; )tubeforge_csrf=([^;]+)/)||[])[1]||'');
   const say=(text,error=false)=>{const el=$('linkStatus');el.textContent=text;el.style.color=error?'#ffb8c2':'';};
