@@ -60,18 +60,41 @@ def test_it_leaves_alone_words_whose_timing_is_a_guess_or_that_are_too_short():
     assert emphasis.pick_targets(words, ["whisper"] * 3) == []                                  # timings that do not match the words: touch nothing
 
 
+def test_the_accent_curve_rises_to_a_peak_early_in_the_word_and_falls_back():
+    curve = emphasis.accent_curve(1.0, 1.5, 2.0)
+    assert curve[0] == (0.0, 0.0) and curve[1] == (1.0, 0.0)                                   # nothing before the word
+    times, values = zip(*curve[1:])
+    peak = max(values)
+    assert peak == pytest.approx(2.0, abs=0.05) and 1.1 < times[values.index(peak)] < 1.25     # the peak sits about a third of the way in (1.0 + 0.32 * 0.5)
+    assert values[-1] == pytest.approx(0.0, abs=0.01) and times[-1] == pytest.approx(1.5)       # and it is back to normal by the end of the word
+    rising = [b >= a - 1e-9 for a, b in zip(values[: values.index(peak) + 1], values[1: values.index(peak) + 1])]
+    assert all(rising)
+
+
+def test_strength_scales_the_lift_and_zero_switches_it_off():
+    target = emphasis.Target(0, "पर्वत", 1.0, 1.5, "key", 1.4, 2.0)
+    assert emphasis.scaled([target], 100) == [target]
+    half = emphasis.scaled([target], 50)[0]
+    assert half.semitones == pytest.approx(0.7) and half.gain_db == pytest.approx(1.0) and half.start == 1.0
+    assert emphasis.scaled([target], 200)[0].semitones == pytest.approx(2.8)
+    assert emphasis.scaled([target], 0) == []
+
+
 @needs_ffmpeg
-def test_a_stressed_word_rises_in_pitch_and_level_and_nothing_else_moves():
-    voice = np.concatenate([voiced(1.0, 150.0), voiced(0.5, 150.0), voiced(1.0, 150.0)])      # the middle half second is "the word"
-    target = emphasis.Target(1, "पूरा", 1.0, 1.5, "key", 2.0, 2.0)
+def test_a_stressed_word_gets_a_rise_and_fall_in_pitch_a_lift_in_level_and_nothing_else_moves():
+    voice = np.concatenate([voiced(1.0, 150.0), voiced(0.6, 150.0), voiced(1.0, 150.0)])      # the middle 0.6 s is "the word" (1.0 s to 1.6 s)
+    target = emphasis.Target(1, "पूरा", 1.0, 1.6, "key", 2.4, 2.0)
     out = emphasis.apply(voice, SR, [target])
     assert out.shape == voice.shape and out.dtype == np.float32                                 # same length: captions and timings stay valid
-    before, after = emphasis.measure(voice, SR, 1.05, 1.45), emphasis.measure(out, SR, 1.05, 1.45)
-    change = emphasis.effect(before, after)
-    assert change["semitones"] == pytest.approx(2.0, abs=0.5)                                    # the lift is the lift that was asked for
-    assert change["db"] == pytest.approx(2.0, abs=1.2)
+    thirds = [emphasis.effect(emphasis.measure(voice, SR, a, a + 0.17), emphasis.measure(out, SR, a, a + 0.17)) for a in (1.02, 1.21, 1.41)]
+    early, middle, late = (t["semitones"] for t in thirds)
+    assert early is not None and middle is not None and late is not None
+    assert max(early, middle) == pytest.approx(2.4, abs=0.7)                                    # the peak is the lift that was asked for
+    assert late < max(early, middle) - 0.6                                                      # and it comes back down: an accent, not a step
+    whole = emphasis.effect(emphasis.measure(voice, SR, 1.05, 1.55), emphasis.measure(out, SR, 1.05, 1.55))
+    assert whole["db"] == pytest.approx(2.0, abs=1.2)
     assert np.allclose(out[:int(0.9 * SR)], voice[:int(0.9 * SR)])                               # well before the word: untouched
-    assert np.allclose(out[int(1.6 * SR):], voice[int(1.6 * SR):])                               # and well after it
+    assert np.allclose(out[int(1.7 * SR):], voice[int(1.7 * SR):])                               # and well after it
     assert emphasis.effect(emphasis.measure(voice, SR, 0.1, 0.9), emphasis.measure(out, SR, 0.1, 0.9)) == {"semitones": 0.0, "db": 0.0}
 
 
@@ -144,3 +167,28 @@ def test_a_google_voice_is_not_stressed_a_second_time(tmp_path, monkeypatch):
     plan = KahaniPlan.model_validate(json.loads(FIXTURE.read_text(encoding="utf-8")))
     kahani_short.produce(plan, tmp_path / "google", sources=SOURCES, tts=FakeGoogle(), renderer=small_stub, width=270, height=480)
     assert not called                                                                           # never even asked which words to stress
+
+
+def test_the_strength_setting_reaches_production(tmp_path, monkeypatch):
+    """Settings 'Word stress strength': 0 stresses nothing, 200 doubles the lift; the provenance shows what was applied."""
+    from tests.test_kahani_pipeline import FIXTURE, SOURCES, fake_tts, small_stub
+    from tubeforge.core import runtime_settings as rs
+    from tubeforge.core.config import AppConfig, DatabaseConfig, Settings
+    from tubeforge.media import delivery
+    from tubeforge.pipeline import kahani_short
+    from tubeforge.rendering.kahani.schema import KahaniPlan
+    if shutil.which("ffmpeg") is None:
+        pytest.skip("ffmpeg is required")
+    store = rs.RuntimeSettings(tmp_path / "runtime-settings.json")
+    monkeypatch.setattr(rs, "_shared", store)
+    settings = Settings(app=AppConfig(name="t", environment="test"), database=DatabaseConfig(url=f"sqlite:///{tmp_path / 's.db'}"), auth={"enabled": True})
+    monkeypatch.setattr(emphasis, "pick_targets", lambda words, sources, **o: [emphasis.Target(2, words[2].word, words[2].start, words[2].end, "key", 1.0, 1.0)])
+    plan = KahaniPlan.model_validate(json.loads(FIXTURE.read_text(encoding="utf-8")))
+
+    def run(name):
+        return kahani_short.produce(plan, tmp_path / name, sources=SOURCES, tts=fake_tts, renderer=small_stub, width=270, height=480, audio_delivery="reel")
+    assert json.loads(run("default").audio_provenance.read_text())["emphasis"]["words"][0]["semitones"] == 1.0
+    store.update("kahani.emphasis_strength", 200, "test", settings)
+    assert json.loads(run("double").audio_provenance.read_text())["emphasis"]["words"][0]["semitones"] == 2.0
+    store.update("kahani.emphasis_strength", 0, "test", settings)
+    assert "emphasis" not in json.loads(run("off").audio_provenance.read_text())

@@ -321,7 +321,8 @@ def produce(
     emphasis_record = None
     if style.emphasis and not getattr(tts, "google_sentences", 0):   # a Google voice already stresses by meaning; do not stress twice
         # stress the question word and the writer's highlight words (the gold words in the captions) where the timing is precise; nothing moves in time
-        stressed = emphasis.pick_targets(words, [w.source for w in aligned.words])
+        from tubeforge.core import runtime_settings
+        stressed = emphasis.scaled(emphasis.pick_targets(words, [w.source for w in aligned.words]), int(runtime_settings.shared().value("kahani.emphasis_strength", 100)))
         if stressed:
             before = [emphasis.measure(voice, SR, t.start, t.end) for t in stressed]
             voice = emphasis.apply(voice, SR, stressed, ffmpeg=ffmpeg, cancelled=cancelled)
@@ -407,6 +408,7 @@ def produce(
         "sound_effects": [*cue_events, *([{"cue": "closing-boom", "at_seconds": closing_at, "synthesized": True}] if closing_at else [])],
         "delivery": style.name,
         **({"emphasis": emphasis_record} if emphasis_record else {}),
+        **({"voice": tts.summary()} if callable(getattr(tts, "summary", None)) else {}),
         "audio_licenses": [
             music_license,
             *([{"asset": "sfx:closing-boom", "mode": "synthesized", "note": "original synthesized signal, no sampled recording — no external licence applies"}] if closing_at else []),

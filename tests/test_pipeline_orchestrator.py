@@ -1791,6 +1791,53 @@ def test_kahani_worker_hands_the_audio_choice_to_the_producer_only_when_one_was_
     assert len(seen) == 1 and {k: v for k, v in seen[0].items() if k == 'audio_delivery'} == forwarded
 
 
+@pytest.mark.parametrize("extra,forwarded", [({"voice_source": "google", "google_voice": "Charon"}, {"voice_source": "google", "google_voice": "Charon"}), ({"voice_source": "local"}, {"voice_source": "local"}), ({}, {})])
+def test_kahani_worker_hands_the_narrator_choice_to_the_producer_only_when_one_was_made(pipeline, monkeypatch, tmp_path, extra, forwarded):
+    import json
+    from tubeforge.core import runtime_settings
+    from tubeforge.core.config import AppConfig, DatabaseConfig, Settings
+    from tubeforge.domain.states import ApprovalStatus
+    from tubeforge.pipeline.kahani_short import build_content_package
+    from tubeforge.rendering.kahani.schema import KahaniPlan
+    runner, content, *_ = pipeline
+    store = runtime_settings.RuntimeSettings(tmp_path / 'settings.json')
+    monkeypatch.setattr(runtime_settings, 'shared', lambda: store)
+    settings = Settings(app=AppConfig(name='t', environment='test'), database=DatabaseConfig(url=f"sqlite:///{tmp_path / 's.db'}"))
+    store.update('script.require_verified_sources', False, 'test', settings)
+    data = json.loads((Path(__file__).parent / 'fixtures/scripts/kahani_good.json').read_text())
+    for scene in data['scenes']:
+        scene['source_ids'] = []
+    plan = KahaniPlan.model_validate(data)
+    monkeypatch.setattr(content, 'generate_kahani', lambda request, **options: plan, raising=False)
+    brief = ContentRequest(topic='Rani', angle='Story', target_duration_seconds=55, language='hi', audience='general',
+        prompt_version='m6-content-kahani-v1', review_mode='manual',
+        sources=(SourceReference(source_id='notes', url='https://local.invalid/notes', title='Notes', excerpt='Operator notes'),), **extra)
+    job = runner.jobs.create('kahani-voice-choice', brief)
+    now = datetime.now(UTC)
+    assert runner.jobs.claim_oldest_eligible('kahani-worker', now=now, lease_seconds=60, only_job_id=job.id)
+    class Guard:
+        worker_id = 'kahani-worker'
+        clock = staticmethod(lambda: now)
+        def __call__(self, **kwargs): return True
+    seen = []
+    def produce(saved_plan, sources, folder, cancelled, **options):
+        seen.append(options)
+        (folder / 'reference/mix').mkdir(parents=True)
+        for name in ('final.mp4', 'thumbnail.jpg', 'timeline.json', 'quality_report.json'):
+            (folder / name).write_text('fixture')
+        (folder / 'content_package.json').write_text(json.dumps(build_content_package(saved_plan, sources), ensure_ascii=False, indent=2))
+        (folder / 'reference/mix/audio-provenance.json').write_text(json.dumps({'audio_licenses': [{'asset': 'voice'}, {'asset': 'music'}]}))
+    runner.kahani_producer = produce
+    assert runner.run(job.id, ownership_check=Guard()).state is JobState.SCRIPT_APPROVAL_REQUIRED
+    reviewed = runner.artifacts.get(job.id, JobState.CONTENT_GENERATING, 'content_package')
+    runner.approvals.record('voice-choice', job.id, ApprovalGate.SCRIPT, ApprovalStatus.APPROVED, actor='test', reviewed_identity=reviewed.checksum_sha256)
+    with pytest.raises(PipelineInterrupted):
+        runner.run(job.id, ownership_check=Guard(), interrupt_after=JobState.KAHANI_RENDERING)
+    assert not seen
+    assert runner.run(job.id, ownership_check=Guard()).state is JobState.FINAL_READY
+    assert len(seen) == 1 and {k: v for k, v in seen[0].items() if k in ('voice_source', 'google_voice')} == forwarded
+
+
 def test_kahani_render_fork_cannot_skip_script_review_by_default():
     from tubeforge.core.state_machine import InvalidTransitionError, PipelineSnapshot, PipelineStateMachine
     machine = PipelineStateMachine()

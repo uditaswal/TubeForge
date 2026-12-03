@@ -14,6 +14,10 @@ class StudioCreativeOptions(BaseModel):
     # Kahani audio: 'reel' (drone, sound effects, closing boom), 'standard', or unset to follow Settings (reel by default). Unset is omitted from every dump,
     # so request identities and older runners never see the field.
     audio_delivery: Literal['reel', 'standard'] | None = Field(default=None, exclude_if=lambda v: v is None)
+    # Kahani narrator: 'local' (free Kokoro), 'google' (paid, needs GOOGLE_TTS_API_KEY) or unset to follow Settings; google_voice names a Gemini voice for this video (unset: the Settings voice).
+    # Unset values are omitted from every dump, like audio_delivery.
+    voice_source: Literal['local', 'google'] | None = Field(default=None, exclude_if=lambda v: v is None)
+    google_voice: str | None = Field(default=None, pattern=r'^[A-Za-z][A-Za-z0-9._-]{0,79}$', exclude_if=lambda v: v is None)
 
 
 CREATIVE_OPTION_KEYS = tuple(StudioCreativeOptions.model_fields)

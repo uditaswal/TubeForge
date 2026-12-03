@@ -483,6 +483,10 @@ class PipelineOrchestrator:
             music_options = {'music_selection': music_selection} if music_selection.kind != 'synthesized' else {}
             if job.request.audio_delivery:
                 music_options['audio_delivery'] = job.request.audio_delivery
+            if job.request.voice_source:
+                music_options['voice_source'] = job.request.voice_source
+            if job.request.google_voice:
+                music_options['google_voice'] = job.request.google_voice
             from tubeforge.pipeline.kahani_staging import stage_and_register
             cancelled = cancellation_requested or (lambda: False)
             with self.clip_runner._keepalive(cancelled):
