@@ -13,6 +13,15 @@
 (function () {
   "use strict";
 
+  var theme = document.querySelector("[data-theme-select]");
+  if (theme) {
+    theme.value = document.documentElement.dataset.theme || "black";
+    theme.addEventListener("change", function () {
+      document.documentElement.dataset.theme = theme.value;
+      try { localStorage.setItem("tubeforge-theme", theme.value); } catch (_) {}
+    });
+  }
+
   function setNav(open) {
     var nav = document.querySelector("[data-nav]");
     var backdrop = document.querySelector("[data-nav-close].tf-nav-backdrop");

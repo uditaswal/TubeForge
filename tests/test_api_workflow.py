@@ -277,7 +277,7 @@ def test_video_brief_uses_defaults_and_persists_user_options(tmp_path: Path) -> 
         assert "Created " in dashboard.text
         assert "Asia/Kolkata" in dashboard.text
         assert "presetSelect" in dashboard.text
-        assert "Add licensed music" in dashboard.text
+        assert "Add music" in dashboard.text
         assert "Target duration (seconds)" in dashboard.text
         assert "musicUpload" in dashboard.text
         assert "/api/music" in dashboard.text

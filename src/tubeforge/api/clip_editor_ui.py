@@ -42,7 +42,7 @@ function clipEditor(job,clip){
   function gameplayPanel(initial){
     const box=el('fieldset',undefined,'gameplay-panel');box.append(el('legend','Gameplay layout'));box.hidden=framing.value!=='gameplay';
     const state=el('p','','meta');state.setAttribute('role','status');state.setAttribute('aria-live','polite');
-    const stage=el('div');stage.style.cssText='position:relative;max-width:560px;background:#0b1220;border:1px solid #31415f;border-radius:8px;overflow:hidden;touch-action:none';
+    const stage=el('div');stage.style.cssText='position:relative;max-width:560px;background:var(--tf-input);border:1px solid var(--tf-line);border-radius:8px;overflow:hidden;touch-action:none';
     const img=el('img');img.alt='Source frame to place the camera crop on';img.style.cssText='display:block;width:100%;height:auto;min-height:120px';img.hidden=true;
     const rectEl=el('div');rectEl.tabIndex=0;rectEl.setAttribute('role','group');rectEl.setAttribute('aria-label','Camera crop. Arrow keys move it, Alt plus arrows resize it.');rectEl.style.cssText='position:absolute;border:2px solid #4fd1c5;box-shadow:0 0 0 9999px rgba(0,0,0,.45);cursor:move;outline-offset:2px';
     const proposalEl=el('div');proposalEl.style.cssText='position:absolute;border:2px dashed #f6c453;pointer-events:none';proposalEl.hidden=true;

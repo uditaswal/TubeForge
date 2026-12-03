@@ -22,6 +22,7 @@ Everything not listed under "Open" is frozen.
 - Settings `/settings` (`docs/settings.md`); exact-script mode (`pipeline/exact_fit.py`); clips (`docs/clips.md`).
 
 ## Open (status label — next action)
+0. **Dashboard overhaul — merged into `dev` 3 Dec (4f1507f), web restart still needed to load the new head/markup.** Black default and browser-local navy option (Appearance in the navigation); shared controls, Studio and publishing forms and sign-in page restyled. 100 related tests pass on the merged tree; Studio and Generations captured in both themes at 390/768/1440 px. The two Chromium workflow tests are opt-in (skipped by default).
 1. **Private YouTube upload — IMPLEMENTED; live NOT STARTED.** Batch finals require current Day review and licence evidence; clip finals use checksum-bound clip rights/video/thumbnail review. No PeakCut clip has operator rights and exact-artifact approval. Earlier authorization for one private batch post does not approve these clips. The 4 Nov shorts still lack audio-licence evidence. docs/publishing-backend-review.md; docs/clips.md.
 2. **Job `642dc2b2…` (LeetCode) is at `preview_ready`:** its preview was re-rendered after the earlier approval, so the operator must approve the new preview in Generations. A stale approval now backs off (`approval_stale` event, 60 s) instead of looping.
 3. **Instagram setup — operator task.** `TUBEFORGE_INSTAGRAM_APP_ID` must be the numeric Instagram app ID from Meta (not `tubeforge`); rotate the app secret that was pasted in chat; register the redirect URI; add testers while the Meta app is in Development mode. Publishing stays frozen.
@@ -43,6 +44,7 @@ Everything not listed under "Open" is frozen.
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 
 ## Next command
+Dashboard: run `scripts/restart_stack.sh` to load the merged overhaul (static colours already follow the files; the theme switch needs the restart). See `docs/dashboard-appearance.md`.
 Licence work on `fix/licensing-attribution` awaits operator approval to merge into dev: PolyForm Noncommercial for own code, restricted/unverified skills out of git. Details and open items: `doc-internal/migration-notes.md`.
 Series review: use the existing `codex/test-resource-review` checkout; inspect `docs/storyline-autopilot-acceptance.md` before real-provider acceptance. No live uploads or paid calls authorized. For other new work use /home/uditaswal/docker/tubeforge/tubeforge-dev. YouTube adapter repair and deployment checks are complete; latest retained-footage rerun is complete; qualify a reachable active broadcast and live reconnect without paid calls (28 Nov source check timed out); docs/youtube-live-recorder.md. Improve Hindi transcription before another three-clip selection test; additional Claude calls require a new named call/cost approval. Keep the old migration checkout and its local files intact pending operator review. Main, remote push and publication remain unchanged.
 
