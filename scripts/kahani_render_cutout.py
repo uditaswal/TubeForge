@@ -40,12 +40,15 @@ def main() -> int:
     parser.add_argument("--fake-voice", action="store_true")
     parser.add_argument("--no-align", action="store_true")
     parser.add_argument("--allow-qa-errors", action="store_true", help="record picture-check errors in the report but render anyway (never for a real Short)")
+    parser.add_argument("--voice", choices=("hf_alpha", "hf_beta", "hm_omega", "hm_psi"), help="narrator for this run (default: the plan's own voice)")
     parser.add_argument("--width", type=int, default=1080)
     parser.add_argument("--height", type=int, default=1920)
     parser.add_argument("--kokoro-model", default=str(REPO / "models/kokoro-v1.0.int8.onnx"))
     parser.add_argument("--voices", default=str(REPO / "models/voices-v1.0.bin"))
     args = parser.parse_args()
     package = json.loads(args.package.read_text(encoding="utf-8"))
+    if args.voice:
+        package["kahani_plan"]["voice"] = args.voice
     plan = KahaniPlan.model_validate(package["kahani_plan"])
     if args.reel_delivery:
         delivery.current = lambda: delivery.REEL
