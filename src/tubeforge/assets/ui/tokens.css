@@ -9,31 +9,31 @@
   Rules:
     - Never add a hex color anywhere else (HTML, JS, Python strings). Add a token here instead.
     - Every token here must also appear in design/tailwind.config.js (the checker enforces this).
-    - The dashboard is dark only (operator decision). There is no light theme.
+    - Black is the default; the optional navy palette overrides these tokens below.
 */
 :root {
   color-scheme: dark;
 
   /* Surfaces: page → panel → raised (dialogs, hovered rows) → input wells */
-  --tf-bg: #0b111b;
-  --tf-surface: #121b28;
-  --tf-raised: #1a2638;
-  --tf-input: #0e1622;
+  --tf-bg: #0b0b0c;
+  --tf-surface: #151516;
+  --tf-raised: #222224;
+  --tf-input: #0e0e0f;
 
   /* Lines */
-  --tf-line: #263447;
-  --tf-line-strong: #556a86;
+  --tf-line: #303033;
+  --tf-line-strong: #626267;
 
   /* Text */
-  --tf-text: #e6edf6;      /* body and headings */
-  --tf-muted: #a3b3c8;     /* secondary text, help text (AA on all surfaces) */
-  --tf-faint: #7d8fa7;     /* placeholders and disabled text only */
+  --tf-text: #f2f1ef;      /* body and headings */
+  --tf-muted: #b5b4b2;     /* secondary text, help text (AA on all surfaces) */
+  --tf-faint: #92918f;     /* placeholders and disabled text only */
 
-  /* Accent: "scope cyan", from video waveform monitors.
+  /* Accent: high-contrast controls and navigation.
      Use ONLY for: primary buttons, focus rings, current nav item, the current stage in a stage track. */
-  --tf-accent: #6fd8e8;
-  --tf-accent-ink: #052a31;    /* text on an accent background */
-  --tf-accent-soft: #10303a;   /* current nav item background */
+  --tf-accent: #eeeeec;
+  --tf-accent-ink: #151516;    /* text on an accent background */
+  --tf-accent-soft: #303032;   /* current nav item background */
 
   /* Status: each has a strong color (text/icon) and a soft color (background). Never use these as decoration. */
   --tf-ok: #7ddc9f;
@@ -90,4 +90,11 @@ dialog::backdrop { background: var(--tf-scrim); }
 @media (min-width: 1024px) { .tf-nav { display: flex; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* Optional original palette; selection is local to this browser. */
+:root[data-theme="navy"] {
+  --tf-bg:#0b111b; --tf-surface:#121b28; --tf-raised:#1a2638; --tf-input:#0e1622;
+  --tf-line:#263447; --tf-line-strong:#556a86; --tf-text:#e6edf6; --tf-muted:#a3b3c8;
+  --tf-faint:#9aacc2; --tf-accent:#6fd8e8; --tf-accent-ink:#052a31; --tf-accent-soft:#10303a;
 }

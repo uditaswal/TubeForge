@@ -80,6 +80,8 @@ def test_publishing_readiness_responsive_and_signed_in(tmp_path, monkeypatch):
                     page.get_by_text('estimated upload quota 8400 / 10000 units remaining', exact=False).wait_for()
                     assert page.get_by_text('worker online', exact=False).count() >= 1
                     assert page.get_by_text('audit pending: private only', exact=False).count() >= 1
+                    assert page.locator('#pkgUpdate').is_disabled()
+                    assert page.locator('#pkgUpload').is_disabled()
                     page.get_by_text('Review exact video, destinations and activity').click()
                     resume = page.get_by_role('button', name='Resume after quota is available')
                     assert resume.is_visible()

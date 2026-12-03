@@ -40,7 +40,7 @@ def test_account_intake_is_unconfigured_and_rejects_browser_credentials(tmp_path
         dashboard = client.get("/")
         assert dashboard.status_code == 200
         assert "Publishing accounts" in dashboard.text
-        assert "Connections require verified platform authorization" in dashboard.text
+        assert "'/api/oauth/'+platform+'/start'" in dashboard.text
         assert "fetch('/api/social-accounts')" in dashboard.text
         with app.state.database.engine.begin() as connection:
             connection.execute(text("UPDATE social_accounts SET status='connected' WHERE id=:id"), {"id": accounts[0]["id"]})

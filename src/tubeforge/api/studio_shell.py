@@ -84,13 +84,36 @@ STUDIO_SCRIPT = r"""<script>
   // Reuse the Studio selectors and their preview handlers in Media tools.
   // Form association keeps the selected voice/music in subsequent Studio jobs.
   const createForm=shell.querySelector('#createForm');
+  // Move the existing nodes rather than cloning them: their handlers, values and form association stay intact.
+  function groupRange(title,start,end){
+    if(!createForm||!start||!end||start.parentElement!==createForm||end.parentElement!==createForm)return null;
+    const nodes=[];let node=start;while(node){nodes.push(node);if(node===end)break;node=node.nextElementSibling;}
+    if(nodes[nodes.length-1]!==end)return null;
+    const group=document.createElement('details');group.className='studio-options';
+    const summary=document.createElement('summary');summary.textContent=title;
+    const content=document.createElement('div');content.className='studio-options-content';
+    group.append(summary,content);start.before(group);for(const item of nodes)content.append(item);return content;
+  }
+  const byName=name=>createForm?.querySelector('[name="'+name+'"]')?.closest('label');
+  groupRange('On-screen branding',byName('show_source_credit'),byName('channel_watermark'));
+  groupRange('Video and review settings',byName('channel_identity'),byName('captions_enabled'));
+  const thumbnail=createForm?.querySelector('#thumbnailGuidance');
+  const scriptBar=createForm?.querySelector('.st-bar');
+  groupRange('Script and thumbnail guidance',thumbnail?.previousElementSibling,scriptBar);
+  const submit=createForm?.querySelector('button[type="submit"]');
+  const audioGroup=document.createElement('details');audioGroup.className='studio-options';
+  const audioSummary=document.createElement('summary');audioSummary.textContent='Narrator and background music';
+  const audioContent=document.createElement('div');audioContent.className='studio-options-content';
+  audioGroup.append(audioSummary,audioContent);submit?.before(audioGroup);
+  // Native validation can focus a required control even when its section was collapsed.
+  createForm?.addEventListener('invalid',event=>{for(let parent=event.target.parentElement;parent&&parent!==createForm;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;},true);
   const sharedMediaControls=['voiceSelect','musicSelect'].map(id=>shell.querySelector('#'+id)?.closest('label')).filter(Boolean);
   const library=document.createElement('section');library.className='panel';
   const libraryTitle=document.createElement('h2');libraryTitle.textContent='Music library and voices';
   const libraryHelp=document.createElement('p');libraryHelp.className='sub';libraryHelp.textContent='Listen to available tracks and narrator samples. Studio selections are retained; choose saved series defaults in Batch plans.';
   library.append(libraryTitle,libraryHelp);pages.media.prepend(library);
   for(const control of sharedMediaControls)for(const select of control.querySelectorAll('select'))select.setAttribute('form','createForm');
-  function placeMediaControls(key){for(const control of sharedMediaControls){if(key==='media')library.append(control);else createForm?.querySelector('button[type="submit"]')?.before(control);}}
+  function placeMediaControls(key){for(const control of sharedMediaControls){if(key==='media')library.append(control);else audioContent.append(control);}}
   async function refreshOverview(){try{const responses=await Promise.all(['/api/topics','/api/jobs','/api/schedules','/api/social-accounts'].map(url=>fetch(url)));if(responses.some(response=>!response.ok))throw Error('API unavailable');const [topics,jobs,schedules,accounts]=await Promise.all(responses.map(response=>response.json()));const byJob=new Map(jobs.map(job=>[job.id,job])),byAccount=new Map(accounts.map(account=>[account.id,account]));const queued=topics.filter(topic=>topic.status==='ready'),active=topics.filter(topic=>topic.status==='generating');overview.querySelector('#studioOverviewStatus').textContent=queued.length+' queued · '+active.length+' generating · '+schedules.filter(schedule=>schedule.enabled).length+' enabled schedules';const list=overview.querySelector('#studioOverviewList');list.replaceChildren();for(const topic of [...active,...queued].slice(0,8)){const item=document.createElement('div');item.className='studio-overview-item';const title=document.createElement('strong');title.textContent=topic.title;const detail=document.createElement('span'),job=byJob.get(topic.generation_job_id),account=byAccount.get(topic.account_id);detail.textContent=(account?account.display_name+' · '+account.platform:'Unassigned')+' · '+(job?job.state.replaceAll('_',' ')+(job.latest_event?' · '+(job.latest_event.stage||job.latest_event.event_type).replaceAll('_',' '):''):'Queued');item.append(title,detail);if(topic.generation_job_id){const link=document.createElement('a');link.href='#generations';link.textContent='Open generation';link.onclick=()=>sessionStorage.setItem('tubeforge:focus-job',topic.generation_job_id);item.append(link);}list.append(item);}if(!queued.length&&!active.length){const empty=document.createElement('p');empty.className='sub';empty.textContent='No topics are queued or generating. Add topics under an account in Scheduling.';list.append(empty);}}catch(_){overview.querySelector('#studioOverviewStatus').textContent='Could not refresh queue; showing last known items.';}}
   refreshOverview();setInterval(refreshOverview,10000);
   function closeMenu(restoreFocus=false){nav.dataset.open='false';backdrop.hidden=true;const menu=document.querySelector('[data-nav-open]');if(menu){menu.setAttribute('aria-expanded','false');if(restoreFocus)menu.focus();}}

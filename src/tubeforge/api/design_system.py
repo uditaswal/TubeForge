@@ -52,9 +52,11 @@ def design_head() -> str:
     the tokens, the local IBM Plex fonts and the shared behaviour script. No CDN, no Google Fonts at run time.
     """
     return (
+        '<script>try{document.documentElement.dataset.theme=localStorage.getItem("tubeforge-theme")==="navy"?"navy":"black"}catch(e){document.documentElement.dataset.theme="black"}</script>'
         f'<link rel="stylesheet" href="{STATIC_PREFIX}/fonts.css">'
         f'<link rel="stylesheet" href="{STATIC_PREFIX}/tokens.css">'
         f'<link rel="stylesheet" href="{STATIC_PREFIX}/tubeforge.css">'
+        f'<link rel="stylesheet" href="{STATIC_PREFIX}/overhaul.css">'
         f'<script src="{STATIC_PREFIX}/tubeforge-ui.js" defer></script>'
     )
 
@@ -91,7 +93,8 @@ def render_sidebar(active: str, items: list[tuple[str, str, str]]) -> str:
         '<span class="text-xs text-tf-muted">Creator Studio</span></span></a>'
         '<div class="rounded-md border border-tf-line px-3 py-2 text-sm text-tf-text">Local workspace</div>'
         f'<nav aria-label="Studio sections" class="grid !grid-cols-1 gap-5">{_nav_links(active, by_key)}</nav>'
-        '<p class="mt-auto text-xs text-tf-faint">Account plans stay local until a destination is verified and a separate draft is reviewed.</p>'
+        '<div class="tf-appearance mt-auto"><label for="tfTheme">Appearance</label><select id="tfTheme" data-theme-select aria-label="Appearance theme"><option value="black">Black</option><option value="navy">Navy</option></select></div>'
+        '<p class="text-xs text-tf-faint">Account plans stay local until a destination is verified and a separate draft is reviewed.</p>'
         "</aside>"
         '<button type="button" class="tf-nav-backdrop fixed inset-0 z-30 bg-tf-scrim lg:hidden" '
         'data-nav-close aria-label="Close navigation" hidden></button>'

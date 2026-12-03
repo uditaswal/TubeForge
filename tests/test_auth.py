@@ -34,7 +34,7 @@ def test_dashboard_requires_login_and_csrf_for_mutation(tmp_path: Path) -> None:
         assert "presetSelect" in dashboard.text
         assert "Review script and sources" in dashboard.text
         assert r"split('\n')" in dashboard.text
-        assert "Add licensed music" in dashboard.text
+        assert "Add music" in dashboard.text
         assert "musicUpload" in dashboard.text
         assert "Publishing accounts" in dashboard.text
         assert 'id="studioSidebar"' in dashboard.text and 'data-nav-open' in dashboard.text
@@ -43,10 +43,10 @@ def test_dashboard_requires_login_and_csrf_for_mutation(tmp_path: Path) -> None:
         assert 'href="/#accounts"' in dashboard.text
         assert 'href="/#scheduling"' in dashboard.text
         assert "pages.studio.append(overview,createPanel);pages.generations.append(generationList)" in dashboard.text
-        assert 'window.addEventListener(\'hashchange\',showPage)' in dashboard.text
+        assert "window.addEventListener('hashchange',()=>{showPage();placeMediaControls(" in dashboard.text
         assert '/static/ui/dashboard.css' in dashboard.text  # responsive rules live in the dashboard stylesheet
         assert 'tf-nav-backdrop' in dashboard.text
-        assert "Connections require verified platform authorization" in dashboard.text
+        assert "'/api/oauth/'+platform+'/start'" in dashboard.text
         assert "Download diagnostics JSONL" in dashboard.text
         assert "Visual layout<select id=\"sceneLayout\"" in dashboard.text
         csrf_wrapper = dashboard.text.index("window.fetch=(url, init={})")
