@@ -32,27 +32,7 @@ from .timeline import SceneTiming, Timeline, Word
 LOG = logging.getLogger(__name__)
 
 
-def compress_pauses(audio, sr, max_pause, threshold=.004, frame_seconds=.01):
-    """Shorten every internal silence longer than ``max_pause`` to exactly that length."""
-    frame = max(1, round(frame_seconds * sr))
-    count = len(audio) // frame
-    if count == 0:
-        return audio
-    quiet = np.abs(audio[:count * frame]).reshape(count, frame).max(axis=1) < threshold
-    keep, limit, index = [], max(1, round(max_pause / frame_seconds)), 0
-    while index < count:
-        end = index
-        while end < count and quiet[end] == quiet[index]:
-            end += 1
-        if quiet[index] and end - index > limit and index > 0 and end < count:
-            half = limit // 2
-            keep.append((index * frame, (index + half) * frame))
-            keep.append(((end - (limit - half)) * frame, end * frame))
-        else:
-            keep.append((index * frame, end * frame))
-        index = end
-    keep.append((count * frame, len(audio)))
-    return np.concatenate([audio[start:stop] for start, stop in keep])
+from tubeforge.media.speech import compress_pauses  # noqa: E402,F401  (one implementation, shared with Kahani; kept importable from here)
 
 
 def _delivery_identity(pacing) -> str:
@@ -138,7 +118,8 @@ def synthesize(topic, settings, output, voice, channel_speed_scale=1.0):
                 parts.append(delivery.render(segments, synth, lambda: state["rate"]))
             audio, sr, result, warning = np.concatenate(parts), state["rate"], state["result"], state["warning"]
         else:
-            audio, sr, result, warning = speak(spoken_text)
+            from tubeforge.media import speech
+            audio, sr, result, warning = speech.speak_plain(spoken_text, speak)   # one call, or chunks when over the limit
             audio = compress_pauses(audio, sr, pacing.max_pause_seconds)
         raw = output / f"voice-group-{first:02d}-raw.wav"
         sf.write(raw, audio, sr, subtype="PCM_16")

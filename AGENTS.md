@@ -15,9 +15,12 @@ Inspect and edit repo files, add tests, install Python packages in the project e
 ## Branches (hook-enforced: `scripts/check_branch_name.sh`)
 - Names are `<type>/<topic>`: `feat/`, `feature/`, `fix/`, `chore/`, `docs/`, `exp/`, `backup/`, `release/`. **Never `claude/`, `codex/` or any tool name**, including branches created by a tool's worktree feature — rename with `git branch -m` before the first commit.
 - Work on `dev` or a feature branch/worktree; one agent per branch. Post a review (changes + validation evidence). Remove the branch and worktree after merging.
+- Every merge into `dev` needs fresh explicit operator approval. Permission to push a feature branch is not permission to merge it.
 
 ## Before you start
 - `git status`, `git log -5 --oneline`, read `docs/HANDOFF.md`. Work only on the HANDOFF "Current focus" or what the operator asked; do not start frozen items.
+- **Code map (built 2026-12-01 from `dev` 679ece2 + import tool):** read `docs/code-graph/CODE_MAP.md` before opening source: it names the file for each area and question. For one symbol run `scripts/code_graph.sh explain "Name"` (or `path "A" "B"`); the graph is `docs/code-graph/graph.json.gz`, structural only, no tokens. It goes stale as modules change: after adding or moving modules run `scripts/code_graph.sh build` and update this date.
+- Never read, search, print, copy or include real `.env` files, credentials, tokens, private keys or secret stores in prompts, logs or commits. Use `.env.example`, configuration names and redacted diagnostics; ask the operator to perform secret-dependent steps. This instruction is not an OS access control.
 - Read only what the task needs. Files over ~50 KB (`readme.md`, `api/app.py`, `pipeline/orchestrator.py`, `db/repositories.py`, design docs): line ranges via `rg -n`. No `grep -r`/`find`/`ls -R` sweeps over `data/`, `artifacts/`, `autonomous_logs/`; never read `.venv*/`, `models/` or media as text.
 - Python with renderer deps: `.venv-benchmark/bin/python` with `PYTHONPATH=src`. Full suite ≈ 18 min: run it in the background.
 
@@ -32,8 +35,20 @@ Inspect and edit repo files, add tests, install Python packages in the project e
 - Judge video by looking at frames (`ffmpeg … tile=6x2` contact sheet, view the PNG), then run `.agents/skills/om-video-quality/qa_check.py <artifact dir>`. Tests alone never verify creative work. Standard: `docs/SHORT_FORM_VIDEO_RULEBOOK.md`.
 - Production scripts come from Codex CLI or Claude only (no local LLM without approval). Accept a script only after reviewing creative quality and, while Settings "Require verified sources" is on (default), source grounding. When the operator turns it off, their material is the evidence: do not re-impose source checks.
 - **One production spine.** A new video style is a renderer entry in `pipeline/registry.py` that reuses `src/tubeforge/media/` (voice, word timing, mix, master, finish). Never copy those stages into a new module, script or `reels/` folder. `docs/render-spine.md`.
+- **Scene and reel design:** read `docs/motion-craft.md` (rules against slideshow motion) before designing or reviewing a scene, reel or look; judge the contact sheet against its frame check.
+- **Audio delivery:** before generating, tuning or reviewing narration, music, sound effects, pacing or an ending, load the `om-audio-delivery` skill (measured reference reel, reel delivery, verification tools). You cannot listen: report measurements and hand the operator the WAV. Topic briefs use `docs/master-prompts/kahani-reel-narrator.md`.
+- **Watermark:** chosen per video in Studio (off by default); one implementation, `src/tubeforge/media/watermark.py`, with the choices in `domain/watermark_choices.py`. A renderer reads the job's saved options with `from_options()` and draws with `apply()`/`overlay_filter()`; never draw a mark of your own. `docs/watermark.md`.
+- **Voice:** all narration goes through `media/speech.py` and `media/speech_text.py` (clean, spoken form, chunking); read `docs/speech-pipeline.md` before touching voice, speed or text rules. Never call Kokoro or write a TTS helper elsewhere.
 - After two failed attempts or at the agreed budget: stop, show rejected scripts and reasons, ask Codex, Claude or a revised brief.
-- Before any script, skill, research or scene-plan work read `doc-internal/CONTENT_SKILLS_CONTRACT.md`. `yt-script` is the only production narration skill. Never fabricate analytics, trends, sources or tool execution. Installed wheels must hash-match `.agents/skills`.
+- Before any script, skill, research or scene-plan work read `docs/content-skills-contract.md`. `yt-script` is the only production narration skill. Never fabricate analytics, trends, sources or tool execution. Installed wheels must hash-match `.agents/skills`.
+- Shared user/coding skills and cross-agent setup live in `agent-kit/README.md` and its catalogue. Load only relevant skills; third-party guidance never overrides the production spine, approvals or host limits.
+- For the reusable Shri Hanuman ji mountain-flight illustration, read `examples/reel-art-hanuman-ji/ASSET_CARD.md`; reuse pinned SVG assets and a short recipe instead of regenerating geometry. It is one reviewed still-study pose, not an approved video or complete character rig.
+
+## Licensing
+TubeForge code is PolyForm Noncommercial 1.0.0; third-party skills keep their own terms. Never add a skill, font or asset without its licence text; skills without verified rights go in the git-ignored `agent-kit/local-skills/`. Run `python agent-kit/tools/licences.py --check` after changing `agent-kit/`. Rules: `docs/licensing.md`; machine moves: `docs/migration-notes.md`; decisions and open items: `doc-internal/migration-notes.md` (git-ignored).
+
+## Tracking finished videos
+To show a finished video file in Generations (read-only, unknown fields marked "manual insert"), run `scripts/import_videos.py` with a manifest: `docs/importing-videos.md`. Never hand-insert database rows.
 
 ## Mahabharata music intake
 

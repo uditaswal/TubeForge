@@ -1,0 +1,45 @@
+{
+  "path": ".agents/skills/viral-short-form",
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "aa5ff8cf44bc9e534c2697c471194c7aa07fd5a0a20fdc79af691ec8781cef90"
+    },
+    {
+      "path": "SKILL.md",
+      "sha256": "d6563c8c5b4231ef18729bbd4b2888badb376962d23ce7ae62b3220608834d28"
+    },
+    {
+      "path": "assets/carousel-outline.md",
+      "sha256": "7315711bacd3f16699f79c092d06593a2f82c3d7439719cfbc7051177a34987a"
+    },
+    {
+      "path": "assets/hook-checklist.md",
+      "sha256": "6456655d33648fae3d2b1b92328ea938f5dc9dd42b4d25dd842196d29e1c1a6c"
+    },
+    {
+      "path": "assets/script-template.md",
+      "sha256": "6dbdcf994a6c50f6647399ffa708f7f30812572892542ab6bee6f0d2cb563f2e"
+    },
+    {
+      "path": "references/formats.md",
+      "sha256": "9f878f916893dcb11e51646de15f1b6e1dcf669b1de5df1dcb4c6bdcb38434f1"
+    },
+    {
+      "path": "references/hooks.md",
+      "sha256": "af4e48a26c8bf25b5ce02e0e0f341df441837414467b424196e3ef9705d0abc3"
+    },
+    {
+      "path": "references/metrics-honesty.md",
+      "sha256": "5ede2a2e048961ad99eaddd4ef49cd9230d02ed8e0300e52d26295a2ab7b91a8"
+    },
+    {
+      "path": "references/platforms.md",
+      "sha256": "07c57e889cfb300e1dbe7bd7d3bee355448c6f3bc6d5362dbf23e4e0c72d9386"
+    },
+    {
+      "path": "references/retention.md",
+      "sha256": "b17d82377441091ef08b57b6e32b046b7c53956d1a87e94ad63b59d4c4f1ba06"
+    }
+  ]
+}

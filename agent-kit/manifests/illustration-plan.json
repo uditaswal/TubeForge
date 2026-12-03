@@ -1,0 +1,29 @@
+{
+  "path": "agent-kit/skills/illustration-plan",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "3272cbc509ebd0f24b55fc426e7b3e124df495fc5073ef10ca1b8ff6f0ce2251"
+    },
+    {
+      "path": "agents/openai.yaml",
+      "sha256": "252946e78cd557388391c3df3238717a8bf83d277713eeebe1bf470d71136e1c"
+    },
+    {
+      "path": "references/art-direction.md",
+      "sha256": "78202f742f3ce673fb9a28bd15e2c9e6c5ff9f7ad52c38bdd74bff3302e1a51e"
+    },
+    {
+      "path": "references/scene-model.md",
+      "sha256": "b6d58c9435f887e5ead5842ee304e353df9463fac65d5dfbabe7093c21e6f0f5"
+    },
+    {
+      "path": "scripts/scene_utils.py",
+      "sha256": "9ba3e6fb1acb0dc8434042fcc13edf612b186e2ef3509f89ed9316c44123c2e1"
+    },
+    {
+      "path": "scripts/validate_scene.py",
+      "sha256": "eccdf22243789b13dc7c5307504ee383a897773cfe80e441a19f4cedc8a17fb6"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "path": "agent-kit/skills/vector-illustration",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "c6a84ed5788a28d0975d97a59fbbee2d1b4a23e9c642d5a4b79d5817946620c3"
+    },
+    {
+      "path": "agents/openai.yaml",
+      "sha256": "923329bb244fa85ced0dc8cfce4c9625d299d62975524c65da688c14aff44a5f"
+    },
+    {
+      "path": "references/advanced-refinement.md",
+      "sha256": "8aac0c3fcb0829452df8a055828fbe67271541b57cb93591cf99642b1f5316b5"
+    },
+    {
+      "path": "references/image-guidance.md",
+      "sha256": "b024ac78f2c9bb1ee0081d11bbbc828ae49eb6069c8b50403660330bce52010b"
+    },
+    {
+      "path": "references/scene-model.md",
+      "sha256": "b6d58c9435f887e5ead5842ee304e353df9463fac65d5dfbabe7093c21e6f0f5"
+    },
+    {
+      "path": "references/svg-authoring.md",
+      "sha256": "d1471ae4a57accc87f34fb2cb7b5ba57e634588966c318c847c30542bbd3f624"
+    },
+    {
+      "path": "references/tooling.md",
+      "sha256": "7ed4f8105ac8ee0924cf15a28d3ec4c5a2cefc6b051e99c9eac78f04ab99d19a"
+    },
+    {
+      "path": "references/visual-review.md",
+      "sha256": "43bf41e0e3c02c91015d01c5d84fc01c358f8126f3d04516d6267da501472c9e"
+    },
+    {
+      "path": "scripts/compare_render.py",
+      "sha256": "ec994a5e5ca6e566a88be8f71f093ef22011b628ab10c80c6f9cfdce9cbc93bc"
+    },
+    {
+      "path": "scripts/measure_svg.py",
+      "sha256": "30261ac92f8a9ff28216ac9616fdcb29846917c696d56eaf93155f497c97ed92"
+    },
+    {
+      "path": "scripts/normalize_svg.py",
+      "sha256": "5ccecfccdb9404a9c1239bdf044c69c1c7adac43950057ed1feeca0cc165be06"
+    },
+    {
+      "path": "scripts/render_svg.py",
+      "sha256": "cb6ee8600daf7d2d2d44631757b4ca368dc2bfe11fcc0fd75ae043ed339ed53d"
+    },
+    {
+      "path": "scripts/scene_utils.py",
+      "sha256": "9ba3e6fb1acb0dc8434042fcc13edf612b186e2ef3509f89ed9316c44123c2e1"
+    },
+    {
+      "path": "scripts/svg_utils.py",
+      "sha256": "b271eb22ab5f849b021e6152d62e8a94a803169a8de64c63c85246519551938a"
+    },
+    {
+      "path": "scripts/validate_scene.py",
+      "sha256": "eccdf22243789b13dc7c5307504ee383a897773cfe80e441a19f4cedc8a17fb6"
+    },
+    {
+      "path": "scripts/validate_svg.py",
+      "sha256": "1151cc623f31bf1990fd01c429d1d1bc372621120e761c7958272e2e82d7742f"
+    }
+  ]
+}

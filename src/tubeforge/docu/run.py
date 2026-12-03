@@ -6,7 +6,6 @@ audio master -> shots -> final video -> description with chapters and sources. I
 from __future__ import annotations
 
 import json
-import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -24,7 +23,6 @@ SR = 48_000
 LINE_GAP_S = 0.22
 Tts = Callable[[str, str], tuple[np.ndarray, int]]          # (sentence, voice id) -> (mono samples, sample rate)
 Resample = Callable[[np.ndarray, int, int], np.ndarray]
-_SENTENCE = re.compile(r"(?<=[.!?।॥])\s+")
 
 
 class DocuError(ValueError):
@@ -69,22 +67,19 @@ def substitute_missing(plan: DocuPlan, available: set[str]) -> tuple[DocuPlan, d
     return DocuPlan.model_validate(data), chosen
 
 
-def sentences(text: str) -> list[str]:
-    return [part.strip() for part in _SENTENCE.split(text.strip()) if part.strip()]
+def synthesize_scenes(plan: DocuPlan, tts: Tts, resample: Resample, *, prepare: bool = True) -> dict[str, np.ndarray]:
+    """Voice each scene through the shared speech path (``media.speech``) at SR; a scene is its chunks joined by LINE_GAP_S of silence.
 
+    ``prepare`` applies the English spoken form (acronyms, numbers, times). Callers turn it off when burned captions are built from
+    the same words, because the captions would then show the spoken form.
+    """
+    from tubeforge.media import speech
 
-def synthesize_scenes(plan: DocuPlan, tts: Tts, resample: Resample) -> dict[str, np.ndarray]:
-    """Voice each scene sentence by sentence at SR; a scene is its sentences joined by LINE_GAP_S of silence."""
-    out: dict[str, np.ndarray] = {}
-    gap = np.zeros(round(LINE_GAP_S * SR), dtype=np.float32)
-    for scene in plan.scenes:
-        parts: list[np.ndarray] = []
-        for sentence in sentences(scene.narration):
-            samples, rate = tts(sentence, plan.voice)
-            samples = np.asarray(samples, dtype=np.float32)
-            parts += [resample(samples, rate, SR) if rate != SR else samples, gap]
-        out[scene.id] = np.concatenate(parts[:-1]) if parts else np.zeros(0, dtype=np.float32)
-    return out
+    speaker = speech.Speaker(tts, rate=SR, resample=resample, lang=plan.language)
+    try:
+        return {scene.id: speaker.say_joined(scene.narration, plan.voice, gap=LINE_GAP_S, prepare=prepare) for scene in plan.scenes}
+    except speech.SpeechError as error:
+        raise DocuError(str(error)) from error
 
 
 def place_voice(plan: DocuPlan, voices: dict[str, np.ndarray], tl: timeline.Timeline) -> np.ndarray:
@@ -122,7 +117,7 @@ def description_text(plan: DocuPlan, tl: timeline.Timeline, credits: str = "") -
 
 def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts: Tts, resample: Resample,
         master: Callable[[Path, Path], dict], polish: Callable[[np.ndarray, int], np.ndarray] = lambda v, r: v,
-        aligner=None, allow_short: bool = False, allow_placeholders: bool = False, draft_substitute: bool = False, size: tuple[int, int] = (WIDTH, HEIGHT), captions: bool = True,
+        aligner=None, allow_short: bool = False, allow_placeholders: bool = False, draft_substitute: bool = False, size: tuple[int, int] = (WIDTH, HEIGHT), captions: bool = True, watermark=None,
         minimum: float = 570.0, maximum: float = 840.0, credits: str = "", runner: render.Runner = render.run_ffmpeg,
         ffmpeg: str = "ffmpeg", fonts_dir: Path | None = None, log: Callable[[str], None] = lambda message: None,
         cancelled: Callable[[], bool] = lambda: False) -> DocuOutputs:
@@ -151,7 +146,7 @@ def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts
         raise DocuError(f"placeholder images would be published: {placeholders}")
     log(f"images ready: {len(got)}")
 
-    voices = synthesize_scenes(plan, tts, resample)
+    voices = synthesize_scenes(plan, tts, resample, prepare=not captions)   # burned captions show the written words, so they keep them
     seconds = {scene_id: len(clip) / SR for scene_id, clip in voices.items()}
     tl = timeline.build(plan, seconds)
     log(f"narration {sum(seconds.values()):.0f}s, film {tl.duration:.0f}s, {len(tl.shots)} shots")
@@ -179,6 +174,12 @@ def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts
     clips = render.render_shots(tl.shots, got, folder / "shots", runner=runner, ffmpeg=ffmpeg, cancelled=cancelled, size=size,
                                 progress=lambda done, total: log(f"shot {done}/{total}") if done % 10 == 0 or done == total else None)
     silent = render.concat(clips, folder / "silent.mp4", runner=runner, ffmpeg=ffmpeg)
+    if watermark is not None:   # a tubeforge.media.watermark.Watermark; one extra video pass
+        from tubeforge.media import watermark as watermark_module
+        marked = folder / "silent-marked.mp4"
+        windows = [(tl.scene_starts[s.id], tl.scene_starts[n.id] if n is not None else tl.duration) for s, n in zip(plan.scenes, [*plan.scenes[1:], None])]
+        watermark_module.apply(silent, marked, watermark, windows=windows, ffmpeg=ffmpeg, cancelled=cancelled)
+        marked.replace(silent)
     final = render.mux(silent, mastered, ass, folder / "final.mp4", runner=runner, ffmpeg=ffmpeg, fonts_dir=fonts_dir, size=size)
     silent.unlink(missing_ok=True)
 
@@ -189,6 +190,6 @@ def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts
                                    "shots": [s.__dict__ for s in tl.shots]}, indent=2), encoding="utf-8")
     report = {"seconds": tl.duration, "shots": len(tl.shots), "images": len(got), "placeholders": placeholders,
               "alignment": result.method, "alignment_fallbacks": list(result.fallback_reasons), "audio": audio_report,
-              "draft": bool(substituted), "substituted_images": substituted, "elapsed": round(time.monotonic() - started, 1), "image_provider": provider.name}
+              "speech_prep": "off (captions use the written words)" if captions else "on", "draft": bool(substituted), "substituted_images": substituted, "elapsed": round(time.monotonic() - started, 1), "image_provider": provider.name}
     (folder / "report.json").write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
     return DocuOutputs(folder, final, description, tl_path, report)

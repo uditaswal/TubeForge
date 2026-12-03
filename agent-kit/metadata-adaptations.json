@@ -1,0 +1,93 @@
+[
+  {
+    "skill": "expo-ui",
+    "reason": "Unexpected key(s) in SKILL.md frontmatter: version. Allowed properties are: allowed-tools, description, license, metadata, name",
+    "original_frontmatter": "name: expo-ui\ndescription: \"Build native UI with the @expo/ui package: real SwiftUI on iOS and Jetpack Compose on Android. Default to @expo/ui for sheets (BottomSheet), pickers, sliders, toggles, menus, and grouped-form sections — do NOT reach for Reanimated, @gorhom/bottom-sheet, or RN built-in Picker/Switch; use @expo/ui instead. Fall back to RN built-ins only when @expo/ui is missing the component. NOTE: @expo/ui List renders native grouped rows like an iOS Settings screen — it is NOT a virtualized list; use FlatList/FlashList for large datasets. Covers universal components (Host, Column, Row, Button, Text, List, BottomSheet, FieldGroup, Switch, Slider, Picker, Menu), drop-in replacements for RN community libraries, and platform-specific SwiftUI/Jetpack Compose trees. Not for Expo Router navigation, Reanimated, or data fetching.\"\nversion: 1.0.0\nlicense: MIT\nallowed-tools: \"Bash(node *expo-ui/scripts/list-components.js *)\"",
+    "adaptation": "Portable frontmatter only; workflow body preserved."
+  },
+  {
+    "skill": "expo-overview",
+    "reason": "Unexpected key(s) in SKILL.md frontmatter: version. Allowed properties are: allowed-tools, description, license, metadata, name",
+    "original_frontmatter": "name: expo-overview\ndescription: \"Entry point and router for every Expo or EAS task. Load this skill first — before writing code and before choosing another expo-* / eas-* skill — when the request, PRD, or spec mentions Expo, EAS, Expo Go, or an expo-* package, or the project has an `expo` dependency in `package.json`. Within that gate it also covers app specs and designs to implement (tabs, stacks, maps, lists, navigation, building from a screenshot), and phrasings like 'implement a mobile app', 'make my app look native', 'add navigation', 'fetch some data', 'upgrade my SDK', 'add Expo to my existing native app', 'ship to the App Store', or 'I'm new to Expo, where do I start'. A fully specified request (SDK pinned, libraries named, layout given) still routes through here — the shared setup rules still apply. Do NOT load it when neither signal is present: a bare React Native project with no `expo` dependency is not Expo work. Detects the real goal, routes to the right expo-* / eas-* skill, and owns the shared setup rules.\"\nversion: 1.2.0\nlicense: MIT",
+    "adaptation": "Portable frontmatter only; workflow body preserved."
+  },
+  {
+    "skill": "earshot",
+    "reason": "Description is too long (1327 characters). Maximum is 1024 characters.",
+    "original_frontmatter": "name: earshot\ndescription: Make sounds with earshot whenever a product, game, page, animation or film needs a sound and no recording is at hand - interface sounds (taps, toggles, hovers, typing, success, error, notifications), everyday foley for games, 3D and video (footsteps, doors, drawers, switches, keys, cloth, glass, water, metal, swings, punches, explosions, animals, kitchen and street sounds), ambience beds (fire, sea, rain, wind, crickets, a cafe, a street), game sounds (coins, fanfares, 8-bit), drums, motion-design effects and a few short music loops, one at a time (earshot make) or as one family (earshot make --set / make_set), and build what the catalogue lacks from recorded parts named in words, heard and tuned by earshot's ears (earshot build, recipes). Listen with earshot whenever you must judge, choose, trim, verify or compare sound you cannot hear - picking a sound effect, music or ambience from candidates, finding the cleanest moment in a recording, checking whether audio reads as a real recording or as code-synthesized, reviewing a soundtrack or a video's audio (what happens when, sync to picture, loudness, mix), A/B-ing a mix change, searching a recipe by listening (earshot forge), or giving a code-made film its sound effects from the shipped bank (earshot sfx / kit). Use it before telling anyone how audio sounds.",
+    "adaptation": "Portable frontmatter only; workflow body preserved."
+  },
+  {
+    "skill": "expo-project-structure",
+    "reason": "Unexpected key(s) in SKILL.md frontmatter: version. Allowed properties are: allowed-tools, description, license, metadata, name",
+    "original_frontmatter": "name: expo-project-structure\ndescription: Folder structure for a new Expo app. Use when scaffolding or laying out a new Expo project with Expo Router, or deciding where a file should live in one. For new projects only — never restructure an existing app to match.\nversion: 1.0.0\nlicense: MIT",
+    "adaptation": "Portable frontmatter only; workflow body preserved."
+  },
+  {
+    "skill": "expo-animation",
+    "reason": "Unexpected key(s) in SKILL.md frontmatter: version. Allowed properties are: allowed-tools, description, license, metadata, name",
+    "original_frontmatter": "name: expo-animation\ndescription: Build animations in React Native and Expo, making the decisions in the order that determines whether they feel right — should it animate, which thread it runs on, which properties, spring or timing, how the gesture hands off, how it degrades. Writes the implementation with Reanimated, Gesture Handler, Expo Router and expo-haptics. Use when animating anything in an Expo app, adding gestures, sheets, screen transitions, press feedback or haptics, or fixing motion that stutters on device. For web animation use `animate`.\nversion: 1.0.0\nlicense: MIT",
+    "adaptation": "Portable frontmatter only; workflow body preserved."
+  },
+  {
+    "skill": "motion",
+    "reason": "Unexpected key(s) in SKILL.md frontmatter: argument-hint. Allowed properties are: allowed-tools, description, license, metadata, name",
+    "original_frontmatter": "name: motion\ndescription: >\n    Animation skill for Motion (prev Framer Motion) and CSS animation. Provides: animation best practices (including specific advice for vanilla JS, React, Vue, Base UI and Radix), documentation and example search, CSS spring and bounce generation, MotionScore code and runtime performance audits with Performance Doctor fixes, and the visual transition editor. Use when writing animations, working with Motion (motion, motion/react, motion-v, framer-motion), animating a UI, writing CSS linear() springs, auditing or fixing slow animations, performance, jank or layout thrash via code or runtime, searching Motion docs or examples, adding a Motion UI section, or upgrading between Motion versions.\nargument-hint: \"[subcommand or question, e.g. 'fix animation performance on the homepage', 'audit src/Modal.tsx', 'spring bounce 0.3', 'upgrade', 'how do I animate a list']\"",
+    "adaptation": "Portable frontmatter only; workflow body preserved."
+  },
+  {
+    "skill": "expo-data-fetching",
+    "reason": "Unexpected key(s) in SKILL.md frontmatter: version. Allowed properties are: allowed-tools, description, license, metadata, name",
+    "original_frontmatter": "name: expo-data-fetching\ndescription: Use when implementing or debugging ANY network request, API call, or data fetching. Covers fetch API, React Query, SWR, error handling, caching, offline support, loading/empty/error screen states, and Expo Router data loaders (`useLoaderData`).\nversion: 1.0.0\nlicense: MIT",
+    "adaptation": "Portable frontmatter only; workflow body preserved."
+  },
+  {
+    "skill": "expo-native-ui",
+    "reason": "Unexpected key(s) in SKILL.md frontmatter: version. Allowed properties are: allowed-tools, description, license, metadata, name",
+    "original_frontmatter": "name: expo-native-ui\ndescription: Build beautiful, native-feeling Expo screens. Covers Apple HIG styling, semantic colors, native controls, SF Symbols, media, visual effects, gradients, storage, and responsive layout. For routing and navigation, use the expo-router skill; for motion and animation, use the expo-animation skill.\nversion: 1.1.1\nlicense: MIT",
+    "adaptation": "Portable frontmatter only; workflow body preserved."
+  },
+  {
+    "skill": "real-sfx",
+    "reason": "Invalid YAML in frontmatter: mapping values are not allowed here\n  in \"<unicode string>\", line 2, column 426:\n     ... from a screen recording (regions: typing, toasts, scrolls, click ... \n                                         ^",
+    "original_frontmatter": "name: real-sfx\ndescription: Sound design for motion videos with REAL recorded sounds from the user's own libraries (a sorted main pack of whooshes, hits, risers, pops, chimes, keystrokes, foley, ambiences plus fallback libraries) and UI cues from uisfx, never synthesized. Finds the moments from the project's own cue list or from the synthesizer script that makes its sound, from a HyperFrames composition, from a screen recording (regions: typing, toasts, scrolls, clicks) or from the picture itself, picks and processes the sounds, places them on the exact frame at the level the author's own sounds had, keeps the music and voice, takes a synthesized layer baked into the render OUT instead of doubling it, and returns a new MP4, a separate SFX WAV track, a cue report and a self-critique scoreboard. Use whenever the user asks to add sound effects or SFX, sound-design, \"озвучь\", \"добавь звуки\", \"сфх\", whoosh/hit/riser/click/typing sounds, UI sounds, to replace synthesized or generated sounds with real ones, or to make a motion graphic, promo, explainer, UI animation, screencast, HyperFrames render, After Effects or Premiere project sound better, or complains the sound is synthetic, generic or out of sync, even if they do not say \"skill\" or name a library.",
+    "adaptation": "Portable frontmatter only; workflow body preserved."
+  },
+  {
+    "skill": "expo-router",
+    "reason": "Unexpected key(s) in SKILL.md frontmatter: version. Allowed properties are: allowed-tools, description, license, metadata, name",
+    "original_frontmatter": "name: expo-router\ndescription: Navigation and routing for Expo Router. Covers file-based routes, groups and dynamic routes, folder organization, Link with previews and context menus, native Stack, page titles, modals and form sheets, NativeTabs, headers and toolbars, and header search bars.\nversion: 1.0.1\nlicense: MIT",
+    "adaptation": "Portable frontmatter only; workflow body preserved."
+  },
+  {
+    "skill": "expo-upgrade",
+    "reason": "Unexpected key(s) in SKILL.md frontmatter: version. Allowed properties are: allowed-tools, description, license, metadata, name",
+    "original_frontmatter": "name: expo-upgrade\ndescription: Guidelines for upgrading Expo SDK versions and fixing dependency issues\nversion: 1.0.0\nlicense: MIT",
+    "adaptation": "Portable frontmatter only; workflow body preserved."
+  },
+  {
+    "skill": "expo-design-system",
+    "reason": "Unexpected key(s) in SKILL.md frontmatter: version. Allowed properties are: allowed-tools, description, license, metadata, name",
+    "original_frontmatter": "name: expo-design-system\ndescription: Build and maintain a design system inside an Expo app - a reusable theme of design tokens (color, spacing, typography, radius, shadow, motion), reusable component structure with variant/size/state prop conventions, and rules for when to extract a repeated view into a shared component. Use when creating or organizing theme files and design tokens (theme.ts / theme/), extending an existing theme or styling library (NativeWind, Tamagui, Restyle, Unistyles) in its own idiom, standardizing styles so screens (including AI-generated ones) look consistent and polished, fixing an app that looks AI-generated or generic instead of native (the named native-slop tells), building an in-app component library, or auditing an app for design-system drift (hardcoded colors, spacing, fonts). For platform styling specifics (semantic colors, HIG rules, native controls) use expo-native-ui; for folder layout of a new app use expo-project-structure.\nversion: 1.0.0\nlicense: MIT",
+    "adaptation": "Portable frontmatter only; workflow body preserved."
+  },
+  {
+    "skill": "expo-dev-client",
+    "reason": "Unexpected key(s) in SKILL.md frontmatter: version. Allowed properties are: allowed-tools, description, license, metadata, name",
+    "original_frontmatter": "name: expo-dev-client\ndescription: Build and distribute Expo development clients locally or via TestFlight for internal testing. For production TestFlight releases and store submission, use the eas-app-stores skill.\nversion: 1.1.0\nlicense: MIT",
+    "adaptation": "Portable frontmatter only; workflow body preserved."
+  },
+  {
+    "skill": "maestro",
+    "file": "library/higgsfield-skills/higgsfield-websites/references/security.md",
+    "reason": "Secret guard matched an illustrative credential literal",
+    "original_line_sha256": "ff386f870e3c8b39df8220646825ce3f6ce3fdc64ac5f23e33819d71284a9c88",
+    "adaptation": "Replaced the non-live example literal with ellipsis; unsafe-example intent retained."
+  },
+  {
+    "skill": "p5-brush",
+    "reason": "Move Claude-only argument-hint/user-invocable into portable metadata",
+    "original_frontmatter": "name: p5-brush\ndescription: \"Generate generative art sketches using p5.js + p5.brush. Describe what you want to draw and get a standalone HTML file with natural, hand-drawn-style artwork.\"\nargument-hint: \"a stormy ocean in watercolor with heavy bleed\"\nuser-invocable: true\nallowed-tools:\n  - Read\n  - Write\n  - Edit\n  - Bash\n  - Glob\n  - Grep",
+    "adaptation": "Frontmatter only; upstream body and companion references preserved."
+  }
+]

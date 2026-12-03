@@ -89,6 +89,19 @@ pages could push the assembled prompt over the ceiling, and the job used to fail
 now runs when the request is built (Studio, Batch plans, and "retry as new job"), trims excerpts before they are
 hashed into the source packet, and logs what it cut (`tubeforge.prompt_budget`).
 
+## Voice (all videos)
+
+`speech.chunk_chars` (200-600, default 400): the longest piece of text spoken in one go by any video voice (Story, Kahani, Docu). Long
+text is split at sentence ends and very short sentences are joined, because Kokoro rushes on long text and is weak on fragments. Read
+when a voice-over starts; applies to the next one. See `docs/speech-pipeline.md`.
+
+## Kahani reel delivery
+
+`kahani.reel_delivery` (off by default): the standard delivery, or the reel delivery measured from a reference reel (`docs/reference-audio-analysis.md`):
+0.10 s between lines and 0.25 s between scenes (0.30 and 0.55), internal pauses capped at 0.18 s, Hindi voice speed 1.2 (1.08), a synthesized D drone bed
+16 dB under the voice (20), and an ending of music fade, 0.5 s of true silence, then one deep synthesized boom (no recording, no licence). Read when a Short is
+produced; applies to the next one. Listen before leaving it on: QA reports more "music close to speech" stretches with the louder bed.
+
 ## Video pipelines (read-only)
 
 A panel lists every video pipeline (Story, Kahani, Docu, Long-form script, Clips, Live clips and the retired 16:9 boxes):

@@ -63,7 +63,7 @@ def test_produce_endpoint_preserves_brief_and_reports_exhaustion(tmp_path: Path)
         job_id = response.json()['items'][0]['job_id']
         request = runtime.jobs.get(job_id).request
         assert request.review_mode == 'manual'
-        assert 'Exact supplied script.' in request.notes[0]
+        assert request.operator_script == 'Exact supplied script.'   # the script travels as the operator script, no longer inside the brief note
         assert '"profile": null' not in request.notes[0]
         assert 'Hook text' in request.notes[0] and 'Question' in request.notes[0]
         assert client.post('/api/batch-plans/produce', json={'ids': ['one']}).json()['items'][0]['action'] == 'skipped'

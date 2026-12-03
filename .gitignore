@@ -100,6 +100,14 @@ issues.md
 !examples/**/*.wav
 # Licensed, vendored sound-effect library (Pixabay Content License; see assets/sfx/LICENSE-pixabay.md)
 !src/tubeforge/assets/sfx/*.mp3
+# Upstream Real SFX bundles these small source cues (uisfx sounds: CC0), not render output.
+!agent-kit/skills/real-sfx/vendor/node_modules/uisfx/sounds/**/*.mp3
+# Skill datasets/templates are versioned source, unlike TubeForge runtime data/.
+!agent-kit/skills/**/data/
+!agent-kit/skills/**/data/**
+!agent-kit/skills/design-system/templates/design-tokens-starter.json
+# A skill name may contain "tokens"; these manifests contain resource hashes, not credentials.
+!agent-kit/manifests/*.json
 
 # --- Editors and OS ---
 .DS_Store
@@ -120,3 +128,10 @@ doc-internal/
 
 # Dashboard build tooling (design/): node_modules is rebuilt by scripts/build_design_css.sh
 design/node_modules/
+
+# graphify working copy (unpacked from docs/code-graph/graph.json.gz by scripts/code_graph.sh)
+graphify-out/
+
+# Skills whose redistribution rights are not established (agent-kit/tools/local_skills.py); never commit
+agent-kit/local-skills/
+*.local-skills.tar.gz

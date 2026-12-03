@@ -9,6 +9,7 @@ from enum import StrEnum
 from pydantic.json_schema import SkipJsonSchema
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, StrictBool, field_validator, model_validator, model_serializer
 
+from tubeforge.domain.watermark_choices import WatermarkStyle
 from tubeforge.rendering.shorts.schema import REFERENCE_SHORT_MAX_SECONDS, ShortsTopic
 
 
@@ -95,6 +96,9 @@ class ContentRequest(DomainModel):
     show_source_credit: bool = False
     show_mascot: bool = False
     channel_watermark: str | None = Field(default=None, min_length=1, max_length=40, pattern=r"^[^\x00-\x1f<>]+$")
+    # How the watermark looks (font, colour, weight, size, italics, place); needs channel_watermark as its text. Render-only and omitted
+    # while unset, so existing jobs and cache keys are unchanged.
+    watermark_style: WatermarkStyle | None = None
     # How a reference Short ends: "loop" replays into the hook for retention (no follow ask);
     # "debate" closes on a pointed comment question. Changes the script, so it is part of the
     # generation identity, but the default is omitted to keep existing jobs and cache keys unchanged.
@@ -123,6 +127,8 @@ class ContentRequest(DomainModel):
             value.pop("show_mascot", None)
         if self.channel_watermark is None:
             value.pop("channel_watermark", None)
+        if self.watermark_style is None:
+            value.pop("watermark_style", None)
         if self.ending == "loop":
             value.pop("ending", None)
         if self.video_style == "classic":
@@ -177,13 +183,15 @@ class ContentRequest(DomainModel):
             raise ValueError("clip_of requires a source_clip request")
         if self.production_mode == "generated" and self.source_url is not None:
             raise ValueError("generated requests must not include source_url")
+        if self.watermark_style is not None and not self.channel_watermark:
+            raise ValueError("a watermark style needs the watermark text (channel_watermark)")
         return self
 
 
 def generation_request_content(request: ContentRequest) -> ContentRequest:
     """Send only script inputs to a writer, excluding local render options."""
     updates = {"script_routing_mode": None, "show_source_credit": False, "show_mascot": False,
-               "channel_watermark": None, "video_style": "classic"}
+               "channel_watermark": None, "watermark_style": None, "video_style": "classic"}
     if request.prompt_version in {"m6-content-v7", "m6-content-v8", "m6-content-kahani-v1"}:
         updates["sources"] = tuple(source.model_copy(update={"retrieved_at": None, "content_sha256": None})
                                    for source in request.sources)

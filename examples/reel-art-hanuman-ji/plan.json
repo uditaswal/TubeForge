@@ -1,0 +1,35 @@
+{
+  "version": 2,
+  "phase": "plan",
+  "intent": "A dignified vertical-reel still of Shri Hanuman ji carrying the mountain",
+  "canvas": {
+    "viewBox": [
+      0,
+      0,
+      540,
+      960
+    ]
+  },
+  "art_direction": {
+    "description": "Warm sculpted devotional vector forms against cool mountain depth; clear face, hands and crown"
+  },
+  "elements": [
+    {
+      "id": "background",
+      "role": "Atmospheric depth and caption space"
+    },
+    {
+      "id": "character",
+      "role": "Respectful devotional character identity with independently grouped parts"
+    },
+    {
+      "id": "mountain",
+      "role": "Uprooted mountain held above the open palm"
+    }
+  ],
+  "constraints": [
+    "Preserve accepted narration; no text baked into the art",
+    "Keep face, hand and mountain in the central reel area",
+    "No image models, WebGL or video; reuse exact SVG geometry"
+  ]
+}

@@ -31,9 +31,10 @@ PANEL, GREEN, AMBER = "#101e32", "#79e8b0", "#ffc46b"
 class RenderOptions:
     """Operator display choices that are not part of the approved script."""
     show_sources: bool = False      # on-screen "Source: ..." credit under each scene
-    watermark: str | None = None    # very small channel name in the top margin
+    watermark: str | None = None    # very small channel name (top margin, or where watermark_style puts it)
     mascot: bool = False            # small static Chip sprite in a free corner of each scene
     design_tokens: VideoDesignTokens | None = None
+    watermark_style: dict | None = None   # {"position", "size"} from Studio -> Watermark; None keeps the old top-margin name
 
 
 class LayoutError(ValueError):
@@ -297,7 +298,10 @@ class SceneRenderer:
             for j, source_id in enumerate(scene.source_ids):
                 c.text(f"source{j}", "Source: " + sources[source_id].name, (495, 1200 + 32 * j),
                        size=26, minimum=26, color=MUTED, role="source")
-        if self.options.watermark:
+        if self.options.watermark and self.options.watermark_style:
+            from tubeforge.media import watermark
+            watermark.paste_on(c.image, watermark.from_options(self.options.watermark, self.options.watermark_style), index)
+        elif self.options.watermark:
             # Decorative and deliberately small; sits in the top margin above the progress bar, outside the QA safe box.
             c.draw.text((70, 168), self.options.watermark, font=font(30), fill="#8798b3", anchor="ls")
         if self.options.mascot:

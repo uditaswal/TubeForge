@@ -1,0 +1,93 @@
+{
+  "deterministic_svg_scene_png": true,
+  "variant_reuses_exact_sources": true,
+  "runs": [
+    {
+      "recipe": "moonlit",
+      "compose_validate_render_seconds": 1.297,
+      "validation": {
+        "valid": true,
+        "input": "/home/uditaswal/docker/tubeforge/Youtube_Video_Producer/.review-shared-agent-skills/data/tmp/reel-art-hanuman-ji/final-repeat/artwork.svg",
+        "viewBox": [
+          0.0,
+          0.0,
+          540.0,
+          960.0
+        ],
+        "errors": [],
+        "warnings": [],
+        "stats": {
+          "bytes": 21898,
+          "elements": 235,
+          "groups": 27,
+          "drawing_elements": 155,
+          "path_segments": 635,
+          "ids": 193,
+          "by_tag": {
+            "circle": 49,
+            "defs": 3,
+            "desc": 1,
+            "ellipse": 3,
+            "g": 27,
+            "linearGradient": 9,
+            "path": 102,
+            "radialGradient": 2,
+            "rect": 1,
+            "stop": 36,
+            "svg": 1,
+            "title": 1
+          }
+        },
+        "scene": "/home/uditaswal/docker/tubeforge/Youtube_Video_Producer/.review-shared-agent-skills/data/tmp/reel-art-hanuman-ji/final-repeat/scene.json"
+      },
+      "png_sha256": "90dd084b259524374dcfab3aca6dc5420af0e79d3a61fe49cedc25e0f4ead217"
+    },
+    {
+      "recipe": "dawn",
+      "compose_validate_render_seconds": 1.318,
+      "validation": {
+        "valid": true,
+        "input": "/home/uditaswal/docker/tubeforge/Youtube_Video_Producer/.review-shared-agent-skills/data/tmp/reel-art-hanuman-ji/final-dawn/artwork.svg",
+        "viewBox": [
+          0.0,
+          0.0,
+          540.0,
+          960.0
+        ],
+        "errors": [],
+        "warnings": [],
+        "stats": {
+          "bytes": 21898,
+          "elements": 235,
+          "groups": 27,
+          "drawing_elements": 155,
+          "path_segments": 635,
+          "ids": 193,
+          "by_tag": {
+            "circle": 49,
+            "defs": 3,
+            "desc": 1,
+            "ellipse": 3,
+            "g": 27,
+            "linearGradient": 9,
+            "path": 102,
+            "radialGradient": 2,
+            "rect": 1,
+            "stop": 36,
+            "svg": 1,
+            "title": 1
+          }
+        },
+        "scene": "/home/uditaswal/docker/tubeforge/Youtube_Video_Producer/.review-shared-agent-skills/data/tmp/reel-art-hanuman-ji/final-dawn/scene.json"
+      },
+      "png_sha256": "0c091b62214aa2962fb08bbf2109384d013531d05bfde17f872ad785ee062822"
+    }
+  ],
+  "recipe_bytes": 61,
+  "source_bytes": 16352,
+  "notes": [
+    "CPU still-preview timings only; no video-speed benchmark",
+    "Recipe length is bytes, not provider token usage",
+    "No image-model calls or video"
+  ]
+}

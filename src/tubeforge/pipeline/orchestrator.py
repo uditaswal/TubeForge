@@ -485,7 +485,7 @@ class PipelineOrchestrator:
             cancelled = cancellation_requested or (lambda: False)
             with self.clip_runner._keepalive(cancelled):
                 folder = stage_and_register(self, job, worker_id=worker_id, clock=clock, cancelled=cancelled,
-                                            producer=lambda folder: self.kahani_producer(plan, sources, folder, cancelled, **music_options))
+                                            producer=lambda folder: self.kahani_producer(plan, sources, folder, cancelled, **music_options, **self._watermark_arguments(job)))
             # Publishing requires the same durable evidence checkpoint as Day
             # review. Keep the captured source policy; this is not an approval.
             from tubeforge.pipeline.channel_safety import disclosure_record, read_audio
@@ -1097,7 +1097,9 @@ class PipelineOrchestrator:
     def _reference_assets(self, job: PipelineJob, package: ContentPackage, cancellation_requested=None) -> None:
         """Prepare optional real-imagery plates (never failing the job), then keep the contact sheet for review."""
         topic = package.reference_short
-        reference_short.write_options(self._reference_dir(job), show_sources=job.request.show_source_credit, watermark=job.request.channel_watermark, mascot=job.request.show_mascot, style=job.request.video_style)
+        from tubeforge.media import watermark as watermark_module   # the Studio choice is snapshotted into the job here
+        mark_text, mark_style = watermark_module.for_request(job.request)
+        reference_short.write_options(self._reference_dir(job), show_sources=job.request.show_source_credit, watermark=mark_text, mascot=job.request.show_mascot, style=job.request.video_style, watermark_style=mark_style)
         plates = self._reference_plates(job, topic, cancellation_requested)
         directory = self._reference_dir(job) / "layout"
         for index, page in enumerate(reference_short.layout_review(topic, directory), 1):
@@ -1585,6 +1587,18 @@ class PipelineOrchestrator:
         worker_id = getattr(check, "worker_id", None) or getattr(owner, "worker_id", None)
         clock = getattr(check, "clock", None) or getattr(owner, "clock", None) or (lambda: datetime.now(UTC))
         return worker_id, clock
+
+    @classmethod
+    def _watermark_arguments(cls, job: PipelineJob) -> dict:
+        """``{"watermark": mark}`` only when the job has one, so a producer that predates the option is called exactly as before."""
+        mark = cls._watermark_for(job)
+        return {"watermark": mark} if mark is not None else {}
+
+    @staticmethod
+    def _watermark_for(job: PipelineJob):
+        """The job's watermark (Studio -> Watermark), or None: nothing is drawn unless the request carries text."""
+        from tubeforge.media import watermark as watermark_module
+        return watermark_module.from_options(*watermark_module.for_request(job.request))
 
     def _kahani_music_checkpoint(self, job: PipelineJob):
         """Freeze the existing catalogue selection before script generation."""

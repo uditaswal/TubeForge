@@ -150,11 +150,17 @@ def cmd_render(args) -> int:
         mix = mixed.mix
         return (mix.T if mix.ndim == 2 else mix), mixed.voice
 
+    from tubeforge.media import watermark as watermark_module
+    mark = None
+    if args.watermark_text:
+        mark = watermark_module.Watermark(watermark_module.clean_text(args.watermark_text), args.watermark_position, args.watermark_font, args.watermark_color,
+                                          args.watermark_weight, args.watermark_size, args.watermark_italic, args.watermark_opacity)
+
     outputs = run.run(plan, args.out, provider=provider_for(args.provider, args), tts=tts,
                       resample=lambda x, a, b: mastering.resample_soxr(x, a, b), master=master,
                       polish=polish, aligner=aligner, allow_short=args.allow_short, draft_substitute=args.draft,
                       size=(1080, 1920) if args.portrait else (1920, 1080), captions=not args.no_captions,
-                      minimum=args.min_seconds, maximum=args.max_seconds, credits=args.music_credit,
+                      minimum=args.min_seconds, maximum=args.max_seconds, credits=args.music_credit, watermark=mark,
                       allow_placeholders=args.provider == "placeholder", log=lambda m: print(m, flush=True))
     print(json.dumps(outputs.report, indent=2, default=str))
     print(f"final: {outputs.final}")
@@ -179,6 +185,14 @@ def main() -> int:
             p.add_argument("--kokoro-model", type=Path, default=REPO / "models/kokoro-v1.0.int8.onnx"); p.add_argument("--voices", type=Path, default=REPO / "models/voices-v1.0.bin")
             p.add_argument("--speed", type=float, default=1.0); p.add_argument("--lang", default=None, help="Kokoro language code (default: hi for hm_/hf_ voices, en-gb for b*, else en-us)")
             p.add_argument("--no-captions", action="store_true"); p.add_argument("--no-music", action="store_true")
+            p.add_argument("--watermark-text", default=None, help="draw this watermark text (one line, up to 40 characters); off unless given")
+            p.add_argument("--watermark-position", default="top-left", help="top-left, top-center, top-right, middle-left, middle, middle-right, bottom-left, bottom-center, bottom-right or moving")
+            p.add_argument("--watermark-font", default="inter", help="inter, roboto, open-sans, montserrat, poppins, oswald, playfair-display, bebas-neue or anton")
+            p.add_argument("--watermark-color", default="white", help="white, cream, grey, cyan, amber, gold, green, red or dark")
+            p.add_argument("--watermark-weight", type=int, default=700, help="300, 400, 500, 700 or 800")
+            p.add_argument("--watermark-size", type=float, default=3.0, help="text height as a percentage of the frame width (1.8 to 6)")
+            p.add_argument("--watermark-opacity", type=int, default=45, help="15 to 100")
+            p.add_argument("--watermark-italic", action="store_true")
             p.add_argument("--music", type=Path, default=None, help="use this track as the bed instead of the generated one"); p.add_argument("--music-credit", default="", help="credit line for the description (title, artist, licence, link)")
             p.add_argument("--min-seconds", type=float, default=570.0); p.add_argument("--max-seconds", type=float, default=840.0)
     args = parser.parse_args()

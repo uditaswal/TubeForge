@@ -1,0 +1,9 @@
+{
+  "path": ".agents/skills/yt-plan",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "e16ae20a2f2c3ac63f2c0cbb600b6b2387ac965d967645cca03f5c3c6dbb6522"
+    }
+  ]
+}

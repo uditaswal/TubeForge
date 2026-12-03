@@ -43,7 +43,9 @@ def runtime(client, html, marker="const form=document.querySelector('#batchForm'
     context.add_callable('_error', lambda message: errors.append(message))
     cookie = 'tubeforge_csrf=' + client.cookies.get('tubeforge_csrf', '')
     context.eval(DOM.replace('COOKIE', json.dumps(cookie)))
-    script = next(script for script in re.findall(r'<script>(.*?)</script>', html, re.S) if marker in script)
+    scripts = re.findall(r'<script>(.*?)</script>', html, re.S)
+    # the batch-plans page carries several scripts (pick the one holding `marker`); the Day-review page has exactly one
+    script = next((item for item in scripts if marker in item), scripts[0])
     context.eval(script)
     def run(expression=None):
         if expression:

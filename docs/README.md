@@ -1,8 +1,16 @@
 # Documentation
 
-Public documentation. Start with the [project README](../readme.md).
+Start with the [project README](../readme.md). Current operational guides are linked below; plans and evidence describe their stated point in time and may not reflect the current release.
+
+- [Architecture, runners and integrations](architecture.md)
+- [Licensing and attribution](licensing.md) and [moving to another machine](migration-notes.md)
+- [Content skills contract](content-skills-contract.md)
+- [Developer scripts](../scripts/README.md)
+- [Shared agent skills](../agent-kit/README.md)
+- [Code map and graph](code-graph/CODE_MAP.md)
 
 - [Reference-video intake operator workflow](operations/reference-intake.md) and [LF1 acceptance evidence](long-form-lf1-review.md) — real metadata/caption intake, supplied transcript fallback and immutable review; video generation remains a later phase
+- [Importing finished videos into Generations](importing-videos.md) — `scripts/import_videos.py` manifest tool, read-only entries, backup, undo
 - [Long-form and reference-video implementation plan](long-form-reference-video-plan.md) — 10–15 minute production, original link-based adaptations, usage budgets and Codex/Claude task ownership (planned capability)
 - [Long-form core task interfaces and acceptance](long-form-next-ten-core-tasks.md) — reference/usage/context/chapter contracts and local evidence for the next ten Codex tasks
 - [Long-form editorial proposal](long-form-editorial-proposal.md) and [LF0 local acceptance evidence](long-form-lf0-acceptance.md) — story/packaging/prompt policy, frozen examples and next intake boundary

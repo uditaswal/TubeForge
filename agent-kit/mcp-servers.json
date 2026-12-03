@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "servers": {
+    "earshot": {
+      "command": "EARSHOT_EXECUTABLE",
+      "args": ["mcp"],
+      "env": {"EARSHOT_THREADS": "1", "EARSHOT_OFFLINE": "1", "OPENBLAS_NUM_THREADS": "1", "NUMBA_CACHE_DIR": "KIT_CACHE/numba"},
+      "capabilities": "Local sound synthesis. Listening requires separately installed optional models; never silently download them."
+    },
+    "openverse": {
+      "command": "EARSHOT_RUNTIME_PYTHON",
+      "args": ["KIT_ROOT/tools/openverse.py", "mcp"],
+      "capabilities": "Read-only public image/audio search retaining source and licence metadata."
+    }
+  }
+}

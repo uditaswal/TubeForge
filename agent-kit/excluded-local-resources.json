@@ -1,0 +1,898 @@
+[
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_letterpress_circus.gif",
+    "bytes": 1293520,
+    "sha256": "40648f7ab2e36a34a8952f22ecfbcdcce08ed76b0796cf5fda23248716a9dbbc",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/comic_rocket.jpg",
+    "bytes": 1719120,
+    "sha256": "509ee8eaff8bccb18bee94b8135bac59ee1e2f74f0a2a9b0184bc0a6bde48f3a",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_blueprint_lighthouse.gif",
+    "bytes": 802890,
+    "sha256": "61f2a1522767a8dfc61ca9f80e5c687d70e294e110a93836b99a99a809ce07a6",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_bawansiqian.gif",
+    "bytes": 3258062,
+    "sha256": "315f99b29d2c270d3327366b529d81c296af4c26df37c3c4394dff4916463ec6",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_grainbook_duck_pond.gif",
+    "bytes": 949148,
+    "sha256": "4adfa5792110c626723a45ae4f916be4489c3a6c9184591249eed9b66094de3c",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/dreamhills_long_walk.jpg",
+    "bytes": 1152516,
+    "sha256": "9a5c456be971bff37f04aefdb10d7f62efe37c2bac5570296c042e84bd206b1e",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_macpaint_garden.gif",
+    "bytes": 439549,
+    "sha256": "d5cabd4cb48c73d8f5cc720f605b6103363f81856e2f063057386c77393a8d65",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_anime_summer.gif",
+    "bytes": 1165938,
+    "sha256": "7c239079b332a1f247d17793502a74e3698166234303c753e9fbf622af235040",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_blackfigure_games.gif",
+    "bytes": 695726,
+    "sha256": "76760c8cc1875b6d59e590edc1b07a20ba70b4ad5ce1aca9095103ca710b83b8",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_oil_wheatfield.gif",
+    "bytes": 2410220,
+    "sha256": "e3ad8c5ee77ba3c7cbf90acb720e94365654bb80296f2f358c736ad6b5096560",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_morph_water_cycle.gif",
+    "bytes": 328351,
+    "sha256": "54e9319626e9845d222cf28ae9c7721761328047df155109948a655ae1353b5b",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_grading_math_quiz.gif",
+    "bytes": 1171425,
+    "sha256": "d626eb1014799227cd2060cf1dea4234681805d3748c4073d73c330f6a89a3d8",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_colortown_festival_steps_wide.gif",
+    "bytes": 1042862,
+    "sha256": "50f931d92731966216e88dbeb95c5680277c517470de2fef6f569f4594cab23c",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_poetichalloween_ghost_jar.gif",
+    "bytes": 1212232,
+    "sha256": "7a9da78380567f749df595df94b997ba32d071581bb9343b296fbf5fea9ad551",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_moon_river.gif",
+    "bytes": 534037,
+    "sha256": "5450164946f75298f5abe76ec20f829963842c846702c5c0a7e78c64ff2a8be2",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_dreamhills_long_walk_noon.gif",
+    "bytes": 841772,
+    "sha256": "a95680815e4426c9d1aa67566f1a35b167ee87f45558bf008abb5d24b5a56d89",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_cartoon_toaster.gif",
+    "bytes": 1898500,
+    "sha256": "70a9f2e4ca048ba2b4036b5610d70cd13385af6cd1ebba066c90fab49431a801",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_soft3d_rise.gif",
+    "bytes": 1962797,
+    "sha256": "bcddd59ce835962a7b916a652b4c0382ed96ceff1a492f5a973f3f07fc7e6d5f",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_crt_weather.gif",
+    "bytes": 779125,
+    "sha256": "e65f8a9fcf29a745f3ceb50d6fbedc400fcaf260762ad3a7f653b65fbd3ab77e",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_sunlitgreen_stream_steps.gif",
+    "bytes": 984903,
+    "sha256": "9fbafae098459976d9e64d734e6541c54a931edceff667e7986ea89b2eb3919b",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_colorpencil_dessert.gif",
+    "bytes": 1654794,
+    "sha256": "d6e718eaf10bcf95ea8365bd03dc0620e770e0b2926d5c8e3b807dd0e578e67f",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_cave_hunt.gif",
+    "bytes": 800853,
+    "sha256": "84dbe682e587caeb77081c797babcfb27c18add50d30b6c22fb30823b4466dc6",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_tomb_harvest.gif",
+    "bytes": 1854185,
+    "sha256": "23704ec5cfdd0cf77f6b11e400b6ca03e5e2b60e201d00f8b5cf747e95f508a2",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/crayon_picnic.jpg",
+    "bytes": 1904557,
+    "sha256": "e54d54060bad6bbd4e2852e16cf54446467ee06ca03f710f1df32bbdb20b176b",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_cyanotype_botanicals.gif",
+    "bytes": 1316456,
+    "sha256": "f3d0ab4f2215f455d89662b66c5c4131227e16dc5d025b9291c9a4a9ee0eaa3d",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/oilpastel_warm_cup.jpg",
+    "bytes": 1180434,
+    "sha256": "ccfcaa1ef355a44959e927ea9d04b9aab82e1cda67f950127e311fd6c6d079bd",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_xray_luggage.gif",
+    "bytes": 1130854,
+    "sha256": "3c42a2e55a90b51d5a9bbe96ffe37968197b03daa9080749732aff350f4f132e",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_aurora_morning.gif",
+    "bytes": 835996,
+    "sha256": "e41fd32a889a36abff17c918e3d05d843ddcdce0edf3c9f93b1a044a772c5b75",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_flexoki_pour_over.gif",
+    "bytes": 577396,
+    "sha256": "a1ec582ed841a943c44c1fa88ed9f5a8507b276785fe1a28360b58325413ade8",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_stitch_sampler.gif",
+    "bytes": 2575142,
+    "sha256": "5cf67c158570f4d2acbbc453fd492c5beef31241bf8414abbb57e4400c4e3ed7",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_lineprinter_launch.gif",
+    "bytes": 389347,
+    "sha256": "0c430500e3766ce1571865d85e5a0c9cf0435ddb5f750cf679e04064944f2134",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_ballpoint_board_game.gif",
+    "bytes": 620287,
+    "sha256": "5fea42b7a3dc1cea13d3a19501de23c817a5aef0fa919515a56650c302b55998",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_cyberpunk_neon_street.gif",
+    "bytes": 1879040,
+    "sha256": "91d9184c6fc9115ee8038ef2382e66ab6104b42befafff4310da425968ac0d75",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_pixel_rainy_cafe.gif",
+    "bytes": 133473,
+    "sha256": "160a9010d868a58b97676eca270d66a30b9a1ccfd5d4e3c28c4f996a674264de",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_isometric_weather_island.gif",
+    "bytes": 314151,
+    "sha256": "8860a1e17a6f3df1f38230cb7c02ed7f2de54a9d0454eb070d74b43b65bb5110",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/patch_camping.jpg",
+    "bytes": 1279420,
+    "sha256": "550f22e6dbb40591b06b791f62dcf6a9bb0f5937f32191dddc59510d117b1e69",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_codex_ornithopter.gif",
+    "bytes": 507476,
+    "sha256": "7d9cb8b4151c59c3bac6a16fd8dec7f5328461d20f9c52fb29850c0f22de68a1",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_sketchbook_kite_day.gif",
+    "bytes": 307597,
+    "sha256": "19e44494e2c927e5eec5caa8cb4427fa3bb10145701c4f6fa39e8e48845f470f",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/pencilbook_tortoise_crossing.jpg",
+    "bytes": 1256730,
+    "sha256": "1f6ac39f737f24461e8b459f6d84096f2354244af51f5964c05faa7f2beff64d",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_watercolor_washes.gif",
+    "bytes": 638997,
+    "sha256": "2a7d862ea92982fabcee8535682b8ed4153c982bb7256c505938b90adec02de4",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_synthwave_coastline.gif",
+    "bytes": 1219419,
+    "sha256": "9f6882d1de91ae11274b4f845748c73892f9309149d9ea5ce7b6c821ff4db8d7",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_panel_radio.gif",
+    "bytes": 1606616,
+    "sha256": "453085582d50c865eb186e5eff30838c18e8a6cf10d59f8c32d4066b9ea1e343",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_chalk_lesson.gif",
+    "bytes": 1253217,
+    "sha256": "5d1f92fade7db796d132c48644dcd3f5fdf5aeffd7e40669cdef44fb71032e9c",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_penwash_neighbours.gif",
+    "bytes": 772550,
+    "sha256": "0909933d2502be5d947d2af35cb3d2d71379dbfc2aeb98d8993d32b127bd25c4",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_shadowpuppet_cuju.gif",
+    "bytes": 1756474,
+    "sha256": "e0b8e43bf5e9e2b0822582b242fce0dab0317b88563f3f97f72b7a28ea59693f",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_patch_camping.gif",
+    "bytes": 998657,
+    "sha256": "492a9b7c2775b20116b89828666f2031c3b1959a5cc6bdafe4222a18bccfb0ad",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/colortown_festival_steps.jpg",
+    "bytes": 1208261,
+    "sha256": "6c72985b36cd6603a58bc5fa30f376963eae78365bd8ec9aae9c8da253e77abc",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_pencilbook_tortoise_crossing.gif",
+    "bytes": 986667,
+    "sha256": "69cac8f5cc031b781931d897214fbd326d1d9ecddeb5f779f6f962987a8ff21a",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_sticker_market.gif",
+    "bytes": 1314330,
+    "sha256": "e844cf65a7394be3fe79c81b7bfd657e216f4700db2cf21c2824ac82bf6e99e4",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_sunlitgreen_window_seat_late.gif",
+    "bytes": 1073350,
+    "sha256": "c2fa01bbce19c5f0b43dd95d3b117be9172123fd2c2873a4035884f6a03893e7",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_bauhaus_form_colour.gif",
+    "bytes": 444728,
+    "sha256": "df25234fcc74fb912f13be3d6864573bd5a8b7939ee1920eb6201db4acfdb28f",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_nocturne_lava_sea.gif",
+    "bytes": 1183878,
+    "sha256": "167d46678f0d2af6ae421e81071fa30d6b9c28ba8e4ba56926c61350a5b95423",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_stainedglass_seasons.gif",
+    "bytes": 1818356,
+    "sha256": "8e42c51162c4bfb11c0874d8f16e5c7970b8b9eb5624f3958c0de62e473c99ca",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_clay_lighthouse.gif",
+    "bytes": 1867029,
+    "sha256": "527596f50f8ca8746a77e5df7c14afff155bb2203de5569b6673a561ad321571",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_pastelvignette_marmalade_scarf.gif",
+    "bytes": 538616,
+    "sha256": "117665e7b721744fbc318fa5d6b3e45582f8546cbb70dabb951826cdca89d3a0",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_canvasboard_moving_plan.gif",
+    "bytes": 1470098,
+    "sha256": "5a3e8a478d96ce4ebd73c8795128b6d5d2c16f3fa8060936b786a4656e8d5473",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_pastelui_packing.gif",
+    "bytes": 351257,
+    "sha256": "e12b9b7aa223b0881de29024e8e76cd68f51429cfb7b871819458cfa01c36f40",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_rubberhose_morning.gif",
+    "bytes": 1542341,
+    "sha256": "71636420b09143bd1616730f52251f926f38132360eabd444959d5822a8a8093",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_crayon_picnic.gif",
+    "bytes": 1329541,
+    "sha256": "fe78e70d91b016d1c2e6fbe30358f3c3c91101869ebeb3745b5453ec0b0e5ca8",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_vhs_birthday.gif",
+    "bytes": 1924912,
+    "sha256": "875aa18ad3f0c4269b78ecbd171c35aaec43dff02a92da040dcc3d04bc9b2667",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/grainbook_snow_walk.jpg",
+    "bytes": 1907378,
+    "sha256": "08f96736b6f9f06d7761b301e758a1d677544c628d3e0c37a9ed09bef01c4c1f",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_drybrush_noodle_counter.gif",
+    "bytes": 377339,
+    "sha256": "e2fcd6cec7ed25e512291f95b63ff49f49994ca47892a5c70ba1ec7d337cd596",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_spotillo_rainy_saturday.gif",
+    "bytes": 202147,
+    "sha256": "e5cc25300fb1d5c31b81577361d1e5d65eaf90423f66f30c45de35d5939dda21",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_thermal_kitchen.gif",
+    "bytes": 689774,
+    "sha256": "015743686772c7cc1bc396bed24e47a366b2fb76b553737cac1a6029c5669439",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_lowpoly_canyon.gif",
+    "bytes": 1632605,
+    "sha256": "5c92d0f9dd8244807892f5cd6e12e99baee4dce816234842b24d670f78b453cb",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_mosaic_harbor.gif",
+    "bytes": 1570091,
+    "sha256": "060abd5c75951e15b7720513112cb1f853e09c972c2005f21a91daa61dedfa61",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_illuminated_starchart.gif",
+    "bytes": 846765,
+    "sha256": "1ddd0e62d611bdada4333cd126aa016b6bc13b107cefd6ca8488975cc2db0def",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_watercolor_autumn.gif",
+    "bytes": 3787385,
+    "sha256": "6347524a8f8fec5eacad314a8815e22f3e04a99eb885ec9d18b4dcb4acf06352",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_constructivism_radio.gif",
+    "bytes": 519876,
+    "sha256": "04888be8300477c313c2150bcb600ae3ff2d4d4a7b537a05f06ea9e934b291a6",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_silhouette_family.gif",
+    "bytes": 525225,
+    "sha256": "452434e124e427bbbf3371e531b6f8c5db8f2976b1babca8ed799e716a706822",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_notebook_brewing.gif",
+    "bytes": 1997589,
+    "sha256": "8b81d04e5233b4ca60fddb88dae165ad259e48efd16b80c167d48e30f16463aa",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_obsidianui_reading_notes.gif",
+    "bytes": 333687,
+    "sha256": "e219dbded44a6769175d39db14e2a7b2e97289c54a0cd2afb732a1960427f9e1",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_comic_rocket.gif",
+    "bytes": 1790749,
+    "sha256": "bf80b0194630441cc4b7a33df360a0cc4b94f60daba049395d4e2aafc265a7cf",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/mosaic_harbor.jpg",
+    "bytes": 1459887,
+    "sha256": "7d595077b5c09bd975b6ad84e2af5edba7a2949f700375b861e631122c75204d",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_bluebook_shared_umbrella.gif",
+    "bytes": 1039293,
+    "sha256": "ecf4d3672d8aa40e39f97327c2857a4c2fc2e94de3e734289e89f52ec7acaafd",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_dreamhills_long_walk_night.gif",
+    "bytes": 838695,
+    "sha256": "ab1db5b67c3bf34e6c9b1e2f0b020d45075c911bcaa22a2216799672893689d3",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_storybook_acorn.gif",
+    "bytes": 562442,
+    "sha256": "0d285694926b0219984e5b68d758fab92596cad2896a3ee20e46fc5ae4dd7c3d",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_perler_strawberry_coaster.gif",
+    "bytes": 1043729,
+    "sha256": "6d77963f63b7832f2d9e2ab5a21d03c3c8c45e0c614b8450da8230ded5ec62df",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_grainbook_snow_walk.gif",
+    "bytes": 1104855,
+    "sha256": "192b1add10434ec40390129944c461ea84b33df2c41da4d617ebdfe12ba86167",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_graphite_bicycle.gif",
+    "bytes": 1263001,
+    "sha256": "88808975816ff36bd7970637c3c7d1477a63f4026c61b028bef9779d8b6a6d1a",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_ukiyoe_fuji.gif",
+    "bytes": 1563871,
+    "sha256": "b3a9f863acf8bb5bbf1996a87d1a74d9c755e65e7ac74ae0514aa6d021fda1ce",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_petroglyph_migration.gif",
+    "bytes": 1507886,
+    "sha256": "d32a85751489d3f6db672be51a866fa2a22b69a2baf4dbcf786e624efc5a0152",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_dreamhills_long_walk.gif",
+    "bytes": 803797,
+    "sha256": "bf1dc0cbd087e5f5559f601cf451c465c07e3a24faab41c6bc5421e3c5340855",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_delft_canal.gif",
+    "bytes": 1559628,
+    "sha256": "da34c4a16df748f0b12c2c751960cc963110429073ff1dd64220a03a2b5aa56a",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_sunlitgreen_window_seat.gif",
+    "bytes": 1144886,
+    "sha256": "6ea062a83a0674f153ff877920749a7dbe2a571bb57391c22af884a66eeccce5",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_twilight_paper_kite.gif",
+    "bytes": 874017,
+    "sha256": "b36a49b7b6d0a1c3cfa5077917c34b4707554735763c520e22e24827a8d416fb",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_artdeco_express.gif",
+    "bytes": 1431720,
+    "sha256": "2dbbf57abd0e196fe1d47c66d0e113ace809ffd224147f449866d7902e735e90",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/grainbook_duck_pond.jpg",
+    "bytes": 1288399,
+    "sha256": "d11849b89022f918368fa902ffa46d9bc69fce0138afcceae5dad425761689fa",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_newscollage_curiosity.gif",
+    "bytes": 949407,
+    "sha256": "0112bab583c73e2a1556a0184aa86b2b8aa58eaabc66ee6a0a0f80adb6c9cfd2",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_oilpastel_warm_cup.gif",
+    "bytes": 434816,
+    "sha256": "52e4a04d0e5c35527dd6aca906ce0d65dc5f6a4958b1790ddca5ea96b8ed8243",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_editorial_ideas.gif",
+    "bytes": 1590480,
+    "sha256": "93000dabb17227e5eeae9efa3256aac33fee5866fcda61615e7d55790fbabf50",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_papercut_balloons.gif",
+    "bytes": 1178389,
+    "sha256": "62da945e61c09c6bc472e4705d61cb431e6b6a901607579c313c90144ee2c6d8",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_popart_cat_moods.gif",
+    "bytes": 667530,
+    "sha256": "11f198d8b90773d8009a2a14aa980f48597f98a435e8cc53289def7a723e1732",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/dreamhills_long_walk_night.jpg",
+    "bytes": 1229457,
+    "sha256": "c211d41c9e46a1a8feb255436ea6183b79bc70baa87b256533c74c9c6b36997e",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_jiangnan_spring_water.gif",
+    "bytes": 1572462,
+    "sha256": "53dc09f3d09d990f3b3181265dc5967422f9f0c3b01a9241cddd045aab4d5642",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_stencil_kite.gif",
+    "bytes": 1251489,
+    "sha256": "82b54c95a7a83419262462d7459559cd0de40aa76cdb5c00f2d2444914f86e1c",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_sketchbook_reading_hour.gif",
+    "bytes": 333567,
+    "sha256": "8fe14fc599d4f10464f40c166c402e0058e64e89e880702541d08afdc6f0f00b",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_gouache_rainy_day.gif",
+    "bytes": 1787414,
+    "sha256": "a824625db63115a660f04e916f1a810c54e0e182e47c3d45d8a90ded82e8c6da",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_flatvector_night_camp.gif",
+    "bytes": 539293,
+    "sha256": "8a6842ed2f3f7dd685f680cfe0c0e681d62bc39383dbe370211594cc711760d1",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_linocut_snowy_village.gif",
+    "bytes": 1435251,
+    "sha256": "27c28d974fee4633ca515880f17bc6049ecca730653d9876ef3a3ac0e675f651",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_lineart_paper_plane.gif",
+    "bytes": 233860,
+    "sha256": "cba746a6a643153ab65d81e1f0ef6699c861a6dea0f1c081f0be5e9d5371a141",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "claude-drawing-skill",
+    "path": "examples/drawing_overlay_city_map.gif",
+    "bytes": 1893072,
+    "sha256": "2f3cdcac45bebee6a75e3f5f7c602e18717037ed8a26d4e46ef230a61f2cdfe9",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "huashu-art-motion",
+    "path": "assets/\u5168\u98ce\u683c\u603b\u89c8.jpg",
+    "bytes": 1615447,
+    "sha256": "99512979c3ffd709ace498647cca95b4a31e45ebe435c0ce77f9522470f93f7e",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "huashu-art-motion",
+    "path": "assets/showcase/monet.gif",
+    "bytes": 5351144,
+    "sha256": "524e4e69ce9a2eecad6bdb2709db6587ba49aed59843a164f5e9c5b90b7a33c2",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "huashu-art-motion",
+    "path": "assets/showcase/egypt.gif",
+    "bytes": 4965668,
+    "sha256": "256b946e2543192153f276dc46e0af98837c934ddb9e2e2c0c9843f0557cd54b",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "huashu-art-motion",
+    "path": "assets/showcase/mario-combo.gif",
+    "bytes": 3094450,
+    "sha256": "55b5ae17a3969a59c31f0dac870af1ea913d72446917a815e703384458b6ea36",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "huashu-art-motion",
+    "path": "assets/showcase/clawd-vangogh.gif",
+    "bytes": 7699296,
+    "sha256": "d4ccfd7ae1b7a481e659124c0e759736ed7ae894689b36971cf0a76bfe358526",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "huashu-art-motion",
+    "path": "assets/showcase/hero.png",
+    "bytes": 1668625,
+    "sha256": "3b6b42bfb00f84925aebe2a10f85052dc6b4efb492e86f581f21f652b6686407",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "huashu-art-motion",
+    "path": "assets/showcase/mario-pipe.gif",
+    "bytes": 4054279,
+    "sha256": "d89e5016810a3079e738aa9aad38312f2096d00dee22e752ef9befac8faf0a03",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "huashu-art-motion",
+    "path": "assets/showcase/clawd-trex.gif",
+    "bytes": 7498304,
+    "sha256": "6e3355bc8a9d8378bf2e23ca6a9b6601293c5638ea3d5db3fb164fc4826377f0",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "huashu-art-motion",
+    "path": "assets/showcase/pixel.gif",
+    "bytes": 2652588,
+    "sha256": "3eec9eb90adfa528ee7e660bb00a81128a07dcedada6273395bb623014a12db1",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "huashu-art-motion",
+    "path": "assets/showcase/clawd-dawn.gif",
+    "bytes": 3410125,
+    "sha256": "5d512f5c2949c9576a03c970d646175a9f2755877010b359cc9282445944f252",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "huashu-art-motion",
+    "path": "assets/showcase/mario-claude.gif",
+    "bytes": 2110438,
+    "sha256": "f63f2f464c1d7b477578d07359d85712086a39b615669f1d3bb015290c54741f",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "huashu-art-motion",
+    "path": "scripts/engine/lib/fonts/NotoSansSC-900.woff",
+    "bytes": 1394104,
+    "sha256": "d2d8a42438b18b65b6577434df4e41bb08c6b5051281757849af00ab743bb58f",
+    "reason": "runtime font dependency"
+  },
+  {
+    "skill": "huashu-art-motion",
+    "path": "scripts/engine/lib/fonts/NotoSansSC-700.woff",
+    "bytes": 1425340,
+    "sha256": "dd0d39a9780eb995c499af0c20cca93b1dfdda865da70871a20890b3e406b968",
+    "reason": "runtime font dependency"
+  },
+  {
+    "skill": "huashu-art-motion",
+    "path": "scripts/engine/lib/fonts/NotoSerifJP-600.woff",
+    "bytes": 4415000,
+    "sha256": "dce02fcc08d8629226ef017472eef25b5bc152d1c32a742075fcda8f351f87d0",
+    "reason": "runtime font dependency"
+  },
+  {
+    "skill": "huashu-art-motion",
+    "path": "scripts/engine/lib/fonts/NotoSansSC-500.woff",
+    "bytes": 1416188,
+    "sha256": "928d841b1ec663ebce82593568cbc19749fe652f88b8ec960723b7d87b551512",
+    "reason": "runtime font dependency"
+  },
+  {
+    "skill": "huashu-art-motion",
+    "path": "scripts/engine/lib/fonts/NotoSansSC-800.woff",
+    "bytes": 1426988,
+    "sha256": "b57f9c645b1a4967a3c8914ed41f24d109394a8175e36af08f93e40803e84664",
+    "reason": "runtime font dependency"
+  },
+  {
+    "skill": "huashu-art-motion",
+    "path": "scripts/engine/lib/fonts/LXGWWenKai-500.woff",
+    "bytes": 2098296,
+    "sha256": "734bd187392579417ac83effe31d37b9de43c7b290bcb400800456511ed79e8f",
+    "reason": "runtime font dependency"
+  },
+  {
+    "skill": "impeccable",
+    "path": "scripts/data/font-index.json",
+    "bytes": 1100013,
+    "sha256": "47edbdfaf27073c47033d1ac7dfee881be49e2dcbda7671d1157300481dde6da",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "ui-ux-pro-max",
+    "path": "scripts/__pycache__/reasoning_contract.cpython-313.pyc",
+    "bytes": 8084,
+    "sha256": "422ca7d05cd30ab8d14d4bab8df411fa08f522455398754690bdae17586d87a2",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "ui-ux-pro-max",
+    "path": "scripts/__pycache__/design_system.cpython-313.pyc",
+    "bytes": 92140,
+    "sha256": "87425067c5f501f4d089c27a85de1e6a996e8b0c7e0a9214df17b24444e9e0f5",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "ui-ux-pro-max",
+    "path": "scripts/__pycache__/core.cpython-313.pyc",
+    "bytes": 48409,
+    "sha256": "2695d50745dba4020168cb283f57b44ae95863df71545a0b40e07bc02558b14b",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "vox-director",
+    "path": "assets/showcase-money.mp4",
+    "bytes": 8493950,
+    "sha256": "edbfb331b2141d58aa094828e334f655353922bb0a8a2797250aeee3f0c58df9",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "vox-director",
+    "path": "assets/showcase-tang.mp4",
+    "bytes": 7928635,
+    "sha256": "389357e4edb94b7a35762ca1dab73d46895033bfbe98917b502eed7808247c4c",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "vox-director",
+    "path": "assets/showcase-football.mp4",
+    "bytes": 8257315,
+    "sha256": "09dcd4f56500aa58ac9797ce29444d7c608e6deca900495ab4459e3ff23d5a06",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "vox-director",
+    "path": "assets/showcase-silicon-valley.mp4",
+    "bytes": 6144834,
+    "sha256": "78351172100e389b3e793bac6289e7bf38c5f8e940812a43f7fcf046066f3c79",
+    "reason": "cache/generated preview"
+  },
+  {
+    "skill": "huashu-art-motion",
+    "path": "release-manifest.json",
+    "bytes": 61215,
+    "sha256": "d1b2701c7681406a720e1b4e41cf47d258133e3bfc23f01323bb9eea86dcb8e4",
+    "reason": "Original generated distribution inventory is superseded by this collection's resource manifests; original fonts/previews are not vendored."
+  }
+]

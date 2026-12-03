@@ -1,0 +1,29 @@
+{
+  "path": ".agents/skills/yt-script",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "463a41ba60b0d2936c56e64d130e0c6aa48ce16e7c97867534d75396786d46d2"
+    },
+    {
+      "path": "automation.md",
+      "sha256": "636038bd69acdcf76aa06aa85250938d13ecaec39dc394bb53f71a2712e5a6d0"
+    },
+    {
+      "path": "hooks.json",
+      "sha256": "76c47b4ad410a8856c9d27aa489d7c447b3ebe30a9024f03e2d59fefe267f5cb"
+    },
+    {
+      "path": "hookscore.py",
+      "sha256": "8205dca03de1d5d8e25614e7c0d8d40fd756a99b838320462195b342d5eb0545"
+    },
+    {
+      "path": "kahani-v1.md",
+      "sha256": "6464e75d8e415f0e9ba2c7b6ea4de98a02c6587e5fb5f3800d06e9c700f32893"
+    },
+    {
+      "path": "long-form-v1.md",
+      "sha256": "91d385ad2e42852f3cf4ee80d88059a86fcfa686daa8e2eb1ba9a52f0e680328"
+    }
+  ]
+}

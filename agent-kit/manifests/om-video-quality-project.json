@@ -1,0 +1,13 @@
+{
+  "path": ".agents/skills/om-video-quality",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "f755cc86ded9f03531240241ad078a623489f5ef8c5542717d6401dfcad073b8"
+    },
+    {
+      "path": "qa_check.py",
+      "sha256": "6a3fed710284ea4df2cc946ecf4d9c087cdde684a0230445d76e4e9195461779"
+    }
+  ]
+}

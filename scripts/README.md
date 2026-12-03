@@ -5,6 +5,12 @@ production worker entry points.
 
 | Script | Purpose | Preconditions |
 | --- | --- | --- |
+| `import_videos.py` | Register finished video files as read-only Generations entries | Manifest, configured local database; see [import guide](../docs/importing-videos.md) |
+| `code_graph.sh` | Query or rebuild the tracked structural code graph | See [code map](../docs/code-graph/CODE_MAP.md) |
+| `restart_stack.sh`, `stackctl.sh` | Operate the local Compose stack and runner | Configured host; inspect the script before use |
+| `run_claude_runner.sh` | Start the Claude host runner | Configured authenticated Claude CLI and project environment |
+| `with_disk_tmp.sh` | Run host tools with disk-backed temporary storage | Writable host temporary directory |
+| `test_focused.sh` | Run a focused test selection | Project test environment |
 | `test_offline_workflow.sh` | Fake-provider local pipeline smoke; automatically approves local gates | Isolated stack, authentication disabled, fake content/voice/media, publishing disabled |
 | `test_script_config.sh` | Example invocation of the offline smoke helper | Same isolated environment |
 | `render_scene_fixture.py` | Render a script-bound scene fixture and six-tile contact sheet for local visual review | Project Python environment, FFmpeg, and a fixture with exact package/source hashes; output belongs under ignored `data/` or `artifacts/smoke/` |

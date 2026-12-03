@@ -1,0 +1,38 @@
+{
+  "title": "हनुमान जी ने पूरा पर्वत क्यों उठाया?",
+  "accepted_plan_path": "docs/evidence/kahani/t11-plan.json",
+  "accepted_plan_sha256": "252387ad684baf2eb7e47ad430b1c902d243255d99c17a51dc1d74df513d950b",
+  "status": "Illustrative still studies; not an automatically approved replacement for any production artifact.",
+  "engine": {
+    "library": "p5.brush",
+    "version": "3.3.2",
+    "build": "standalone",
+    "repository": "https://github.com/acamposuribe/p5.brush",
+    "revision": "df7e4a47e3b969fbcc357c8076808de919f6f06b",
+    "file": "vendor/brush.js",
+    "sha256": "2406188c6433853408606b332f8525f751875cb2935b6a8b96115203f0375d37",
+    "license": "MIT; vendor/LICENSE.md"
+  },
+  "compositions": [
+    {
+      "scene": "choice",
+      "accepted_scene": 5,
+      "narration": "लेकिन पर्वत पर पहुँचते ही औषधियाँ अदृश्य हो गईं। हनुमान जी उन्हें पहचान नहीं पाए।",
+      "purpose": "Herb-identification dilemma; similar plants, not a falsely highlighted obvious cure."
+    },
+    {
+      "scene": "lift",
+      "accepted_scene": 6,
+      "narration": "उन्हें क्रोध आया, और उन्होंने पर्वत का पूरा शिखर ही उखाड़ लिया। फिर वे आकाश में उड़ चले।",
+      "purpose": "The mountain is uprooted and supported by the raised palm."
+    },
+    {
+      "scene": "flight",
+      "accepted_scene": 6,
+      "narration": "उन्हें क्रोध आया, और उन्होंने पर्वत का पूरा शिखर ही उखाड़ लिया। फिर वे आकाश में उड़ चले।",
+      "purpose": "Whole mountain carried on the return journey."
+    }
+  ],
+  "permission": "Operator approved a bounded one-time software-WebGL exception for three 2D PNG stills on 1 Dec 2026. No video, 3D scene, paid calls or model generation.",
+  "visual_revision": "Respectful devotional study requested by operator: dignified expression, clear tilak, mukut and open supporting palm. Artistic revision only; no production artifact approval or narration change."
+}

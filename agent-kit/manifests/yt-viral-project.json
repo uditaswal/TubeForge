@@ -1,0 +1,13 @@
+{
+  "path": ".agents/skills/yt-viral",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "191286f72e9df6ae2ab8192530b0526a7a4a45e23145c2ec65f7d0f74b671f2a"
+    },
+    {
+      "path": "swipe.py",
+      "sha256": "8035c0868f66929d8b63dfa4997c8b1abc3ac29a19165ba17487242616cb0d96"
+    }
+  ]
+}

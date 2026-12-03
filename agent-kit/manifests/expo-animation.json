@@ -1,0 +1,21 @@
+{
+  "path": "agent-kit/skills/expo-animation",
+  "files": [
+    {
+      "path": "LICENSE",
+      "sha256": "4ff5bdb7887ec1435c9cab0e8d1a7caee704d894d65c2a008ccc68b1cc2f260b"
+    },
+    {
+      "path": "RECIPES.md",
+      "sha256": "4db141cb346d49231c94a95aaa50844b85a71c47ec543e9f9f5a1f453abc9883"
+    },
+    {
+      "path": "SKILL.md",
+      "sha256": "b0eb338ddd3f324361f01de2ee63af1956cfa13efff8e2b39dff4d3ac8314c8d"
+    },
+    {
+      "path": "agents/openai.yaml",
+      "sha256": "7667e1a159300ee640ffb6ed4f81281dfdc0e3a789d4f3e5179c32ab3565795a"
+    }
+  ]
+}

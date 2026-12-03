@@ -1,0 +1,9 @@
+{
+  "path": "agent-kit/skills/threejs-textures",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "43b4fde95cf9fe42b05f38fe6a6c6d5f36eb062cb15b3fd21a0eed376a5d1d9b"
+    }
+  ]
+}

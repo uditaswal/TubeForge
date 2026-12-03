@@ -1,6 +1,6 @@
 # TubeForge
 
-TubeForge is a self-hosted video production workspace for creating and reviewing vertical Shorts and clips. It combines a Creator Studio dashboard, a job queue, local media processing and optional publishing integrations.
+TubeForge is a self-hosted AI-assisted video production and content management workspace for creating, reviewing and organizing Shorts and clips. Creator Studio combines a job queue, local media processing, scheduling and optional platform integrations. It is designed for modest Linux hosts as well as larger machines: rendering and local models have workload-dependent memory and storage requirements, and no minimum hardware certification is claimed.
 
 A typical Short starts with a brief, moves through script review and preview approval, and produces a final video for review. The Clips workflow finds candidate moments in a longer source and renders vertical clips. Publication requires separate review and approval. Kahani production needs the updated worker image plus a local multilingual Whisper model; when a Kahani script is available for review, open it from the job card before approving. Its narration is read-only in this review, and approval applies to the exact script shown. If source verification was turned off for that job, Day review treats the operator’s material as the evidence and does not claim an originality check was performed; the audio-license and exact-video checks still apply.
 
@@ -41,6 +41,7 @@ git clone https://github.com/uditaswal/TubeForge.git
 cd TubeForge
 mkdir -p data models
 cp .env.example .env
+chmod 600 .env
 ```
 
 Place the Piper model and its `.onnx.json` file in `models/`. Edit `.env` for any integrations you intend to use. The sample Pixabay value is a placeholder and should be replaced with a valid key or left empty.
@@ -79,7 +80,9 @@ Reference bundles can be imported with `tubeforge import-reference --folder <dir
 
 Clipping, upload preparation and scheduling have different provider and account requirements. See [Clips](docs/clips.md), [batch plans](docs/batch-plans.md), and [platform integrations](docs/operations/platform-integrations.md).
 
-Clip delivery requires a clip-specific rights/disclosure review and a verified clip QA report. On the migration branch, open the Clips job’s “Review clip rights and disclosure” section after creating its Publishing thumbnail. Check the evidence, then explicitly approve the video, thumbnail and declaration. The worker now measures clip QA, replacing legacy placeholder reports when it reaches quality review. Real three-clip Docker acceptance remains pending; see the migration plan. Identical video bytes registered to another job are rejected so that a job cannot inherit another job’s rights review. See the [migration plan](docs/peakcut-adoption-plan.md).
+Clip delivery requires a clip-specific rights/disclosure review and a verified clip QA report. Open the Clips job’s “Review clip rights and disclosure” section after creating its Publishing thumbnail. Check the evidence, then explicitly approve the video, thumbnail and declaration. The worker now measures clip QA, replacing legacy placeholder reports when it reaches quality review. Real three-clip Docker acceptance remains pending; see the migration plan. Identical video bytes registered to another job are rejected so that a job cannot inherit another job’s rights review. See the [migration plan](docs/peakcut-adoption-plan.md).
+
+A small watermark can be added to a video while you create it in Studio ("Watermark", off by default). The text defaults to your channel name, and you choose the font, colour, boldness, size, strength, italics and place (nine positions or moving corners), with a preview of the areas the phone apps cover. It applies to Story, Kahani and Docu videos ([details](docs/watermark.md)).
 
 Music catalogue uploads accept tracks without licence details; unknown rights are displayed as not recorded. Supplying details remains optional. The operator is responsible for use of supplied recordings.
 Batch music selection delegates mood/ranking metadata to the existing shared music library and uses only tracks registered in the publishing catalogue. Missing library metadata leaves the pipeline default. Standard and Kahani requests retain explicit track choices for retries. Kahani freezes the selected catalogue checksum before script generation and refuses a changed or missing file; “no music” stays silent and the unset choice uses the existing synthesized default. This adapter is implemented; real local artifact acceptance is recorded in `docs/storyline-autopilot-acceptance.md`. The supplied tracks have filename-inferred tags that have not been listening-reviewed; the operator reports permission from Star Plus. The local music files and catalogue are specific to the checkout mounted by the running stack.
@@ -119,11 +122,22 @@ python -m pytest
 
 Install the optional extras needed for your workload. On hosts with a small RAM-backed `/tmp`, run tests through `scripts/with_disk_tmp.sh`. Configuration is under `config/`, and `TUBEFORGE_CONFIG` selects the configuration file.
 
+## Architecture and integrations
+
+Codex or Claude CLI host runners produce structured scripts and scene plans; the worker validates and renders them locally with shared media stages. Kokoro and Piper provide local speech, and FFmpeg handles media processing. HyperFrames is used by the Kahani rendering path; its React templates use a Remotion compatibility shim. The optional Docu command can request images via Codex CLI or use operator-supplied images. CLI authentication can reuse an operator’s existing setup and avoid embedding a model API key in the application, but provider usage, costs, availability and terms still apply. See [architecture and integrations](docs/architecture.md).
+
+Dashboard passwords are hashed and connected-account credentials are encrypted. Keep `.env` private; agents must not read real secrets. Agent rules alone cannot prevent access by a process running as the same OS user. See [security](SECURITY.md).
+
 ## Documentation
 
 | Topic | Guide |
 | --- | --- |
 | Documentation index | [docs/README.md](docs/README.md) |
+| Architecture, AI runners and integrations | [docs/architecture.md](docs/architecture.md) |
+| Scripts and operator tools | [scripts/README.md](scripts/README.md) |
+| Agent skills and development | [agent-kit/README.md](agent-kit/README.md) |
+| Content production contract | [docs/content-skills-contract.md](docs/content-skills-contract.md) |
+| Code map for agents | [docs/code-graph/CODE_MAP.md](docs/code-graph/CODE_MAP.md) |
 | Clips | [docs/clips.md](docs/clips.md) |
 | Batch plans and review | [docs/batch-plans.md](docs/batch-plans.md) |
 | Reference video intake | [docs/operations/reference-intake.md](docs/operations/reference-intake.md) |
@@ -142,3 +156,12 @@ In **Media tools**, browse the existing music catalogue, upload an audio file an
 See [series profile workflow](docs/storyline-profiles.md) for Studio-connected profiles, episode editing and reviewed publishing deadlines. Integration validation is recorded in [acceptance](docs/storyline-autopilot-acceptance.md).
 
 Media tools → Voice sample pipeline → **Hindi Kahani samples** previews the canonical local Hindi voices. Batch profiles and episode editors load voices for their selected pipeline. Hindi preview needs the local Kokoro models; missing models report an error rather than use an English or paid fallback. Samples are cached by voice, language, model identity and speed.
+
+## Licence
+
+TubeForge-authored code is **source-available** under the [PolyForm Noncommercial License 1.0.0](LICENSE): you may read, run and modify it for
+non-commercial purposes (including evaluation and learning). Commercial use, including offering it as a service, needs the author's written
+permission. This is not an OSI open-source licence. Bundled third-party code, skills, fonts and media keep their own licences and copyright
+holders, which the PolyForm licence does not replace; [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists them with their status and
+[docs/licensing.md](docs/licensing.md) explains how to add third-party material and keep attribution. Skills whose terms forbid redistribution
+(for example Anthropic's computer-use and browser skills) must not be added.

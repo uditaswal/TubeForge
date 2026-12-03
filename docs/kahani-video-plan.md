@@ -34,7 +34,7 @@ Everything ends at Day review, as today.
   - `ln -s ../Youtube_Video_Producer/models models` (`tubeforge-dev` has no venv; the primary checkout does)
   - `ln -s ../Youtube_Video_Producer/.venv-benchmark .venv-benchmark`
   - Copy the YuNet model if the clips tests are needed (see `docs/HANDOFF.md`).
-  - `doc-internal/` is git-ignored. Read `../tubeforge-dev/doc-internal/CONTENT_SKILLS_CONTRACT.md` from there.
+  - Read the tracked `docs/content-skills-contract.md`.
 
 ## Status
 
@@ -288,7 +288,7 @@ Then mark T4 BLOCKED for the operator.
 **Goal:** the writer returns narration plus a T5 scene plan in one call.
 
 **Read first:**
-- `../tubeforge-dev/doc-internal/CONTENT_SKILLS_CONTRACT.md` (binding);
+- `docs/content-skills-contract.md` (binding);
 - `.agents/skills/yt-script/`;
 - `providers/content/` (output unwrap, exact-script mode).
 

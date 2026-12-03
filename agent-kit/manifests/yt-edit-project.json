@@ -1,0 +1,13 @@
+{
+  "path": ".agents/skills/yt-edit",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "5417a43e858d65b3be1c9835d36bbef4deaf381ecc7f8a70154c70a4eda3470f"
+    },
+    {
+      "path": "deadair.py",
+      "sha256": "61d13cd77e7c31e5e12b6e9e016c7d1ffb92d4a5ec5597dd69b98545c81eb9c3"
+    }
+  ]
+}

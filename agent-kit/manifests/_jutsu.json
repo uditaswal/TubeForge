@@ -1,0 +1,425 @@
+{
+  "path": "agent-kit/skills/_jutsu",
+  "files": [
+    {
+      "path": "VERSIONS.md",
+      "sha256": "835f414dbe2b86275433ad041b9b0501526de161ca3ce40d8110f09f14b45b2e"
+    },
+    {
+      "path": "canvas-generative/SKILL.md",
+      "sha256": "ed1c384706688bff70ddc165ef8ffe2aa6ddbc9dac06ff9c3bccb44d6f522e21"
+    },
+    {
+      "path": "canvas-generative/references/algorithms.md",
+      "sha256": "0de2b469554f796ca8a4220625d0a24d7e9fcc670bbaebe9df41e41871a4eb55"
+    },
+    {
+      "path": "compose-graphics/SKILL.md",
+      "sha256": "6e022c3e18a5611722b2a7d554c9a22b13ed9c0c9f785857187eebf1bee404cf"
+    },
+    {
+      "path": "compose-graphics/references/agsl-recipes.md",
+      "sha256": "74b91463f08149f112925345a46ee32909d7d53b219e8152d75ec36383ac0d2f"
+    },
+    {
+      "path": "compose-graphics/references/canvas-generative.md",
+      "sha256": "4436203dc5c93c0a80b28c6a8cb71c5104188030301883fd66dcc5d3a9bc6cda"
+    },
+    {
+      "path": "compose-graphics/references/m3-expressive-deep.md",
+      "sha256": "b706accdccf3f1af5bed0fa8c3d3aebf994c9006761c13a7b73eb237e255c770"
+    },
+    {
+      "path": "compose-motion/SKILL.md",
+      "sha256": "abdb1d53ffa83a5ab6ccafd435a9f130d73a08afecd22fc6df19d53000293f35"
+    },
+    {
+      "path": "compose-motion/references/gestures-compose.md",
+      "sha256": "eb5e7b23952db8f029c5165ac368a90c661f5cb08f66c6ca3adc255eb7581b7b"
+    },
+    {
+      "path": "compose-motion/references/recomposition-and-anim.md",
+      "sha256": "a73843d4d25a1cc59012c7a64c252f4a0d9f808a5a9098cc6398d5c9c99b5ff6"
+    },
+    {
+      "path": "compose-motion/references/shared-transitions.md",
+      "sha256": "1f6b1a8badb70b4988ca107e8e9527de586d8cf2076555789fb72dfaaa17de46"
+    },
+    {
+      "path": "compose-multiplatform/SKILL.md",
+      "sha256": "a92bd631372d0d5d1500f20d2609bfeb139e3303840eabade51149c85f7f1a36"
+    },
+    {
+      "path": "compose-multiplatform/references/cmp-interop.md",
+      "sha256": "23cdb3fb37a12e88db535b7ec508b818c38c0d4d7009490b529301fc5836bb69"
+    },
+    {
+      "path": "compose-multiplatform/references/cmp-platform-quirks.md",
+      "sha256": "8ff703aa0e61663605700d2816a2a25a4834556ef5c30905d20fe89aa7a2bbd8"
+    },
+    {
+      "path": "css-native/SKILL.md",
+      "sha256": "d6869299cc76cf10fb88888791e64cd9648049a838371ec26ce27b9c6845abf8"
+    },
+    {
+      "path": "css-native/references/modern-css.md",
+      "sha256": "7417cea704aa5ba721e9ffa84e1385b0ade6a45387f68b7a83bcbc549839bf87"
+    },
+    {
+      "path": "design-audit/SKILL.md",
+      "sha256": "2fece54e0d0cd005afa36bb259beaead511ebb8a5edbfbd3ec9213f9cf3b3b16"
+    },
+    {
+      "path": "design-audit/scripts/audit.py",
+      "sha256": "09d0bc7e717f8e4edd83e193a203508a0d8045978752696e2790b9c346e7ec75"
+    },
+    {
+      "path": "design-audit/scripts/tests/test_audit.py",
+      "sha256": "274187ae77fe5a2930b97cac9b39be3a45fc2aca6aa148136932ed2537ed53f7"
+    },
+    {
+      "path": "desktop-principles/SKILL.md",
+      "sha256": "23a54e63b4f430994ad45d0567d169a6d6332523908876dd336153eac5decb34"
+    },
+    {
+      "path": "desktop-principles/references/keyboard-patterns.md",
+      "sha256": "3acfb1a2342668dbaddf6ef9c42c6d99b562de50a7b8aca6c674206601873d9b"
+    },
+    {
+      "path": "desktop-principles/references/multi-window.md",
+      "sha256": "5c069e2780f16bc8462e9d35d31b92c7e4e183119d62b7117afaf133534e4fe1"
+    },
+    {
+      "path": "framer-motion/SKILL.md",
+      "sha256": "9cab4c969621e47e91a7455bf4c65d591f9da560918a641a4baf2270b4e9430d"
+    },
+    {
+      "path": "framer-motion/references/api.md",
+      "sha256": "24482a5d2ba5416fbc437d28a6c6c377a2534ddd62878682e2b24f92cd861c63"
+    },
+    {
+      "path": "gsap/SKILL.md",
+      "sha256": "3bb575e5b5f68afc02d1c6f7538eb3e9c4f3086791f5a588d0d70bcab8857ea9"
+    },
+    {
+      "path": "gsap/references/core.md",
+      "sha256": "7f66e95dd457e65610e073ed46a050ac929d9da026b3457a9d3b63d51b9b034f"
+    },
+    {
+      "path": "gsap/references/plugins.md",
+      "sha256": "229c18f2ac804e30734674a0b2e8588a7b2af8d2bd0a082c2b8131e7bb53ea8c"
+    },
+    {
+      "path": "gsap/references/scrolltrigger.md",
+      "sha256": "d490ac65ce4ac013c119757f44d18aa2ef1b655656af508da64b6ed78e6c2487"
+    },
+    {
+      "path": "gsap/references/timeline.md",
+      "sha256": "394a7e3a6a39f912cbebe518061a7eae8ef703880958a5e9660991ab27724c0f"
+    },
+    {
+      "path": "mobile-principles/SKILL.md",
+      "sha256": "fcb80d415f04999cfa668630d298cbd22390daa48345ac83f890812169c8e3be"
+    },
+    {
+      "path": "mobile-principles/references/accessibility-mobile.md",
+      "sha256": "ff8136eb63df2fab85419796a40b7c6c0325dd64f0994ef55f14cc984d2e171d"
+    },
+    {
+      "path": "mobile-principles/references/gestures-deep.md",
+      "sha256": "380cfc846a4b5eb8232a0359e9978432f2a562ccccb5f6f5f8ed180df71266af"
+    },
+    {
+      "path": "motion-principles/SKILL.md",
+      "sha256": "da789e4612bf6b8e192769f2e766a10c54ca2648341a6d067e91999d878fa0f9"
+    },
+    {
+      "path": "motion-principles/references/designers.md",
+      "sha256": "e7df9e53bd3e9d9dc17ef3a2510d00f1ad3a6ba6bf5b4b75a8e5abcc456cffaa"
+    },
+    {
+      "path": "motion-principles/references/easing-guide.md",
+      "sha256": "ea03e1289e8adec19cfaaa6d7d4328cf31bead89650d4b4dffb9ecc6dce37065"
+    },
+    {
+      "path": "motion-principles/references/enter-exit-recipes.md",
+      "sha256": "bb2d3e08a13f12ec7e864cfd1a6cbbe217a2f32837c9f0620f0dee27bf0e42e1"
+    },
+    {
+      "path": "orchestration/SKILL.md",
+      "sha256": "76a4632ebfe8fbf78d5afc845a01188f484593daa43a2bda7b7c39831d2ba730"
+    },
+    {
+      "path": "orchestration/references/evidence.md",
+      "sha256": "53fda82e900bf529ce144fe849b2e473b9ce3ac1c7f9be6c1cb0035b4035d2ed"
+    },
+    {
+      "path": "orchestration/references/impeccable.md",
+      "sha256": "76d03bf7d07d23029b2770cbfbd43602782ed88e55dcc67811e83e43bf0c2468"
+    },
+    {
+      "path": "orchestration/references/material.md",
+      "sha256": "5bb666918682db2fcc4034aacb830933ff1e64913a473ae035450a3623222570"
+    },
+    {
+      "path": "orchestration/scripts/brief.mjs",
+      "sha256": "92fdd7d3fcb0cac6894b7868540ca931d65de779535ff097c4082f086630d933"
+    },
+    {
+      "path": "orchestration/scripts/shoot.mjs",
+      "sha256": "744ffe6e6292b46e805e606f90c991400de80a8cddd60476d3d49c956205aa50"
+    },
+    {
+      "path": "orchestration/workflows/build.js",
+      "sha256": "445906ba9fd6b5bbb1645ecac56118c31201af9a6f1224025658cdf0d308c3be"
+    },
+    {
+      "path": "orchestration/workflows/refine.js",
+      "sha256": "bc4727dc56e85d077c0c89aa957468c6052e38ee5ef909e5f0b09539c7fdab68"
+    },
+    {
+      "path": "orchestration/workflows/research.js",
+      "sha256": "779d9d9855a6b6ccf4ceb2ac69a4bbbbcfcd38434b7632d82afda2933c9bc3f5"
+    },
+    {
+      "path": "orchestration/workflows/review.js",
+      "sha256": "caffbe770da8c1d3f4859aaa0ca0a211cdfb0ed6d67c1b618bc1b4ffc1453338"
+    },
+    {
+      "path": "orchestration/workflows/verdict.js",
+      "sha256": "93e5e61034753fcc78d314e96df920c71b842fe5fd184a6457503362009b9641"
+    },
+    {
+      "path": "swiftui-graphics/SKILL.md",
+      "sha256": "bdd55686860216c56c9f01790815f97c015708d56eb3b625be9e6aff9c66a55d"
+    },
+    {
+      "path": "swiftui-graphics/references/canvas-swiftui.md",
+      "sha256": "e507b315a7fd5d4b73df80555f818f47af44dcdcf2f834f4d826a44bccd9a2ae"
+    },
+    {
+      "path": "swiftui-graphics/references/liquid-glass-deep.md",
+      "sha256": "ef0a700e6c56f569951128af0e4e264875e013d1cd4b56c0f755614fd8dee5f1"
+    },
+    {
+      "path": "swiftui-graphics/references/metal-recipes.md",
+      "sha256": "a356efd287406857645d1a857cb5ccd991a6d4a63fe24b376ce3080ef68767f2"
+    },
+    {
+      "path": "swiftui-motion/SKILL.md",
+      "sha256": "4b1affe4fedf8b91b357b0f9832191289c7bf104c9d9b1917c40be6ffdbe24a4"
+    },
+    {
+      "path": "swiftui-motion/references/gestures-swiftui.md",
+      "sha256": "da77dc9e848c1d2ff45ec2d003b161fa58a1a9ed7aa0cc129712656c1a3a5fae"
+    },
+    {
+      "path": "swiftui-motion/references/phase-keyframe-deep.md",
+      "sha256": "acc2e9954b14c04b81acfc9bd078ea042726af8161f55073b4a80503d6d01b19"
+    },
+    {
+      "path": "swiftui-motion/references/springs-cheatsheet.md",
+      "sha256": "3a4208d5c1abc1ac5ee69b75fb6a7e3ad29f5cdfcf0d44bcd728f6586f0d5891"
+    },
+    {
+      "path": "tells/SKILL.md",
+      "sha256": "269050507ce55939bfa65d93889ac33c5a7de3568c928f33e92aea6bc1789a52"
+    },
+    {
+      "path": "tells/references/web.md",
+      "sha256": "90cabdc0045e5eb4ef6f323385a9a9c400455df81937df9bb4ae7171c62b3b39"
+    },
+    {
+      "path": "threejs-r3f/SKILL.md",
+      "sha256": "bfa2cfcfb5f804cf970f4c80228410395f88e46de567aaccdbfd16e123d2dc26"
+    },
+    {
+      "path": "threejs-r3f/references/scene-setup.md",
+      "sha256": "b9cfdd208dfe0aa5e219358955e91c096e0484d882d849898c24af62a39c23dd"
+    },
+    {
+      "path": "threejs-r3f/references/shaders.md",
+      "sha256": "50812b378f8c9368bed5857a672ab944eb314b3c74fad5b4a4b63d43e0529df7"
+    },
+    {
+      "path": "ui-ux-pro-max/LICENSE-upstream.txt",
+      "sha256": "738f69dfa83db5c347c678fb9d90e560877059f0de93a327c39001bff92dc014"
+    },
+    {
+      "path": "ui-ux-pro-max/SKILL.md",
+      "sha256": "506136c567494cb6dc1e5ee99a328b0009cd10ef42d4df42710507b86acc08ba"
+    },
+    {
+      "path": "ui-ux-pro-max/UPSTREAM.md",
+      "sha256": "9dcb10e76a7beaf0e4decedebee8f52cc74a77d14135d9bcc671d928435d498e"
+    },
+    {
+      "path": "ui-ux-pro-max/data/app-interface.csv",
+      "sha256": "2a17ef810dab715ce1f339861817a8fbe3ccc38142b70517301e874803e838ac"
+    },
+    {
+      "path": "ui-ux-pro-max/data/charts.csv",
+      "sha256": "a70ef7460b0eaaea8614f86a0d09a4bc38b467804179762464b5ca45b491baac"
+    },
+    {
+      "path": "ui-ux-pro-max/data/colors.csv",
+      "sha256": "cb26759805217edaaa31b09836aec09eab0fe245c58f5884e9a16ef802c6e26a"
+    },
+    {
+      "path": "ui-ux-pro-max/data/google-fonts.csv",
+      "sha256": "3fd2898fb0fdd31ba758bf05cfcd2b58cd0f038a20cf08e417d09e5a8a4a509e"
+    },
+    {
+      "path": "ui-ux-pro-max/data/icons.csv",
+      "sha256": "f376c29fb4df37b4bdb366a5aa70cb211ba3dd8b435390aaa03152a64b07d2e8"
+    },
+    {
+      "path": "ui-ux-pro-max/data/landing.csv",
+      "sha256": "121a2cac7cf21050234b5f80e7b4e182f10123536032e0f9ad862ad3aec9677d"
+    },
+    {
+      "path": "ui-ux-pro-max/data/motion.csv",
+      "sha256": "6452fbd8028ab71d52993775340e1bc40a150d92be8d4b4cb8710620fd1a7512"
+    },
+    {
+      "path": "ui-ux-pro-max/data/products.csv",
+      "sha256": "e9749e4fd8f7d4c94919c25ebd347a4adaddb671e7b01d33fbc2c87d447e6667"
+    },
+    {
+      "path": "ui-ux-pro-max/data/react-performance.csv",
+      "sha256": "904c8afcda229629545912dde0e8ac37503757131f0169f80b016f1f58c4fd3f"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/angular.csv",
+      "sha256": "9de35bbda536ced9af7642d88b7675cefa3e18c370ab40c0875f75ab473f0fd6"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/astro.csv",
+      "sha256": "6b587e32df201b6e5e7b2ed187b65eee8e6d55dcd6cc16bde29fc25e0f911dae"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/avalonia.csv",
+      "sha256": "6bfa40ec6609fcb59e52a38281edcc3a3e5b5e56341304fe5628b32cb9b1f875"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/flutter.csv",
+      "sha256": "fe36d404c799781e8ba6e9a8179b45799ed5126a545528550cd2eb0f2346e8c5"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/html-tailwind.csv",
+      "sha256": "7aef38e75c53559470afcfa91580a9917ca8b7dbf8b92110389e23e93703ac52"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/javafx.csv",
+      "sha256": "5545e331b2479eb431ca45203799ce1b0ab1e369045ab7735d5a9f85ec78f956"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/jetpack-compose.csv",
+      "sha256": "6c8fd4b0391c342c12b0af15610cd5becbeccaef0bbe8dcfc01d928c3195d93e"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/laravel.csv",
+      "sha256": "3e9f551b5232136f7b5ce1304c5e1bf5a83bd63c0dc02afb37502b238772d145"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/nextjs.csv",
+      "sha256": "e828ccc04843742f52f545a068e8a9ab0d2b97c0e771f7e93bf0cef74da05554"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/nuxt-ui.csv",
+      "sha256": "b9972b31e721faabc667ee2b4e93ba2af29e1df86f186c2ff608b68370f0e3a5"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/nuxtjs.csv",
+      "sha256": "f7a3f2d9542856d00199f85c6c023b7c284cc698e2e6e12d61afce2edacb24d6"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/react-native.csv",
+      "sha256": "077aefc81d194895ecf7936b3ed298b978e36961f183e3a275f8acda19b5f621"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/react.csv",
+      "sha256": "e5624ab41d33427d88e41d07581ce4eca59b37b36ab72a6ad43a9c8e2d0a1c72"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/shadcn.csv",
+      "sha256": "395c2e415ef6f48a474acccdc8eb2c7258a6ed751a5037ba171a2d8823e02ded"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/svelte.csv",
+      "sha256": "71af52d64f266c88070b91dbbaa900c2f8074b6baae9f35eaea6ba9cec6fd803"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/swiftui.csv",
+      "sha256": "c9c2d2510f8e66281a2514e8dd0125a6b653b9ef53a71281b5e7dfe003d5b569"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/threejs.csv",
+      "sha256": "c74d6ba76021f8d72c0ed12c559caecfeb6961829242acf6bcb9e99926b1a396"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/uno.csv",
+      "sha256": "5d2e0f396bb9dc5a2661204264cc0eda7cc4fa3d78152dec89d668704a41b8fc"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/uwp.csv",
+      "sha256": "debf669928871261ced9333788d5afd5784377ea1fa1b4f53993dd8f1574c0fc"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/vue.csv",
+      "sha256": "c2724915d3c11cd67263f25896cff721f787a0fdd8326002d31e9f5806dfd8f8"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/winui.csv",
+      "sha256": "2d970b08e44509d7afa53ce7feb446930b2d5e0667fa637df9aeeed65c42bbbe"
+    },
+    {
+      "path": "ui-ux-pro-max/data/stacks/wpf.csv",
+      "sha256": "ca78b5f28dc50d66900548d602d74856400097284c73e076fcfbb5a38ae5083c"
+    },
+    {
+      "path": "ui-ux-pro-max/data/styles.csv",
+      "sha256": "1bf9c1d8484a0a7a54fb67555902380446865b604c8449e47a449cb3d9c1ef88"
+    },
+    {
+      "path": "ui-ux-pro-max/data/typography.csv",
+      "sha256": "7abead73de0e43e09544f164cb60cd431674e411f1e063e555a8b44d51273328"
+    },
+    {
+      "path": "ui-ux-pro-max/data/ui-reasoning.csv",
+      "sha256": "06e4369445388ba9b7a57347510b125b7a2145bbf8546a327ba50292503b204a"
+    },
+    {
+      "path": "ui-ux-pro-max/data/ux-guidelines.csv",
+      "sha256": "e01943c433b2cad3040f19389b3b0455673758a569b7a927b5bedf65c989cb96"
+    },
+    {
+      "path": "ui-ux-pro-max/references/pro-rules.md",
+      "sha256": "bc56db7cb40c5f4d8d4f6229f5c7072865278488fe5b97c76d3a38eb596da4fc"
+    },
+    {
+      "path": "ui-ux-pro-max/references/quick-reference.md",
+      "sha256": "b01ad594cc069d18786d5e8865356cc511226ba6f48d328fd975d31aae8e5781"
+    },
+    {
+      "path": "ui-ux-pro-max/scripts/core.py",
+      "sha256": "64c149019196ee24647464a27278eb96d3b4638ded73ebfc35ccd2bc99c083a9"
+    },
+    {
+      "path": "ui-ux-pro-max/scripts/design_system.py",
+      "sha256": "fcdb279eb9691dffd6c80c333d29a4e5567368e38d724520c60013c8b1aaf242"
+    },
+    {
+      "path": "ui-ux-pro-max/scripts/search.py",
+      "sha256": "69a349d69543f35f45a12c0c82922c550d1b0a16a2b37f6b1406afb2ad2919c8"
+    },
+    {
+      "path": "ui-ux-pro-max/scripts/tests/test_core.py",
+      "sha256": "ce60ac571164cf35e8c866550ad989fa686706a56fa48df4fdf76444b94fdd8d"
+    },
+    {
+      "path": "ui-ux-pro-max/scripts/validate_data.py",
+      "sha256": "f1b5e0916f3c2f8271416f93f6ff9ebf3311a68a943a19c1b83f16823cbb05a7"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # LF0 local design acceptance — 7 November 2026
 
-This record covers the contracts/budget baseline and the completed editorial proposal originally assigned to Claude. The operator asked Codex to take over that assignment. It does not accept a production script, media artifact, publishing package or live deployment. Current implementation status remains solely in `doc-internal/design_doc/tubeforge-publishing-design.md`.
+This record covers the contracts/budget baseline and the completed editorial proposal originally assigned to Claude. The operator asked Codex to take over that assignment. It does not accept a production script, media artifact, publishing package or live deployment. Current focus and open items are in `docs/HANDOFF.md`.
 
 ## Inputs and branch review
 
