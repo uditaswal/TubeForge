@@ -25,7 +25,7 @@ _MAIN_HTML = '''<main>
 <p id="googleStatus" class="sub" role="status" aria-live="polite">Loading…</p>
 <div class="setting"><div class="setting-row"><label>Language <input id="gLang" type="text" maxlength="12" aria-label="Language code" placeholder="hi-IN"></label><label>Model <input id="gModel" type="text" maxlength="80" aria-label="Model name"></label><label>Voice <input id="gVoice" type="text" maxlength="80" list="gVoices" aria-label="Voice name" placeholder="pick one or type a name"></label></div>
 <div class="setting-row"><label>Speaking style <input id="gPrompt" type="text" maxlength="300" aria-label="Speaking style"></label><label>Speed <input id="gRate" type="number" min="0.5" max="2" step="0.05" aria-label="Speaking rate"></label></div>
-<p class="sub">Audition these first (a starting list, not a ranking): __GOOGLE_AUDITION__. Gender is shown only where Google's documentation gives it; nothing says how a voice sounds in Hindi, so play a sample. A single generation or batch short can pick its own voice (Studio: Voice source, Google voice; batch plans: <code>voice_source:</code>, <code>google_voice:</code>).</p><datalist id="gVoices">__GOOGLE_VOICE_LIST__</datalist><div class="setting-row"><button type="button" id="gSave">Save voice</button><button type="button" id="gPlay" class="secondary">Play sample</button><button type="button" id="gCheck" class="secondary">Check key (free)</button><span id="gUsage" class="default"></span></div>
+<p class="sub">Audition these first (a starting list, not a ranking): __GOOGLE_AUDITION__. Gender is shown only where Google's documentation gives it; nothing says how a voice sounds in Hindi, so play a sample. A single generation or batch short can pick its own voice (Studio: Voice source, Google voice; batch plans: <code>voice_source:</code>, <code>google_voice:</code>). While Speaking style is left at the default "warm, welcoming tone", Kahani stories use this storyteller direction instead: <em>__GOOGLE_STORYTELLER__</em> Write your own to override it.</p><datalist id="gVoices">__GOOGLE_VOICE_LIST__</datalist><div class="setting-row"><button type="button" id="gSave">Save voice</button><button type="button" id="gPlay" class="secondary">Play sample</button><button type="button" id="gCheck" class="secondary">Check key (free)</button><span id="gUsage" class="default"></span></div>
 <div id="gState" class="state" role="status" aria-live="polite"></div><audio id="gAudio" controls hidden></audio></div></section>
 </main>'''
 
@@ -217,7 +217,7 @@ def _with_google_voices(html: str) -> str:
     """Fill the Google voice picker from the one voice list (``google_tts.GEMINI_VOICES``)."""
     first = ", ".join(gtts.AUDITION_FIRST)
     options = "".join(f'<option value="{name}">{name}{f" ({gender})" if gender else ""}</option>' for name, gender in gtts.GEMINI_VOICES)
-    return html.replace("__GOOGLE_AUDITION__", first).replace("__GOOGLE_VOICE_LIST__", options)
+    return html.replace("__GOOGLE_AUDITION__", first).replace("__GOOGLE_VOICE_LIST__", options).replace("__GOOGLE_STORYTELLER__", gtts.STORYTELLER_PROMPT)
 
 
 def render_settings_html(username: str | None = None) -> str:

@@ -157,6 +157,8 @@ See [series profile workflow](docs/storyline-profiles.md) for Studio-connected p
 
 Media tools → Voice sample pipeline → **Hindi Kahani samples** previews the canonical local Hindi voices. Batch profiles and episode editors load voices for their selected pipeline. Hindi preview needs the local Kokoro models; missing models report an error rather than use an English or paid fallback. Samples are cached by voice, language, model identity and speed.
 
+**Kahani audio and narrator.** Kahani Shorts use the reel audio by default (tight pacing, drone bed, licensed sound effects on the story's beats, a pitch accent on the question word and key words, a closing boom). In Studio, New generation, **Narrator, audio and music**, choose **Audio style**, **Voice source** (local Kokoro or Google) and a **Google voice** per video; batch plans take `audio_delivery:`, `voice_source:` and `google_voice:`. The paid Google voice needs `GOOGLE_TTS_API_KEY` in `.env`; Settings, **Voice: Google (preview)** has a free **Check key** button and a sample player. See [Google voice](docs/google-voice.md), [word stress](docs/voice-emphasis.md) and [batch plans](docs/batch-plans.md).
+
 ## Licence
 
 TubeForge-authored code is **source-available** under the [PolyForm Noncommercial License 1.0.0](LICENSE): you may read, run and modify it for
