@@ -20,6 +20,7 @@ ease = lambda t: t * t * (3 - 2 * t)
 clamp = lambda t, lo=0.0, hi=1.0: max(lo, min(hi, t))
 X = {"left": 0.30, "centre": 0.50, "right": 0.70, "background": 0.50}
 HEIGHT = {"stand": 0.58, "point": 0.58, "kneel": 0.50, "crouch_lift": 0.50, "raise_mountain": 0.64, "fly": 0.34, "fly_mountain": 0.40}
+CAPTION_BAND = (1037, 1110)            # y range the phrase captions occupy; no figure may reach into it
 GRADE = {"dawn": ((255, 170, 90), 0.16), "dusk": ((255, 110, 80), 0.20), "day": ((255, 255, 255), 0.0), "night": ((20, 30, 70), 0.0)}
 
 
@@ -36,6 +37,8 @@ class Layer:
     bottom: float
     flip: bool
     height: float
+    wanted_pose: str = "stand"
+    wanted_expression: str = "calm"
 
 
 @dataclass
@@ -50,6 +53,7 @@ class SceneSetup:
     props: tuple[str, ...] = ()
     beats: list[tuple[float, str, str | None]] = field(default_factory=list)   # (seconds into the scene, action, label)
     lying: bool = False
+    carrying: bool = False             # the mountain is in Hanuman's hands in this scene (the lift and every later scene)
 
 
 MIN_ASPECT = 0.66                      # width / height of the narrowest background the camera can move over without leaving it
@@ -162,36 +166,43 @@ def build_setup(index: int, scene, duration: float, library: Library, state: Sce
     hanuman = next((m for m in members if m.character_id == "hanuman"), None)
     lying = [m for m in members if m.pose == "lie"]
     setup.lying = bool(lying) and len(lying) == len(members)
+
+    def layer(pose: Pose, x: float, bottom: float, flip: bool, height: float, member=None) -> Layer:
+        return Layer(pose, library.image(pose), x, bottom, flip, height, member.pose if member else pose.pose, member.expression if member else "calm")
+
     if hanuman is not None and scene.template == "journey":
         setup.mode = "fly"
-        pose = library.pose("hanuman", "fly_mountain" if state.carrying else "fly")
-        setup.layers.append(Layer(pose, library.image(pose), 0.5 * W, GROUND, False, HEIGHT[pose.pose] * H))
+        setup.carrying = state.carrying
+        pose = library.pose("hanuman", "fly_mountain" if state.carrying else "fly", hanuman.expression)
+        setup.layers.append(layer(pose, 0.5 * W, GROUND, False, HEIGHT[pose.pose] * H, hanuman))
         return setup
     if hanuman is not None and hanuman.pose == "raise_sword" and scene.template == "battle":
         setup.mode = "lift"
-        state.carrying = True
+        state.carrying = setup.carrying = True
         crouch, aloft = library.pose("hanuman", "crouch_lift"), library.pose("hanuman", "raise_mountain")
-        setup.layers.append(Layer(crouch, library.image(crouch), 0.5 * W, GROUND, False, HEIGHT["crouch_lift"] * H))
-        setup.layers.append(Layer(aloft, library.image(aloft), 0.5 * W, GROUND, False, HEIGHT["raise_mountain"] * H))
+        setup.layers.append(layer(crouch, 0.5 * W, GROUND, False, HEIGHT["crouch_lift"] * H, hanuman))
+        setup.layers.append(layer(aloft, 0.5 * W, GROUND, False, HEIGHT["raise_mountain"] * H, hanuman))
         return setup
     if hanuman is not None and state.carrying and scene.template in {"legacy", "journey"}:
         setup.mode = "fly"
+        setup.carrying = True
         pose = library.pose("hanuman", "fly_mountain")
-        setup.layers.append(Layer(pose, library.image(pose), 0.5 * W, GROUND, False, HEIGHT["fly_mountain"] * H))
+        setup.layers.append(layer(pose, 0.5 * W, GROUND, False, HEIGHT["fly_mountain"] * H, hanuman))
         return setup
+    setup.carrying = state.carrying
     stacked = 0
     for member in members:
-        pose = library.pose(member.character_id, member.pose)
+        pose = library.pose(member.character_id, member.pose, member.expression)
         if pose is None:
             continue
         side = member.position
         flip = (side == "left" and pose.faces == "left") or (side == "right" and pose.faces == "right")
-        if setup.lying:
-            height, x, bottom = 0.20 * H, 0.5 * W, 0.72 * H + stacked * 0.16 * H
+        if setup.lying:                    # stacked above the caption band: the first figure higher, the second below it
+            height, x, bottom = 0.20 * H, 0.5 * W, (0.60 + stacked * 0.14) * H
             stacked += 1
         else:
             height, x, bottom = HEIGHT.get(pose.pose, 0.56) * H * (0.82 if len(members) > 1 else 1.0), X.get(side, 0.5) * W, GROUND
-        setup.layers.append(Layer(pose, library.image(pose), x, bottom, flip, height))
+        setup.layers.append(layer(pose, x, bottom, flip, height, member))
     return setup
 
 

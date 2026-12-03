@@ -16,6 +16,9 @@ GRID = (3, 2)   # columns, rows of a pose sheet
 SHEETS: dict[str, list[tuple[str, str, str]]] = {
     "sheet-hanuman": [("hanuman", "stand", "front"), ("hanuman", "point", "left"), ("hanuman", "kneel", "left"),
                       ("hanuman", "crouch_lift", "front"), ("hanuman", "raise_mountain", "left"), ("hanuman", "fly_mountain", "left")],
+    # Hanuman's second sheet: a native empty-handed flight, and the expressions the plan can ask for. "pose@expression" keys; calm is the default.
+    "sheet-hanuman-extra": [("hanuman", "fly", "left"), ("hanuman", "stand@fierce", "front"), ("hanuman", "stand@grief", "front"),
+                            ("hanuman", "raise_sword", "front"), ("hanuman", "point@fierce", "left"), ("hanuman", "kneel@grief", "left")],
     "sheet-rama-lakshmana": [("rama", "stand", "left"), ("lakshmana", "stand", "front"), ("rama", "lie", "front"),
                              ("lakshmana", "lie", "front"), ("rama", "kneel", "left"), ("lakshmana", "kneel", "left")],
     "sheet-jambavan": [("jambavan", "stand", "front"), ("jambavan", "point", "left"), ("jambavan", "kneel", "left"),
@@ -27,6 +30,7 @@ BACKGROUNDS: dict[str, list[str]] = {
     "sheet-backgrounds": ["field-dawn", "hill-night", "road-night", "hill-day"],
 }
 UPSCALE = 2
+HOLDS_MOUNTAIN = {"crouch_lift", "raise_mountain", "fly_mountain"}   # poses whose picture includes the mountain it carries
 
 
 def key_sheet(image: np.ndarray) -> np.ndarray:
@@ -100,20 +104,28 @@ def _save(rgba: np.ndarray, path: Path) -> tuple[int, int]:
 def build(raw: Path, library: Path, extra_backgrounds: dict[str, Path] | None = None) -> dict:
     """Write ``library/<character>/<pose>.png``, ``library/backgrounds/<key>.png`` and ``library/manifest.json``; returns the manifest."""
     manifest: dict = {"version": 1, "characters": {}, "backgrounds": {}}
+    carriers: dict[str, tuple[np.ndarray, str]] = {}   # character -> (original-size cut of fly_mountain, faces), for a flagged fallback flight
     for sheet, cells in SHEETS.items():
         source = raw / f"{sheet}.png"
         if not source.is_file():
             continue
         image = np.asarray(Image.open(source).convert("RGB"))
         for (character, pose, faces), cell in zip(cells, split_cells(key_sheet(image), len(cells))):
-            file = Path(character) / f"{pose}.png"
+            base, _, expression = pose.partition("@")
+            file = Path(character) / f"{pose.replace('@', '-')}.png"
             width, height = _save(cell, library / file)
-            manifest["characters"].setdefault(character, {})[pose] = {"file": str(file), "size": [width, height], "faces": faces, "eyes": "closed" if pose == "lie" else "open"}
             if pose == "fly_mountain":
-                free = strip_mountain(cell)
-                file = Path(character) / "fly.png"
-                width, height = _save(free, library / file)
-                manifest["characters"][character]["fly"] = {"file": str(file), "size": [width, height], "faces": faces, "eyes": "open"}
+                carriers[character] = (cell, faces)
+            manifest["characters"].setdefault(character, {})[pose] = {
+                "file": str(file), "size": [width, height], "faces": faces, "eyes": "closed" if base == "lie" else "open",
+                "expression": expression or "calm", "holds": "mountain" if base in HOLDS_MOUNTAIN else None, "needs_native": False}
+    # a flight with empty hands is only ever drawn natively; when the sheets lack one, derive it and FLAG it (the hand is still posed to carry)
+    for character, (cell, faces) in carriers.items():
+        poses = manifest["characters"][character]
+        if "fly" not in poses:
+            width, height = _save(strip_mountain(cell), library / character / "fly.png")
+            poses["fly"] = {"file": str(Path(character) / "fly.png"), "size": [width, height], "faces": faces, "eyes": "open",
+                            "expression": "calm", "holds": None, "needs_native": True}
     sheets = {name: raw / f"{name}.png" for name in BACKGROUNDS}
     sheets.update(extra_backgrounds or {})
     for name, keys in BACKGROUNDS.items():

@@ -17,8 +17,21 @@ Voice, word timing, mix, captions timing, thumbnail and QA files still come from
 - Reel audio now includes **beat cues** (`media/delivery.py` `beat_cues`): licensed cues from `assets/sfx` on the plan's beats (flash/raise_sword to impact, place_label to chime, petals
   to sparkle, dissolve and journey scenes to whoosh), at most one per 1.2 s, quiet and eased under the voice, none in the closing; recorded in `audio-provenance.json`.
 
+## Picture checks (`rendering/cutout/qa.py`): errors stop the video, warnings are listed
+Before drawing (from the plan, the chosen art and the narration), so a wrong plan never costs a render:
+- **named-not-shown** (error): the narration names a library character the scene does not show ("तब जाम्बवान ने कहा" needs Jambavan on screen; whole words only).
+- **eyes-closed** (error): a standing, kneeling, pointing or flying figure with closed eyes (only lying figures may close them).
+- **prop-without-carrier** / **hand-posed-for-missing-prop** (error): a pose that includes the mountain used outside a lift or carry, or a pose derived by cutting the mountain out of a carrying
+  pose (the hands are still posed to hold it). The library flags such a pose `needs_native`; the fix is a native pose sheet. This is the "empty-handed flight" problem.
+- **lying-while-waking** (error): a waking line ("जागे", "उठ बैठे") with figures shown lying down. **hurt-not-shown**, **flight-not-shown**, **expression-missing**
+  (fierce or grief asked for, only calm art exists; gentle/proud/determined are covered by the calm art), **same-as-previous** (warnings).
+- **caption-overlap** (error): any figure reaching into the caption band (y 1037-1110 of 1280). **empty-scene** (error).
+After drawing (from frames sampled at 2 per second): **black-bars** and **black-frame** (errors), **frozen-stretch** (warning, still for 8 s or more).
+Every finding is written to `cutout-report.json` (`qa`). `--allow-qa-errors` records errors and renders anyway; never use it for a real Short. These checks do not replace looking at the frames:
+they cannot judge anatomy, style or whether a gesture reads well, only the rules above.
+
 ## Library (local, not in git): `data/art/cast-library/`
-Hanuman (stand, point, kneel, crouch_lift, raise_mountain, fly_mountain, fly), Rama and Lakshmana (stand, lie, kneel), Jambavan (stand, point, kneel, lie), vanara (stand, lie);
+Hanuman (stand, point, kneel, crouch_lift, raise_mountain, fly_mountain, native empty-handed fly, raise_sword, and fierce/grief art for stand, point, kneel), Rama and Lakshmana (stand, lie, kneel), Jambavan (stand, point, kneel, lie), vanara (stand, lie);
 8 backgrounds (fort-night, field-night, field-dawn, hill-night, hill-dawn, hill-day, road-night, road-dawn). Eyes are open in every pose except `lie`.
 A new character is one pose sheet (one Codex image call, about 0.5 % of the 5-hour window); prompts in `docs/cutout-sheet-prompts.md`.
 

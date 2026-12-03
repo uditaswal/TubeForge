@@ -39,6 +39,7 @@ def main() -> int:
     parser.add_argument("--reel-delivery", action="store_true")
     parser.add_argument("--fake-voice", action="store_true")
     parser.add_argument("--no-align", action="store_true")
+    parser.add_argument("--allow-qa-errors", action="store_true", help="record picture-check errors in the report but render anyway (never for a real Short)")
     parser.add_argument("--width", type=int, default=1080)
     parser.add_argument("--height", type=int, default=1920)
     parser.add_argument("--kokoro-model", default=str(REPO / "models/kokoro-v1.0.int8.onnx"))
@@ -53,7 +54,7 @@ def main() -> int:
     if not args.no_align and not args.fake_voice:
         model, threads, _ = alignment.configured_options()
         aligner = alignment.WhisperLineAligner(model, threads=threads)
-    renderer = CutoutRenderer(args.library)
+    renderer = CutoutRenderer(args.library, strict=not args.allow_qa_errors)
     started = time.monotonic()
     out = kahani_short.produce(plan, args.out, sources=package["request"]["sources"], tts=tts, renderer=renderer, aligner=aligner, width=args.width, height=args.height)
     out.report["cutout"] = {"elapsed_s": round(time.monotonic() - started), **renderer.last_report}

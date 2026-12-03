@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from tubeforge.rendering.cutout import stage
+from tubeforge.rendering.cutout import qa, stage
 from tubeforge.rendering.cutout.library import Library
 
 INTERNAL_FPS = 24
@@ -69,9 +69,10 @@ class CaptionPainter:
 
 
 class CutoutRenderer:
-    def __init__(self, library_dir: Path, *, ffmpeg: str = "ffmpeg") -> None:
+    def __init__(self, library_dir: Path, *, ffmpeg: str = "ffmpeg", strict: bool = True) -> None:
         self.library_dir = Path(library_dir)
         self.ffmpeg = ffmpeg
+        self.strict = strict            # error findings stop the video; ``strict=False`` records them and renders anyway
         self.last_report: dict = {}
 
     def _setups(self, render, library: Library) -> list[stage.SceneSetup]:
@@ -106,8 +107,11 @@ class CutoutRenderer:
         library = Library(self.library_dir)
         setups = self._setups(render, library)
         self.last_report = self._report(render, setups, library)
+        report_path = Path(silent_video).with_name("cutout-report.json")
         if self.last_report["missing_characters"]:
             raise CutoutError(f"the cast library has no art for {self.last_report['missing_characters']}; add them with a pose sheet or use another renderer")
+        findings = qa.check_plan(render.plan, setups, library)
+        self._finish_qa(findings, report_path, stage_name="before rendering")
         captions = CaptionPainter()
         chunks = list(render.chunks)
         total = round(render.duration * INTERNAL_FPS)
@@ -139,4 +143,14 @@ class CutoutRenderer:
             code = process.wait()
         if code or not Path(silent_video).is_file():
             raise CutoutError(f"ffmpeg failed: {(errors[0] if errors else b'').decode(errors='replace')[-300:]}")
-        Path(silent_video).with_name("cutout-report.json").write_text(json.dumps(self.last_report, indent=1, ensure_ascii=False))
+        findings += qa.check_video(silent_video, ffmpeg=self.ffmpeg)
+        self._finish_qa(findings, report_path, stage_name="after rendering")
+
+    def _finish_qa(self, findings: list, report_path: Path, *, stage_name: str) -> None:
+        """Record every finding in the report; stop on errors when strict."""
+        self.last_report["qa"] = [f.as_dict() for f in findings]
+        report_path.write_text(json.dumps(self.last_report, indent=1, ensure_ascii=False))
+        errors = [f for f in findings if f.level == qa.ERROR]
+        if errors and self.strict:
+            listed = "; ".join(f"scene {f.scene}: {f.message}" if f.scene else f.message for f in errors[:5])
+            raise CutoutError(f"{len(errors)} picture check(s) failed {stage_name}: {listed}" + (" ..." if len(errors) > 5 else ""))

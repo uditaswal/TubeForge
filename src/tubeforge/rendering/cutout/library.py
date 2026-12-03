@@ -14,6 +14,7 @@ POSE_FALLBACK = {"stand": ("stand",), "point": ("point", "stand"), "kneel": ("kn
                  "ride": ("stand",), "raise_sword": ("point", "stand"), "fly": ("fly", "point", "stand"), "fly_mountain": ("fly_mountain", "fly", "stand"),
                  "crouch_lift": ("crouch_lift", "kneel", "stand"), "raise_mountain": ("raise_mountain", "point", "stand")}
 GENERIC = {"soldier": "vanara"}
+EXPRESSION_ALIAS = {"gentle": "calm", "proud": "calm", "determined": "calm"}   # the calm art is drawn calm-and-determined; fierce and grief have their own art
 
 
 class LibraryError(RuntimeError):
@@ -27,6 +28,9 @@ class Pose:
     path: Path
     faces: str
     eyes: str
+    expression: str = "calm"          # the expression this art actually has
+    holds: str | None = None          # a prop drawn into the picture ("mountain")
+    needs_native: bool = False        # derived by cutting something out: the hands may still be posed for what was removed
 
 
 class Library:
@@ -40,17 +44,27 @@ class Library:
     def has(self, character: str, pose: str) -> bool:
         return pose in self.manifest["characters"].get(character, {})
 
-    def pose(self, character: str, pose: str) -> Pose | None:
-        """The best library pose for a plan pose (with fallbacks), or ``None`` when the character is not in the library at all."""
-        poses = self.manifest["characters"].get(GENERIC.get(character, character) if character not in self.manifest["characters"] else character)
+    def expressions(self, character: str) -> set[str]:
+        return {entry.get("expression", "calm") for entry in self.manifest["characters"].get(character, {}).values()}
+
+    def pose(self, character: str, pose: str, expression: str = "calm") -> Pose | None:
+        """The best library pose for a plan pose and expression (with fallbacks), or ``None`` when the character is not in the library at all.
+        ``pose@expression`` art wins when it exists; otherwise the calm art is used and the caller can see ``Pose.expression`` differs."""
+        expression = EXPRESSION_ALIAS.get(expression, expression)
+        name = character if character in self.manifest["characters"] else GENERIC.get(character, character)
+        poses = self.manifest["characters"].get(name)
         if not poses:
             return None
         for candidate in POSE_FALLBACK.get(pose, (pose, "stand")):
-            if candidate in poses:
-                entry = poses[candidate]
-                return Pose(character, candidate, self.root / entry["file"], entry["faces"], entry["eyes"])
-        entry = next(iter(poses.values()))
-        return Pose(character, "stand", self.root / entry["file"], entry["faces"], entry["eyes"])
+            for key in ((f"{candidate}@{expression}",) if expression != "calm" else ()) + (candidate,):
+                if key in poses:
+                    return self._pose(character, key, poses[key])
+        key = next(iter(poses))
+        return self._pose(character, "stand", poses[key])
+
+    def _pose(self, character: str, key: str, entry: dict) -> Pose:
+        return Pose(character, key.partition("@")[0], self.root / entry["file"], entry["faces"], entry["eyes"],
+                    entry.get("expression", "calm"), entry.get("holds"), bool(entry.get("needs_native", False)))
 
     def background_key(self, place: str, time_of_day: str) -> str:
         keys = self.manifest["backgrounds"]

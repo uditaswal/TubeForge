@@ -105,8 +105,8 @@ def test_the_plan_chooses_art_and_modes_without_help(built):
 
 
 @needs_ffmpeg
-def test_a_short_real_render_has_captions_and_a_report(built, tmp_path):
-    library = built[0]
+def test_a_short_real_render_has_captions_and_a_report(tmp_path):
+    library = _library_with(tmp_path / "lib", native_fly=True).root
     plan = _plan()
     timings = tuple(SceneTiming(i, i * 0.25, (i + 1) * 0.25, i * 0.25 + 0.02, (i + 1) * 0.25 - 0.02) for i in range(len(plan.scenes)))
     words = tuple(AlignedWord("हनुमान", i * 0.25 + 0.03, i * 0.25 + 0.2, i, "estimate") for i in range(len(plan.scenes)))
@@ -177,3 +177,147 @@ def test_the_camera_never_leaves_the_background(size):
             for tilt in (0.0, 0.55, 1.0):
                 frame = stage.camera(background, zoom, pan, tilt)
                 assert all(frame.getpixel(point)[:3] == (200, 120, 40) for point in ((0, 0), (stage.W - 1, 0), (0, stage.H - 1), (stage.W - 1, stage.H - 1)))
+
+
+# --- picture checks ------------------------------------------------------------------------------------------------------
+import copy
+
+from tubeforge.rendering.cutout import qa
+
+
+def _library_with(tmp_path, *, native_fly: bool, edit=None):
+    raw = tmp_path / "raw"
+    raw.mkdir(parents=True)
+    for name in ("sheet-hanuman", "sheet-rama-lakshmana", "sheet-jambavan"):
+        _sheet(raw / f"{name}.png", with_rock_in=5 if name == "sheet-hanuman" else None)
+    if native_fly:
+        _sheet(raw / "sheet-hanuman-extra.png", with_rock_in=None)
+    for name in ("sheet-backgrounds", "sheet-backgrounds-1"):
+        panels = Image.new("RGB", (4 * 300, 500), (40, 70, 110))
+        panels.save(raw / f"{name}.png")
+    library = tmp_path / "library"
+    library_build.build(raw, library)
+    if edit:
+        manifest = json.loads((library / "manifest.json").read_text())
+        edit(manifest)
+        (library / "manifest.json").write_text(json.dumps(manifest))
+    return Library(library)
+
+
+def _findings(library, plan_edit=None, setup_edit=None):
+    data = json.loads(PLAN.read_text(encoding="utf-8"))
+    if plan_edit:
+        plan_edit(data)
+    plan, state = KahaniPlan.model_validate(data), stage.SceneState()
+    setups = [stage.build_setup(i, scene, 6.0, library, state, []) for i, scene in enumerate(plan.scenes)]
+    if setup_edit:
+        setup_edit(setups)
+    return qa.check_plan(plan, setups, library)
+
+
+def codes(findings, level=None):
+    return {(f.code, f.scene) for f in findings if level in (None, f.level)}
+
+
+def test_a_flight_cut_from_a_carrying_pose_is_an_error_until_a_native_one_exists(tmp_path):
+    derived = _library_with(tmp_path / "a", native_fly=False)
+    assert derived.manifest["characters"]["hanuman"]["fly"]["needs_native"] is True
+    assert ("hand-posed-for-missing-prop", 4) in codes(_findings(derived), qa.ERROR)             # scene 4: the empty-handed flight
+    native = _library_with(tmp_path / "b", native_fly=True)
+    assert native.manifest["characters"]["hanuman"]["fly"]["needs_native"] is False
+    assert not {c for c, _ in codes(_findings(native), qa.ERROR)} & {"hand-posed-for-missing-prop", "prop-without-carrier"}
+
+
+def test_the_expression_the_plan_asks_for_is_used_or_reported(tmp_path):
+    library = _library_with(tmp_path, native_fly=True)
+    assert library.pose("hanuman", "stand", "fierce").expression == "fierce"
+    assert library.pose("hanuman", "stand", "fierce").eyes == "open"
+    assert library.pose("hanuman", "stand", "grief").expression == "grief"
+    assert library.pose("jambavan", "stand", "fierce").expression == "calm"                          # no art for that: the calm art, and the check says so
+    assert library.pose("jambavan", "stand", "determined").expression == "calm"                      # the calm art is calm-and-determined
+
+    def fierce_jambavan(data):
+        data["scenes"][2]["cast"][0]["expression"] = "fierce"
+    assert ("expression-missing", 3) in codes(_findings(library, plan_edit=fierce_jambavan), qa.WARN)
+    assert not [f for f in _findings(library) if f.code == "expression-missing"]                      # the real plan's "determined" is covered
+
+
+def test_a_named_character_must_be_on_screen(tmp_path):
+    library = _library_with(tmp_path, native_fly=True)
+
+    def drop_jambavan(data):
+        data["scenes"][2]["cast"] = [m for m in data["scenes"][2]["cast"] if m["character_id"] != "jambavan"]
+    assert ("named-not-shown", 3) in codes(_findings(library, plan_edit=drop_jambavan), qa.ERROR)    # "तब जाम्बवान ने कहा" but no Jambavan
+    assert not [f for f in _findings(library) if f.code == "named-not-shown"]                         # the real plan shows everyone it names
+
+
+def test_whole_word_names_only():
+    class C:
+        id, display_name = "rama", "श्रीराम"
+    assert qa.named_characters("रामायण की कथा", [C()], {"rama"}) == set()
+    assert qa.named_characters("तब राम ने कहा", [C()], {"rama"}) == {"rama"}
+    assert qa.named_characters("राम और लक्ष्मण", [C()], {"rama", "lakshmana"}) == {"rama", "lakshmana"}
+
+
+def test_eyes_props_and_waking_lines_are_checked(tmp_path):
+    def close_eyes(m):
+        m["characters"]["hanuman"]["stand"]["eyes"] = "closed"
+    assert ("eyes-closed", 1) in codes(_findings(_library_with(tmp_path / "a", native_fly=True, edit=close_eyes)), qa.ERROR)
+
+    def hold_a_mountain(m):
+        m["characters"]["hanuman"]["stand"]["holds"] = "mountain"
+    assert ("prop-without-carrier", 1) in codes(_findings(_library_with(tmp_path / "b", native_fly=True, edit=hold_a_mountain)), qa.ERROR)
+
+    def lie_while_waking(data):
+        for member in data["scenes"][6]["cast"]:
+            member["pose"] = "lie"
+    library = _library_with(tmp_path / "c", native_fly=True)
+    assert ("lying-while-waking", 7) in codes(_findings(library, plan_edit=lie_while_waking), qa.ERROR)    # "वानर ऐसे जागे" but they lie down
+
+
+def test_figures_stay_out_of_the_caption_band_and_scenes_do_not_repeat(tmp_path):
+    library = _library_with(tmp_path, native_fly=True)
+    base = _findings(library)
+    assert not [f for f in base if f.code in {"caption-overlap", "empty-scene"}]                      # the lying figures now sit above the captions
+
+    def sink(setups):
+        setups[0].layers[0].bottom = 1100
+    assert ("caption-overlap", 1) in codes(_findings(library, setup_edit=sink), qa.ERROR)
+
+    def repeat(setups):
+        clone = copy.copy(setups[0])
+        clone.index = 1
+        setups[1] = clone
+    assert ("same-as-previous", 2) in codes(_findings(library, setup_edit=repeat), qa.WARN)
+
+
+def test_the_real_plan_with_a_complete_library_has_no_errors(tmp_path):
+    findings = _findings(_library_with(tmp_path, native_fly=True))
+    assert not [f for f in findings if f.level == qa.ERROR], findings
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("source,expect", [
+    ("testsrc2=size=270x480:rate=10:duration=6", set()),
+    ("testsrc2=size=270x480:rate=10:duration=6,drawbox=x=0:y=0:w=30:h=480:color=black:t=fill", {"black-bars"}),
+    ("color=c=black:size=270x480:rate=10:duration=6", {"black-frame"}),
+    ("color=c=0x80a0c0:size=270x480:rate=10:duration=12", {"frozen-stretch"}),
+])
+def test_frame_checks_find_bars_black_frames_and_frozen_stretches(tmp_path, source, expect):
+    video = tmp_path / "v.mp4"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", source, "-pix_fmt", "yuv420p", str(video)], check=True)
+    assert {f.code for f in qa.check_video(video)} == expect
+
+
+@needs_ffmpeg
+def test_a_failing_plan_stops_before_anything_is_rendered(tmp_path):
+    library = _library_with(tmp_path, native_fly=False)                # the flight is cut from a carrying pose
+    plan = _plan()
+    timings = tuple(SceneTiming(i, i, i + 1, i, i + 1) for i in range(len(plan.scenes)))
+    out = tmp_path / "x.mp4"
+    renderer = CutoutRenderer(library.root)
+    with pytest.raises(CutoutError, match="hand is still posed|hands are still posed"):
+        renderer(RenderPlan(plan, timings, (), (), 8.0, 270, 480, 30), out)
+    assert not out.exists()                                            # nothing was drawn
+    report = json.loads((tmp_path / "cutout-report.json").read_text())
+    assert any(f["code"] == "hand-posed-for-missing-prop" for f in report["qa"])

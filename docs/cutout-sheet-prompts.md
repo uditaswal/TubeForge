@@ -11,3 +11,8 @@ Cell order must match `library_build.SHEETS` (a sheet that does not fit the grid
     1. <stand> 2. <point> 3. <kneel> 4. <lie> 5. <extra> 6. <extra>
 
 Backgrounds: one call, four vertical 9:16 panels side by side, lower third calm and uncluttered, no characters, no text.
+
+## Second Hanuman sheet (3 Dec): the empty-handed flight and the expressions
+Cells: 1 flying, both fists closed and EMPTY (the first flight was cut from the carrying pose and still had an open palm posed to hold the mountain); 2 stand fierce; 3 stand grief;
+4 one fist raised high (`raise_sword`); 5 pointing, fierce; 6 kneeling in grief. Prompt rule that matters: "both hands are EMPTY (no mountain, no mace, no object anywhere)", eyes open in every pose.
+Cost of the call: 63,757 input tokens (43,136 cached), 431 output, 136 s; the 5-hour window stayed at 2 %, the week at 23 %.
