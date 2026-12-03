@@ -97,10 +97,7 @@ when a voice-over starts; applies to the next one. See `docs/speech-pipeline.md`
 
 ## Kahani reel delivery
 
-`kahani.reel_delivery` (off by default): the standard delivery, or the reel delivery measured from a reference reel (`docs/reference-audio-analysis.md`):
-0.10 s between lines and 0.25 s between scenes (0.30 and 0.55), internal pauses capped at 0.18 s, Hindi voice speed 1.2 (1.08), a synthesized D drone bed
-16 dB under the voice (20), and an ending of music fade, 0.5 s of true silence, then one deep synthesized boom (no recording, no licence). Read when a Short is
-produced; applies to the next one. Listen before leaving it on: QA reports more "music close to speech" stretches with the louder bed.
+`kahani.reel_delivery` (**on by default** since 3 Dec): the default audio for every Kahani Short that does not choose its own. Reel delivery is the standard delivery changed to match a measured reference reel (`docs/reference-audio-analysis.md`): 0.10 s between lines and 0.25 s between scenes (0.30 and 0.55), internal pauses capped at 0.18 s, Hindi voice speed 1.2 (1.08), a synthesized D drone bed 16 dB under the voice (20), quiet **licensed sound effects on the plan's beats** (impact on a flash, whoosh on a flight or journey, sparkle on petals; at most one per 1.2 s, eased under the voice, no chime; recorded with their licences in `audio-provenance.json`), and an ending of music fade, 0.5 s of true silence, then one deep synthesized boom (no recording, no licence). Turn it off to make the standard delivery the default. A single generation or batch short overrides the default either way: **Audio style** in Studio's New generation form, or `audio_delivery: reel|standard` in a batch plan (`docs/batch-plans.md`). Read when a Short is produced; applies to the next one. Listen before relying on it: QA reports more "music close to speech" stretches with the louder bed.
 
 `story.reel_bed` (off by default): Story Shorts with the synthesized bed use the same low synthesized drone as the Kahani reel delivery (no recording, no licence). A chosen track or a silent bed is never replaced, and the closing boom is not included because it lengthens the picture. Applies to the next Short; listen before leaving it on.
 

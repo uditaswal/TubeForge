@@ -14,7 +14,7 @@ Voice, word timing, mix, captions timing, thumbnail and QA files still come from
 - `rendering/cutout/renderer.py`: `CutoutRenderer(library)(render_plan, silent_video)`, 720x1280 at 24 fps scaled by FFmpeg, phrase captions from the aligned chunks,
   `cutout-report.json` (what each scene used). A character the library lacks raises `CutoutError` instead of being dropped.
 - `scripts/kahani_render_cutout.py --package <content_package.json> --library <dir> --out <dir> [--reel-delivery]`.
-- Reel audio now includes **beat cues** (`media/delivery.py` `beat_cues`): licensed cues from `assets/sfx` on the plan's beats (flash/raise_sword to impact, place_label to chime, petals
+- Reel audio is now the **default** for Kahani (per video: Studio *Audio style*, `audio_delivery:` in a batch plan; Settings `kahani.reel_delivery` is the default) and includes **beat cues** (`media/delivery.py` `beat_cues`): licensed cues from `assets/sfx` on the plan's beats (flash/raise_sword to impact, petals
   to sparkle, dissolve and journey scenes to whoosh), at most one per 1.2 s, quiet and eased under the voice, none in the closing; recorded in `audio-provenance.json`.
 
 ## Picture checks (`rendering/cutout/qa.py`): errors stop the video, warnings are listed

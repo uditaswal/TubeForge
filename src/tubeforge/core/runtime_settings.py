@@ -255,11 +255,12 @@ DEFINITIONS: tuple[Definition, ...] = (
                "very short sentences together. The Kokoro voice is clearest at about 100-200 tokens (roughly 300-400 characters): it rushes and "
                "drifts on longer text and is weak on fragments of a few words. Smaller values give steadier pace but more joins; larger values "
                "risk rushing. Applies to the next voice-over.", "int", lambda s: 400, 200, 600),
-    Definition("kahani.reel_delivery", "Kahani Shorts", "Use the reel delivery (tight timing, drone bed, closing boom)",
-               "Off (default): the standard delivery. On: lines run almost back to back (about 0.1 s between lines, 0.25 s between scenes instead of 0.3 and 0.55), "
-               "a low synthesized drone replaces the chord-and-pluck bed (a little louder under the voice, still ducked), and the Short ends with the music fading "
-               "out, a beat of true silence, then one deep boom. Modelled on a reference reel; nothing is recorded, so no licence applies. "
-               "Applies to the next Short; listen before leaving it on.", "bool", lambda s: False),
+    Definition("kahani.reel_delivery", "Kahani Shorts", "Default audio for Kahani Shorts: reel delivery (tight timing, drone bed, sound effects, closing boom)",
+               "On (default): every Kahani Short that does not choose its own audio uses the reel delivery: lines run almost back to back (about 0.1 s between lines, "
+               "0.25 s between scenes instead of 0.3 and 0.55), a low synthesized drone replaces the chord-and-pluck bed (a little louder under the voice, still ducked), "
+               "quiet licensed sound effects land on the story's beats (an impact on a flash, a whoosh on a flight, a sparkle on petals), and the Short ends with the music "
+               "fading out, a beat of true silence, then one deep boom. Modelled on a reference reel. Off: the standard delivery. A generation or a batch short can still "
+               "choose 'reel' or 'standard' for itself (Studio audio style; `audio_delivery:` in a batch plan). Applies to the next Short.", "bool", lambda s: True),
     Definition("story.reel_bed", "Story Shorts", "Use the reel drone bed under Story voice-overs",
                "Off (default): the mood-varied synthesized bed. On: the same low synthesized drone the Kahani reel delivery uses (modelled on a reference reel; "
                "nothing is recorded, so no licence applies), still ducked under the voice. Only a Story Short with the synthesized bed changes: a track you "

@@ -94,7 +94,7 @@ def kokoro_hindi_tts(model_path: Path, voices_path: Path, speed: float | None = 
 
 # ───────────────────────────── beat cues (reel delivery) ─────────────────
 BEAT_CUES = {"flash": "impact-bass-1", "raise_sword": "impact-bass-2", "cannon_fire": "impact-bass-1", "rear": "impact-bass-2",
-             "dissolve": "whoosh-cinematic", "petals": "sparkle", "place_label": "chime", "unroll_scroll": "whoosh-short"}
+             "dissolve": "whoosh-cinematic", "petals": "sparkle", "unroll_scroll": "whoosh-short"}   # no chime on place labels: it rang too often
 BEAT_CUE_PEAK = 0.15
 BEAT_CUE_MIN_GAP_S = 1.2
 
@@ -287,6 +287,7 @@ def produce(
     voice_model_name: str = "kokoro-v1.0",
     watermark=None,   # a tubeforge.media.watermark.Watermark chosen for this video in Studio, or None
     music_selection: MusicSelection | None = None,
+    audio_delivery: str | None = None,   # 'reel' or 'standard' for this Short; None follows Settings
 ) -> KahaniOutputs:
     from tubeforge.rendering.shorts.encode import RenderCancelled
 
@@ -304,7 +305,7 @@ def produce(
     mix_dir = out / "reference" / "mix"
     mix_dir.mkdir(parents=True, exist_ok=True)
 
-    style = delivery_module.current()   # the operator's choice on /settings, read once per Short
+    style = delivery_module.named(audio_delivery)   # this video's choice, else the operator's default on /settings, read once per Short
     voice, spans = synthesize(plan, tts, ffmpeg=ffmpeg, cancelled=cancelled, line_gap=style.line_gap_s, scene_gap=style.scene_gap_s, max_pause=style.max_pause_s)
     duration = len(voice) / SR
     if not MIN_SECONDS <= duration <= MAX_SECONDS:

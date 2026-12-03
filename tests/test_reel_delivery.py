@@ -70,17 +70,17 @@ def test_presets_differ_only_where_the_reference_does():
 
 # --- the Settings switch ----------------------------------------------------------------------------------------------
 
-def test_the_setting_chooses_the_delivery_and_defaults_to_standard(tmp_path, monkeypatch):
+def test_the_setting_chooses_the_delivery_and_defaults_to_the_reel(tmp_path, monkeypatch):
     from tubeforge.core import runtime_settings as rs
     from tubeforge.core.config import AppConfig, AuthConfig, DatabaseConfig, Settings
     store = rs.RuntimeSettings(tmp_path / "runtime-settings.json")
     monkeypatch.setattr(rs, "_shared", store)
     settings = Settings(app=AppConfig(name="t", environment="test"), database=DatabaseConfig(url=f"sqlite:///{tmp_path / 's.db'}"), auth=AuthConfig(enabled=True))
+    assert delivery.current() is delivery.REEL                      # the default since 3 Dec: reel audio with its sound effects
+    store.update("kahani.reel_delivery", False, "test", settings)
     assert delivery.current() is delivery.STANDARD
-    store.update("kahani.reel_delivery", True, "test", settings)
-    assert delivery.current() is delivery.REEL
     store.reset("kahani.reel_delivery", "test", settings)
-    assert delivery.current() is delivery.STANDARD
+    assert delivery.current() is delivery.REEL
     with pytest.raises(rs.SettingError):
         store.update("kahani.reel_delivery", 1, "test", settings)
 

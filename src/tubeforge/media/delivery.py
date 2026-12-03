@@ -42,11 +42,20 @@ STANDARD = Delivery("standard", STANDARD_LINE_GAP_S, STANDARD_SCENE_GAP_S, None,
 REEL = Delivery("reel", 0.10, 0.25, 16.0, True, True, voice_speed=1.2, max_pause_s=0.18, beat_cues=True)
 
 
+def named(name: str | None) -> Delivery:
+    """The delivery a video asked for ('reel' or 'standard'); ``None`` follows the operator's default on /settings."""
+    if name == "reel":
+        return REEL
+    if name == "standard":
+        return STANDARD
+    return current()
+
+
 def current() -> Delivery:
     """The delivery the operator chose on /settings (read when a Short is produced)."""
     from tubeforge.core import runtime_settings
 
-    return REEL if runtime_settings.shared().value("kahani.reel_delivery", False) else STANDARD
+    return REEL if runtime_settings.shared().value("kahani.reel_delivery", True) else STANDARD
 
 
 # ───────────────────────────── drone bed ─────────────────────────────

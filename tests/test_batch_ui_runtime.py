@@ -44,8 +44,9 @@ def runtime(client, html, marker="const form=document.querySelector('#batchForm'
     cookie = 'tubeforge_csrf=' + client.cookies.get('tubeforge_csrf', '')
     context.eval(DOM.replace('COOKIE', json.dumps(cookie)))
     scripts = re.findall(r'<script>(.*?)</script>', html, re.S)
-    # the batch-plans page carries several scripts (pick the one holding `marker`); the Day-review page has exactly one
-    script = next((item for item in scripts if marker in item), scripts[0])
+    # the batch-plans page carries several scripts (pick the one holding `marker`); the Day-review page has its own page script after the small theme
+    # script in the head, so without the marker take the longest one
+    script = next((item for item in scripts if marker in item), max(scripts, key=len))
     context.eval(script)
     def run(expression=None):
         if expression:
