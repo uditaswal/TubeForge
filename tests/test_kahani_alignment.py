@@ -105,3 +105,33 @@ def test_cancelled_alignment_stops_even_when_no_aligner_is_available():
     from tubeforge.rendering.shorts.encode import RenderCancelled
     with pytest.raises(RenderCancelled, match='alignment cancelled'):
         align_lines(None, [LineSpan('नमस्ते दुनिया', 0.0, 1.0)], aligner=None, cancelled=lambda: True)
+
+
+# --- words the aligner splits (hyphenated Hindi words) ------------------------------------------------------------------
+
+def test_tokens_are_regrouped_onto_the_script_words():
+    words = ["हनुमान", "जी", "ने", "जड़ी-बूटी", "लाने", "के"]
+    split = [("हनुमान", 0.0, 0.5), ("जी", 0.5, 0.6), ("ने", 0.6, 0.7), ("जड़ी", 0.7, 0.9), ("बूटी", 0.9, 1.2), ("लाने", 1.2, 1.5), ("के", 1.5, 1.6)]
+    merged = al.regroup_tokens(split, words)
+    assert [w for w, _, _ in merged] == words and merged[3][1:] == (0.7, 1.2)                      # one word, from the first start to the last end
+    assert al.regroup_tokens(split[:3] + [("जड़ी-बूटी", 0.7, 1.2)] + split[5:], words) == split[:3] + [("जड़ी-बूटी", 0.7, 1.2)] + split[5:]   # already one token each
+    triple = [("हनुमान", 0, 1), ("जड़", 1, 1.2), ("ी", 1.2, 1.3), ("बूटी", 1.3, 1.6)]
+    assert [w for w, _, _ in al.regroup_tokens(triple, ["हनुमान", "जड़ी-बूटी"])] == ["हनुमान", "जड़ी-बूटी"]
+    assert al.regroup_tokens([("कुछ", 0, 1), ("और", 1, 2), ("शब्द", 2, 3)], ["हनुमान", "जी"]) is None      # text that does not match is never forced
+
+
+def test_a_line_with_a_hyphenated_word_is_aligned_not_estimated():
+    text = "हनुमान जी ने जड़ी-बूटी लाने के बजाय पूरा पर्वत ही क्यों उठा लिया?"
+
+    class Splitting:
+        def align(self, audio, line):
+            pieces = []
+            for word in line.split():
+                pieces += [p for part in word.split("-") for p in (part,)]
+            span = len(audio) / al.SAMPLE_RATE
+            step = span / len(pieces)
+            return [(p, i * step, i * step + step * 0.9) for i, p in enumerate(pieces)]
+    result = al.align_lines(None, [al.LineSpan(text, 0.5, 7.0, 0)], aligner=Splitting(), audio_16k=silence(8.0))
+    assert not result.fallback_reasons and {w.source for w in result.words} == {"whisper"} and len(result.words) == len(text.split())
+    plain = al.align_lines(None, [al.LineSpan(text, 0.5, 7.0, 0)], aligner=Fake(drop=1), audio_16k=silence(8.0))
+    assert plain.fallback_reasons and {w.source for w in plain.words} == {"estimate"}                 # a genuinely wrong count still falls back

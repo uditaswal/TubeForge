@@ -88,7 +88,7 @@ def _build_base_request(short, settings, *, preserve_exact=False):
         thumbnail_guidance=short.thumbnail_guidance or thumbnail_guidance(short),
         audience=short.audience, visual_style=short.visual_style, visual_source=short.visual_source,
         show_source_credit=short.show_source_credit, show_mascot=short.show_mascot,
-        channel_watermark=short.channel_watermark)
+        channel_watermark=short.channel_watermark, audio_delivery=short.audio_delivery)
     if short.ai_guidance.strip():
         brief['notes'] += ('Operator script/visual editing guidance: ' + short.ai_guidance.strip(),)
     from pathlib import Path

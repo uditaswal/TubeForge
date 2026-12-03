@@ -1,0 +1,91 @@
+"""The cast and background library on disk (``manifest.json`` written by ``library_build``) and the lookups the renderer uses."""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+from PIL import Image
+
+TIME_ORDER = {"night": ("night", "dusk", "dawn", "day"), "dusk": ("dusk", "night", "dawn", "day"), "dawn": ("dawn", "day", "dusk", "night"), "day": ("day", "dawn", "dusk", "night")}
+PLACE_ALIAS = {"palace": "fort", "chamber": "fort", "courtyard": "fort", "fort": "fort", "field": "field", "hill": "hill", "road": "road"}
+POSE_FALLBACK = {"stand": ("stand",), "point": ("point", "stand"), "kneel": ("kneel", "stand"), "lie": ("lie", "kneel", "stand"),
+                 "ride": ("stand",), "raise_sword": ("point", "stand"), "fly": ("fly", "point", "stand"), "fly_mountain": ("fly_mountain", "fly", "stand"),
+                 "crouch_lift": ("crouch_lift", "kneel", "stand"), "raise_mountain": ("raise_mountain", "point", "stand")}
+GENERIC = {"soldier": "vanara"}
+EXPRESSION_ALIAS = {"gentle": "calm", "proud": "calm", "determined": "calm"}   # the calm art is drawn calm-and-determined; fierce and grief have their own art
+
+
+class LibraryError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class Pose:
+    character: str
+    pose: str
+    path: Path
+    faces: str
+    eyes: str
+    expression: str = "calm"          # the expression this art actually has
+    holds: str | None = None          # a prop drawn into the picture ("mountain")
+    needs_native: bool = False        # derived by cutting something out: the hands may still be posed for what was removed
+
+
+class Library:
+    def __init__(self, root: Path) -> None:
+        self.root = Path(root)
+        manifest = self.root / "manifest.json"
+        if not manifest.is_file():
+            raise LibraryError(f"no cast library at {self.root}; build it with scripts/build_cast_library.py")
+        self.manifest = json.loads(manifest.read_text(encoding="utf-8"))
+
+    def has(self, character: str, pose: str) -> bool:
+        return pose in self.manifest["characters"].get(character, {})
+
+    def expressions(self, character: str) -> set[str]:
+        return {entry.get("expression", "calm") for entry in self.manifest["characters"].get(character, {}).values()}
+
+    def pose(self, character: str, pose: str, expression: str = "calm") -> Pose | None:
+        """The best library pose for a plan pose and expression (with fallbacks), or ``None`` when the character is not in the library at all.
+        ``pose@expression`` art wins when it exists; otherwise the calm art is used and the caller can see ``Pose.expression`` differs."""
+        expression = EXPRESSION_ALIAS.get(expression, expression)
+        name = character if character in self.manifest["characters"] else GENERIC.get(character, character)
+        poses = self.manifest["characters"].get(name)
+        if not poses:
+            return None
+        for candidate in POSE_FALLBACK.get(pose, (pose, "stand")):
+            for key in ((f"{candidate}@{expression}",) if expression != "calm" else ()) + (candidate,):
+                if key in poses:
+                    return self._pose(character, key, poses[key])
+        key = next(iter(poses))
+        return self._pose(character, "stand", poses[key])
+
+    def _pose(self, character: str, key: str, entry: dict) -> Pose:
+        return Pose(character, key.partition("@")[0], self.root / entry["file"], entry["faces"], entry["eyes"],
+                    entry.get("expression", "calm"), entry.get("holds"), bool(entry.get("needs_native", False)))
+
+    def background_key(self, place: str, time_of_day: str) -> str:
+        keys = self.manifest["backgrounds"]
+        base = PLACE_ALIAS.get(place, "field")
+        for time in TIME_ORDER.get(time_of_day, TIME_ORDER["night"]):
+            if f"{base}-{time}" in keys:
+                return f"{base}-{time}"
+        for key in keys:
+            if key.startswith(base + "-"):
+                return key
+        return next(iter(keys)) if keys else ""
+
+    def background(self, key: str) -> Image.Image:
+        return _open(str(self.root / self.manifest["backgrounds"][key]["file"]), False)
+
+    def image(self, pose: Pose) -> Image.Image:
+        return _open(str(pose.path), True)
+
+
+@lru_cache(maxsize=96)
+def _open(path: str, rgba: bool) -> Image.Image:
+    image = Image.open(path)
+    image.load()
+    return image.convert("RGBA" if rgba else "RGB")

@@ -481,6 +481,8 @@ class PipelineOrchestrator:
             sources = [source.model_dump(mode="json") for source in effective.sources]
             music_selection = self._kahani_music_checkpoint(job)
             music_options = {'music_selection': music_selection} if music_selection.kind != 'synthesized' else {}
+            if job.request.audio_delivery:
+                music_options['audio_delivery'] = job.request.audio_delivery
             from tubeforge.pipeline.kahani_staging import stage_and_register
             cancelled = cancellation_requested or (lambda: False)
             with self.clip_runner._keepalive(cancelled):

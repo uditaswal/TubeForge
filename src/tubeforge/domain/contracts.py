@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from datetime import date, datetime
 from enum import StrEnum
+from typing import Literal
 
 from pydantic.json_schema import SkipJsonSchema
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, StrictBool, field_validator, model_validator, model_serializer
@@ -58,6 +59,8 @@ class ContentRequest(DomainModel):
     review_mode: str = Field(default="manual", pattern=r"^(manual|auto)$")
     captions_enabled: bool = True
     music_track: str | None = Field(default=None, max_length=200)
+    # Kahani audio delivery for this video (see StudioCreativeOptions). Render-only: never sent to a writer, never part of a request key.
+    audio_delivery: Literal["reel", "standard"] | None = Field(default=None, exclude_if=lambda v: v is None)
     visual_style: str = Field(default="cinematic-tech", min_length=1, max_length=100)
     # Generated stills are local deterministic scene art.  Stock is limited
     # to the configured rights-safe provider; arbitrary search-engine images
@@ -191,7 +194,7 @@ class ContentRequest(DomainModel):
 def generation_request_content(request: ContentRequest) -> ContentRequest:
     """Send only script inputs to a writer, excluding local render options."""
     updates = {"script_routing_mode": None, "show_source_credit": False, "show_mascot": False,
-               "channel_watermark": None, "watermark_style": None, "video_style": "classic"}
+               "channel_watermark": None, "watermark_style": None, "video_style": "classic", "audio_delivery": None}
     if request.prompt_version in {"m6-content-v7", "m6-content-v8", "m6-content-kahani-v1"}:
         updates["sources"] = tuple(source.model_copy(update={"retrieved_at": None, "content_sha256": None})
                                    for source in request.sources)

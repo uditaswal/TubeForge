@@ -122,7 +122,7 @@ def test_kahani_tts_falls_back_to_kokoro_with_a_visible_note_and_never_bills_pas
         kokoro_calls.append((text, voice))
         return np.zeros(2400, dtype=np.float32), 24000
 
-    tts = g.KahaniTts(client(tmp_path, fake, cap=60), g.VoiceConfig(), kokoro)
+    tts = g.KahaniTts(client(tmp_path, fake, cap=60), g.VoiceConfig(prompt="Read aloud calmly."), kokoro)
     tts("छोटा।", "hf_beta")                                                      # Google
     tts("यह एक ऐसा वाक्य है जो सीमा पार करा देगा।", "hf_beta")                    # refused, Kokoro
     tts("और एक।", "hf_beta")                                                     # Kokoro again, without asking Google

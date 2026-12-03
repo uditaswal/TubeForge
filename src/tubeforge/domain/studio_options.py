@@ -11,6 +11,9 @@ class StudioCreativeOptions(BaseModel):
     show_mascot: bool = False
     channel_watermark: str | None = Field(default=None, max_length=40)
     thumbnail_guidance: str | None = Field(default=None, max_length=1000)
+    # Kahani audio: 'reel' (drone, sound effects, closing boom), 'standard', or unset to follow Settings (reel by default). Unset is omitted from every dump,
+    # so request identities and older runners never see the field.
+    audio_delivery: Literal['reel', 'standard'] | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 CREATIVE_OPTION_KEYS = tuple(StudioCreativeOptions.model_fields)

@@ -30,6 +30,8 @@ class Delivery:
     max_pause_s: float | None = None    # cap on a silence inside a spoken line (the voice pauses at every comma and danda)
     closing_silence_s: float = 0.6      # true silence after the bed's fade, before the boom
     bed_fade_s: float = 0.6             # the bed fades to nothing over the last part of the voice tail
+    beat_cues: bool = False             # licensed hit/whoosh/chime cues placed on the plan's beats (Kahani), quiet and ducked under the voice
+    emphasis: bool = False              # a small pitch and level lift on the question word and key words (media.emphasis), timing untouched
 
     @property
     def tail_extra_s(self) -> float:
@@ -38,14 +40,23 @@ class Delivery:
 
 
 STANDARD = Delivery("standard", STANDARD_LINE_GAP_S, STANDARD_SCENE_GAP_S, None, False, False)
-REEL = Delivery("reel", 0.10, 0.25, 16.0, True, True, voice_speed=1.2, max_pause_s=0.18)
+REEL = Delivery("reel", 0.10, 0.25, 16.0, True, True, voice_speed=1.2, max_pause_s=0.18, beat_cues=True, emphasis=True)
+
+
+def named(name: str | None) -> Delivery:
+    """The delivery a video asked for ('reel' or 'standard'); ``None`` follows the operator's default on /settings."""
+    if name == "reel":
+        return REEL
+    if name == "standard":
+        return STANDARD
+    return current()
 
 
 def current() -> Delivery:
     """The delivery the operator chose on /settings (read when a Short is produced)."""
     from tubeforge.core import runtime_settings
 
-    return REEL if runtime_settings.shared().value("kahani.reel_delivery", False) else STANDARD
+    return REEL if runtime_settings.shared().value("kahani.reel_delivery", True) else STANDARD
 
 
 # ───────────────────────────── drone bed ─────────────────────────────

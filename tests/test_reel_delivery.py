@@ -70,17 +70,17 @@ def test_presets_differ_only_where_the_reference_does():
 
 # --- the Settings switch ----------------------------------------------------------------------------------------------
 
-def test_the_setting_chooses_the_delivery_and_defaults_to_standard(tmp_path, monkeypatch):
+def test_the_setting_chooses_the_delivery_and_defaults_to_the_reel(tmp_path, monkeypatch):
     from tubeforge.core import runtime_settings as rs
     from tubeforge.core.config import AppConfig, AuthConfig, DatabaseConfig, Settings
     store = rs.RuntimeSettings(tmp_path / "runtime-settings.json")
     monkeypatch.setattr(rs, "_shared", store)
     settings = Settings(app=AppConfig(name="t", environment="test"), database=DatabaseConfig(url=f"sqlite:///{tmp_path / 's.db'}"), auth=AuthConfig(enabled=True))
+    assert delivery.current() is delivery.REEL                      # the default since 3 Dec: reel audio with its sound effects
+    store.update("kahani.reel_delivery", False, "test", settings)
     assert delivery.current() is delivery.STANDARD
-    store.update("kahani.reel_delivery", True, "test", settings)
-    assert delivery.current() is delivery.REEL
     store.reset("kahani.reel_delivery", "test", settings)
-    assert delivery.current() is delivery.STANDARD
+    assert delivery.current() is delivery.REEL
     with pytest.raises(rs.SettingError):
         store.update("kahani.reel_delivery", 1, "test", settings)
 
@@ -114,7 +114,10 @@ def test_reel_delivery_is_shorter_ends_with_silence_then_a_boom_and_stays_inside
     assert np.max(np.abs(tail[int(0.5 * rate):])) > 0.1                                     # then the hit
     assert -15.0 <= reel.report["lufs"] <= -13.0 and reel.report["true_peak_db"] <= -1.5   # the Shorts gate still holds with the boom in
     provenance = json.loads(reel.audio_provenance.read_text())
-    assert provenance["delivery"] == "reel" and provenance["sfx_enabled"] and provenance["sound_effects"][0]["cue"] == "closing-boom"
+    assert provenance["delivery"] == "reel" and provenance["sfx_enabled"] and provenance["sound_effects"][-1]["cue"] == "closing-boom"
+    cues = [e for e in provenance["sound_effects"] if e["cue"] != "closing-boom"]
+    assert cues and all(e["at_seconds"] <= len(mix) / rate - delivery.REEL.tail_extra_s for e in cues)       # beat cues sit inside the voice, never in the closing
+    assert all(any(item["asset"] == f"sfx:{e['cue']}" and item["mode"] == "licensed" and item["license"] for item in provenance["audio_licenses"]) for e in cues)
     assert any(item["asset"] == "sfx:closing-boom" and item["mode"] == "synthesized" for item in provenance["audio_licenses"])
     assert provenance["music"]["mood"] == "reel-drone"
     timeline = json.loads(reel.timeline.read_text())

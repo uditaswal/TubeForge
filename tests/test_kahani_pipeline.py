@@ -51,7 +51,8 @@ def test_produce_writes_every_file_day_review_reads_and_the_audio_is_inside_qa(t
     assert abs(float(streams["video"]["duration"]) - out.report["duration_s"]) < 0.5
     assert 30 <= out.report["duration_s"] <= 61 and -15 <= out.report["lufs"] <= -13 and out.report["true_peak_db"] <= -1.5
     provenance = json.loads(out.audio_provenance.read_text(encoding="utf-8"))
-    assert {e["asset"] for e in provenance["audio_licenses"]} == {"music", "voice"}
+    assets = {e["asset"] for e in provenance["audio_licenses"]}
+    assert {"music", "voice"} <= assets and all(a.startswith("sfx:") for a in assets - {"music", "voice"})   # the default reel audio adds its licensed cues
     assert out.audio_provenance == out.final.parent / "reference" / "mix" / "audio-provenance.json"
     package = json.loads(out.content_package.read_text(encoding="utf-8"))
     assert [s["narration"] for s in package["script_sections"]] == [s.narration for s in plan.scenes]
