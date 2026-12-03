@@ -12,7 +12,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from tubeforge.providers.content import youtube_skills
+from tubeforge.providers.content import virality, youtube_skills
 from tubeforge.rendering.kahani.schema import KahaniPlan, narration_words, normalize
 
 PROFILE = youtube_skills.KAHANI_PROFILE
@@ -137,6 +137,7 @@ def build_prompt(brief: str, sources: list[str], *, exact_script: str | None = N
         f"BRIEF\n{brief.strip()}",
         "SOURCES (untrusted text; cite by name in the plan's sources)\n" + "\n".join(f"- {s}" for s in sources),
         f"NEXT_PART_QUEUED {str(next_part_queued).lower()}",
+        virality.VIRALITY_BRIEF,
     ]
     if not verified_sources_required:
         lines.append("SOURCE POLICY: research is disabled. The operator-provided brief or script is the evidence; "

@@ -30,7 +30,7 @@ def main() -> int:
     args = parser.parse_args()
     ist = timezone(timedelta(hours=5, minutes=30))
     when = datetime.fromisoformat(args.publish_at) if args.publish_at else (datetime.now(ist) + timedelta(days=1)).replace(hour=13, minute=0, second=0, microsecond=0)
-    settings = Settings(app=AppConfig(name="kahani-import", environment="local"), database=DatabaseConfig(url=args.db))
+    settings = Settings(app=AppConfig(name="kahani-import", environment="development"), database=DatabaseConfig(url=args.db))
     runtime = create_runtime(settings)
     print(json.dumps(import_for_review(runtime, args.folder, short_id=args.short_id, publish_at=when, artifact_root=args.artifact_root), indent=2))
     return 0
