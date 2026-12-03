@@ -21,7 +21,7 @@ import soundfile as sf
 
 from tubeforge.pipeline.channel_safety import DISCLOSURE_TEXT
 from tubeforge.providers.content import kahani as writer, virality
-from tubeforge.media import delivery as delivery_module, finish, mastering, mix as narration, speech
+from tubeforge.media import delivery as delivery_module, emphasis, finish, mastering, mix as narration, speech
 from tubeforge.media import watermark as watermark_module
 from tubeforge.media import word_timing as alignment
 from tubeforge.rendering.kahani import captions
@@ -318,6 +318,17 @@ def produce(
     video_duration = duration + style.tail_extra_s   # the picture runs through the closing silence and boom
     timings = scene_timings(spans, video_duration, len(plan.scenes))
 
+    emphasis_record = None
+    if style.emphasis and not getattr(tts, "google_sentences", 0):   # a Google voice already stresses by meaning; do not stress twice
+        # stress the question word and the writer's highlight words (the gold words in the captions) where the timing is precise; nothing moves in time
+        stressed = emphasis.pick_targets(words, [w.source for w in aligned.words])
+        if stressed:
+            before = [emphasis.measure(voice, SR, t.start, t.end) for t in stressed]
+            voice = emphasis.apply(voice, SR, stressed, ffmpeg=ffmpeg, cancelled=cancelled)
+            after = [emphasis.measure(voice, SR, t.start, t.end) for t in stressed]
+            emphasis_record = {"method": "pitch lift (rubberband, formants preserved) and level lift on key words; no change in timing",
+                               "words": [{**t.as_dict(), "before": b, "after": a, "effect": emphasis.effect(b, a)} for t, b, a in zip(stressed, before, after)]}
+
     check_cancelled()
     selection = music_selection or MusicSelection('synthesized')
     if style.drone and selection.kind == 'synthesized':
@@ -395,6 +406,7 @@ def produce(
         "sfx_enabled": bool(closing_at or cue_events),
         "sound_effects": [*cue_events, *([{"cue": "closing-boom", "at_seconds": closing_at, "synthesized": True}] if closing_at else [])],
         "delivery": style.name,
+        **({"emphasis": emphasis_record} if emphasis_record else {}),
         "audio_licenses": [
             music_license,
             *([{"asset": "sfx:closing-boom", "mode": "synthesized", "note": "original synthesized signal, no sampled recording — no external licence applies"}] if closing_at else []),

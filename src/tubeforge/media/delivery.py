@@ -31,6 +31,7 @@ class Delivery:
     closing_silence_s: float = 0.6      # true silence after the bed's fade, before the boom
     bed_fade_s: float = 0.6             # the bed fades to nothing over the last part of the voice tail
     beat_cues: bool = False             # licensed hit/whoosh/chime cues placed on the plan's beats (Kahani), quiet and ducked under the voice
+    emphasis: bool = False              # a small pitch and level lift on the question word and key words (media.emphasis), timing untouched
 
     @property
     def tail_extra_s(self) -> float:
@@ -39,7 +40,7 @@ class Delivery:
 
 
 STANDARD = Delivery("standard", STANDARD_LINE_GAP_S, STANDARD_SCENE_GAP_S, None, False, False)
-REEL = Delivery("reel", 0.10, 0.25, 16.0, True, True, voice_speed=1.2, max_pause_s=0.18, beat_cues=True)
+REEL = Delivery("reel", 0.10, 0.25, 16.0, True, True, voice_speed=1.2, max_pause_s=0.18, beat_cues=True, emphasis=True)
 
 
 def named(name: str | None) -> Delivery:

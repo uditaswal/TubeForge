@@ -21,7 +21,7 @@ import urllib.error
 import urllib.request
 import wave
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -50,6 +50,13 @@ class GoogleTtsCapExceeded(GoogleTtsError):
     def __init__(self, used: int, cap: int, needed: int) -> None:
         super().__init__(f"The monthly Google voice limit would be passed: {used} of {cap} characters used, {needed} needed.")
         self.used, self.cap, self.needed = used, cap, needed
+
+
+# Gemini voices are language models: they decide which words to lean on from the meaning of the sentence, and take their direction as plain language in
+# ``input.prompt`` (no per-word markup; the Chirp 3 HD voices do not accept <emphasis> or <prosody> either). This is the direction Kahani uses for a story
+# unless the operator has written their own. 300 characters at most. Not yet tried live: the project's Text-to-Speech API is not enabled (see T12).
+# The prompt is sent with every sentence and counts toward the character cap and the bill, so it is kept short.
+STORYTELLER_PROMPT = "Calm Hindi storyteller: lean on each sentence's key word, let questions rise and statements settle, pause briefly before a reveal."
 
 
 @dataclass(frozen=True)
@@ -273,6 +280,8 @@ class KahaniTts:
     """
 
     def __init__(self, client: GoogleTtsClient, config: VoiceConfig, fallback: Callable[[str, str], tuple[np.ndarray, int]]) -> None:
+        if config.prompt.strip() == VoiceConfig().prompt:          # the generic default: a story gets the storyteller direction; a prompt the operator wrote is kept
+            config = replace(config, prompt=STORYTELLER_PROMPT)
         self.client, self.config, self.fallback = client, config.validated(), fallback
         self.notes: list[str] = []
         self.google_sentences = 0

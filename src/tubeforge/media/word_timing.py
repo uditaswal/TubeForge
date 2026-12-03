@@ -65,6 +65,31 @@ def nfc_words(text: str) -> list[str]:
     return [w for w in unicodedata.normalize("NFC", text).split() if w]
 
 
+_CLEAN = str.maketrans("", "", ",.;:!?।॥…-–—\"'“”‘’()[] \u200c\u200d")
+
+
+def regroup_tokens(tokens: list[tuple[str, float, float]], words: list[str]) -> list[tuple[str, float, float]] | None:
+    """Put the aligner's tokens back onto the script's words. Whisper splits some words (a hyphenated "जड़ी-बूटी" comes back as two); consecutive tokens are merged
+    until their text equals the script word, keeping the first start and the last end. ``None`` when the text cannot be matched this way."""
+    def clean(text: str) -> str:
+        return unicodedata.normalize("NFC", text).translate(_CLEAN)
+
+    if len(tokens) == len(words):
+        return list(tokens)
+    out: list[tuple[str, float, float]] = []
+    cursor = 0
+    for word in words:
+        target, joined, end = clean(word), "", cursor
+        while end < len(tokens) and len(joined) < len(target):
+            joined += clean(tokens[end][0])
+            end += 1
+        if end == cursor or joined != target:
+            return None
+        out.append((word, tokens[cursor][1], tokens[end - 1][2]))
+        cursor = end
+    return out if cursor == len(tokens) else None
+
+
 def estimate_words(text: str, start: float, end: float, scene: int = 0) -> list[AlignedWord]:
     """Spread ``[start, end]`` over the words by letter weight; a trailing comma/danda adds a short pause weight."""
     words = nfc_words(text)
@@ -163,6 +188,8 @@ def align_lines(
             clip = audio_16k[round(low * SAMPLE_RATE):round(high * SAMPLE_RATE)]
             try:
                 measured = aligner.align(clip, line.text)
+                if len(measured) != len(words):
+                    measured = regroup_tokens(measured, words) or measured          # a split hyphenated word is one script word
                 if len(measured) != len(words):
                     reason = f"word_count_mismatch: {len(measured)} aligned for {len(words)} script words"
                 elif any(end <= begin for _, begin, end in measured) or any(b[1] < a[1] - 1e-3 for a, b in zip(measured, measured[1:])):
