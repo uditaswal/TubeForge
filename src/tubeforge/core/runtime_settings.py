@@ -261,6 +261,10 @@ DEFINITIONS: tuple[Definition, ...] = (
                "quiet licensed sound effects land on the story's beats (an impact on a flash, a whoosh on a flight, a sparkle on petals), and the Short ends with the music "
                "fading out, a beat of true silence, then one deep boom. Modelled on a reference reel. Off: the standard delivery. A generation or a batch short can still "
                "choose 'reel' or 'standard' for itself (Studio audio style; `audio_delivery:` in a batch plan). Applies to the next Short.", "bool", lambda s: True),
+    Definition("kahani.emphasis_strength", "Kahani Shorts", "Word stress strength on the local voice (percent)",
+               "How strongly the local voice leans on the question word and key words (a pitch accent that rises and falls over the word, plus a little more level): 100 is the standard "
+               "(about 1.4 semitones and 2 dB; 2 semitones for a question word), 0 turns it off, 200 doubles it. Only the reel delivery uses it, and only the local Kokoro voice: a Google voice "
+               "stresses words by itself. Applies to the next Short; listen before raising it.", "int", lambda s: 100, 0, 200),
     Definition("story.reel_bed", "Story Shorts", "Use the reel drone bed under Story voice-overs",
                "Off (default): the mood-varied synthesized bed. On: the same low synthesized drone the Kahani reel delivery uses (modelled on a reference reel; "
                "nothing is recorded, so no licence applies), still ducked under the voice. Only a Story Short with the synthesized bed changes: a track you "

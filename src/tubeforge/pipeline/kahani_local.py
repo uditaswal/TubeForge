@@ -55,14 +55,19 @@ class KahaniLocalProducer:
             raise ProviderValidationError('Kahani reel templates are missing')
         return candidates[-1], threads, budget, binary, node_path
 
-    def __call__(self, plan, sources, folder, cancelled, watermark=None, *, music_selection=None, audio_delivery=None):
+    def __call__(self, plan, sources, folder, cancelled, watermark=None, *, music_selection=None, audio_delivery=None, voice_source=None, google_voice=None):
         from tubeforge.pipeline import kahani_short
         model, threads, budget, binary, node_path = self.preflight()
         if cancelled():
             from tubeforge.rendering.shorts.encode import RenderCancelled
             raise RenderCancelled('cancelled before Kahani models load')
         from tubeforge.media import delivery as delivery_choice
-        tts = kahani_short.kokoro_hindi_tts(Path(self.kokoro.model_path), Path(self.kokoro.voices_path), speed=delivery_choice.named(audio_delivery).voice_speed)
+        from tubeforge.providers.voice import google_tts
+        local = kahani_short.kokoro_hindi_tts(Path(self.kokoro.model_path), Path(self.kokoro.voices_path), speed=delivery_choice.named(audio_delivery).voice_speed)
+        try:
+            tts = google_tts.kahani_voice(local, voice_source, google_voice)     # local, or Google first with the local voice as the per-sentence fallback
+        except google_tts.GoogleTtsKeyMissing as error:
+            raise ProviderValidationError(str(error)) from error
         aligner = alignment.WhisperLineAligner(str(model), threads=threads)
         with browser_environment() as env:
             renderer = hyperframes_renderer.HyperFramesRenderer(hyperframes_bin=binary, node_path=node_path,

@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from tubeforge.api.studio_shell import STUDIO_STATIC_MENU_SCRIPT, wrap_studio_page
 from tubeforge.core import runtime_settings as store_module
@@ -23,9 +23,9 @@ _MAIN_HTML = '''<main>
 <section class="panel" id="googleVoice"><style>#googleVoice .setting-row{flex-wrap:wrap;gap:.6rem}#googleVoice label{display:flex;flex-direction:column;gap:.25rem;min-width:0;flex:1 1 11rem}#googleVoice input[type=text],#googleVoice input[type=number]{width:100%;max-width:100%;box-sizing:border-box}#googleVoice audio{width:100%;margin-top:.5rem}</style><h2>Voice: Google (preview)</h2>
 <p class="sub">Optional and paid. Kahani Shorts use the free Kokoro voice unless you turn on "Use the Google voice" above. Choose a voice, then play one short sample.</p>
 <p id="googleStatus" class="sub" role="status" aria-live="polite">Loading…</p>
-<div class="setting"><div class="setting-row"><label>Language <input id="gLang" type="text" maxlength="12" aria-label="Language code" placeholder="hi-IN"></label><label>Model <input id="gModel" type="text" maxlength="80" aria-label="Model name"></label><label>Voice <input id="gVoice" type="text" maxlength="80" aria-label="Voice name"></label></div>
+<div class="setting"><div class="setting-row"><label>Language <input id="gLang" type="text" maxlength="12" aria-label="Language code" placeholder="hi-IN"></label><label>Model <input id="gModel" type="text" maxlength="80" aria-label="Model name"></label><label>Voice <input id="gVoice" type="text" maxlength="80" list="gVoices" aria-label="Voice name" placeholder="pick one or type a name"></label></div>
 <div class="setting-row"><label>Speaking style <input id="gPrompt" type="text" maxlength="300" aria-label="Speaking style"></label><label>Speed <input id="gRate" type="number" min="0.5" max="2" step="0.05" aria-label="Speaking rate"></label></div>
-<div class="setting-row"><button type="button" id="gSave">Save voice</button><button type="button" id="gPlay" class="secondary">Play sample</button><span id="gUsage" class="default"></span></div>
+<p class="sub">Audition these first (a starting list, not a ranking): __GOOGLE_AUDITION__. Gender is shown only where Google's documentation gives it; nothing says how a voice sounds in Hindi, so play a sample. A single generation or batch short can pick its own voice (Studio: Voice source, Google voice; batch plans: <code>voice_source:</code>, <code>google_voice:</code>). While Speaking style is left at the default "warm, welcoming tone", Kahani stories use this storyteller direction instead: <em>__GOOGLE_STORYTELLER__</em> Write your own to override it.</p><datalist id="gVoices">__GOOGLE_VOICE_LIST__</datalist><div class="setting-row"><button type="button" id="gSave">Save voice</button><button type="button" id="gPlay" class="secondary">Play sample</button><button type="button" id="gCheck" class="secondary">Check key (free)</button><span id="gUsage" class="default"></span></div>
 <div id="gState" class="state" role="status" aria-live="polite"></div><audio id="gAudio" controls hidden></audio></div></section>
 </main>'''
 
@@ -66,15 +66,18 @@ async function loadReference(){const holder=document.querySelector('#referenceGr
   const t2=document.createElement('table');t2.className='ref-table';for(const row of data.environment){const tr=document.createElement('tr');const a=document.createElement('td');a.textContent=row.names;const b=document.createElement('td');b.textContent=row.process;const c=document.createElement('td');c.textContent=row.effect+(row.restart?' (needs a restart)':'');tr.append(a,b,c);t2.append(tr)}env.append(t2);holder.append(env)}catch(error){holder.textContent='Could not load the reference: '+error.message}}
 
 async function loadGoogleVoice(){
-  const st=document.querySelector('#googleStatus'),state=document.querySelector('#gState'),audio=document.querySelector('#gAudio'),play=document.querySelector('#gPlay'),save=document.querySelector('#gSave');
+  const st=document.querySelector('#googleStatus'),state=document.querySelector('#gState'),audio=document.querySelector('#gAudio'),play=document.querySelector('#gPlay'),save=document.querySelector('#gSave'),check=document.querySelector('#gCheck');
   const f={lang:document.querySelector('#gLang'),model:document.querySelector('#gModel'),voice:document.querySelector('#gVoice'),prompt:document.querySelector('#gPrompt'),rate:document.querySelector('#gRate')};
   let info;
   const show=(i)=>{info=i;f.lang.value=i.config.language_code;f.model.value=i.config.model_name;f.voice.value=i.config.voice_name;f.prompt.value=i.config.prompt;f.rate.value=i.config.speaking_rate;
     st.textContent=(i.key==='set'?'Key set. ':'Key not set: add GOOGLE_TTS_API_KEY to .env and restart. ')+(i.enabled?'Kahani Shorts use this voice.':'Kahani Shorts use Kokoro (the Google voice is off).');
-    document.querySelector('#gUsage').textContent=`${i.usage.month_characters.toLocaleString()} of ${i.usage.monthly_cap.toLocaleString()} characters used this month`;play.disabled=i.key!=='set'};
+    document.querySelector('#gUsage').textContent=`${i.usage.month_characters.toLocaleString()} of ${i.usage.monthly_cap.toLocaleString()} characters used this month`;play.disabled=i.key!=='set';check.disabled=i.key!=='set'};
   const body=()=>({language_code:f.lang.value.trim(),model_name:f.model.value.trim(),voice_name:f.voice.value.trim(),prompt:f.prompt.value.trim(),speaking_rate:Number(f.rate.value)});
   try{show(await call('GET','/api/google-tts'))}catch(e){st.textContent='Could not load the Google voice settings: '+e.message;return}
   save.onclick=async()=>{save.disabled=true;state.className='state';state.textContent='Saving…';try{show(await call('PUT','/api/google-tts/config',body()));state.className='state ok';state.textContent='Voice saved. It applies to the next Short.'}catch(e){state.className='state bad';state.textContent=e.message}finally{save.disabled=false}};
+  check.onclick=async()=>{check.disabled=true;state.className='state';state.textContent='Asking Google whether the key works (no characters are billed)…';
+    try{const r=await call('POST','/api/google-tts/check',{language_code:f.lang.value.trim()||'hi-IN'});state.className='state ok';state.textContent=`The key works. Google lists ${r.voices} voices for ${r.language}${r.sample.length?' (for example '+r.sample.join(', ')+')':''}. Nothing was billed.`}
+    catch(e){state.className='state bad';state.textContent=e.message}finally{check.disabled=!info||info.key!=='set'}};
   play.onclick=async()=>{play.disabled=true;state.className='state';state.textContent='Asking Google for one short sample…';
     try{const saved=await call('PUT','/api/google-tts/config',body());show(saved);
       const r=await fetch('/api/google-tts/preview',{method:'POST',headers:{'content-type':'application/json','x-csrf-token':csrf()},body:'{}'});
@@ -191,6 +194,11 @@ def configuration_reference(settings, store) -> dict:
     }
 
 
+class GoogleCheckBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    language_code: str = Field(default="hi-IN", pattern=r"^[a-z]{2,3}-[A-Z]{2}$")
+
+
 class GoogleVoiceBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     language_code: str
@@ -205,8 +213,15 @@ class SettingValue(BaseModel):
     value: Any
 
 
+def _with_google_voices(html: str) -> str:
+    """Fill the Google voice picker from the one voice list (``google_tts.GEMINI_VOICES``)."""
+    first = ", ".join(gtts.AUDITION_FIRST)
+    options = "".join(f'<option value="{name}">{name}{f" ({gender})" if gender else ""}</option>' for name, gender in gtts.GEMINI_VOICES)
+    return html.replace("__GOOGLE_AUDITION__", first).replace("__GOOGLE_VOICE_LIST__", options).replace("__GOOGLE_STORYTELLER__", gtts.STORYTELLER_PROMPT)
+
+
 def render_settings_html(username: str | None = None) -> str:
-    return _PAGE_HEAD + wrap_studio_page("settings", username, "Workspace / Settings", _MAIN_HTML) + _SCRIPT + "</html>"
+    return _PAGE_HEAD + wrap_studio_page("settings", username, "Workspace / Settings", _with_google_voices(_MAIN_HTML)) + _SCRIPT + "</html>"
 
 
 def register_settings_routes(app, runtime):
@@ -261,6 +276,21 @@ def register_settings_routes(app, runtime):
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
         return google_status()
+
+    @app.get("/api/google-tts/voices", tags=["settings"])
+    def google_tts_voices():
+        """The Gemini voices a video can choose from (no key needed)."""
+        return gtts.voice_options()
+
+    @app.post("/api/google-tts/check", tags=["settings"])
+    def google_tts_check(body: GoogleCheckBody):
+        """Does the key work? Lists the voices Google reports for a language: nothing is synthesized, billed or counted."""
+        try:
+            return google_client().check(body.language_code)
+        except gtts.GoogleTtsKeyMissing as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+        except gtts.GoogleTtsError as error:
+            raise HTTPException(status_code=502, detail=str(error)) from error
 
     @app.post("/api/google-tts/preview", tags=["settings"])
     def google_tts_preview():

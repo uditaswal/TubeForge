@@ -102,9 +102,11 @@ STUDIO_SCRIPT = r"""<script>
   groupRange('Script and thumbnail guidance',thumbnail?.previousElementSibling,scriptBar);
   const submit=createForm?.querySelector('button[type="submit"]');
   const audioGroup=document.createElement('details');audioGroup.className='studio-options';
-  const audioSummary=document.createElement('summary');audioSummary.textContent='Narrator and background music';
+  const audioSummary=document.createElement('summary');audioSummary.textContent='Narrator, audio and music';
   const audioContent=document.createElement('div');audioContent.className='studio-options-content';
   audioGroup.append(audioSummary,audioContent);submit?.before(audioGroup);
+  // The audio style, voice source and Google voice choices belong with the narrator, not in the general review settings.
+  for(const name of ['audio_delivery','voice_source','google_voice']){const label=createForm?.querySelector('[name="'+name+'"]')?.closest('label');if(label)audioContent.append(label);}
   // Native validation can focus a required control even when its section was collapsed.
   createForm?.addEventListener('invalid',event=>{for(let parent=event.target.parentElement;parent&&parent!==createForm;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;},true);
   const sharedMediaControls=['voiceSelect','musicSelect'].map(id=>shell.querySelector('#'+id)?.closest('label')).filter(Boolean);

@@ -28,6 +28,7 @@ from pathlib import Path
 import numpy as np
 
 ENDPOINT = "https://texttospeech.googleapis.com/v1/text:synthesize"
+VOICES_ENDPOINT = "https://texttospeech.googleapis.com/v1/voices"      # listing voices is not billed; it is how a key is checked without spending characters
 KEY_ENV = "GOOGLE_TTS_API_KEY"
 TERMS_URL = "https://cloud.google.com/terms/service-terms"
 PRICING_URL = "https://cloud.google.com/text-to-speech/pricing"
@@ -57,6 +58,24 @@ class GoogleTtsCapExceeded(GoogleTtsError):
 # unless the operator has written their own. 300 characters at most. Not yet tried live: the project's Text-to-Speech API is not enabled (see T12).
 # The prompt is sent with every sentence and counts toward the character cap and the bill, so it is kept short.
 STORYTELLER_PROMPT = "Calm Hindi storyteller: lean on each sentence's key word, let questions rise and statements settle, pause briefly before a reveal."
+
+
+# The 30 prebuilt Gemini voices. Google's Cloud documentation labels the gender of only some of them (those are the ones given here; the rest are left unlabelled rather than
+# guessed), and says nothing here about how any of them sounds in Hindi: audition them with "Play sample" (Settings, Voice: Google). ``AUDITION_FIRST`` is a starting list
+# for a storyteller, not a ranking: the labelled male voices (the reference narrator is a deep male voice), two labelled female voices, and the current default.
+GEMINI_VOICES: tuple[tuple[str, str | None], ...] = (
+    ("Achernar", "female"), ("Achird", "male"), ("Algenib", "male"), ("Algieba", "male"), ("Alnilam", "male"), ("Aoede", "female"), ("Autonoe", "female"),
+    ("Callirrhoe", None), ("Charon", None), ("Despina", None), ("Enceladus", None), ("Erinome", None), ("Fenrir", None), ("Gacrux", None), ("Iapetus", None),
+    ("Kore", None), ("Laomedeia", None), ("Leda", None), ("Orus", None), ("Pulcherrima", None), ("Puck", None), ("Rasalgethi", None), ("Sadachbia", None),
+    ("Sadaltager", None), ("Schedar", None), ("Sulafat", "female"), ("Umbriel", "male"), ("Vindemiatrix", "female"), ("Zephyr", "female"), ("Zubenelgenubi", "male"),
+)
+AUDITION_FIRST = ("Algenib", "Alnilam", "Algieba", "Umbriel", "Sulafat", "Vindemiatrix", "Schedar")
+
+
+def voice_options() -> dict:
+    """The voice list for the dashboard: every prebuilt voice, the audition-first ones marked, gender only where Google's table gives it."""
+    return {"voices": [{"name": name, "gender": gender, "audition_first": name in AUDITION_FIRST} for name, gender in GEMINI_VOICES],
+            "note": "Gender is shown only where Google's documentation states it. Nothing here says how a voice sounds in Hindi: play a sample."}
 
 
 @dataclass(frozen=True)
@@ -145,7 +164,8 @@ Transport = Callable[[str, dict, bytes, float], tuple[int, bytes]]
 
 
 def urllib_transport(url: str, headers: dict, body: bytes, timeout: float) -> tuple[int, bytes]:
-    request = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    """POST ``body``, or GET when there is no body (voice listing)."""
+    request = urllib.request.Request(url, data=body or None, headers=headers, method="POST" if body else "GET")
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 - fixed https endpoint, see ``GoogleTtsClient.endpoint``
             return response.status, response.read(25_000_000)
@@ -240,6 +260,27 @@ class GoogleTtsClient:
         self.ledger.add(needed, now)
         return Synthesis(wav, False, needed)
 
+    def list_voices(self, language_code: str = "hi-IN") -> list[dict]:
+        """The voices Google reports for a language. Not billed and not counted: this is how a key is checked without spending characters."""
+        if not _LANG.match(language_code):
+            raise GoogleTtsError("Language must look like hi-IN.")
+        secret = (self._key() or "").strip()
+        if not secret:
+            raise GoogleTtsKeyMissing("GOOGLE_TTS_API_KEY is not set, so the Google voice cannot be used.")
+        status, payload = self._transport(f"{VOICES_ENDPOINT}?languageCode={language_code}", {"x-goog-api-key": secret}, b"", self.timeout)
+        if status != 200:
+            raise GoogleTtsError(self._failure(status, payload, secret))
+        try:
+            voices = json.loads(payload).get("voices", [])
+            return [{"name": str(v["name"]), "gender": str(v.get("ssmlGender", "")).lower() or None, "rate": v.get("naturalSampleRateHertz")} for v in voices]
+        except (ValueError, KeyError, TypeError, AttributeError) as error:
+            raise GoogleTtsError("Google answered the voice list in a form this page cannot read.") from error
+
+    def check(self, language_code: str = "hi-IN") -> dict:
+        """Does the key work for this service? ``{"ok": True, "voices": n}``; raises ``GoogleTtsError`` with the plain reason when it does not."""
+        voices = self.list_voices(language_code)
+        return {"ok": True, "language": language_code, "voices": len(voices), "sample": [v["name"] for v in voices[:5]]}
+
     @staticmethod
     def _failure(status: int, payload: bytes, secret: str) -> str:
         reason = ""
@@ -311,6 +352,11 @@ class KahaniTts:
             entries.append({**kokoro_license, "fallback_sentences": self.fallback_sentences, "notes": list(self.notes)})
         return entries
 
+    def summary(self) -> dict:
+        """What Google actually did for this video, for the audio provenance."""
+        return {"source": "google" if self.google_sentences else "local", "voice": self.config.voice_name, "model": self.config.model_name,
+                "prompt": self.config.prompt, "google_sentences": self.google_sentences, "fallback_sentences": self.fallback_sentences, "notes": list(self.notes)}
+
     def license_entry(self) -> dict:
         used = self.google_sentences > 0
         return {
@@ -319,3 +365,23 @@ class KahaniTts:
             "google_sentences": self.google_sentences, "fallback_sentences": self.fallback_sentences, "notes": list(self.notes),
             "note": "Synthetic narration; Google Cloud Text-to-Speech is a paid service used under Google's terms. Disclose it as synthetic.",
         }
+
+
+def kahani_voice(fallback: Callable[[str, str], tuple[np.ndarray, int]], voice_source: str | None, google_voice: str | None, *,
+                 client: GoogleTtsClient | None = None, store: ConfigStore | None = None):
+    """The narrator callable for one Kahani Short.
+
+    ``voice_source`` is this video's choice: ``"local"`` (the free Kokoro voice), ``"google"``, or ``None`` to follow Settings ("Use the Google voice for kahani Shorts").
+    ``google_voice`` names one of the Gemini voices for this video; ``None`` uses the voice saved in Settings. A video that asks for Google outright while no key is set fails
+    here with the reason, rather than quietly sounding like Kokoro; a Settings-wide default falls back to Kokoro per sentence with a visible note instead.
+    """
+    use_google = voice_source == "google" or (voice_source is None and google_enabled())
+    if not use_google:
+        return fallback
+    client = client or GoogleTtsClient(default_root())
+    if voice_source == "google" and not client.key_is_set:
+        raise GoogleTtsKeyMissing("This video asks for the Google voice, but GOOGLE_TTS_API_KEY is not set. Add the key to .env and restart, or choose the local voice.")
+    config = (store or ConfigStore(default_config_path())).load()
+    if google_voice:
+        config = replace(config, voice_name=google_voice)
+    return KahaniTts(client, config, fallback)
