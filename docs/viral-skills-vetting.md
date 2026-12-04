@@ -39,3 +39,6 @@ Install targets: `~/.claude/skills/<name>` (this path is a symlink to `~/.codex/
 1. Decide whether to install a patched `rea-video` (sponsor and pipe-to-shell steps removed). Recommended, because it is the best reel-analysis tool in the list.
 2. Give the exact technoparticles article URL if the idea is still wanted.
 3. Confirm the MusicGen/AudioGen weight licence before any monetised use of audiocraft output.
+
+## Update (5 Dec): patched `rea-video-local` (operator approved a local, free, safe variant)
+The upstream `rea-video` stays uninstalled (sponsor steps, `curl | sh`, `pip install` from git, paid generation, cloud vision). `.agents/skills/rea-video-local` keeps only its method and the unchanged `taxonomy`, `audio`, `materials` and `output-template` references (scanned: no URLs, installers or sponsor text) and replaces the CLI with this host's tools: ffmpeg, `scripts/reference_reels/transcribe.py`, Demucs in `~/venvs/separate`, `audio-listening`, `earshot`. No uploads, no network at run time. Installed for Claude and Codex (`~/.claude/skills` is the same folder as `~/.codex/skills`).
