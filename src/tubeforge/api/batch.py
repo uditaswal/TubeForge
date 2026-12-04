@@ -19,8 +19,12 @@ class BatchImportRequest(BaseModel):
     profile_id: str | None = Field(default=None, pattern=r"^[a-z0-9-]{1,80}$")
     start_date: date | None = None
     script_mode: Literal["assist", "exact"] | None = None
-    profile: Literal["standard", "kahani"] | None = None
+    profile: Literal["standard", "kahani", "illustrated"] | None = None
     kahani_voice: KahaniVoice | None = None
+    # Plan-level defaults for Illustrated Cuts shorts that do not set their own (ids from config/style-presets.json and
+    # config/audio-presets.json). Unknown ids are refused with the known ids named.
+    style_preset: str | None = Field(default=None, pattern=r"^[a-z0-9-]{1,60}$")
+    audio_preset: str | None = Field(default=None, pattern=r"^[a-z0-9-]{1,60}$")
 
 
 class BatchEditRequest(BaseModel):
@@ -109,6 +113,12 @@ def register_batch_routes(app, runtime, build_request):
         if plan.errors:
             raise HTTPException(422, detail=[error.model_dump() for error in plan.errors])
         from tubeforge.pipeline.channel_reports import cadence_report
+        if value.style_preset or value.audio_preset:
+            from tubeforge.batch_plans import apply_default_presets
+            try:
+                apply_default_presets(plan.shorts, value.style_preset, value.audio_preset)
+            except ValueError as error:
+                raise HTTPException(422, detail=str(error)) from error
         if value.profile:
             for short in plan.shorts:
                 if short.profile is None:

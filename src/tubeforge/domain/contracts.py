@@ -111,6 +111,9 @@ class ContentRequest(DomainModel):
     exact_script: bool = False
     # What was adapted around an exact script (re-cut scenes, length set, sentences dropped); empty (and omitted) otherwise.
     script_fit_notes: tuple[str, ...] = ()
+    # Named audio preset (config/audio-presets.json) for Illustrated Cuts jobs. Render-only, so it is not part of script
+    # identity; omitted while unset so every existing request, cache key and exact-artifact identity is unchanged.
+    audio_preset: str | None = Field(default=None, pattern=r"^[a-z0-9-]{1,60}$")
 
     @model_serializer(mode="wrap")
     def omit_default_script_fields(self, handler):
@@ -137,6 +140,8 @@ class ContentRequest(DomainModel):
             value.pop("exact_script", None)
         if not self.script_fit_notes:
             value.pop("script_fit_notes", None)
+        if self.audio_preset is None:
+            value.pop("audio_preset", None)
         if self.source_start_seconds is None:
             value.pop("source_start_seconds", None)
         if self.source_length_seconds is None:
@@ -184,7 +189,9 @@ def generation_request_content(request: ContentRequest) -> ContentRequest:
     """Send only script inputs to a writer, excluding local render options."""
     updates = {"script_routing_mode": None, "show_source_credit": False, "show_mascot": False,
                "channel_watermark": None, "video_style": "classic"}
-    if request.prompt_version in {"m6-content-v7", "m6-content-v8", "m6-content-kahani-v1"}:
+    if request.audio_preset is not None:
+        updates["audio_preset"] = None  # render-only: the same script is reusable under any audio preset
+    if request.prompt_version in {"m6-content-v7", "m6-content-v8", "m6-content-kahani-v1", "m6-content-illustrated-v1"}:
         updates["sources"] = tuple(source.model_copy(update={"retrieved_at": None, "content_sha256": None})
                                    for source in request.sources)
     return request.model_copy(update=updates)

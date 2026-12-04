@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, ValidationError, model_serializer, model_validator
 
 
 _RANGE = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*(?:-|\u2013|to)\s*(\d+(?:\.\d+)?)\s*s?\s*$")
@@ -73,9 +73,37 @@ class BatchShort(StudioCreativeOptions):
     captions_enabled: bool = True
     narration: str | None = Field(default=None, max_length=12_000)
     # exact = use the script word for word (either writer): no rewriting, no writing checks.
-    profile: Literal["standard", "kahani"] | None = None
+    profile: Literal["standard", "kahani", "illustrated"] | None = None
+    # Illustrated Cuts: ids from config/style-presets.json and config/audio-presets.json (validated below). Omitted from the
+    # serialized form while unset, so existing plans keep byte-identical stored payloads.
+    style_preset: str | None = Field(default=None, pattern=r"^[a-z0-9-]{1,60}$")
+    audio_preset: str | None = Field(default=None, pattern=r"^[a-z0-9-]{1,60}$")
     voice_id: str | None = Field(default=None, min_length=1, max_length=200)
     script_mode: Literal["assist", "exact"] | None = None   # None: the import's choice, then the Settings default
+
+    @model_serializer(mode="wrap")
+    def omit_unset_presets(self, handler):
+        value = handler(self)
+        for key in ("style_preset", "audio_preset"):
+            if value.get(key) is None:
+                value.pop(key, None)
+        return value
+
+    @model_validator(mode="after")
+    def known_presets(self):
+        if self.style_preset is not None:
+            from tubeforge.domain import style_presets
+            presets = style_presets.load_style_presets()
+            if self.style_preset not in presets:
+                raise ValueError(f"unknown style_preset {self.style_preset!r}; known: {sorted(presets)}")
+            if self.profile is None and presets[self.style_preset].pipeline == "illustrated":
+                self.profile = "illustrated"
+        if self.audio_preset is not None:
+            from tubeforge.media import audio_presets
+            known = audio_presets.load_presets()
+            if self.audio_preset not in known:
+                raise ValueError(f"unknown audio_preset {self.audio_preset!r}; known: {sorted(known)}")
+        return self
 
     @model_validator(mode="after")
     def exact_needs_a_script(self):
@@ -98,6 +126,34 @@ class BatchShort(StudioCreativeOptions):
             data = {**data, "narration": data["script"]}
             del data["script"]
         return data
+
+
+def apply_default_presets(shorts, style_preset: str | None, audio_preset: str | None) -> None:
+    """Plan-level preset defaults for shorts that set none of their own. Only an Illustrated Cuts preset changes anything
+    (story/standard presets are today's behaviour); raises ValueError naming the known ids."""
+    from tubeforge.domain import style_presets
+    from tubeforge.media import audio_presets
+    try:
+        preset = style_presets.get_preset(style_preset) if style_preset else None
+        if preset is None and audio_preset is None:
+            return
+        if preset is not None and preset.pipeline != "illustrated":
+            return
+        if preset is None and audio_preset == "standard":
+            return  # the plain mix alone never turns a short into an Illustrated Cuts one
+        if audio_preset is not None:
+            audio_presets.get(audio_preset)
+    except KeyError as error:
+        raise ValueError(str(error.args[0])) from error
+    for short in shorts:
+        if short.profile not in (None, "illustrated"):
+            continue
+        if preset is not None and short.style_preset is None:
+            short.style_preset = preset.id
+        if audio_preset is not None and short.audio_preset is None:
+            short.audio_preset = audio_preset
+        if (short.style_preset or short.audio_preset) and short.profile is None:
+            short.profile = "illustrated"
 
 
 class BatchError(BaseModel):
@@ -141,6 +197,11 @@ def _seconds(value, low=0.0, high=120.0):
 def _normalize(raw: dict, heading: str, line: int, taken: set[str], warn) -> dict:
     """Repair what a person (or an AI) is likely to get slightly wrong. The writer fills in what is missing."""
     data = {key: value for key, value in raw.items() if value is not None}
+    from tubeforge.pipeline.input_repair import repair_short_input
+    # Only the repairs that do not overlap the ones below: whitespace around ids, casing of profile/preset ids, invisible characters.
+    data, repair_notes = repair_short_input(data, steps=("control", "profile", "presets"))
+    for note in repair_notes:
+        warn(line, note)
     for key in list(data):
         if key not in _KNOWN_FIELDS:
             warn(line, f"ignored the unknown field `{key}`")

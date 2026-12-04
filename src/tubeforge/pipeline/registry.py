@@ -63,10 +63,10 @@ PIPELINES: tuple[PipelineSpec, ...] = (
     PipelineSpec(
         "illustrated", "Illustrated Cuts Short", "short", "9:16", ("hi",), "rendering/illustrated (still per beat, ffmpeg cuts every ~2.4 s)",
         "pipeline/illustrated_short.py (CLI scripts/illustrated_make.py)", f"prompt {ILLUSTRATED_PROMPT}; style preset with visual_style illustrated-cuts",
-        "implemented", False, (VOICE, MIX, MASTER, FINISH, QA, REVIEW, PUBLISH),
+        "implemented", True, (VOICE, MIX, MASTER, FINISH, QA, REVIEW, PUBLISH),
         ("illustrated stills", "shot planner", "Hinglish phrase captions", "audio preset (cues, SFX per cut, music arc)"),
         "An additional look for story Shorts (Mahabharat, Ramayan, history). Audio comes from a named preset in config/audio-presets.json; "
-        "the standard preset is the plain spine mix. Not selectable from the dashboard until the Studio wiring lands."),
+        "the standard preset is the plain spine mix. Runs as a dashboard Batch short (profile illustrated) through pipeline/illustrated_local.py.", "illustrated"),
     PipelineSpec(
         "docu", "Docu (long form)", "long", "16:9 or 9:16", ("en", "hi"), "docu/ (image shots, Ken Burns, ASS captions)",
         "scripts/docu_make.py (not yet a dashboard job)", "command line only", "cli only", False,
@@ -123,6 +123,15 @@ def for_request(request, *, retired: frozenset[str] | tuple = ()) -> PipelineSpe
 
 def is_kahani(request) -> bool:
     return getattr(request, "prompt_version", None) == KAHANI_PROMPT
+
+
+def is_illustrated(request) -> bool:
+    return getattr(request, "prompt_version", None) == ILLUSTRATED_PROMPT
+
+
+def is_local_reel(request) -> bool:
+    """Kahani and Illustrated Cuts jobs share the local-producer lifecycle (plan checkpoint, staged render, KAHANI_RENDERING)."""
+    return is_kahani(request) or is_illustrated(request)
 
 
 def batch_profiles() -> tuple[str, ...]:
