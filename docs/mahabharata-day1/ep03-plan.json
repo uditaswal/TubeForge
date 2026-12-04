@@ -1,0 +1,322 @@
+{
+ "title": "आठवें बच्चे को किसने बचाया?",
+ "voice": "hm_omega",
+ "series_name": "महाभारत कथा",
+ "part": 3,
+ "characters": [
+  {
+   "id": "shantanu",
+   "display_name": "राजा शंतनु",
+   "rig": "king",
+   "palette": {
+    "garment": "#F8F1E0",
+    "accent": "#E8861E",
+    "skin": "#C68A5A",
+    "hair": "#2A1A10"
+   },
+   "headwear": "crown",
+   "jewellery": "royal",
+   "respectful": false
+  },
+  {
+   "id": "ganga",
+   "display_name": "देवी गंगा",
+   "rig": "woman",
+   "palette": {
+    "garment": "#F4F8FB",
+    "accent": "#9CC4E4",
+    "skin": "#C8956A",
+    "hair": "#2A1A10"
+   },
+   "headwear": "none",
+   "jewellery": "simple",
+   "respectful": true
+  },
+  {
+   "id": "devavrata",
+   "display_name": "देवव्रत",
+   "rig": "man",
+   "palette": {
+    "garment": "#F5EEDA",
+    "accent": "#D4A93A",
+    "skin": "#C68A5A",
+    "hair": "#2A1A10"
+   },
+   "headwear": "none",
+   "jewellery": "simple",
+   "respectful": false
+  },
+  {
+   "id": "vasu",
+   "display_name": "द्यौ वसु",
+   "rig": "man",
+   "palette": {
+    "garment": "#F7F0DD",
+    "accent": "#E2B84A",
+    "skin": "#C68A5A",
+    "hair": "#2A1A10"
+   },
+   "headwear": "crown",
+   "jewellery": "royal",
+   "respectful": true
+  }
+ ],
+ "scenes": [
+  {
+   "template": "hero_entry",
+   "setting": {
+    "time_of_day": "night",
+    "place": "road"
+   },
+   "cast": [
+    {
+     "character_id": "ganga",
+     "position": "left",
+     "expression": "calm",
+     "pose": "stand"
+    },
+    {
+     "character_id": "shantanu",
+     "position": "right",
+     "expression": "calm",
+     "pose": "point"
+    }
+   ],
+   "props": [],
+   "beats": [
+    {
+     "at_word": "शंतनु",
+     "action": "flash",
+     "text": null
+    }
+   ],
+   "narration": "आठवें बच्चे को नदी में जाने से किसने रोका? जवाब है, राजा शंतनु। पर इसकी कीमत बहुत बड़ी थी।",
+   "highlight_words": [
+    "आठवें",
+    "बच्चे",
+    "शंतनु"
+   ],
+   "place_label": null,
+   "source_ids": [
+    "s2"
+   ]
+  },
+  {
+   "template": "court",
+   "setting": {
+    "time_of_day": "dawn",
+    "place": "road"
+   },
+   "cast": [
+    {
+     "character_id": "ganga",
+     "position": "left",
+     "expression": "calm",
+     "pose": "stand"
+    },
+    {
+     "character_id": "shantanu",
+     "position": "right",
+     "expression": "calm",
+     "pose": "point"
+    }
+   ],
+   "props": [],
+   "beats": [],
+   "narration": "आठवें पुत्र के जन्म पर गंगा उसे फिर नदी की ओर ले चलीं। अब शंतनु चुप नहीं रह सके।",
+   "highlight_words": [
+    "आठवें",
+    "पुत्र",
+    "नदी",
+    "शंतनु"
+   ],
+   "place_label": null,
+   "source_ids": [
+    "s2"
+   ]
+  },
+  {
+   "template": "confrontation",
+   "setting": {
+    "time_of_day": "night",
+    "place": "road"
+   },
+   "cast": [
+    {
+     "character_id": "shantanu",
+     "position": "left",
+     "expression": "calm",
+     "pose": "point"
+    },
+    {
+     "character_id": "ganga",
+     "position": "right",
+     "expression": "calm",
+     "pose": "stand"
+    }
+   ],
+   "props": [],
+   "beats": [
+    {
+     "at_word": "रुक",
+     "action": "flash",
+     "text": null
+    }
+   ],
+   "narration": "उन्होंने पुकारा, रुक जाओ! तुम कौन हो? अपने ही बच्चों को नदी में क्यों डाल रही हो?",
+   "highlight_words": [
+    "रुक",
+    "कौन",
+    "बच्चों"
+   ],
+   "place_label": null,
+   "source_ids": [
+    "s2"
+   ]
+  },
+  {
+   "template": "confrontation",
+   "setting": {
+    "time_of_day": "dawn",
+    "place": "road"
+   },
+   "cast": [
+    {
+     "character_id": "ganga",
+     "position": "centre",
+     "expression": "calm",
+     "pose": "stand"
+    }
+   ],
+   "props": [],
+   "beats": [],
+   "narration": "लेकिन वचन अब टूट चुका था। गंगा बोलीं, मैं जह्नु की पुत्री गंगा हूँ। अब मेरे जाने का समय आ गया है।",
+   "highlight_words": [
+    "लेकिन",
+    "वचन",
+    "गंगा",
+    "जाने"
+   ],
+   "place_label": null,
+   "source_ids": [
+    "s2"
+   ]
+  },
+  {
+   "template": "vigil",
+   "setting": {
+    "time_of_day": "night",
+    "place": "hill"
+   },
+   "cast": [
+    {
+     "character_id": "ganga",
+     "position": "left",
+     "expression": "calm",
+     "pose": "stand"
+    },
+    {
+     "character_id": "vasu",
+     "position": "right",
+     "expression": "calm",
+     "pose": "stand"
+    }
+   ],
+   "props": [],
+   "beats": [],
+   "narration": "उन्होंने बताया कि सात वसु श्राप से मुक्त हो चुके हैं। यह आठवाँ वसु है, जिसे धरती पर लंबा जीवन जीना है।",
+   "highlight_words": [
+    "सात",
+    "वसु",
+    "आठवाँ",
+    "धरती"
+   ],
+   "place_label": null,
+   "source_ids": [
+    "s2",
+    "s3"
+   ]
+  },
+  {
+   "template": "journey",
+   "setting": {
+    "time_of_day": "day",
+    "place": "road"
+   },
+   "cast": [
+    {
+     "character_id": "ganga",
+     "position": "left",
+     "expression": "calm",
+     "pose": "stand"
+    },
+    {
+     "character_id": "devavrata",
+     "position": "right",
+     "expression": "calm",
+     "pose": "stand"
+    }
+   ],
+   "props": [],
+   "beats": [
+    {
+     "at_word": "देवव्रत",
+     "action": "place_label",
+     "text": "देवव्रत"
+    }
+   ],
+   "narration": "गंगा बच्चे को लेकर चली गईं। बरसों बाद वही बालक देवव्रत बनकर पिता के सामने लौटा।",
+   "highlight_words": [
+    "गंगा",
+    "बच्चे",
+    "देवव्रत",
+    "पिता"
+   ],
+   "place_label": "देवव्रत",
+   "source_ids": [
+    "s3",
+    "s4"
+   ]
+  },
+  {
+   "template": "legacy",
+   "setting": {
+    "time_of_day": "day",
+    "place": "road"
+   },
+   "cast": [
+    {
+     "character_id": "shantanu",
+     "position": "left",
+     "expression": "calm",
+     "pose": "stand"
+    },
+    {
+     "character_id": "devavrata",
+     "position": "right",
+     "expression": "calm",
+     "pose": "stand"
+    }
+   ],
+   "props": [],
+   "beats": [],
+   "narration": "तो आठवें बच्चे को शंतनु ने बचाया, अपना वचन तोड़कर। आपके हिसाब से उनका फैसला सही था? कमेंट कीजिए। रोज़ एक नई कहानी के लिए फॉलो कीजिए।",
+   "highlight_words": [
+    "आठवें",
+    "बच्चे",
+    "शंतनु",
+    "कमेंट"
+   ],
+   "place_label": null,
+   "source_ids": [
+    "s2",
+    "s4"
+   ]
+  }
+ ],
+ "sources": [
+  "Mahabharata, Adi Parva, Sambhava Parva, Sections XCVII-C, K. M. Ganguli English translation (1883-96, public domain), read via the SriPedia mirror at ibiblio.org; the BORI critical edition was not consulted",
+  "Shantanu's reply and the dialogue are retold in the narrator's words, not verbatim; speeches are traditionally attributed (परंपरा) to the characters",
+  "Section XCVIII: Santanu's outcry and Ganga's reply; Section XCIX: the child named Gangeya and Devavrata; Section C: the youth shown to Santanu"
+ ]
+}

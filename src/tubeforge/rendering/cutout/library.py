@@ -44,6 +44,16 @@ class Library:
     def has(self, character: str, pose: str) -> bool:
         return pose in self.manifest["characters"].get(character, {})
 
+    def names(self) -> dict[str, set[str]]:
+        """character -> the Hindi words that name them (``manifest['names']``): a name here with no art for that character is still a name the picture must honour."""
+        return {key: set(values) for key, values in self.manifest.get("names", {}).items()}
+
+    def base_character(self, character: str) -> str:
+        return self.manifest.get("same_as", {}).get(character, character)
+
+    def shows_child(self, character: str) -> bool:
+        return self.manifest.get("roles", {}).get(character) == "child"
+
     def expressions(self, character: str) -> set[str]:
         return {entry.get("expression", "calm") for entry in self.manifest["characters"].get(character, {}).values()}
 
@@ -68,13 +78,13 @@ class Library:
 
     def background_key(self, place: str, time_of_day: str) -> str:
         keys = self.manifest["backgrounds"]
-        base = PLACE_ALIAS.get(place, "field")
-        for time in TIME_ORDER.get(time_of_day, TIME_ORDER["night"]):
-            if f"{base}-{time}" in keys:
-                return f"{base}-{time}"
-        for key in keys:
-            if key.startswith(base + "-"):
-                return key
+        for base in dict.fromkeys((place, PLACE_ALIAS.get(place, "field"))):      # the exact place first (a palace has its own art if the library has one), then its family
+            for time in TIME_ORDER.get(time_of_day, TIME_ORDER["night"]):
+                if f"{base}-{time}" in keys:
+                    return f"{base}-{time}"
+            for key in keys:
+                if key.startswith(base + "-"):
+                    return key
         return next(iter(keys)) if keys else ""
 
     def background(self, key: str) -> Image.Image:

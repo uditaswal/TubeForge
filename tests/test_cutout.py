@@ -321,3 +321,19 @@ def test_a_failing_plan_stops_before_anything_is_rendered(tmp_path):
     assert not out.exists()                                            # nothing was drawn
     report = json.loads((tmp_path / "cutout-report.json").read_text())
     assert any(f["code"] == "hand-posed-for-missing-prop" for f in report["qa"])
+
+
+def test_a_custom_cast_spec_and_an_exact_place_background(tmp_path):
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    _sheet(raw / "sheet-x.png")
+    panels = Image.new("RGB", (4 * 300, 500))
+    for i in range(4):
+        ImageDraw.Draw(panels).rectangle((i * 300, 0, i * 300 + 299, 499), fill=(30 + 40 * i, 60, 120))
+    panels.save(raw / "bg-x.png")
+    cells = [["a", "stand", "front"], ["a", "point", "left"], ["a", "kneel", "left"], ["b", "stand", "front"], ["b", "point", "right"], ["b", "kneel", "left"]]
+    manifest = library_build.build(raw, tmp_path / "lib", sheets={"sheet-x": cells}, backgrounds={"bg-x": ["palace-day", "palace-night", "fort-day", "hill-dawn"]})
+    assert set(manifest["characters"]) == {"a", "b"} and "stand" in manifest["characters"]["a"]
+    library = Library(tmp_path / "lib")
+    assert library.background_key("palace", "night") == "palace-night"      # a palace has its own art here: not the fort family's
+    assert library.background_key("courtyard", "day") == "fort-day"        # a place without its own art falls back to its family

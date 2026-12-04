@@ -1,0 +1,278 @@
+{
+ "title": "शंतनु ने गंगा को कौन-सा वचन दिया?",
+ "voice": "hm_omega",
+ "series_name": "महाभारत कथा",
+ "part": 1,
+ "characters": [
+  {
+   "id": "shantanu",
+   "display_name": "राजा शंतनु",
+   "rig": "king",
+   "palette": {
+    "garment": "#F8F1E0",
+    "accent": "#E8861E",
+    "skin": "#C68A5A",
+    "hair": "#2A1A10"
+   },
+   "headwear": "crown",
+   "jewellery": "royal",
+   "respectful": false
+  },
+  {
+   "id": "ganga",
+   "display_name": "देवी गंगा",
+   "rig": "woman",
+   "palette": {
+    "garment": "#F4F8FB",
+    "accent": "#9CC4E4",
+    "skin": "#C8956A",
+    "hair": "#2A1A10"
+   },
+   "headwear": "none",
+   "jewellery": "simple",
+   "respectful": true
+  }
+ ],
+ "scenes": [
+  {
+   "template": "hero_entry",
+   "setting": {
+    "time_of_day": "dawn",
+    "place": "road"
+   },
+   "cast": [
+    {
+     "character_id": "shantanu",
+     "position": "centre",
+     "expression": "calm",
+     "pose": "stand"
+    }
+   ],
+   "props": [],
+   "beats": [
+    {
+     "at_word": "वचन",
+     "action": "flash",
+     "text": null
+    }
+   ],
+   "narration": "शंतनु ने गंगा को कौन-सा वचन दिया था? वही वचन आगे चलकर महाभारत की सबसे बड़ी कहानी बन गया।",
+   "highlight_words": [
+    "शंतनु",
+    "गंगा",
+    "वचन"
+   ],
+   "place_label": null,
+   "source_ids": [
+    "s1",
+    "s2"
+   ]
+  },
+  {
+   "template": "journey",
+   "setting": {
+    "time_of_day": "day",
+    "place": "road"
+   },
+   "cast": [
+    {
+     "character_id": "shantanu",
+     "position": "centre",
+     "expression": "calm",
+     "pose": "stand"
+    }
+   ],
+   "props": [],
+   "beats": [
+    {
+     "at_word": "गंगा",
+     "action": "place_label",
+     "text": "गंगा का किनारा"
+    }
+   ],
+   "narration": "राजा शंतनु हस्तिनापुर के राजा थे। एक दिन वे शिकार करते हुए गंगा के किनारे जा पहुँचे।",
+   "highlight_words": [
+    "शंतनु",
+    "हस्तिनापुर",
+    "गंगा",
+    "किनारे"
+   ],
+   "place_label": "गंगा का किनारा",
+   "source_ids": [
+    "s1"
+   ]
+  },
+  {
+   "template": "court",
+   "setting": {
+    "time_of_day": "dawn",
+    "place": "road"
+   },
+   "cast": [
+    {
+     "character_id": "shantanu",
+     "position": "left",
+     "expression": "calm",
+     "pose": "point"
+    },
+    {
+     "character_id": "ganga",
+     "position": "right",
+     "expression": "calm",
+     "pose": "stand"
+    }
+   ],
+   "props": [],
+   "beats": [],
+   "narration": "वहाँ उन्होंने एक बहुत सुंदर स्त्री को देखा। शंतनु बोले, तुम जो भी हो, मेरी पत्नी बन जाओ।",
+   "highlight_words": [
+    "सुंदर",
+    "स्त्री",
+    "पत्नी"
+   ],
+   "place_label": null,
+   "source_ids": [
+    "s1"
+   ]
+  },
+  {
+   "template": "vigil",
+   "setting": {
+    "time_of_day": "day",
+    "place": "palace"
+   },
+   "cast": [
+    {
+     "character_id": "shantanu",
+     "position": "centre",
+     "expression": "calm",
+     "pose": "stand"
+    }
+   ],
+   "props": [],
+   "beats": [],
+   "narration": "उनके पिता प्रतीप पहले ही कह चुके थे, उस स्त्री से कभी मत पूछना कि वह कौन है। शंतनु ने पिता की बात मानी।",
+   "highlight_words": [
+    "प्रतीप",
+    "पूछना",
+    "बात"
+   ],
+   "place_label": null,
+   "source_ids": [
+    "s1"
+   ]
+  },
+  {
+   "template": "confrontation",
+   "setting": {
+    "time_of_day": "dawn",
+    "place": "road"
+   },
+   "cast": [
+    {
+     "character_id": "ganga",
+     "position": "left",
+     "expression": "calm",
+     "pose": "point"
+    },
+    {
+     "character_id": "shantanu",
+     "position": "right",
+     "expression": "calm",
+     "pose": "stand"
+    }
+   ],
+   "props": [],
+   "beats": [
+    {
+     "at_word": "शर्त",
+     "action": "flash",
+     "text": null
+    }
+   ],
+   "narration": "गंगा ने शर्त रखी, मैं जो भी करूँ, तुम मुझे कभी रोकोगे नहीं। मुझसे कभी कड़वी बात भी नहीं कहोगे।",
+   "highlight_words": [
+    "शर्त",
+    "रोकोगे",
+    "कड़वी"
+   ],
+   "place_label": null,
+   "source_ids": [
+    "s2"
+   ]
+  },
+  {
+   "template": "confrontation",
+   "setting": {
+    "time_of_day": "dawn",
+    "place": "road"
+   },
+   "cast": [
+    {
+     "character_id": "ganga",
+     "position": "left",
+     "expression": "calm",
+     "pose": "stand"
+    },
+    {
+     "character_id": "shantanu",
+     "position": "right",
+     "expression": "calm",
+     "pose": "stand"
+    }
+   ],
+   "props": [],
+   "beats": [],
+   "narration": "लेकिन जिस दिन तुमने रोका, उसी दिन मैं तुम्हें छोड़ दूँगी। शंतनु ने कहा, ऐसा ही होगा।",
+   "highlight_words": [
+    "लेकिन",
+    "रोका",
+    "छोड़"
+   ],
+   "place_label": null,
+   "source_ids": [
+    "s2"
+   ]
+  },
+  {
+   "template": "legacy",
+   "setting": {
+    "time_of_day": "day",
+    "place": "road"
+   },
+   "cast": [
+    {
+     "character_id": "shantanu",
+     "position": "left",
+     "expression": "calm",
+     "pose": "stand"
+    },
+    {
+     "character_id": "ganga",
+     "position": "right",
+     "expression": "calm",
+     "pose": "stand"
+    }
+   ],
+   "props": [],
+   "beats": [],
+   "narration": "यही था शंतनु का वचन, गंगा को कभी न रोकना। आगे इसी वचन की बड़ी कीमत चुकानी पड़ी। आप शंतनु की जगह होते तो क्या यह वचन देते? कमेंट में बताइए। ऐसी कहानियाँ रोज़ चाहिए तो फॉलो कीजिए।",
+   "highlight_words": [
+    "शंतनु",
+    "वचन",
+    "गंगा",
+    "कमेंट"
+   ],
+   "place_label": null,
+   "source_ids": [
+    "s1",
+    "s2"
+   ]
+  }
+ ],
+ "sources": [
+  "Mahabharata, Adi Parva, Sambhava Parva, Sections XCVII-C, K. M. Ganguli English translation (1883-96, public domain), read via the SriPedia mirror at ibiblio.org; the BORI critical edition was not consulted",
+  "Shantanu's reply and the dialogue are retold in the narrator's words, not verbatim; speeches are traditionally attributed (परंपरा) to the characters",
+  "Section XCVII: Pratipa's instruction to Santanu; Section XCVIII: Ganga's condition and Santanu's reply 'Be it so'"
+ ]
+}

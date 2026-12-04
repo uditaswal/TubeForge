@@ -1,0 +1,11 @@
+{"sheets": {
+ "sheet-shantanu-ganga": [["shantanu","stand","front"],["shantanu","point","left"],["shantanu","kneel","left"],["ganga","stand","front"],["ganga","point","right"],["ganga","kneel","left"]],
+ "sheet-devavrata-sage-vasu": [["devavrata","stand","right"],["devavrata","point","right"],["devavrata","kneel","right"],["vasishtha","stand","front"],["vasu","stand","front"],["vasu","kneel","left"]],
+ "sheet-ganga-baby-pratipa": [["baby","lie","front"],["ganga_baby","stand","right"],["ganga_baby","kneel","right"],["ganga_baby","point","right"],["pratipa","stand","front"],["pratipa","point","left"]]},
+ "backgrounds": {
+ "sheet-bg-river": ["road-dawn","road-day","road-night","field-day"],
+ "sheet-bg-palace": ["palace-day","palace-night","hill-dawn","hill-night"]},
+ "names": {"shantanu": ["शंतनु"], "devavrata": ["देवव्रत"], "vasishtha": ["वशिष्ठ"], "pratipa": ["प्रतीप"], "vasu": ["वसु", "वसुओं"]},
+ "roles": {"baby": "child", "ganga_baby": "child"},
+ "same_as": {"ganga_baby": "ganga"},
+ "halo": ["vasu", "baby", "ganga_baby"]}

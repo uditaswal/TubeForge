@@ -69,6 +69,16 @@ class KahaniLocalProducer:
         except google_tts.GoogleTtsKeyMissing as error:
             raise ProviderValidationError(str(error)) from error
         aligner = alignment.WhisperLineAligner(str(model), threads=threads)
+        from tubeforge.core import runtime_settings
+        from tubeforge.rendering.cutout import choose
+        cast_library = choose.library_for(plan) if runtime_settings.shared().value('kahani.cutout_art', True) else None
+        if cast_library is not None:
+            # a library has art for every character of this plan: draw the cast-library look (picture checks stop a wrong picture before it renders)
+            from tubeforge.rendering.cutout.renderer import CutoutRenderer
+            kahani_short.produce(plan, folder, sources=sources, tts=tts, aligner=aligner, renderer=CutoutRenderer(cast_library, strict=True),
+                                 ffmpeg=self.ffmpeg, cancelled=cancelled, alignment_budget_seconds=budget, width=720, height=1280,
+                                 music_selection=music_selection, watermark=watermark, audio_delivery=audio_delivery)
+            return
         with browser_environment() as env:
             renderer = hyperframes_renderer.HyperFramesRenderer(hyperframes_bin=binary, node_path=node_path,
                 cancelled=cancelled, env=env)

@@ -30,6 +30,8 @@ WAKING = ("जागे", "जाग उठे", "उठ बैठे", "हो�
 HURT = ("बेहोश", "घायल", "मूर्छित", "मूर्छा")
 FLIGHT = ("उड़े", "उड़", "उड़ान", "उड़ चले", "उड़ता")
 _WORD = re.compile(r"[ऀ-ॿ\w]+")
+CHILD_WORDS = {"बच्चा", "बच्चे", "बच्चों", "बच्ची", "शिशु", "नवजात", "बालक"}   # baby words only: पुत्र/बेटा are also kinship terms
+LONG_SCENE_WARN, LONG_SCENE_ERROR = 26, 34   # words in one scene (about 9 and 12 s) with nothing changing on screen
 ERROR, WARN = "error", "warn"
 
 
@@ -44,14 +46,17 @@ class Finding:
         return asdict(self)
 
 
-def named_characters(narration: str, plan_characters, available: set[str]) -> set[str]:
-    """Characters of the library that the narration names (whole words only, so 'रामायण' is not 'राम')."""
+def named_characters(narration: str, plan_characters, available: set[str], library_names: dict[str, set[str]] | None = None, *, require_art: bool = True) -> set[str]:
+    """Characters the narration names (whole words only, so 'रामायण' is not 'राम'). ``require_art`` keeps only those the library can draw;
+    with False the names of the library's manifest count even when that character has no art, so a missing figure is reported and not skipped."""
     words = set(_WORD.findall(narration))
     names = {key: set(values) for key, values in ALIASES.items()}
+    for key, values in (library_names or {}).items():
+        names.setdefault(key, set()).update(values)
     for character in plan_characters or []:
         first = (character.display_name or "").split()
         names.setdefault(character.id, set()).update(w for w in first[:1] if len(w) > 2)
-    return {key for key, values in names.items() if key in available and values & words}
+    return {key for key, values in names.items() if (key in available or not require_art) and values & words}
 
 
 def check_plan(plan, setups: list[stage.SceneSetup], library) -> list[Finding]:
@@ -61,11 +66,21 @@ def check_plan(plan, setups: list[stage.SceneSetup], library) -> list[Finding]:
     for setup, scene in zip(setups, plan.scenes):
         number = setup.index + 1
         shown = {layer.pose.character for layer in setup.layers}
+        shown_bases = {library.base_character(name) for name in shown} | shown
         text = scene.narration
         if not setup.layers:
             findings.append(Finding(ERROR, "empty-scene", "nothing is drawn in this scene", number))
-        for name in sorted(named_characters(text, plan.characters, available) - shown):
-            findings.append(Finding(ERROR, "named-not-shown", f"the narration names {name} but the scene shows {sorted(shown) or 'nobody'}", number))
+        for name in sorted(named_characters(text, plan.characters, available, library.names(), require_art=False) - shown_bases):
+            if name not in available:
+                findings.append(Finding(ERROR, "named-without-art", f"the narration names {name} but the library has no art for them: draw them or do not name them", number))
+            else:
+                findings.append(Finding(ERROR, "named-not-shown", f"the narration names {name} but the scene shows {sorted(shown) or 'nobody'}", number))
+        if set(_WORD.findall(text)) & CHILD_WORDS and not any(library.shows_child(layer.pose.character) for layer in setup.layers):
+            findings.append(Finding(ERROR, "child-not-shown", "the narration speaks of a child but no figure in the scene shows one (use a character whose art holds or is the baby)", number))
+        words = scene.word_count
+        if words > LONG_SCENE_WARN and len(setup.layers) <= 2 and not scene.beats:
+            level = ERROR if words > LONG_SCENE_ERROR else WARN
+            findings.append(Finding(level, "long-static-scene", f"{words} words (about {words / 2.9:.0f} s) on one picture with no beat: split the scene or add a beat", number))
         for layer in setup.layers:
             pose = layer.pose
             if pose.eyes == "closed" and pose.pose != "lie":
