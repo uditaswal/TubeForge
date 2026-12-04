@@ -20,33 +20,74 @@ Import these functions from `tubeforge.providers.content.illustrated`.
 | `parse_plan(raw, *, sources, verified_sources_required=True)` | Returns a fully validated plan or raises. |
 | `validate_output(raw, *, sources, verified_sources_required=True)` | Returns `(plan, [])` or `(None, problems)` for writer repairs. Invalid input source packets fail before repair. |
 
-The integrator can mirror Kahani's path-free generation and preflight
-operations. Both Claude and Codex can reconstruct the prompt and its hashes
-from the same typed request, source policy and configured cap. Send
-`prepared.prompt` and `prepared.schema` to the existing provider adapter.
-Bind the response before storing the plan. Use
-`plan.model_dump(mode="json")` for the existing host success envelope's
-`package` and pass the bound plan into the Illustrated pipeline. Keep the
-normal attempt allowance, review and approval gates. This profile handles
-generated narration. Exact-script requests fail preflight.
+## Runtime path (T-W, **IMPLEMENTED**; fake-transport tests only, no live call made)
 
-The writer's temporary schema definitions follow the renderer contract's
-4–12-scene shape. When the renderer lands, replace the local schema alias with
-`from tubeforge.rendering.illustrated.schema import IllustratedPlan, IllustratedScene`
-and remove the now-unused temporary classes. Keep the writer-specific checks
-in this module. They require 7–10 scenes, 80–150 narration words, at least two
-dramatic scenes, and the exact image style suffix. Caption phrases consist of
-two nonempty Roman lines separated by `|`, up to 24 characters per line.
+The orchestrator calls the same shape as Kahani:
 
-The prompt embeds the canonical `yt-script` resources using the existing
-wheel-aware resource loader and adds the Hinglish editorial guidance in
-profile text. Hook craft, rhythm, visual content and source entailment need
-editorial review. The validator checks structural and source-ID consistency.
+```python
+content.generate_illustrated(request, verified_sources_required=True, next_part_queued=False) -> IllustratedPlan
+```
+
+`request` is a `ContentRequest` with `prompt_version="m6-content-illustrated-v1"`, `aspect_ratio="9:16"`, a Hindi
+language code and no exact script. `next_part_queued` is accepted and stored in the routing options so the signature
+matches Kahani; the Illustrated prompt does not use it. The call goes through `ScriptOwnerRouter.generate_illustrated`
+(factory.py) and then the owner's `HostRunnerContentProvider.generate_illustrated` /
+`ClaudeHostRunnerContentProvider.generate_illustrated`.
+
+| Piece | File | Mirrors |
+| --- | --- | --- |
+| Worker client: owner fence, preflight identity check, durable reservation, attempt allowance, rejected-draft record | `providers/content/illustrated_client.py` (`IllustratedHostClient.cached/generate`) | `kahani_client.py` |
+| Runner-side prepare (same prompt and hashes on worker and host) | `providers/content/illustrated_runner.py` (`prepare_illustrated(GenerateIllustratedPlanRequest, *, max_chars)`) | `kahani_runner.py` |
+| Wire messages | `host_runner_protocol.py`: `GenerateIllustratedPlanRequest` (operations `GenerateIllustratedPlanV1`, `PreflightIllustratedPlanV1`), `IllustratedBeforeInvocation` | `GenerateKahaniPlanRequest` |
+| Host methods | `host_runner.py`: `generate_illustrated`, `cached_illustrated` | `generate_kahani`, `cached_kahani` |
+| Routing and cache | `factory.py`: `ScriptOwnerRouter.generate_illustrated`, model `illustrated-routing-v1/<mode>/<owner>`, options-mismatch check | `generate_kahani` |
+| Runner handlers | `host_claude_runner.run_illustrated_request`, `host_codex_runner.run_illustrated_request`, plus preflight dispatch | `run_kahani_request` |
+
+Binding uses `illustrated.bind_illustrated_output`. A writer response that fails it is not accepted: the runner
+returns `quality_rejected` with the raw draft, the client stores the rejection and the call counts against the shared
+two-attempt allowance for that source packet. The repair messages from `validate_output` are what the operator or the
+next approved attempt sees; no allowance is ever reset and an accepted call is never replayed (the cache is read first,
+and the router receipt compares plan and options). Research (`research_sources`) accepts the Illustrated profile with the
+standard preflight, as for Kahani.
+
+### Deploy (the code is not live until these run; nothing here has been run)
+
+1. Claude runner (user unit, no sudo; it imports code at start): `scripts/restart_stack.sh` from the dev worktree, or
+   only `systemctl --user restart tubeforge-claude-runner`.
+2. Worker and web: `scripts/restart_stack.sh` rebuilds the image and restarts `web`, `worker`, `scheduler` and
+   `publisher-worker` (the client side of the new operation lives in the worker image).
+3. Codex host runner (needs sudo; force-reinstall the wheel from the reviewed checkout, per `docs/deploy/codex-runner-runtime.md`):
+
+```bash
+cd /home/uditaswal/docker/tubeforge/tubeforge-dev   # the reviewed checkout containing this change
+sudo /opt/tubeforge-codex-runner/venv/bin/pip install --force-reinstall --no-deps .
+sudo chown -R root:root /opt/tubeforge-codex-runner/venv
+sudo chmod -R go-w /opt/tubeforge-codex-runner/venv
+sudo systemctl restart tubeforge-codex-runner.service   # restarting only the socket leaves the old code running
+```
+
+4. Check with the no-generation preflight (`PreflightIllustratedPlanV1`): a stale runner answers with an
+   unsupported-operation failure and the worker refuses before any reservation ("redeploy the host wheel").
+   The installed wheel must still hash-match `.agents/skills`.
+
+### Schema and writer-specific checks
+
+The plan models now come from `tubeforge.rendering.illustrated.schema` (`IllustratedPlan`, `IllustratedScene`,
+re-exported by this module). Shape changes that follow from the swap: `plan.sources` is a list of
+`{id, title, url}` objects (one per cited source, copied exactly from the packet) and `series_name` is `""` (not null)
+when there is no series. The writer-specific checks stay here. They require 7–10 scenes, 80–150 narration words,
+at least two dramatic scenes, and the exact image style suffix. Caption phrases consist of two nonempty Roman lines
+separated by `|`, up to 24 characters per line. Narration is Devanagari; digits and punctuation are fine and at most
+two Latin-letter words are allowed (`MAX_LATIN_WORDS`, enforced in the renderer schema and the writer check).
+
+The prompt embeds the canonical `yt-script` resources using the existing wheel-aware resource loader and adds the
+Hinglish editorial guidance in profile text. Hook craft, rhythm, visual content and source entailment need editorial
+review. The validator checks structural and source-ID consistency.
 
 ### Source binding
 
-`scene.source_ids` contains request IDs. `plan.sources` contains the exact
-trusted titles of the records cited by scenes, once per distinct title.
+`scene.source_ids` contains request IDs. `plan.sources` contains one `{id, title, url}` object per distinct
+record cited by scenes, exactly as supplied.
 Verified-source mode requires supporting excerpts and at least one citation
 per scene. With research disabled, the operator's material is the evidence
 and citation lists may be empty. Both modes reject unknown IDs and fabricated
@@ -88,5 +129,5 @@ Run the focused unit suite from the worktree root.
 ```bash
 TMPDIR="$HOME/tmp" PYTHONPATH=src nice -n 10 \
   /home/uditaswal/docker/tubeforge/Youtube_Video_Producer/.venv-benchmark/bin/python \
-  -m pytest -q tests/test_illustrated_writer.py
+  -m pytest -q tests/test_illustrated_writer.py tests/test_illustrated_runtime.py
 ```

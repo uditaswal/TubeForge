@@ -35,7 +35,7 @@ from tubeforge.host_codex_runner import (
     AllowanceExhaustedError, RejectedContentError, codex_output_schema, consume_invocation,
     encode_failure, normalize_fallback_visuals, MAX_RESPONSE_BYTES,
 )
-from tubeforge.providers.content.host_runner_protocol import GenerateKahaniPlanRequest, KahaniBeforeInvocation, ClipCompletionRequest, InspectClipBudgetRequest, GenerateShortsScriptRequest, HostRunnerResponse, HostRunnerSuccess, MAX_REQUEST_BYTES
+from tubeforge.providers.content.host_runner_protocol import GenerateIllustratedPlanRequest, IllustratedBeforeInvocation, GenerateKahaniPlanRequest, KahaniBeforeInvocation, ClipCompletionRequest, InspectClipBudgetRequest, GenerateShortsScriptRequest, HostRunnerResponse, HostRunnerSuccess, MAX_REQUEST_BYTES
 from tubeforge.providers.content.prompts import (
     ANGLE_INSTRUCTIONS, CONTENT_ENVELOPE_TEMPLATES, RECIPES, build_content_prompt, normalize_content_request, prompt_evidence,
     reference_word_budget,
@@ -586,7 +586,52 @@ def run_kahani_request(request: GenerateKahaniPlanRequest, *, model: str | None 
     })
 
 
-def handle(request: GenerateShortsScriptRequest | GenerateKahaniPlanRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest | InspectClipCaptionRequest, model: str | None) -> HostRunnerSuccess:
+def run_illustrated_request(request: GenerateIllustratedPlanRequest, *, model: str | None = None, root: Path = RUNNER_ROOT) -> HostRunnerSuccess:
+    """Run one bounded Illustrated call through the existing shared budget and allowance."""
+    from tubeforge.providers.content.illustrated import bind_illustrated_output
+    from tubeforge.providers.content.illustrated_runner import prepare_illustrated
+    if request.request.script_owner != "claude":
+        raise IllustratedBeforeInvocation("Illustrated request owner does not match the Claude runner")
+    try:
+        prepared = prepare_illustrated(request, max_chars=MAX_PROMPT_CHARS)
+        model, effort = (model, None) if model else resolve_model(request)
+        BUDGET.check(headroom_calls=1)
+        claude_binary()  # Fail before reserving an invocation when the binary is unavailable.
+    except Exception as error:
+        error.invocation_started = False
+        raise
+    consume_invocation(GenerateShortsScriptRequest(request=request.request), root)
+    started = time.monotonic()
+    raw, usage = call_claude(prepared.prompt, prepared.schema, model=model, effort=effort, web_search=False)
+    try:
+        plan = bind_illustrated_output(raw, request.request, verified_sources_required=request.verified_sources_required)
+    except ValueError as error:
+        raise RejectedContentError("Illustrated plan failed validation; inspect the rejected draft.", HostRunnerSuccess(
+            package={"raw_output": raw}, usage=usage,
+            provenance={"provider": "host-claude-runner", "stage": "illustrated_validation", "accepted": False},
+        )) from error
+    return HostRunnerSuccess(package=plan.model_dump(mode="json"), usage=usage, provenance={
+        "provider": "host-claude-runner", "model": model, "effort": effort,
+        "elapsed_seconds": round(time.monotonic() - started, 3), "attempts": 1,
+        "resource_hashes": prepared.resource_hashes, "prompt_sha256": prepared.prompt_sha256,
+        "schema_sha256": prepared.schema_sha256,
+    })
+
+
+def handle(request: GenerateShortsScriptRequest | GenerateKahaniPlanRequest | GenerateIllustratedPlanRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest | InspectClipCaptionRequest, model: str | None) -> HostRunnerSuccess:
+    if isinstance(request, GenerateIllustratedPlanRequest):
+        if request.request.script_owner != "claude":
+            raise IllustratedBeforeInvocation("Illustrated request owner does not match the Claude runner")
+        if request.operation != "PreflightIllustratedPlanV1":
+            return run_illustrated_request(request, model=model)
+        from tubeforge.providers.content.illustrated_runner import prepare_illustrated
+        prepared = prepare_illustrated(request, max_chars=MAX_PROMPT_CHARS)
+        claude_binary()
+        return HostRunnerSuccess(package={}, provenance={
+            "preflight": True, "generation_available": True,
+            "resource_hashes": prepared.resource_hashes, "prompt_sha256": prepared.prompt_sha256,
+            "schema_sha256": prepared.schema_sha256, "operations": ["PreflightIllustratedPlanV1", "GenerateIllustratedPlanV1"], "runner": "claude",
+        })
     if isinstance(request, GenerateKahaniPlanRequest):
         if request.request.script_owner != "claude":
             raise KahaniBeforeInvocation("Kahani request owner does not match the Claude runner")
@@ -643,7 +688,7 @@ def serve_connection(connection: socket.socket, model: str | None) -> None:
             started_operation = False
             try:
                 request = receive_request(connection)
-                started_operation = request.operation not in {"InspectClipCaptionV1","InspectClipBudgetV1","PreflightContentV1","PreflightKahaniPlanV1","PreflightLongFormV1","PrepareLongFormCallV1","InspectLongFormCallV1"}
+                started_operation = request.operation not in {"InspectClipCaptionV1","InspectClipBudgetV1","PreflightContentV1","PreflightKahaniPlanV1","PreflightIllustratedPlanV1","PreflightLongFormV1","PrepareLongFormCallV1","InspectLongFormCallV1"}
                 response = HostRunnerResponse(ok=True, result=handle(request, model)).model_dump_json().encode()
                 if len(response) > MAX_RESPONSE_BYTES:
                     raise ValueError("runner response exceeds its socket limit")

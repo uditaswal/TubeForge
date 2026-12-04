@@ -16,7 +16,8 @@ MAX_LINE_CHARS = 24
 MAX_LINES_PER_PHRASE = 2
 
 _DEVANAGARI = re.compile(r"[ऀ-ॿ]")
-_LATIN = re.compile(r"[A-Za-z]")
+_LATIN_WORD = re.compile(r"[A-Za-z]+")
+MAX_LATIN_WORDS = 2
 _DROP = re.compile(r"['‘’`´\"“”\\%;{}]")
 
 
@@ -49,8 +50,8 @@ class IllustratedScene(StrictModel):
         value = unicodedata.normalize("NFC", value).strip()
         if not _DEVANAGARI.search(value):
             raise ValueError("narration must be Devanagari")
-        if _LATIN.search(value):
-            raise ValueError("narration must not contain Latin letters (TTS text is Devanagari only)")
+        if len(_LATIN_WORD.findall(value)) > MAX_LATIN_WORDS:
+            raise ValueError(f"narration may contain at most {MAX_LATIN_WORDS} Latin-letter words (TTS text is Devanagari)")
         return value
 
     @field_validator("image_prompt")

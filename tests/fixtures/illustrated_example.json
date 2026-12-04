@@ -102,7 +102,11 @@
     }
   ],
   "sources": [
-    "Mahabharata, Adi Parva, Sambhava Parva, sections XCVII–C (Kisari Mohan Ganguli translation)"
+    {
+      "id": "shantanu-ganga",
+      "title": "Mahabharata, Adi Parva, Sambhava Parva, sections XCVII–C (Kisari Mohan Ganguli translation)",
+      "url": "https://en.wikisource.org/wiki/The_Mahabharata/Book_1:_Adi_Parva/Section_XCVIII"
+    }
   ],
   "series_name": "Mahabharata",
   "part": 1

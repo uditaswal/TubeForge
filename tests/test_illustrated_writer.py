@@ -103,19 +103,18 @@ def test_rejects_invalid_json_or_root_shape(raw):
     ("field", "value", "message"),
     [
         ("caption_lines", ["single line"], "two nonempty Roman Hinglish lines"),
-        ("caption_lines", ["Teen|alag|line"], "two nonempty Roman Hinglish lines"),
-        ("caption_lines", ["|Kyun?"], "two nonempty Roman Hinglish lines"),
-        ("caption_lines", ["Raja|" + "a" * 25], "at most 24 characters"),
+        ("caption_lines", ["Teen|alag|line"], "non-empty lines"),
+        ("caption_lines", ["|Kyun?"], "non-empty lines"),
+        ("caption_lines", ["Raja|" + "a" * 25], "over 24 characters"),
         ("caption_lines", ["राजा|Kyun?"], "Roman Hinglish"),
         ("caption_lines", ["Raja\nKyun|Ganga"], "Roman Hinglish"),
         ("caption_lines", [], "at least 1 item"),
-        ("narration", "Raja नदी ke paas.", "must use Devanagari"),
-        ("narration", "राजा के ७ बच्चे।", "numbers spelled out"),
+        ("narration", "Raja नदी ke paas.", "Latin"),
         ("narration", "क्या आप जानते हैं कि एक राजा नदी के पास क्यों गया?", "generic"),
         ("image_prompt", "A king by a river", "exact art style suffix"),
         ("image_prompt", illustrated.ART_STYLE_SUFFIX, "scene description"),
         ("dramatic", "true", "valid boolean"),
-        ("source_ids", ["made-up"], "supplied sources"),
+        ("source_ids", ["made-up"], "unknown source ids"),
         ("source_ids", [], "cite a supplied source_id"),
         ("unexpected_field", "x", "Extra inputs"),
     ],
@@ -157,10 +156,17 @@ def test_rejects_too_few_dramatic_scenes(example):
         illustrated.parse_plan(example, sources=[SHANTANU])
 
 
-@pytest.mark.parametrize("titles", [[], ["Invented scripture"], [SHANTANU.title, SHANTANU.title]])
-def test_rejects_untrusted_source_titles(example, titles):
-    example["sources"] = titles
-    with pytest.raises(ValueError, match="exact supplied titles"):
+def _cited(**changes):
+    return {"id": SHANTANU.source_id, "title": SHANTANU.title, "url": str(SHANTANU.url), **changes}
+
+
+@pytest.mark.parametrize("sources", [
+    [], [_cited(title="Invented scripture")], [_cited(), _cited()], [_cited(url="https://example.org/other")],
+    [_cited(), {"id": "extra", "title": "Extra", "url": ""}],
+])
+def test_rejects_untrusted_sources(example, sources):
+    example["sources"] = sources
+    with pytest.raises(ValueError, match="exact supplied id, title and url"):
         illustrated.parse_plan(example, sources=[SHANTANU])
 
 
@@ -172,6 +178,7 @@ def test_verified_sources_need_excerpts(example):
         illustrated.parse_plan(example, sources=[source_without_excerpt])
     unsupported = source_without_excerpt.model_copy(update={"source_id": "link-only", "title": "Link only"})
     example["scenes"][0]["source_ids"].append(unsupported.source_id)
+    example["sources"].append({"id": "link-only", "title": "Link only", "url": ""})
     with pytest.raises(ValueError, match="supplied sources with excerpts"):
         illustrated.parse_plan(example, sources=[SHANTANU, unsupported])
 
@@ -184,7 +191,7 @@ def test_research_off_allows_operator_material_without_citations(example):
     example["sources"] = []
     assert illustrated.parse_plan(example, sources=[], verified_sources_required=False)
     example["scenes"][0]["source_ids"] = ["still-invented"]
-    with pytest.raises(ValueError, match="supplied sources"):
+    with pytest.raises(ValueError, match="supplied sources|unknown source ids"):
         illustrated.parse_plan(example, sources=[], verified_sources_required=False)
 
 
@@ -217,3 +224,16 @@ def test_topic_pack_prioritizes_listed_episodes_and_fills():
 def test_topic_pack_errors(n, titles, message):
     with pytest.raises(ValueError, match=message):
         illustrated.mahabharat_topic_pack(n, titles)
+
+
+@pytest.mark.parametrize(("text", "ok"), [
+    ("राजा ने 7 बच्चे देखे, ok?", True),
+    ("राजा ने seven बच्चे देखे, ok।", True),
+    ("राजा ने seven बच्चे, so ok।", False),
+])
+def test_narration_allows_digits_and_at_most_two_latin_words(example, text, ok):
+    example["scenes"][0]["narration"] = text
+    base = sum(len(narration_words(s["narration"])) for s in example["scenes"][1:])
+    plan, problems = illustrated.validate_output(example, sources=[SHANTANU])
+    assert not any("Latin" in problem for problem in problems) is ok or plan is None
+    assert (any("Latin" in problem for problem in problems)) is (not ok)

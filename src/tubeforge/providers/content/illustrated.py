@@ -10,12 +10,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import ValidationError
 
 from tubeforge.core.errors import InsufficientSourcesError, ProviderValidationError
 from tubeforge.domain.contracts import ContentRequest, SourceReference
 from tubeforge.providers.content import youtube_skills
 from tubeforge.providers.content.prompts import reject_instruction_spoofing
+from tubeforge.rendering.illustrated.schema import MAX_LATIN_WORDS, IllustratedPlan, IllustratedScene  # noqa: F401
 from tubeforge.rendering.kahani.schema import narration_words
 
 PROFILE = "m6-content-illustrated-v1"
@@ -30,31 +31,6 @@ MIN_DRAMATIC = 2
 DEFAULT_VOICE = "hf_beta"
 
 
-class _StrictPlanModel(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
-
-
-class _IllustratedScene(_StrictPlanModel):
-    narration: str = Field(min_length=1)
-    caption_lines: list[str] = Field(min_length=1)
-    image_prompt: str = Field(min_length=1)
-    dramatic: bool = False
-    source_ids: list[str]
-
-
-class _IllustratedPlan(_StrictPlanModel):
-    title: str = Field(min_length=1)
-    voice: str = Field(min_length=1)
-    scenes: list[_IllustratedScene] = Field(min_length=4, max_length=12)
-    sources: list[str]
-    series_name: str | None = None
-    part: int | None = Field(default=None, ge=1)
-
-
-# Replace this alias with the renderer schema import when T2 lands.
-IllustratedPlan, IllustratedScene = _IllustratedPlan, _IllustratedScene
-
-
 def output_schema() -> dict[str, Any]:
     """Closed structured-output schema shared by the Claude and Codex adapters."""
     schema = IllustratedPlan.model_json_schema()
@@ -64,6 +40,9 @@ def output_schema() -> dict[str, Any]:
         model["additionalProperties"] = False
         for prop in properties.values():
             prop.pop("default", None)
+            # Closed structured output rejects length keywords; the validators enforce them.
+            prop.pop("minLength", None)
+            prop.pop("maxLength", None)
     schema["properties"]["scenes"].update(minItems=MIN_SCENES, maxItems=MAX_SCENES)
     return schema
 
@@ -129,11 +108,12 @@ Depict difficult events through expressions, setting and aftermath. End each ima
 with this exact suffix, without quotation marks or trailing punctuation:
 {ART_STYLE_SUFFIX}
 Set dramatic=true on at least {MIN_DRAMATIC} scenes that land the reveal or climax.
-Use the supplied voice. Use series_name and part together when supplied, otherwise set both null.
+Use the supplied voice. Use series_name and part together when supplied, otherwise set series_name to "" and part to null.
 
 {source_policy}
-Use only source_ids from the supplied source packet. In plan.sources, copy the exact titles
-of the sources cited by the scenes, once each. Omit unsupported claims, motives, dialogue,
+Use only source_ids from the supplied source packet. In plan.sources, give one object
+{{"id", "title", "url"}} per source cited by the scenes, once each, copied exactly (id, title and
+url) from the supplied packet. Omit unsupported claims, motives, dialogue,
 verse numbers, URLs and details from other retellings. For an episode seed, keep claims
 within its two factual lines and the episode identified in its source note.
 If evidence is insufficient, do not fabricate a plan or put an error message in narration.
@@ -187,9 +167,15 @@ def prepare_illustrated(
 _GENERIC_HOOK = re.compile(r"^\W*क्या\s+(?:आप\s+जानते\s+हैं|तुम्हें?\s+पता\s+है)")
 
 
-def _is_devanagari(text: str) -> bool:
+_LATIN_WORD = re.compile(r"[A-Za-z]+")
+
+
+def _narration_ok(text: str) -> bool:
+    """Devanagari TTS text. Digits and punctuation are fine; at most MAX_LATIN_WORDS Latin-letter words."""
     letters = [ch for ch in text if ch.isalpha()]
-    return bool(letters) and all("\u0900" <= ch <= "\u097f" for ch in letters) and not any(ch.isdigit() for ch in text)
+    foreign = [ch for ch in letters if not ("\u0900" <= ch <= "\u097f") and not ("A" <= ch <= "Z" or "a" <= ch <= "z")]
+    return (any("\u0900" <= ch <= "\u097f" for ch in letters) and not foreign
+            and len(_LATIN_WORD.findall(text)) <= MAX_LATIN_WORDS)
 
 
 def _caption_line_ok(line: str) -> bool:
@@ -208,7 +194,7 @@ def check_plan(
     problems: list[str] = []
     if not plan.title.strip() or not plan.voice.strip():
         problems.append("title and voice must be nonblank")
-    if (plan.series_name is None) != (plan.part is None) or (plan.series_name is not None and not plan.series_name.strip()):
+    if bool(plan.series_name.strip()) != (plan.part is not None):
         problems.append("series_name and part must be supplied together with a nonblank name")
     if not MIN_SCENES <= len(plan.scenes) <= MAX_SCENES:
         problems.append(f"provide {MIN_SCENES}–{MAX_SCENES} scenes")
@@ -219,10 +205,10 @@ def check_plan(
         problems.append(f"mark at least {MIN_DRAMATIC} scenes dramatic")
     if _GENERIC_HOOK.match(plan.scenes[0].narration):
         problems.append("scene 1 opens with a generic 'Kya aap jaante hain' hook")
-    cited_titles: set[str] = set()
+    cited: set[str] = set()
     for number, scene in enumerate(plan.scenes, 1):
-        if not _is_devanagari(scene.narration):
-            problems.append(f"scene {number}: narration must use Devanagari with numbers spelled out")
+        if not _narration_ok(scene.narration):
+            problems.append(f"scene {number}: narration must use Devanagari with at most {MAX_LATIN_WORDS} Latin-letter words")
         for index, phrase in enumerate(scene.caption_lines, 1):
             lines = phrase.split("|")
             if len(lines) != 2 or not all(_caption_line_ok(line) for line in lines):
@@ -238,9 +224,11 @@ def check_plan(
                             + (" with excerpts" if verified_sources_required else ""))
         if verified_sources_required and not scene.source_ids:
             problems.append(f"scene {number}: cite a supplied source_id")
-        cited_titles.update(packet[key].title for key in scene.source_ids if key in packet)
-    if set(plan.sources) != cited_titles or len(plan.sources) != len(cited_titles):
-        problems.append("plan.sources must list the exact supplied titles cited by scenes, once each")
+        cited.update(key for key in scene.source_ids if key in packet)
+    listed = [(source.id, source.title, source.url) for source in plan.sources]
+    expected = {(key, packet[key].title, str(packet[key].url or "")) for key in cited}
+    if set(listed) != expected or len(listed) != len(expected):
+        problems.append("plan.sources must list each cited supplied source once, with its exact supplied id, title and url")
     return problems
 
 

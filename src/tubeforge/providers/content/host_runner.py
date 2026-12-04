@@ -63,7 +63,8 @@ class HostRunnerContentProvider:
         # Research has its own standard preflight; the Kahani writer preflight
         # requires excerpts that do not exist until research has completed.
         from tubeforge.providers.content.youtube_skills import KAHANI_PROFILE, SKILL_TEMPLATE
-        preflight_request = host_request.model_copy(update={"prompt_version": SKILL_TEMPLATE}) if request.prompt_version == KAHANI_PROFILE else host_request
+        profile_writer = request.prompt_version in {KAHANI_PROFILE, "m6-content-illustrated-v1"}
+        preflight_request = host_request.model_copy(update={"prompt_version": SKILL_TEMPLATE}) if profile_writer else host_request
         payloads = {
             "PreflightContentV1": encode_request(GenerateShortsScriptRequest(operation="PreflightContentV1", request=preflight_request)),
             "ResearchSourcesV1": encode_request(GenerateShortsScriptRequest(operation="ResearchSourcesV1", request=host_request)),
@@ -74,7 +75,7 @@ class HostRunnerContentProvider:
                 self._runner_failure(response)
             return response.result
         readiness = call("PreflightContentV1")
-        if request.prompt_version == KAHANI_PROFILE:
+        if profile_writer:
             from tubeforge.providers.content.prompts import prompt_evidence
             from tubeforge.providers.content.youtube_skills import preflight
             expected_prompt = build_content_prompt(preflight_request, template_version=SKILL_TEMPLATE,
@@ -132,6 +133,20 @@ class HostRunnerContentProvider:
         from tubeforge.providers.content.kahani_client import KahaniHostClient
         return KahaniHostClient(self).generate(request, verified_sources_required=verified_sources_required,
                                                 next_part_queued=next_part_queued)
+
+    def cached_illustrated(self, request: ContentRequest, *, verified_sources_required: bool = True,
+                           next_part_queued: bool = False):
+        """Read an accepted Illustrated plan without starting or contacting a runner."""
+        from tubeforge.providers.content.illustrated_client import IllustratedHostClient
+        return IllustratedHostClient(self).cached(request, verified_sources_required=verified_sources_required,
+                                                  next_part_queued=next_part_queued)
+
+    def generate_illustrated(self, request: ContentRequest, *, verified_sources_required: bool = True,
+                             next_part_queued: bool = False):
+        """Generate a validated Illustrated plan through the same owner and attempt fences."""
+        from tubeforge.providers.content.illustrated_client import IllustratedHostClient
+        return IllustratedHostClient(self).generate(request, verified_sources_required=verified_sources_required,
+                                                    next_part_queued=next_part_queued)
 
     def generate_package(self, request: ContentRequest) -> ContentPackage:
         self._require_owner(request)

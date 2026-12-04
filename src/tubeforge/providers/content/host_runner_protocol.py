@@ -45,8 +45,35 @@ class GenerateKahaniPlanRequest(BaseModel):
         return self
 
 
+class GenerateIllustratedPlanRequest(BaseModel):
+    """Path-free, bounded Illustrated request; it cannot fall through to the standard or Kahani writer."""
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    operation: Literal["GenerateIllustratedPlanV1", "PreflightIllustratedPlanV1"] = "GenerateIllustratedPlanV1"
+    request: ContentRequest
+    verified_sources_required: bool = True
+    next_part_queued: bool = False  # part of the cache/options identity; the prompt does not use it
+
+    @model_validator(mode="after")
+    def validate_profile(self):
+        if self.request.prompt_version != "m6-content-illustrated-v1":
+            raise ValueError("Illustrated requests require the Illustrated prompt profile")
+        if self.request.aspect_ratio != "9:16":
+            raise ValueError("Illustrated requests require a vertical 9:16 format")
+        if self.request.language.lower().split("-")[0] != "hi":
+            raise ValueError("Illustrated requests require Hindi narration")
+        if self.request.exact_script:
+            raise ValueError("Illustrated requests support generated narration only")
+        return self
+
+
 class KahaniBeforeInvocation(ValueError):
     """A Kahani request was refused before consuming or launching a call."""
+    invocation_started = False
+
+
+class IllustratedBeforeInvocation(ValueError):
+    """An Illustrated request was refused before consuming or launching a call."""
     invocation_started = False
 
 
@@ -108,7 +135,7 @@ MAX_REQUEST_BYTES = 65_536
 REQUEST_READ_SECONDS = 30.0
 
 
-def encode_request(message: GenerateShortsScriptRequest | GenerateKahaniPlanRequest | LongFormHostRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest | InspectClipCaptionRequest) -> bytes:
+def encode_request(message: GenerateShortsScriptRequest | GenerateKahaniPlanRequest | GenerateIllustratedPlanRequest | LongFormHostRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest | InspectClipCaptionRequest) -> bytes:
     """Reject oversized evidence before transport or invocation reservation."""
     from tubeforge.core.errors import ProviderValidationError
 
@@ -126,7 +153,7 @@ def encode_request(message: GenerateShortsScriptRequest | GenerateKahaniPlanRequ
 
 
 def receive_message(connection, *, maximum_bytes: int = MAX_REQUEST_BYTES,
-                    timeout_seconds: float = REQUEST_READ_SECONDS) -> GenerateShortsScriptRequest | GenerateKahaniPlanRequest | LongFormHostRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest | InspectClipCaptionRequest:
+                    timeout_seconds: float = REQUEST_READ_SECONDS) -> GenerateShortsScriptRequest | GenerateKahaniPlanRequest | GenerateIllustratedPlanRequest | LongFormHostRequest | ClipCompletionRequest | InspectClipBudgetRequest | ClipCaptionRequest | InspectClipCaptionRequest:
     """Read fragmented JSON with bounded bytes/time, including legacy clients.
 
     New clients half-close their write side; older clients wait for a response
@@ -140,6 +167,8 @@ def receive_message(connection, *, maximum_bytes: int = MAX_REQUEST_BYTES,
         value=json.loads(payload)
         if isinstance(value, dict) and value.get('operation') in {'GenerateKahaniPlanV1', 'PreflightKahaniPlanV1'}:
             return GenerateKahaniPlanRequest.model_validate(value)
+        if isinstance(value, dict) and value.get('operation') in {'GenerateIllustratedPlanV1', 'PreflightIllustratedPlanV1'}:
+            return GenerateIllustratedPlanRequest.model_validate(value)
         if isinstance(value,dict) and value.get('operation')=='CompleteClipPromptV1':
             return ClipCompletionRequest.model_validate(value)
         if isinstance(value,dict) and value.get('operation')=='InspectClipBudgetV1':
