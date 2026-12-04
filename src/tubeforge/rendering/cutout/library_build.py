@@ -94,6 +94,15 @@ def strip_mountain(rgba: np.ndarray) -> np.ndarray:
     return out[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
+def despill_halo(rgba: np.ndarray) -> np.ndarray:
+    """Clear the green key fringe that survives inside a glowing halo: pixels clearly greener than red and blue go transparent, edge pixels are despilled."""
+    data = rgba.astype(np.int32)
+    greenish = data[..., 1] - np.maximum(data[..., 0], data[..., 2])
+    data[..., 3] = np.where(greenish > 28, 0, data[..., 3])
+    data[..., 1] = np.where(greenish > 0, np.minimum(data[..., 1], np.maximum(data[..., 0], data[..., 2]) + 6), data[..., 1])
+    return data.clip(0, 255).astype(np.uint8)
+
+
 def _save(rgba: np.ndarray, path: Path) -> tuple[int, int]:
     big = cv2.resize(rgba, (rgba.shape[1] * UPSCALE, rgba.shape[0] * UPSCALE), interpolation=cv2.INTER_LANCZOS4)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -101,12 +110,15 @@ def _save(rgba: np.ndarray, path: Path) -> tuple[int, int]:
     return big.shape[1], big.shape[0]
 
 
-def build(raw: Path, library: Path, extra_backgrounds: dict[str, Path] | None = None, *, sheets: dict | None = None, backgrounds: dict | None = None) -> dict:
+def build(raw: Path, library: Path, extra_backgrounds: dict[str, Path] | None = None, *, sheets: dict | None = None, backgrounds: dict | None = None,
+          names: dict | None = None, roles: dict | None = None, same_as: dict | None = None, halo: list | None = None) -> dict:
     """Write ``library/<character>/<pose>.png``, ``library/backgrounds/<key>.png`` and ``library/manifest.json``; returns the manifest.
-    ``sheets`` and ``backgrounds`` replace the built-in Ramayana layout (see ``scripts/build_cast_library.py --spec``): sheet name -> cells of (character, pose, faces), background sheet name -> keys."""
+    ``sheets`` and ``backgrounds`` replace the built-in Ramayana layout (see ``scripts/build_cast_library.py --spec``): sheet name -> cells of (character, pose, faces), background sheet name -> keys.
+    ``names`` (character -> the Hindi words that name them), ``roles`` (character -> "child" for art that shows a baby) and ``same_as`` (character -> the character it
+    is a variant of, e.g. a mother holding her baby) feed the picture checks in ``qa.py``. ``halo`` lists characters drawn with a glow whose green key fringe is cleared."""
     sheet_layout = {name: [tuple(cell) for cell in cells] for name, cells in (sheets if sheets is not None else SHEETS).items()}
     background_layout = backgrounds if backgrounds is not None else BACKGROUNDS
-    manifest: dict = {"version": 1, "characters": {}, "backgrounds": {}}
+    manifest: dict = {"version": 1, "characters": {}, "backgrounds": {}, "names": names or {}, "roles": roles or {}, "same_as": same_as or {}}
     carriers: dict[str, tuple[np.ndarray, str]] = {}   # character -> (original-size cut of fly_mountain, faces), for a flagged fallback flight
     for sheet, cells in sheet_layout.items():
         source = raw / f"{sheet}.png"
@@ -116,7 +128,7 @@ def build(raw: Path, library: Path, extra_backgrounds: dict[str, Path] | None = 
         for (character, pose, faces), cell in zip(cells, split_cells(key_sheet(image), len(cells))):
             base, _, expression = pose.partition("@")
             file = Path(character) / f"{pose.replace('@', '-')}.png"
-            width, height = _save(cell, library / file)
+            width, height = _save(despill_halo(cell) if character in (halo or ()) else cell, library / file)
             if pose == "fly_mountain":
                 carriers[character] = (cell, faces)
             manifest["characters"].setdefault(character, {})[pose] = {

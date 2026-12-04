@@ -43,9 +43,11 @@ def character(identifier: str, name: str, rig: str, garment: str, accent: str, s
 CAST = {
     "shantanu": character("shantanu", "राजा शंतनु", "king", "#F8F1E0", "#E8861E", "#C68A5A", "#2A1A10", "crown", "royal", False),
     "ganga": character("ganga", "देवी गंगा", "woman", "#F4F8FB", "#9CC4E4", "#C8956A", "#2A1A10", "none", "simple", True),
+    "ganga_baby": character("ganga_baby", "देवी गंगा", "woman", "#F4F8FB", "#9CC4E4", "#C8956A", "#2A1A10", "none", "simple", True),
     "devavrata": character("devavrata", "देवव्रत", "man", "#F5EEDA", "#D4A93A", "#C68A5A", "#2A1A10", "none", "simple", False),
     "vasishtha": character("vasishtha", "वशिष्ठ ऋषि", "man", "#E8862A", "#B8651B", "#B58459", "#E8E8E8", "none", "none", True),
     "vasu": character("vasu", "द्यौ वसु", "man", "#F7F0DD", "#E2B84A", "#C68A5A", "#2A1A10", "crown", "royal", True),
+    "pratipa": character("pratipa", "प्रतीप", "king", "#F8F1E0", "#E8861E", "#C68A5A", "#E8E8E8", "crown", "royal", False),
 }
 
 
@@ -81,8 +83,8 @@ HOOKS = {
 
 
 def episodes() -> dict[int, dict]:
-    ep1 = plan("शंतनु ने गंगा को कौन-सा वचन दिया?", 1, ["shantanu", "ganga"], [
-        scene("hero_entry", "dawn", "road", [("shantanu", "centre", "calm", "stand")],
+    ep1 = plan("शंतनु ने गंगा को कौन-सा वचन दिया?", 1, ["shantanu", "ganga", "pratipa"], [
+        scene("hero_entry", "dawn", "road", [("shantanu", "left", "calm", "stand"), ("ganga", "right", "calm", "stand")],
               "{hook} वही वचन आगे चलकर महाभारत की सबसे बड़ी कहानी बन गया।", ["शंतनु", "गंगा", "वचन"],
               beats=[("वचन", "flash", None)], source_ids=["s1", "s2"]),
         scene("journey", "day", "road", [("shantanu", "centre", "calm", "stand")],
@@ -91,29 +93,31 @@ def episodes() -> dict[int, dict]:
         scene("court", "dawn", "road", [("shantanu", "left", "calm", "point"), ("ganga", "right", "calm", "stand")],
               "वहाँ उन्होंने एक बहुत सुंदर स्त्री को देखा। शंतनु बोले, तुम जो भी हो, मेरी पत्नी बन जाओ।", ["सुंदर", "स्त्री", "पत्नी"],
               source_ids=["s1"]),
-        scene("vigil", "day", "palace", [("shantanu", "centre", "calm", "stand")],
+        scene("vigil", "day", "palace", [("pratipa", "left", "calm", "point"), ("shantanu", "right", "calm", "stand")],
               "उनके पिता प्रतीप पहले ही कह चुके थे, उस स्त्री से कभी मत पूछना कि वह कौन है। शंतनु ने पिता की बात मानी।",
-              ["प्रतीप", "पूछना", "बात"], source_ids=["s1"]),
+              ["प्रतीप", "पूछना", "बात"], beats=[("प्रतीप", "flash", None)], source_ids=["s1"]),
         scene("confrontation", "dawn", "road", [("ganga", "left", "calm", "point"), ("shantanu", "right", "calm", "stand")],
               "गंगा ने शर्त रखी, मैं जो भी करूँ, तुम मुझे कभी रोकोगे नहीं। मुझसे कभी कड़वी बात भी नहीं कहोगे।",
               ["शर्त", "रोकोगे", "कड़वी"], beats=[("शर्त", "flash", None)], source_ids=["s2"]),
         scene("confrontation", "dawn", "road", [("ganga", "left", "calm", "stand"), ("shantanu", "right", "calm", "stand")],
               "लेकिन जिस दिन तुमने रोका, उसी दिन मैं तुम्हें छोड़ दूँगी। शंतनु ने कहा, ऐसा ही होगा।",
               ["लेकिन", "रोका", "छोड़"], source_ids=["s2"]),
+        scene("vigil", "day", "road", [("shantanu", "left", "calm", "kneel"), ("ganga", "right", "calm", "stand")],
+              "यही था शंतनु का वचन, गंगा को कभी न रोकना। आगे इसी वचन की बड़ी कीमत चुकानी पड़ी।",
+              ["शंतनु", "वचन", "गंगा", "कीमत"], beats=[("कीमत", "flash", None)], source_ids=["s1", "s2"]),
         scene("legacy", "day", "road", [("shantanu", "left", "calm", "stand"), ("ganga", "right", "calm", "stand")],
-              "यही था शंतनु का वचन, गंगा को कभी न रोकना। आगे इसी वचन की बड़ी कीमत चुकानी पड़ी। "
               "आप शंतनु की जगह होते तो क्या यह वचन देते? कमेंट में बताइए। " + FOLLOW,
-              ["शंतनु", "वचन", "गंगा", "कमेंट"], source_ids=["s1", "s2"]),
+              ["शंतनु", "वचन", "कमेंट"], source_ids=["s1", "s2"]),
     ], ["Section XCVII: Pratipa's instruction to Santanu; Section XCVIII: Ganga's condition and Santanu's reply 'Be it so'"])
 
-    ep2 = plan("गंगा अपने बच्चों को नदी में क्यों ले गईं?", 2, ["shantanu", "ganga", "vasishtha", "vasu"], [
-        scene("hero_entry", "night", "road", [("ganga", "left", "calm", "stand"), ("shantanu", "right", "calm", "stand")],
+    ep2 = plan("गंगा अपने बच्चों को नदी में क्यों ले गईं?", 2, ["shantanu", "ganga_baby", "vasishtha", "vasu", "ganga"], [
+        scene("hero_entry", "night", "road", [("ganga_baby", "left", "calm", "stand"), ("shantanu", "right", "calm", "stand")],
               "{hook} सात बार यही हुआ, और राजा शंतनु चुप रहे।", ["गंगा", "नदी", "चुप"],
               beats=[("चुप", "flash", None)], source_ids=["s2"]),
-        scene("court", "day", "palace", [("shantanu", "left", "calm", "stand"), ("ganga", "right", "calm", "stand")],
+        scene("court", "day", "palace", [("shantanu", "left", "calm", "stand"), ("ganga_baby", "right", "calm", "stand")],
               "शंतनु और गंगा सुख से रहने लगे। साल बीतते गए, और उनके घर पुत्र का जन्म हुआ।", ["शंतनु", "गंगा", "पुत्र", "जन्म"],
               source_ids=["s2"]),
-        scene("journey", "dawn", "road", [("ganga", "centre", "calm", "kneel")],
+        scene("journey", "dawn", "road", [("ganga_baby", "centre", "calm", "kneel")],
               "लेकिन बच्चे के जन्म लेते ही गंगा उसे नदी पर ले गईं। उन्होंने कहा, यह तुम्हारे भले के लिए है।", ["लेकिन", "नदी", "भले"],
               beats=[("नदी", "place_label", "गंगा की धारा")], source_ids=["s2"], label="गंगा की धारा"),
         scene("vigil", "night", "palace", [("shantanu", "centre", "grief", "kneel")],
@@ -123,36 +127,42 @@ def episodes() -> dict[int, dict]:
               "इसका रहस्य गंगा ने खुद बाद में बताया। यह वसुओं के श्राप की पुरानी कथा थी।", ["रहस्य", "वसुओं", "श्राप"],
               beats=[("वसुओं", "place_label", "वसुओं की कथा")], source_ids=["s3"], label="वसुओं की कथा"),
         scene("confrontation", "dawn", "hill", [("vasishtha", "left", "calm", "stand"), ("vasu", "right", "calm", "kneel")],
-              "आठ वसु वशिष्ठ ऋषि के आश्रम पहुँचे। उनमें से एक ने ऋषि की गाय नंदिनी चुरा ली। ऋषि ने सबको धरती पर जन्म लेने का श्राप दे दिया।",
-              ["वसु", "नंदिनी", "श्राप", "धरती"], source_ids=["s3"]),
-        scene("legacy", "night", "road", [("ganga", "centre", "calm", "stand")],
-              "वसुओं ने गंगा से विनती की कि जन्म लेते ही उन्हें इस जीवन से मुक्त कर देना। गंगा ने वही किया, इसीलिए वे हर बच्चे को नदी ले गईं। "
-              "आपको क्या लगता है, आठवाँ बच्चा बचेगा? कमेंट में बताइए। अगली कड़ी में देखिए। " + FOLLOW,
-              ["वसुओं", "गंगा", "आठवाँ", "कमेंट"], source_ids=["s2", "s3"]),
+              "आठ वसु वशिष्ठ ऋषि के आश्रम पहुँचे। उनमें से एक ने ऋषि की गाय नंदिनी चुरा ली।",
+              ["वसु", "नंदिनी", "चुरा"], beats=[("नंदिनी", "flash", None)], source_ids=["s3"]),
+        scene("confrontation", "night", "hill", [("vasu", "left", "calm", "kneel"), ("ganga", "right", "calm", "stand")],
+              "ऋषि ने सबको धरती पर जन्म लेने का श्राप दे दिया। वसुओं ने गंगा से विनती की कि जन्म लेते ही उन्हें मुक्त कर देना।",
+              ["श्राप", "वसुओं", "विनती", "मुक्त"], source_ids=["s3"]),
+        scene("legacy", "night", "road", [("ganga_baby", "centre", "calm", "stand")],
+              "गंगा ने वही किया, इसीलिए वे हर बच्चे को नदी ले गईं। आपको क्या लगता है, आठवाँ बच्चा बचेगा? कमेंट में बताइए। "
+              "अगली कड़ी में देखिए। " + FOLLOW,
+              ["गंगा", "आठवाँ", "कमेंट"], source_ids=["s2", "s3"]),
     ], ["Section XCVIII: the eight children and Ganga's explanation; Section XCIX: Vasishtha's curse, Nandini the cow, the Vasus' request to Ganga"])
 
-    ep3 = plan("आठवें बच्चे को किसने बचाया?", 3, ["shantanu", "ganga", "devavrata", "vasu"], [
-        scene("hero_entry", "night", "road", [("ganga", "left", "calm", "stand"), ("shantanu", "right", "calm", "point")],
+    ep3 = plan("आठवें बच्चे को किसने बचाया?", 3, ["shantanu", "ganga_baby", "ganga", "devavrata", "vasu"], [
+        scene("hero_entry", "night", "road", [("ganga_baby", "left", "calm", "stand"), ("shantanu", "right", "calm", "point")],
               "{hook} जवाब है, राजा शंतनु। पर इसकी कीमत बहुत बड़ी थी।", ["आठवें", "बच्चे", "शंतनु"],
               beats=[("शंतनु", "flash", None)], source_ids=["s2"]),
-        scene("court", "dawn", "road", [("ganga", "left", "calm", "stand"), ("shantanu", "right", "calm", "point")],
+        scene("court", "dawn", "road", [("ganga_baby", "left", "calm", "stand"), ("shantanu", "right", "calm", "point")],
               "आठवें पुत्र के जन्म पर गंगा उसे फिर नदी की ओर ले चलीं। अब शंतनु चुप नहीं रह सके।", ["आठवें", "पुत्र", "नदी", "शंतनु"],
               source_ids=["s2"]),
-        scene("confrontation", "night", "road", [("shantanu", "left", "calm", "point"), ("ganga", "right", "calm", "stand")],
+        scene("confrontation", "night", "road", [("shantanu", "left", "calm", "point"), ("ganga_baby", "right", "calm", "stand")],
               "उन्होंने पुकारा, रुक जाओ! तुम कौन हो? अपने ही बच्चों को नदी में क्यों डाल रही हो?", ["रुक", "कौन", "बच्चों"],
               beats=[("रुक", "flash", None)], source_ids=["s2"]),
-        scene("confrontation", "dawn", "road", [("ganga", "centre", "calm", "stand")],
+        scene("confrontation", "dawn", "road", [("ganga_baby", "left", "calm", "point"), ("shantanu", "right", "calm", "stand")],
               "लेकिन वचन अब टूट चुका था। गंगा बोलीं, मैं जह्नु की पुत्री गंगा हूँ। अब मेरे जाने का समय आ गया है।",
               ["लेकिन", "वचन", "गंगा", "जाने"], source_ids=["s2"]),
         scene("vigil", "night", "hill", [("ganga", "left", "calm", "stand"), ("vasu", "right", "calm", "stand")],
               "उन्होंने बताया कि सात वसु श्राप से मुक्त हो चुके हैं। यह आठवाँ वसु है, जिसे धरती पर लंबा जीवन जीना है।",
               ["सात", "वसु", "आठवाँ", "धरती"], source_ids=["s2", "s3"]),
-        scene("journey", "day", "road", [("ganga", "left", "calm", "stand"), ("devavrata", "right", "calm", "stand")],
+        scene("journey", "day", "road", [("ganga_baby", "left", "calm", "point"), ("devavrata", "right", "calm", "stand")],
               "गंगा बच्चे को लेकर चली गईं। बरसों बाद वही बालक देवव्रत बनकर पिता के सामने लौटा।",
               ["गंगा", "बच्चे", "देवव्रत", "पिता"], beats=[("देवव्रत", "place_label", "देवव्रत")], source_ids=["s3", "s4"], label="देवव्रत"),
+        scene("vigil", "day", "road", [("shantanu", "left", "calm", "stand"), ("devavrata", "right", "calm", "stand")],
+              "तो नदी में जाने से आठवें पुत्र को शंतनु ने रोका, अपना वचन तोड़कर। देवव्रत आगे चलकर महाभारत की धुरी बने।",
+              ["नदी", "आठवें", "शंतनु", "देवव्रत"], source_ids=["s2", "s4"]),
         scene("legacy", "day", "road", [("shantanu", "left", "calm", "stand"), ("devavrata", "right", "calm", "stand")],
-              "तो आठवें बच्चे को शंतनु ने बचाया, अपना वचन तोड़कर। आपके हिसाब से उनका फैसला सही था? कमेंट कीजिए। "
-              "रोज़ एक नई कहानी के लिए फॉलो कीजिए।", ["आठवें", "बच्चे", "शंतनु", "कमेंट"], source_ids=["s2", "s4"]),
+              "आपके हिसाब से शंतनु का फैसला सही था? कमेंट कीजिए। रोज़ एक नई कहानी के लिए फॉलो कीजिए।",
+              ["शंतनु", "फैसला", "कमेंट"], source_ids=["s2", "s4"]),
     ], ["Section XCVIII: Santanu's outcry and Ganga's reply; Section XCIX: the child named Gangeya and Devavrata; Section C: the youth shown to Santanu"])
     return {1: ep1, 2: ep2, 3: ep3}
 

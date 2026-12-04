@@ -75,6 +75,20 @@ class CutoutRenderer:
         self.strict = strict            # error findings stop the video; ``strict=False`` records them and renders anyway
         self.last_report: dict = {}
 
+    def preflight(self, plan) -> list:
+        """The picture checks on a plan alone (no voice, no frames): scene lengths are estimated from the word counts. Used to refuse a plan before it is queued."""
+        library = Library(self.library_dir)
+        missing = sorted({m.character_id for scene in plan.scenes for m in scene.cast} - set(library.manifest["characters"]))
+        if missing:
+            return [qa.Finding(qa.ERROR, "no-art", f"the cast library has no art for {missing}")]
+        state, setups = stage.SceneState(), []
+        for index, scene in enumerate(plan.scenes):
+            beats = [(0.6, beat.action, beat.text) for beat in scene.beats]
+            if scene.place_label and not any(action == "place_label" for _, action, _ in beats):
+                beats.append((0.8, "place_label", scene.place_label))
+            setups.append(stage.build_setup(index, scene, max(1.0, scene.word_count / 2.9), library, state, beats))
+        return qa.check_plan(plan, setups, library)
+
     def _setups(self, render, library: Library) -> list[stage.SceneSetup]:
         by_scene: dict[int, list] = {}
         first = min((w.scene for w in render.words), default=0)

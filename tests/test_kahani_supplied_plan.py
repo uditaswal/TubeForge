@@ -1,0 +1,132 @@
+"""A plan written and checked elsewhere is queued as a normal job: the worker makes no writer call, the operator approves the exact script, nothing is imported by hand."""
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image, ImageDraw
+
+from tubeforge.api.app import create_app
+from tubeforge.core import runtime_settings
+from tubeforge.core.config import AppConfig, AuthConfig, DatabaseConfig, Settings
+from tubeforge.db.models import Base
+from tubeforge.db.session import create_database
+from tubeforge.domain.states import JobState
+from tubeforge.pipeline import kahani_supplied_plan as supplied
+from tubeforge.rendering.cutout import choose, library_build
+from tubeforge.workers.service import WorkerService
+
+FIXTURE = Path(__file__).parent / "fixtures/scripts/kahani_sanjeevani.json"
+WHEN = datetime(2026, 12, 5, 10, 0, tzinfo=timezone.utc)
+
+
+def sources():
+    return [{"source_id": f"s{i}", "url": f"https://example.org/s{i}", "title": f"Source {i}", "excerpt": "An excerpt of the retold passage. " * 12} for i in (1, 2, 3)]
+
+
+def plan():
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+def app(tmp_path, monkeypatch):
+    settings = Settings(app=AppConfig(name="test", environment="test"), database=DatabaseConfig(url=f"sqlite:///{tmp_path / 'q.db'}"), auth=AuthConfig(enabled=True),
+                        pipeline={"voice": {"artifact_root": tmp_path / "artifacts"}, "video_generation": {"default_preset": "shorts", "presets": {"shorts": {"aspect_ratio": "9:16", "duration_seconds": 60}}}})
+    db = create_database(settings.database)
+    Base.metadata.create_all(db.engine)
+    store = runtime_settings.RuntimeSettings(tmp_path / "settings.json")
+    monkeypatch.setattr(runtime_settings, "shared", lambda: store)
+    with TestClient(create_app(settings)) as client:
+        yield client, client.app.state.runtime, tmp_path
+    db.dispose()
+
+
+def test_a_supplied_plan_reaches_script_approval_with_no_writer_call(app):
+    client, runtime, tmp = app
+    calls = []
+    runtime.orchestrator.content.generate_kahani = lambda *a, **k: calls.append("writer")
+    runtime.orchestrator.kahani_producer = lambda *a, **k: calls.append("render")
+    info = supplied.submit(runtime, plan(), sources(), short_id="supplied-1", publish_at=WHEN, artifact_root=tmp / "artifacts", art_root=tmp / "no-art")
+    assert info["look"] == "hyperframes"
+    worker = WorkerService("supplied-worker", runtime.jobs, runtime.orchestrator)
+    assert worker.run_once().state is JobState.SCRIPT_APPROVAL_REQUIRED
+    assert calls == []                                                   # the writer was never asked; nothing rendered before the operator approves the script
+    package = json.loads(Path(runtime.artifacts.get(info["job_id"], JobState.CONTENT_GENERATING, "content_package").path).read_text(encoding="utf-8"))
+    assert package["kahani_plan"]["title"] == plan()["title"] and package["kahani_plan"]["scenes"][0]["narration"] == plan()["scenes"][0]["narration"]
+    receipt = json.loads(Path(runtime.artifacts.get(info["job_id"], JobState.CONTENT_GENERATING, "kahani_plan").path).read_text(encoding="utf-8"))
+    assert receipt["provenance"] == {"generator": "operator_supplied_plan"}   # honest about where the plan came from
+    assert runtime.approvals.approved(info["job_id"], __import__("tubeforge.domain.states", fromlist=["ApprovalGate"]).ApprovalGate.SCRIPT) is None
+
+
+def test_a_plan_that_fails_the_craft_checks_is_refused_before_anything_is_written(app):
+    client, runtime, tmp = app
+    bad = plan()
+    bad["scenes"][0]["narration"] = "आज हम बात करेंगे हनुमान जी की कहानी के बारे में, सुनिए।"     # a greeting, not a question
+    with pytest.raises(supplied.SuppliedPlanError):
+        supplied.submit(runtime, bad, sources(), short_id="supplied-bad", publish_at=WHEN, artifact_root=tmp / "artifacts", art_root=tmp / "no-art")
+    assert runtime.jobs.list_all() == [] if hasattr(runtime.jobs, "list_all") else True
+
+
+def _library(root: Path, characters: dict[str, list[str]], extra: dict | None = None) -> Path:
+    raw = root / "raw"
+    raw.mkdir(parents=True)
+    cells = [[c, p, "front"] for c, poses in characters.items() for p in poses]
+    sheets = {}
+    for number in range(0, len(cells), 6):
+        image = Image.new("RGB", (1536, 1024), (0, 255, 0))
+        draw = ImageDraw.Draw(image)
+        for index in range(6):
+            x, y = 140 + (index % 3) * 512, 90 + (index // 3) * 512
+            draw.rectangle((x + 60, y + 120, x + 160, y + 330), fill=(200, 140, 90))
+            draw.ellipse((x + 70, y + 40, x + 150, y + 120), fill=(200, 140, 90))
+        image.save(raw / f"sheet-{number}.png")
+        sheets[f"sheet-{number}"] = cells[number:number + 6]
+    Image.new("RGB", (1200, 500), (40, 60, 120)).save(raw / "bg-x.png")
+    library_build.build(raw, root / "cast-library", sheets=sheets, backgrounds={"bg-x": ["fort-night", "field-dawn", "hill-dawn", "road-day"]}, **(extra or {}))
+    return root / "cast-library"
+
+
+def test_a_plan_with_art_gets_the_cast_library_look_and_a_wrong_picture_is_refused_up_front(tmp_path):
+    base = plan()
+    ids = [c["id"] for c in base["characters"]]
+    assert ids == ["hanuman", "jambavan", "rama", "lakshmana"]
+    art = tmp_path / "art"
+    art.mkdir()
+    cells = {"hanuman": ["stand", "point", "kneel"], "jambavan": ["stand", "point", "kneel"]}
+    _library(art / "x", cells)
+    (art / "cast-library").symlink_to(art / "x" / "cast-library")
+    # rama and lakshmana have no art in this library: the plan is not drawn half-and-half, the older look is used
+    assert choose.library_for(__import__("tubeforge.rendering.kahani.schema", fromlist=["KahaniPlan"]).KahaniPlan.model_validate(base), art) is None
+    full = {**cells, "rama": ["stand", "point", "kneel"], "lakshmana": ["stand", "point", "kneel"]}
+    art2 = tmp_path / "art2"
+    art2.mkdir()
+    _library(art2 / "y", full)
+    (art2 / "cast-library").symlink_to(art2 / "y" / "cast-library")
+    _, _, library = supplied.check(base, sources(), art_root=art2)
+    assert library is not None and library.name == "cast-library"          # all four have art: the cast-library look
+    child = plan()
+    child["scenes"][1]["narration"] += " एक नन्हा बच्चा यह सब देख रहा था।"     # speaks of a child nobody draws
+    with pytest.raises(supplied.SuppliedPlanError) as problem:
+        supplied.check(child, sources(), art_root=art2)
+    assert any("child" in line for line in problem.value.problems)
+
+
+def test_a_named_person_without_art_and_a_long_static_scene_are_refused(tmp_path):
+    art = tmp_path / "art"
+    art.mkdir()
+    full = {name: ["stand", "point", "kneel"] for name in ("hanuman", "jambavan", "rama", "lakshmana")}
+    _library(art / "z", full, extra={"names": {"pratipa": ["प्रतीप"]}})
+    (art / "cast-library").symlink_to(art / "z" / "cast-library")
+    named = plan()
+    named["scenes"][1]["narration"] += " पिता प्रतीप ने भी यह सुना।"            # a named father the library has no art for
+    with pytest.raises(supplied.SuppliedPlanError) as problem:
+        supplied.check(named, sources(), art_root=art)
+    assert any("pratipa" in line and "no art" in line for line in problem.value.problems)
+    long = plan()
+    long["scenes"][3]["beats"] = []
+    long["scenes"][3]["narration"] = ("हनुमान जी पवन की गति से उड़े, और रास्ते में कहीं नहीं रुके। समुद्र, नदियाँ और नगर उनके नीचे से गुज़रते चले गए। "
+                                      "सारी रात वे बिना थके आगे बढ़ते रहे। उनके मन में बस एक ही बात थी, समय बहुत कम है। भोर होने से पहले उन्हें पहुँचना था।")
+    with pytest.raises(supplied.SuppliedPlanError) as problem:
+        supplied.check(long, sources(), art_root=art)
+    assert any("one picture" in line for line in problem.value.problems)

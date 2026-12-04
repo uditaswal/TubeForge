@@ -261,6 +261,10 @@ DEFINITIONS: tuple[Definition, ...] = (
                "quiet licensed sound effects land on the story's beats (an impact on a flash, a whoosh on a flight, a sparkle on petals), and the Short ends with the music "
                "fading out, a beat of true silence, then one deep boom. Modelled on a reference reel. Off: the standard delivery. A generation or a batch short can still "
                "choose 'reel' or 'standard' for itself (Studio audio style; `audio_delivery:` in a batch plan). Applies to the next Short.", "bool", lambda s: True),
+    Definition("kahani.cutout_art", "Kahani Shorts", "Draw Kahani Shorts from the cast-library art when it has every character",
+               "On (default): when a cast library under data/art (the Ramayana and Mahabharata libraries) has art for every character of the plan, the Short is drawn from that art "
+               "(the painted cut-out look, 720x1280 at 24 fps, with picture checks that stop a wrong picture before it renders). A plan with any character missing from the libraries "
+               "keeps the HyperFrames SVG look. Off: always the HyperFrames look. Applies to the next Short.", "bool", lambda s: True),
     Definition("kahani.emphasis_strength", "Kahani Shorts", "Word stress strength on the local voice (percent)",
                "How strongly the local voice leans on the question word and key words (a pitch accent that rises and falls over the word, plus a little more level): 100 is the standard "
                "(about 1.4 semitones and 2 dB; 2 semitones for a question word), 0 turns it off, 200 doubles it. Only the reel delivery uses it, and only the local Kokoro voice: a Google voice "
