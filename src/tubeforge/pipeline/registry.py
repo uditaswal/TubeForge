@@ -13,6 +13,7 @@ from dataclasses import asdict, dataclass
 KAHANI_PROMPT = "m6-content-kahani-v1"
 LONG_FORM_PROMPT = "m6-content-long-v1"
 STORY_PROMPT = "m6-content-v8"
+ILLUSTRATED_PROMPT = "m6-content-illustrated-v1"
 
 # Shared stage names (see tubeforge.media and the shared pipeline modules)
 VOICE = "voice"                # media.voice / providers.voice (local Kokoro, Piper; optional Google)
@@ -60,6 +61,13 @@ PIPELINES: tuple[PipelineSpec, ...] = (
         ("Hindi caption chunks", "reel beats"),
         "Hindi story Shorts (Mahabharat, Ramayan, history). The Dharma Darpan look belongs here as a reel template.", "kahani"),
     PipelineSpec(
+        "illustrated", "Illustrated Cuts Short", "short", "9:16", ("hi",), "rendering/illustrated (still per beat, ffmpeg cuts every ~2.4 s)",
+        "pipeline/illustrated_short.py (CLI scripts/illustrated_make.py)", f"prompt {ILLUSTRATED_PROMPT}; style preset with visual_style illustrated-cuts",
+        "implemented", False, (VOICE, MIX, MASTER, FINISH, QA, REVIEW, PUBLISH),
+        ("illustrated stills", "shot planner", "Hinglish phrase captions", "audio preset (cues, SFX per cut, music arc)"),
+        "An additional look for story Shorts (Mahabharat, Ramayan, history). Audio comes from a named preset in config/audio-presets.json; "
+        "the standard preset is the plain spine mix. Not selectable from the dashboard until the Studio wiring lands."),
+    PipelineSpec(
         "docu", "Docu (long form)", "long", "16:9 or 9:16", ("en", "hi"), "docu/ (image shots, Ken Burns, ASS captions)",
         "scripts/docu_make.py (not yet a dashboard job)", "command line only", "cli only", False,
         (VOICE, WORD_TIMING, MIX, MASTER), ("image collection", "shot timeline", "chapter stamps", "mux with burned captions"),
@@ -101,6 +109,8 @@ def key_for(*, prompt_version: str | None, production_mode: str | None = None, r
         return "kahani"
     if prompt_version == LONG_FORM_PROMPT:
         return "long-form"
+    if prompt_version == ILLUSTRATED_PROMPT:
+        return "illustrated"
     if prompt_version in retired:
         return "legacy-boxes"
     return "story"
