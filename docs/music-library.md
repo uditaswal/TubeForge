@@ -27,6 +27,20 @@ Moods, characters and instruments come from the **file name and title** (plus th
 energy (relative to this library, with filename priors such as "war" = high, "sad" = low), brightness, arc and fades are **measured**
 from the signal. Nobody listened to the tracks: treat tags as a first pass and correct `config/music-library.json` where an ear disagrees.
 
+## Fast audio intake (no AI)
+
+For future requests to save audio, run the local script from the repository root:
+
+```bash
+scripts/with_disk_tmp.sh python scripts/save_audio.py '/path/to/first.mp3' '/path/to/second.mp4'
+```
+
+The script copies supported audio, stream-copies audio from MP4 into M4A (no re-encoding), checks duration with ffprobe, and registers it in the Studio picker, local library, intake catalog and tracked metadata. It uses no model calls, paid services or full-library analysis. Duplicate inputs are detected by checksum. Files remain local and git-ignored; copying tracked metadata to another machine does not copy the recordings. Use Studio to preview and select a track. This does not add music to existing videos or select it automatically for particular scenes.
+
+Fast intake records no listening review, mood, instrument, licence, attribution or publication permission. `0` BPM and `medium` energy in metadata are placeholders, not measurements. Confirm scene fit and recording rights before publication.
+
+The supplied **The Child In Us** (`b02a93`, 306.1 s) and **A Modern Mantra** (`552b39`, 197.0 s) are registered this way.
+
 ## Operator-supplied important-scene track
 
 `L amour Toujours (Extended Mix) - important scenes` (ID `547792`) is available in the Studio music picker and preview. The operator supplied the 280.37-second MP3 for important scenes. Select it explicitly for a suitable video; this does not assign it to every important scene or alter existing jobs. The scene fit has not been listening-reviewed. Metadata is in `config/music-library.json`, the local `data/music/library.json`, the dashboard `data/music/catalog.json`, and `data/music/mahabharata-intake/additional-audio-catalog.json`; audio remains local and git-ignored. Its tempo and energy have not been analysed: the catalog's `0` BPM and `medium` energy are placeholders, not measurements.

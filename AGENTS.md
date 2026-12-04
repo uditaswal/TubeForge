@@ -53,6 +53,10 @@ TubeForge code is PolyForm Noncommercial 1.0.0; third-party skills keep their ow
 ## Tracking finished videos
 To show a finished video file in Generations (read-only, unknown fields marked "manual insert"), run `scripts/import_videos.py` with a manifest: `docs/importing-videos.md`. Never hand-insert database rows.
 
+## Audio intake
+
+When the operator asks to save audio, use `scripts/save_audio.py` as documented in `docs/music-library.md`; it uses local tools, no AI calls, and records unknown rights honestly.
+
 ## Mahabharata music intake
 
 For Mahabharata-themed videos, consult `data/music/mahabharata-intake/intake-catalog.json` for locally supplied tracks and filename-derived mood/character tags. Mood tags are inferred from filenames and not listening-reviewed. The operator reports receiving permission from Star Plus; record this as an operator statement, not a verified licence document. Batch selection uses explicit matching moods and otherwise falls back to synthesized music. The intake is local to this checkout. Additional supplied audio is listed in `data/music/mahabharata-intake/additional-audio-catalog.json`; its tags are unreviewed and sound effects are not wired into the renderer.
