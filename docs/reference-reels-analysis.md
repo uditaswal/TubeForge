@@ -62,3 +62,19 @@ Update (4 Dec, later): `02_audio.py` now derives its cues from `media/dramatic_c
 Update (4 Dec, later still): `03_video.py` now adds 22 procedural round ember particles (drawtext glyphs, sway + rise, soft alpha) over every beat, no extra image calls; frames inspected, embers read as faint drifting sparks. `qa_check.py` still no FAIL. Beats 2 and 4 still share one still with different crops. Remaining: human listening pass, the Penguin Club sting file, and wiring through `pipeline/registry.py`.
 
 Update (4 Dec, final of this round): beat 4 (the plot twist) now has its own still (extreme close-up of Arjun with Krishna's blue hand pointing at the battlefield; one more operator-approved Codex image call, six images in total). Beats 2 and 4 no longer share an image. Frame inspected; `qa_check.py` no FAIL; audio unchanged (−14.7 LUFS, TP −1.5).
+
+## Music-stem measurements for all 10 reels (demucs `no_vocals`, 4 Dec)
+| Reel | Music stem LUFS | LRA (LU) |
+|---|---|---|
+| Dd_b2hahISJ Abbakka | −17.8 | 14.1 |
+| DgP7lD_PwRN Ghori | −19.6 | 10.5 |
+| De_9x0ix85W Vedas to Vikings | −18.8 | 9.9 |
+| DgJb2nJSIkp Ram/Lakshmana | −18.8 | 6.0 |
+| Des0UMOtMgl Mahabharat in a Minute | −14.5 | 2.3 (music-led, no speech) |
+| Dgh1ZwTRU5K Kenzo | −17.5 | 26.8 |
+| DgfFuInBAn8 Autonomy | −27.2 | 18.9 |
+| DggUShiz_yI Ranjan AS | −25.6 | 16.2 |
+| Dgh3sAcCViq KathaDrishya | −28.6 | 5.2 |
+| Dgh4DuIqP8H Story Teller | −31.4 | 14.0 |
+
+**Finding (the likely cause of "stale" audio):** the reels the operator rates best (the two Krantikaari reels, Vedas to Vikings) keep the music loud (about −18 to −20 LUFS, only a few dB under the voice) and *dynamic* (LRA 10–14 LU: swells, drops and impact hits). Our Gita proof has a bed that is flat (whole-mix LRA 1.4 LU) and sits far under the voice. Next audio change to try: a bed that swells between lines and drops at reveals (ducking envelope from `dramatic_cue.py` plus gain automation by beat), music about 4–6 dB under voice instead of 10+, and SFX hits on every cut. Needs A/B listening by the operator; not yet done.
