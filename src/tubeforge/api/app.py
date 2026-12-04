@@ -1338,6 +1338,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_batch_routes(app, runtime, batch_request)
     from tubeforge.api.story_profiles import register_story_profile_routes
     register_story_profile_routes(app, runtime)
+    from tubeforge.api.style_presets import register_style_preset_routes
+    register_style_preset_routes(app, runtime)
     from tubeforge.api.publishing_schedule import register_publishing_schedule_routes
     register_publishing_schedule_routes(app, runtime, publisher_presence, manual_posts, delivery_queue)
     from tubeforge.api.runtime_settings import register_settings_routes
@@ -2264,11 +2266,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 package = runtime.artifacts.get(job_id, JobState.CONTENT_GENERATING, "content_package")
                 if package is None:
                     raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="script is unavailable")
-                if job.request.prompt_version == "m6-content-kahani-v1":
+                if job.request.prompt_version in ("m6-content-kahani-v1", "m6-content-illustrated-v1"):
                     if not _artifact_file_matches(package):
                         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="script is unavailable or changed")
                     if reviewed_identity is None:
-                        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Review the Kahani script before approving it")
+                        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=("Review the Kahani script before approving it" if job.request.prompt_version == "m6-content-kahani-v1" else "Review the script before approving it"))
                 if reviewed_identity is not None and reviewed_identity != package.checksum_sha256:
                     raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="script changed; reload before approving")
                 reviewed_identity = package.checksum_sha256
@@ -2309,6 +2311,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             artifact = runtime.artifacts.get(job_id, JobState.CONTENT_GENERATING, "content_package")
             if artifact is None:
                 raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="script is unavailable")
+            if job.request.prompt_version == "m6-content-illustrated-v1":
+                if not _artifact_file_matches(artifact):
+                    raise HTTPException(status_code=409, detail="Illustrated script is unavailable or changed")
+                from tubeforge.pipeline.illustrated_short import build_content_package as build_illustrated_package
+                from tubeforge.rendering.illustrated.schema import IllustratedPlan
+                try:
+                    package = json.loads(Path(artifact.path).read_text(encoding="utf-8"))
+                    plan = IllustratedPlan.model_validate(package["illustrated_plan"])
+                    if package != build_illustrated_package(plan, package["request"]["sources"], package.get("audio_preset") or "standard"):
+                        raise ValueError("package contents differ from the plan")
+                except (ValueError, KeyError, TypeError, OSError) as error:
+                    raise HTTPException(status_code=409, detail="Illustrated script package is invalid") from error
+                return {"package": package, "reviewed_identity": artifact.checksum_sha256,
+                        "skill_checks": None, "direction": None, "editable": False, "ai_revision_allowed": False,
+                        "target_duration_seconds": job.request.target_duration_seconds}
             if job.request.prompt_version == "m6-content-kahani-v1":
                 if not _artifact_file_matches(artifact):
                     raise HTTPException(status_code=409, detail="Kahani script is unavailable or changed")
@@ -2374,8 +2391,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             job = runtime.jobs.get(job_id)
             if job.state is not JobState.SCRIPT_APPROVAL_REQUIRED or job.claim_owner is not None:
                 raise HTTPException(status_code=409, detail="revision requires an unclaimed pending script review")
-            if job.request.prompt_version == "m6-content-kahani-v1":
-                raise HTTPException(status_code=409, detail="Kahani script revision is not available here")
+            if job.request.prompt_version in ("m6-content-kahani-v1", "m6-content-illustrated-v1"):
+                raise HTTPException(status_code=409, detail=("Kahani script revision is not available here" if job.request.prompt_version == "m6-content-kahani-v1" else "Script revision is not available for this video type here"))
             package = ContentPackage.model_validate(runtime.orchestrator._required_json(job_id, JobState.CONTENT_GENERATING, "content_package"))
             from tubeforge.providers.content.prompts import build_revision_prompt, prompt_evidence
             prompt = build_revision_prompt(package, revision.instruction, max_chars=settings.pipeline.codex.max_prompt_chars)
@@ -2394,8 +2411,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             job = runtime.jobs.get(job_id)
             if job.state is not JobState.SCRIPT_APPROVAL_REQUIRED or job.claim_owner is not None:
                 raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="script revisions are allowed only while an unclaimed script approval is pending")
-            if job.request.prompt_version == "m6-content-kahani-v1":
-                raise HTTPException(status_code=409, detail="Kahani script revision is not available here")
+            if job.request.prompt_version in ("m6-content-kahani-v1", "m6-content-illustrated-v1"):
+                raise HTTPException(status_code=409, detail=("Kahani script revision is not available here" if job.request.prompt_version == "m6-content-kahani-v1" else "Script revision is not available for this video type here"))
             current = runtime.orchestrator._required_json(job_id, JobState.CONTENT_GENERATING, "content_package")
             package = ContentPackage.model_validate(current)
             if len(revision.narrations) != len(package.script_sections):
