@@ -144,3 +144,26 @@ The guard warns; it does not block production, move dates, or schedule uploads.
 For undated Shorts, the repetition window uses the stored job/topic creation time;
 `window_basis` identifies that fallback. Entries without either usable timestamp
 are listed in `unassessed_ids`. Cadence still warns that a publish time is missing.
+
+## Queue overview, add videos, topic pack and release schedule (Batch plans page)
+
+Routes (`api/batch_queue.py`, `api/batch_schedule.py`; the integrator registers `register_batch_queue_routes` and
+`register_batch_schedule_routes` in `api/app.py`):
+
+- `GET /api/batch-queue`: read-only. Per plan and per short: plain state label, the named approval it waits for, queue
+  place and what it waits behind. The queue is strictly FIFO across all plans: the first unfinished job (for example a
+  script at `script_approval_required`) blocks every later one, and the message says so. ETA appears only from measured
+  `batch_run_finished` timings of finished jobs; otherwise the reason it is unknown is shown.
+- `GET /api/batch-queue/presets`: which style presets a new job can choose today (from `pipeline/registry.py`).
+- `GET /api/batch-queue/topic-pack`, `POST /api/batch-queue/topic-pack/plan`: builds plan markdown from
+  `mahabharat_topic_pack(n, titles)`. Imports nothing, calls no writer or image provider. Estimate shown before any
+  import: up to 2 writer calls and 7 images per video; producing stays the existing "Produce selected shorts" action.
+- `POST /api/batch-schedule/preview` and `/apply`: sets `publish_at` on the plan's unproduced shorts in queue order
+  (uploads per day, slot times, first day, time zone). Metadata only: no upload, no platform post. Preview runs
+  `cadence_report` (advisory) plus a slot-in-the-past check. Apply needs the preview's `expected` values and refuses
+  with 409 if any short changed or was produced since.
+
+"Add videos" re-imports into the same plan id through the normal import preview; the page says the plan already has N
+shorts and that produced shorts never change. Repair notes (`parse_notes` objects and a `notes` list of strings) are
+shown as "Fixed automatically", never as failures. The style preset selector (`GET /api/style-presets`) is on Batch
+import, the New generation form and the series profile form; nothing is sent when no preset is chosen.
