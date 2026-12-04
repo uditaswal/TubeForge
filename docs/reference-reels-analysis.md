@@ -1,0 +1,40 @@
+# Reference-reel analysis (4 Dec 2026)
+
+Ten operator-supplied reels, stored only in the git-ignored `data/reference-reels/` (never uploaded). Evidence: ffprobe, keyframe sheets, local faster-whisper (`small`, Hindi forced, so English reels transcribe badly and were read from on-screen captions), spectrogram and loudness. Transcripts are rough; they are for structure and pace, not wording.
+No source separation was run (no torch/demucs on this host, 3.7 GiB RAM). BGM must therefore come from a licensed or generated library, not extraction.
+
+## Patterns that repeat in the best reels (OG Krantikaari ×2, Vedas to Vikings)
+
+| Element | What they do | Rule for us |
+|---|---|---|
+| Hook (0–3 s) | A claim that contradicts what the viewer believes, or links something known to something unknown. "Muhammad Ghori ek aurat se jaan bachakar bhaga tha." "Aap Jhansi ki Rani ko jaante hain. Lekin unse 300 saal pehle…" | Hook = belief reversal or known-to-unknown bridge. Never "Kya aap jaante hain…". `hook_lint.py` enforces the mechanical part. |
+| Pace | About 2.0–2.1 spoken words/s (≈125 wpm), phrases of 2–5 s with a beat between | Target 2.0 wps, one thought per line, gaps ≥ 0.3 s after reveals. |
+| Concrete detail | Names, year, place ("1175, Patan", General Peixoto kept one burnt arrow on his desk) | One dated or physical detail every ~10 s; claims stay source-checked. |
+| Defiance beat | A short quotable line ("Main jhukungi nahi.") | One-line payoff at the emotional peak; becomes the caption punch-in. |
+| Ending | Open loop / next part ("Dekhiye Part 2") or a question about the real plan | End on an unresolved stake, not a summary. |
+| Language | Roman/Hindi Hinglish, plain spoken, second-person | Hinglish by default; Gen-Z slang only where it fits the character (see `docs/viral-hinglish-style.md`). |
+| Visuals | One illustrated still per beat, held 3–20 s, slow push, ember/dust/light-streak overlays, short phrase captions (yellow, 2 lines, low-centre) | Style A/G in the showcase. Motion is 2D, not generated video. |
+| Audio | Constant music bed, SFX on cuts and events, dense spectrum (voice + bed + hits), no dead air | T4 `dramatic_cue.py` + real BGM and SFX library; duck bed under voice, impact/stinger on dramatic beats. |
+| Loudness | Abbakka reel: peak −0.4 dBFS, LRA 5.5 LU | Do not copy the peak; master to project rule (−15…−13 LUFS, TP ≤ −1.5). |
+
+## Per reel
+
+| ID | Creator | Length / format | Style | Notes |
+|---|---|---|---|---|
+| Dd_b2hahISJ | OG Krantikaari (Rani Abbakka P1) | 146 s, 1080×1920@24 | Illustrated stills + overlays | Hero close-up held ≈20 s with ember streaks; 43 caption segments; 2.14 wps. Gold/orange/magenta palette. |
+| DgP7lD_PwRN | OG Krantikaari (Ghori/Mulraj) | 166 s, 1440×2560@60 | Illustrated stills | 79 segments, 2.04 wps; reversal hook; cliffhanger end. |
+| De_9x0ix85W | Vedas to Vikings (Abhimanyu, Day 13) | 92 s | Painterly stills + quote cards | Quote caption with speaker and parva reference; sunset light; English. |
+| Des0UMOtMgl | Divyansh Mundra, Mahabharat in a Minute | 42 s | Photoreal macro footage | No speech detected; music/SFX-led cinematic. Needs real footage or a generator: out of reach. |
+| DgJb2nJSIkp | uploader not in metadata | 60 s, landscape letterboxed | Cinematic animated clip | English captions; clip is 16:9 inside 9:16. |
+| DgfFuInBAn8 | The Autonomy Studio (Wagh Nakh) | 82 s | 3D animation | Needs 3D/video engine: out of reach on this host. |
+| DggUShiz_yI | Ranjan AS (Narayana's best bhakta) | 61 s | Flat vector cutout | English small captions + top title strip. |
+| Dgh1ZwTRU5K | KENZO Anime Stories | 32 s | Meme card over borrowed clips | Not usable (rights). |
+| Dgh3sAcCViq | KathaDrishya | 46 s | Pop-art comic panels | Halftone, boxed captions, English. |
+| Dgh4DuIqP8H | The Story Teller (Vidura) | 60 s | Flat vector + glow | Big word-highlight captions, English. |
+
+Pending: Hinglish transcripts for the last four (DggUShiz_yI, Dgh1ZwTRU5K, Dgh3sAcCViq, Dgh4DuIqP8H) were still running when this was written; they are English-captioned, so structure is read from captions.
+
+## Open questions for the operator
+1. Style choice (see `data/reference-reels/showcase/index.html`).
+2. Source of the stills with no new subscription (Codex image tool on the plan, a free-tier API, or own art).
+3. Penguin Club Studio sting: file or description needed; the hook point is ready (`dramatic_cue.py`).
