@@ -65,6 +65,9 @@ A leak of 79 orphaned Chromium processes (about 1.4 GB) once pushed the host int
 - Run one heavy job at a time (a render, a full test run, a Whisper alignment; an image batch is fine). If another agent is mid-task, check `pgrep -af 'ffmpeg|pytest|docu_make|kahani_render'` before starting another.
 - Idle Claude/Codex sessions hold ~150–280 MB each: list them, the operator decides which to close.
 
+## Showing results to the operator
+**Never hand over only a file path.** Any video, audio, image, report or page the operator must look at or listen to is hosted on a loopback port and reported as a clickable `http://127.0.0.1:<port>/…` link, plus the SSH port-forward command (the host is headless). Serve a directory of symlinks (e.g. `data/hosted/`, git-ignored, mode 700) with `python3 -m http.server <port> --bind 127.0.0.1`, check the URL returns 200 with the right content type, and say which port. Reference reels stay local and unpublished; hosting them on loopback for the operator is allowed. Stop your own servers when the operator is done.
+
 ## Definition of done
 1. Relevant tests pass and existing tests still pass.
 2. For video or UI: the real artifact or screenshot was inspected, with concrete pass/fail notes.
