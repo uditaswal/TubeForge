@@ -38,3 +38,10 @@ Pending: Hinglish transcripts for the last four (DggUShiz_yI, Dgh1ZwTRU5K, Dgh3s
 1. Style choice (see `data/reference-reels/showcase/index.html`).
 2. Source of the stills with no new subscription (Codex image tool on the plan, a free-tier API, or own art).
 3. Penguin Club Studio sting: file or description needed; the hook point is ready (`dramatic_cue.py`).
+
+## BGM / SFX sourcing (no separation tool on this host)
+Openverse candidates (metadata only, not downloaded or listening-reviewed; all CC BY 4.0 so attribution is required in the credits):
+- "Cinematic Battle Music (Star Wars Style)", humanoide9000, 92 s: freesound.org/people/humanoide9000/sounds/685841 (name suggests a soundalike; check before use).
+- "Epic Movie Ending (BBC Symphony)", Tomentum+, 46 s: freesound.org/people/Tomentum+/sounds/704399.
+- "Deepest Boom Yet", hykenfreak, 8 s impact/boom for the dramatic-cue layer: freesound.org/people/hykenfreak/sounds/248150.
+A search for Indian flute/sitar ambience returned nothing; the operator's local Mahabharata music intake (`data/music/mahabharata-intake`, operator-reported permission) and Kokoro-side synthesised music remain the fallbacks. Next step: download one candidate, run `look_at_audio.py` loudness/spectrogram, and listen before any wiring.
