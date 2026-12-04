@@ -1,0 +1,280 @@
+{
+  "schema_version": "1.0",
+  "request": {
+    "topic": "Mahabharata — Bhagavad Gita 2.47",
+    "angle": "How to keep doing your duty when the outcome is uncertain",
+    "target_duration_seconds": 36,
+    "language": "Roman Hinglish",
+    "audience": "Teens and young adults new to Hindu dharma",
+    "sources": [
+      {
+        "source_id": "gita-2-47",
+        "url": "https://vedabase.io/en/library/bg/2/47/",
+        "title": "Bhagavad-gītā As It Is, verse 2.47",
+        "author": "A. C. Bhaktivedanta Swami Prabhupāda",
+        "excerpt": "कर्मण्येवाधिकारस्ते मा फलेषु कदाचन । मा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि ॥ ४७ ॥"
+      }
+    ],
+    "prompt_version": "m6-content-v7",
+    "aspect_ratio": "9:16",
+    "notes": [
+      "The rank and mock-question scenes are modern illustrations."
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "action",
+      "text": "In Bhagavad Gita 2.47, Shri Krishna teaches Arjun that his right is to action rather than its fruits.",
+      "source_ids": [
+        "gita-2-47"
+      ],
+      "confidence": "high",
+      "review_status": "pending",
+      "human_review_required": true
+    },
+    {
+      "claim_id": "motive",
+      "text": "The verse cautions against making the fruits the motive for action.",
+      "source_ids": [
+        "gita-2-47"
+      ],
+      "confidence": "high",
+      "review_status": "pending",
+      "human_review_required": true
+    },
+    {
+      "claim_id": "inaction",
+      "text": "The last clause cautions against attachment to inaction.",
+      "source_ids": [
+        "gita-2-47"
+      ],
+      "confidence": "high",
+      "review_status": "pending",
+      "human_review_required": true
+    }
+  ],
+  "script_sections": [
+    {
+      "section_id": "beat-1",
+      "scene_id": "scene-1",
+      "narration": "Marks ka stress tumhari prep kha raha hai, aur Gita ka ek shlok raasta dikhata hai.",
+      "claim_ids": [
+        "inaction"
+      ],
+      "contains_factual_claims": true
+    },
+    {
+      "section_id": "beat-2",
+      "scene_id": "scene-2",
+      "narration": "Mahabharata mein Shri Krishna Arjun ko karm samjhate hain. Apne kaam par tumhara haq hai.",
+      "claim_ids": [
+        "action"
+      ],
+      "contains_factual_claims": true
+    },
+    {
+      "section_id": "beat-3",
+      "scene_id": "scene-3",
+      "narration": "Phal matlab result. Shlok kehta hai, sirf result ke liye kaam mat karo.",
+      "claim_ids": [
+        "motive"
+      ],
+      "contains_factual_claims": true
+    },
+    {
+      "section_id": "beat-4",
+      "scene_id": "scene-4",
+      "narration": "Aur yeh raha plot twist. Result pakka nahi, phir bhi apna kaam mat chhodo.",
+      "claim_ids": [
+        "inaction"
+      ],
+      "contains_factual_claims": true
+    },
+    {
+      "section_id": "beat-5",
+      "scene_id": "scene-5",
+      "narration": "Maan lo marks ka stress hai. Rank predict karte rehne se achha, ek mock question solve karo.",
+      "claim_ids": [],
+      "contains_factual_claims": false
+    },
+    {
+      "section_id": "beat-6",
+      "scene_id": "scene-6",
+      "narration": "Kal ka result abhi lock nahi hoga. Aaj ka plan ho sakta hai. Agla step likho.",
+      "claim_ids": [],
+      "contains_factual_claims": false
+    }
+  ],
+  "scene_plans": [
+    {
+      "scene_id": "scene-1",
+      "visual_type": "flow_diagram",
+      "search_queries": [
+        "A student refreshing a rank portal beside a closed practice notebook"
+      ],
+      "fallback_visual": "Rank refresh",
+      "on_screen_text": "Marks ka stress tumhari prep kha raha hai, aur Gita ka ek shlok raasta dikhata hai.",
+      "visual_subject": "A student refreshing a rank portal beside a closed practice notebook",
+      "visual_purpose": "Show result anxiety crowding out practice before introducing the verse.",
+      "composition": "Stack the rank portal over the untouched notebook with a verse tab between them.",
+      "visual_elements": [
+        "Rank refresh",
+        "Band notebook",
+        "Bhagavad Gita 2.47"
+      ],
+      "card_cues": {
+        "kind": "hook",
+        "first_word_index": 0,
+        "second_word_index": 4,
+        "third_word_index": 9
+      }
+    },
+    {
+      "scene_id": "scene-2",
+      "visual_type": "flow_diagram",
+      "search_queries": [
+        "An illustrated verse card with Shri Krishna and Arjun in silhouette"
+      ],
+      "fallback_visual": "Shri Krishna",
+      "on_screen_text": "Kaam par haq",
+      "visual_subject": "An illustrated verse card with Shri Krishna and Arjun in silhouette",
+      "visual_purpose": "Identify the teaching and the right to act.",
+      "composition": "Place the silhouettes above the verse reference and action label.",
+      "visual_elements": [
+        "Shri Krishna",
+        "Arjun",
+        "Kaam par haq"
+      ],
+      "teaching_cues": {
+        "first_word_index": 2,
+        "second_word_index": 4,
+        "third_word_index": 10
+      }
+    },
+    {
+      "scene_id": "scene-3",
+      "visual_type": "comparison",
+      "search_queries": [
+        "A practice notebook beside a scorecard"
+      ],
+      "fallback_visual": "Phal",
+      "on_screen_text": "Phal ka matlab",
+      "visual_subject": "A practice notebook beside a scorecard",
+      "visual_purpose": "Make the difference between the work and the fruit of the work visible.",
+      "composition": "Place Phal above Result on the scorecard, then bring the notebook into focus.",
+      "visual_elements": [
+        "Phal",
+        "Result",
+        "Kaam"
+      ],
+      "teaching_cues": {
+        "first_word_index": 0,
+        "second_word_index": 2,
+        "third_word_index": 10
+      }
+    },
+    {
+      "scene_id": "scene-4",
+      "visual_type": "comparison",
+      "search_queries": [
+        "A rank status showing pending beside a hand opening the practice notebook"
+      ],
+      "fallback_visual": "Result pending",
+      "on_screen_text": "Kaam jaari rakho",
+      "visual_subject": "A rank status showing pending beside a hand opening the practice notebook",
+      "visual_purpose": "Show that uncertainty can coexist with continuing to act.",
+      "composition": "Stack a pending score on top of a notebook that opens at the bottom.",
+      "visual_elements": [
+        "Result pending",
+        "Notebook khuli",
+        "Prep jaari"
+      ],
+      "teaching_cues": {
+        "first_word_index": 5,
+        "second_word_index": 10,
+        "third_word_index": 12
+      }
+    },
+    {
+      "scene_id": "scene-5",
+      "visual_type": "flow_diagram",
+      "search_queries": [
+        "A mock exam page with one practice problem selected"
+      ],
+      "fallback_visual": "Rank prediction",
+      "on_screen_text": "Ek mock question",
+      "visual_subject": "A mock exam page with one practice problem selected",
+      "visual_purpose": "Illustrate applying the teaching to a concrete next action.",
+      "composition": "Move down from a rank prediction on a phone to one marked practice problem.",
+      "visual_elements": [
+        "Rank prediction",
+        "Mock paper",
+        "Ek question"
+      ],
+      "teaching_cues": {
+        "first_word_index": 6,
+        "second_word_index": 13,
+        "third_word_index": 14
+      }
+    },
+    {
+      "scene_id": "scene-6",
+      "visual_type": "comparison",
+      "search_queries": [
+        "A closed results tab beside an open planner"
+      ],
+      "fallback_visual": "Kal ka result",
+      "on_screen_text": "Agla step likho.",
+      "visual_subject": "A closed results tab beside an open planner",
+      "visual_purpose": "Prompt the viewer to choose and write one next action.",
+      "composition": "Show a pending result above a to-do line, then reveal the spoken prompt.",
+      "visual_elements": [
+        "Kal ka result",
+        "Aaj ka plan",
+        "Agla step likho."
+      ],
+      "card_cues": {
+        "kind": "close",
+        "first_word_index": 2,
+        "second_word_index": 9,
+        "third_word_index": 13
+      }
+    }
+  ],
+  "metadata": {
+    "title_options": [
+      "Marks Ka Stress Aur Gita Ka Ek Shlok",
+      "Result Pending Hai. Prep Ka Kya?",
+      "Gita 2.47 Ka Plot Twist",
+      "Kaam Par Haq, Phal Par Nahi",
+      "Rank Ki Tension Se Ek Mock Question Tak",
+      "Gita Ka Karma Shlok Exam Prep Mein",
+      "Result Ka Wait Aur Tumhara Agla Step",
+      "Mahabharata Ki Ek Seekh Exam Season Ke Liye",
+      "Jab Rank Ka Stress Prep Rok De",
+      "Shri Krishna Ki Seekh Ka Ek Everyday Example"
+    ],
+    "description": "Bhagavad Gita 2.47 ki ek Hinglish paraphrase, exam prep ke example ke saath. Shlok: https://vedabase.io/en/library/bg/2/47/",
+    "call_to_action": "Agla step likho.",
+    "tags": [
+      "Bhagavad Gita 2.47",
+      "Mahabharata",
+      "Hindu dharma",
+      "Hinglish"
+    ]
+  },
+  "thumbnail_brief": {
+    "text_options": [
+      "Result Pending"
+    ],
+    "visual_direction": "A rank portal open above a closed practice notebook.",
+    "accessibility_description": "A pending exam result and an untouched notebook appear together."
+  },
+  "hook_options": [
+    "Marks ka stress tumhari prep kha raha hai, aur Gita ka ek shlok raasta dikhata hai.",
+    "Gita ka karma wala shlok exam prep chhodne ka excuse bhi kaat deta hai.",
+    "Rank guess karte karte prep ruk gayi, aur Gita ka ek shlok isi choice par fit baithta hai.",
+    "Gita ke karma wale shlok ka aakhri hissa tab kaam aata hai jab result uncertain ho.",
+    "Mock question solve karna rank refresh karne se harder lag raha hai, toh Gita ka yeh shlok suno."
+  ]
+}
