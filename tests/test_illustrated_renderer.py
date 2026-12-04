@@ -32,12 +32,17 @@ def test_schema_accepts_valid_and_enforces_scene_count():
 
 
 @pytest.mark.parametrize("over", [
-    dict(narration="Ek raja"), dict(narration="राजा king"), dict(caption_lines=["a very long caption line over limit|ok"]),
+    dict(narration="Ek raja"), dict(narration="राजा king queen prince"), dict(caption_lines=["a very long caption line over limit|ok"]),
     dict(caption_lines=["a|b|c"]), dict(caption_lines=[]), dict(image_prompt="  "), dict(caption_lines=["राजा|नदी"]),
     dict(extra_field=1)])
 def test_schema_rejects(over):
     with pytest.raises(ValidationError):
         scene(**over)
+
+
+def test_narration_allows_up_to_two_latin_words():
+    assert scene(narration="राजा king").narration == "राजा king"
+    assert scene(narration="राजा 7 नदी, king queen").narration
 
 
 def test_caption_sanitising_removes_drawtext_hazards():
