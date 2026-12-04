@@ -35,7 +35,7 @@ def test_loader_and_default(tmp_path):
 
 
 def test_cross_validation_errors(tmp_path, monkeypatch):
-    with pytest.raises(ValueError, match="'bad'.*pipeline"):
+    with pytest.raises(ValueError, match="(?s)'bad'.*pipeline"):
         load_style_presets(write(tmp_path, std(), {**BASE, 'id': 'bad', 'pipeline': 'docu'}))
     import tubeforge.pipeline.registry as registry
     monkeypatch.setattr(registry, 'PIPELINES', tuple(s for s in registry.PIPELINES if s.key != 'kahani'))
