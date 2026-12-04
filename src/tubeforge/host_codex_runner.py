@@ -32,11 +32,12 @@ MAX_MESSAGE_BYTES = MAX_REQUEST_BYTES
 MAX_RESPONSE_BYTES = 4_000_000
 MAX_OUTPUT_BYTES = 2_000_000
 TIMEOUT_SECONDS = 480
-RUNNER_ROOT = Path("/var/lib/tubeforge-codex")
+# Defaults are the root-owned system service. The user-level runner (no sudo, docs/deploy/codex-runner-user.md) sets these two paths in its unit.
+RUNNER_ROOT = Path(os.environ.get("TUBEFORGE_CODEX_RUNNER_ROOT", "/var/lib/tubeforge-codex"))
 CODEX_HOME = RUNNER_ROOT / ".codex"
 BWRAP = "/usr/bin/bwrap"
 CODEX_MODEL = "gpt-5.6-sol"
-CODEX_RUNTIME = Path("/opt/tubeforge-codex-runner/codex-runtime")
+CODEX_RUNTIME = Path(os.environ.get("TUBEFORGE_CODEX_RUNTIME", "/opt/tubeforge-codex-runner/codex-runtime"))
 CODEX_NODE = CODEX_RUNTIME / "node" / "bin" / "node"
 CODEX_ENTRYPOINT = CODEX_RUNTIME / "lib" / "node_modules" / "@openai" / "codex" / "bin" / "codex.js"
 INVOCATION_LIMIT = 2

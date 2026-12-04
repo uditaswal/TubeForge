@@ -28,7 +28,12 @@ else
   mkdir -p "$ROOT/data/logs"
   TUBEFORGE_PYTHON="$PY" TUBEFORGE_CLAUDE_BIN="$BIN" nohup scripts/run_claude_runner.sh > "$ROOT/data/logs/claude-runner.out" 2>&1 &
 fi
+# User-level Codex runner (docs/deploy/codex-runner-user.md): its code comes from this checkout, so restarting it is its whole deploy. The root-owned system runner is untouched.
+if systemctl --user cat tubeforge-codex-runner.service >/dev/null 2>&1; then systemctl --user restart tubeforge-codex-runner.service || echo "WARNING: could not restart the user Codex runner" >&2; fi
 for _ in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:62065/login 2>/dev/null && break; sleep 2; done
 curl -fsS -o /dev/null -w "dashboard: HTTP %{http_code}\n" http://127.0.0.1:62065/login
 docker compose ps --format '{{.Name}} {{.Status}}'
+PYCHK="${TUBEFORGE_PYTHON:-$ROOT/../Youtube_Video_Producer/.venv-benchmark/bin/python}"
+sleep 3
+PYTHONPATH=src "$PYCHK" scripts/check_runners.py || echo "WARNING: a host runner differs from the worker prompt (see above); the Codex runner needs scripts/install_codex_user_runner.sh once (no sudo) or scripts/deploy_codex_runner.sh (sudo)" >&2
 echo "claude runner pid: $(pgrep -f '[t]ubeforge.host_claude_runner' | head -1)"

@@ -1,0 +1,10 @@
+[Unit]
+Description=TubeForge Codex runner socket (user-level, no sudo)
+
+[Socket]
+ListenStream=%h/docker/tubeforge/tubeforge-dev/data/run/codex/codex.sock
+SocketMode=0600
+DirectoryMode=0700
+
+[Install]
+WantedBy=sockets.target

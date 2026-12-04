@@ -17,6 +17,7 @@ import numpy as np
 
 from tubeforge.rendering.cutout import stage
 from tubeforge.rendering.cutout.library import EXPRESSION_ALIAS
+from tubeforge.rendering.cutout.rules import LONG_SCENE_ERROR, LONG_SCENE_WARN
 
 ALIASES = {
     "hanuman": {"हनुमान", "पवनपुत्र", "अंजनेय", "बजरंगबली"},
@@ -31,7 +32,6 @@ HURT = ("बेहोश", "घायल", "मूर्छित", "मूर�
 FLIGHT = ("उड़े", "उड़", "उड़ान", "उड़ चले", "उड़ता")
 _WORD = re.compile(r"[ऀ-ॿ\w]+")
 CHILD_WORDS = {"बच्चा", "बच्चे", "बच्चों", "बच्ची", "शिशु", "नवजात", "बालक"}   # baby words only: पुत्र/बेटा are also kinship terms
-LONG_SCENE_WARN, LONG_SCENE_ERROR = 26, 34   # words in one scene (about 9 and 12 s) with nothing changing on screen
 ERROR, WARN = "error", "warn"
 
 

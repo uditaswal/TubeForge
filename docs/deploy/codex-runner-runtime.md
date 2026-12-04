@@ -202,3 +202,9 @@ startup probe exited with Bubblewrap's `No permissions to create new
 namespace` error before binding the socket. Docker qualification remains
 blocked on a compatible runtime policy. The restricted host service remains
 the working transport for pilot preparation.
+
+## Keeping it in step with the worker
+The worker refuses a runner whose Kahani `prompt_sha256` differs from its own, and the strict request schema rejects a field the installed code does not know, so a runner behind the dev
+checkout fails every Codex plan. `scripts/check_runners.py` shows MATCH, STALE or REJECTED for both runners using the free preflight (no model call, no attempt used); `scripts/restart_stack.sh` runs it at the end.
+`scripts/deploy_codex_runner.sh` does the reinstall for you: it installs `git archive HEAD` of the dev worktree (committed code only), fixes ownership, restarts the service and re-checks. It still needs sudo,
+because the runner is root-owned and sandboxed on purpose: the code that runs with Codex's access must not be editable by the account that develops it.

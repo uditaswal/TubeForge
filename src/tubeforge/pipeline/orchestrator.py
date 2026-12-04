@@ -1796,6 +1796,13 @@ class PipelineOrchestrator:
             note = RELAXED_ACCURACY_NOTE
             updates["notes"] = ((*updates.get("notes", job.request.notes), note) if len(updates.get("notes", job.request.notes)) < 30
                                 else (*updates.get("notes", job.request.notes)[:-1], updates.get("notes", job.request.notes)[-1] + "\n" + note))
+        if job.request.prompt_version == KAHANI_PROFILE and runtime_settings.shared().value("kahani.cutout_art", True):
+            # The stored art is part of the request the writer sees (frozen with it): casting from art that exists is how a Short is drawn without new images.
+            from tubeforge.rendering.cutout import catalog
+            art = catalog.brief()
+            current = updates.get("notes", job.request.notes)
+            if art and len(current) < 30 and not any(note.startswith(catalog.ART_BRIEF_PREFIX) for note in current):
+                updates["notes"] = (*current, art)
         request = job.request.model_copy(update=updates)
         self._checkpoint_json(job.id, JobState.CONTENT_GENERATING, "effective_content_request", request.model_dump(mode="json"))
         return request
