@@ -23,8 +23,9 @@ from tubeforge.domain.contracts import ContentRequest, SourceReference
 from tubeforge.domain.states import JobState
 from tubeforge.providers.content import kahani
 from tubeforge.providers.content.kahani_binding import bind_kahani_output
-from tubeforge.rendering.cutout import choose
+from tubeforge.rendering.cutout import catalog, choose
 from tubeforge.rendering.cutout.qa import ERROR
+from tubeforge.rendering.cutout.library import Library
 from tubeforge.rendering.cutout.renderer import CutoutRenderer
 
 PROVENANCE = {"generator": "operator_supplied_plan"}
@@ -82,4 +83,5 @@ def submit(runtime, plan_json: dict, sources: list[dict], *, short_id: str, publ
         path.write_bytes(data)
         recorded = f"{record_prefix.rstrip('/')}/{job_id}/{name}.json" if record_prefix else str(path)
         runtime.artifacts.save(Artifact(job_id, stage, name, recorded, hashlib.sha256(data).hexdigest(), dict(PROVENANCE)))
-    return {"short_id": short_id, "job_id": job_id, "look": "cast-library" if library else "hyperframes", "library": str(library) if library else None}
+    return {"short_id": short_id, "job_id": job_id, "look": "cast-library" if library else "hyperframes", "libraries": [str(item) for item in library or []],
+            "art_gaps": catalog.gaps(plan, Library(library)) if library else []}

@@ -23,7 +23,7 @@ def main() -> int:
     args = parser.parse_args()
     spec = json.loads(args.spec.read_text(encoding="utf-8")) if args.spec else {}
     manifest = library_build.build(args.raw, args.out, sheets=spec.get("sheets"), backgrounds=spec.get("backgrounds"),
-                                  names=spec.get("names"), roles=spec.get("roles"), same_as=spec.get("same_as"), halo=spec.get("halo"))
+                                  names=spec.get("names"), roles=spec.get("roles"), same_as=spec.get("same_as"), halo=spec.get("halo"), meta=spec.get("meta"))
     print(json.dumps({"characters": {c: sorted(p) for c, p in manifest["characters"].items()}, "backgrounds": sorted(manifest["backgrounds"])}, indent=1))
     return 0
 

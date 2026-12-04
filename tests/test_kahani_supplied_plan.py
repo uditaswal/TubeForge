@@ -104,7 +104,7 @@ def test_a_plan_with_art_gets_the_cast_library_look_and_a_wrong_picture_is_refus
     _library(art2 / "y", full)
     (art2 / "cast-library").symlink_to(art2 / "y" / "cast-library")
     _, _, library = supplied.check(base, sources(), art_root=art2)
-    assert library is not None and library.name == "cast-library"          # all four have art: the cast-library look
+    assert library and library[0].name == "cast-library"          # all four have art: the cast-library look
     child = plan()
     child["scenes"][1]["narration"] += " एक नन्हा बच्चा यह सब देख रहा था।"     # speaks of a child nobody draws
     with pytest.raises(supplied.SuppliedPlanError) as problem:
@@ -130,3 +130,45 @@ def test_a_named_person_without_art_and_a_long_static_scene_are_refused(tmp_path
     with pytest.raises(supplied.SuppliedPlanError) as problem:
         supplied.check(long, sources(), art_root=art)
     assert any("one picture" in line for line in problem.value.problems)
+
+
+def test_stored_art_is_found_across_libraries_before_anything_is_drawn(tmp_path):
+    from tubeforge.rendering.cutout import catalog
+    from tubeforge.rendering.cutout.library import Library
+    from tubeforge.rendering.kahani.schema import KahaniPlan
+    art = tmp_path / "art"
+    (art / "ramayana").mkdir(parents=True)
+    (art / "mahabharata").mkdir()
+    _library(art / "ramayana" / "r", {"hanuman": ["stand", "point", "kneel"], "rama": ["stand", "point", "kneel"]}, extra={"meta": {"story": "ramayana", "characters": {"hanuman": {"tags": ["vanara"]}}}})
+    _library(art / "mahabharata" / "m", {"shantanu": ["stand", "point", "kneel"], "hanuman": ["stand", "point", "kneel"]}, extra={"meta": {"story": "mahabharata", "characters": {"hanuman": {"tags": ["vanara"]}}}})
+    for story, inner in (("ramayana", "r"), ("mahabharata", "m")):
+        (art / story / "cast-library").symlink_to(art / story / inner / "cast-library")
+    rows = catalog.entries(art)
+    assert {row["story"] for row in rows} == {"ramayana", "mahabharata"}
+    hanuman = catalog.find(rows, character="hanuman", pose="kneel")
+    assert len(hanuman) == 1                                                  # one stored copy is listed, not two (the first library wins)
+    assert catalog.find(rows, tag="vanara")
+    assert catalog.find(rows, place="fort", time="night")
+    counts = catalog.write_index(art)
+    assert counts["figures"] == 9 and (art / "catalog.json").is_file() and "hanuman/kneel" in (art / "CATALOG.md").read_text(encoding="utf-8")
+    before = (art / "CATALOG.md").read_text(encoding="utf-8")
+    catalog.write_index(art)
+    assert (art / "CATALOG.md").read_text(encoding="utf-8") == before        # idempotent: no churn when nothing changed
+    # a plan that casts Shantanu (one library) and Hanuman (both) is covered by the merged libraries
+    value = plan()
+    value["characters"] = [c for c in value["characters"] if c["id"] in {"hanuman"}] + [{**value["characters"][0], "id": "shantanu", "display_name": "शंतनु"}]
+    for scene in value["scenes"]:
+        scene["cast"] = [{**scene["cast"][0], "character_id": "hanuman", "expression": "calm"}]
+    value["scenes"][0]["cast"] = [{**value["scenes"][0]["cast"][0], "character_id": "shantanu"}]
+    parsed = KahaniPlan.model_validate(value)
+    libs = choose.library_for(parsed, art)
+    assert libs is not None and len(libs) == 2                              # two stories' libraries merged for one plan
+    merged = Library(libs)
+    assert merged.has("shantanu", "stand") and merged.has("hanuman", "stand")
+    gaps = catalog.gaps(parsed, merged)
+    assert not [g for g in gaps if g["kind"] == "character"]                  # every character is stored somewhere
+    assert {g["wanted_pose"] for g in gaps if g["kind"] == "pose"} <= {"lie", "ride", "raise_sword", "fly", "fly_mountain", "crouch_lift", "raise_mountain"}   # only poses the test art lacks
+    value["scenes"][1]["cast"] = [{**value["scenes"][1]["cast"][0], "character_id": "pratipa"}]
+    value["characters"].append({**value["characters"][0], "id": "pratipa", "display_name": "प्रतीप"})
+    needs = catalog.gaps(KahaniPlan.model_validate(value), merged)
+    assert any(g["kind"] == "character" and g["character"] == "pratipa" for g in needs)   # the only thing to draw

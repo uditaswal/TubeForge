@@ -34,12 +34,33 @@ class Pose:
 
 
 class Library:
-    def __init__(self, root: Path) -> None:
-        self.root = Path(root)
-        manifest = self.root / "manifest.json"
-        if not manifest.is_file():
-            raise LibraryError(f"no cast library at {self.root}; build it with scripts/build_cast_library.py")
-        self.manifest = json.loads(manifest.read_text(encoding="utf-8"))
+    """One cast library directory, or several merged into one (``Library([dir_a, dir_b])``): the stored art is searched first and a character that
+    exists anywhere is reused, never drawn again. In a merged library the first directory wins when two hold the same character, pose or background."""
+
+    def __init__(self, root) -> None:
+        roots = [Path(item) for item in root] if isinstance(root, (list, tuple)) else [Path(root)]
+        self.roots = roots
+        self.root = roots[0]
+        self.manifest = {"version": 1, "characters": {}, "backgrounds": {}, "names": {}, "roles": {}, "same_as": {}, "meta": {}}
+        for directory in roots:
+            manifest = directory / "manifest.json"
+            if not manifest.is_file():
+                raise LibraryError(f"no cast library at {directory}; build it with scripts/build_cast_library.py")
+            self._merge(directory, json.loads(manifest.read_text(encoding="utf-8")))
+
+    def _merge(self, directory: Path, data: dict) -> None:
+        merged = self.manifest
+        for character, poses in data.get("characters", {}).items():
+            slot = merged["characters"].setdefault(character, {})
+            for pose, entry in poses.items():
+                slot.setdefault(pose, {**entry, "file": str(directory / entry["file"])})
+        for key, entry in data.get("backgrounds", {}).items():
+            merged["backgrounds"].setdefault(key, {**entry, "file": str(directory / entry["file"])})
+        for section in ("names", "roles", "same_as"):
+            for key, value in data.get(section, {}).items():
+                merged[section].setdefault(key, value)
+        for key, value in data.get("meta", {}).items():
+            merged["meta"].setdefault(key, value)
 
     def has(self, character: str, pose: str) -> bool:
         return pose in self.manifest["characters"].get(character, {})
@@ -73,7 +94,7 @@ class Library:
         return self._pose(character, "stand", poses[key])
 
     def _pose(self, character: str, key: str, entry: dict) -> Pose:
-        return Pose(character, key.partition("@")[0], self.root / entry["file"], entry["faces"], entry["eyes"],
+        return Pose(character, key.partition("@")[0], Path(entry["file"]), entry["faces"], entry["eyes"],
                     entry.get("expression", "calm"), entry.get("holds"), bool(entry.get("needs_native", False)))
 
     def background_key(self, place: str, time_of_day: str) -> str:
@@ -88,7 +109,7 @@ class Library:
         return next(iter(keys)) if keys else ""
 
     def background(self, key: str) -> Image.Image:
-        return _open(str(self.root / self.manifest["backgrounds"][key]["file"]), False)
+        return _open(str(self.manifest["backgrounds"][key]["file"]), False)
 
     def image(self, pose: Pose) -> Image.Image:
         return _open(str(pose.path), True)

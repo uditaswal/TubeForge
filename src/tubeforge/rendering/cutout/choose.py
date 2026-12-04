@@ -1,4 +1,4 @@
-"""Which picture look a Kahani plan gets: the cast-library cut-out look when a library holds every character of the plan, else the HyperFrames look.
+"""Which picture look a Kahani plan gets: the cast-library cut-out look when the stored libraries together hold every character of the plan, else the HyperFrames look.
 
 The worker calls this so a plan with art in ``data/art/**/cast-library`` (the Ramayana library, the Mahabharata one, ...) is drawn from that art without
 anyone choosing it per job. A plan with a character that has no art keeps the older SVG look; it is never half-drawn.
@@ -21,14 +21,15 @@ def library_roots(root: Path | None = None) -> list[Path]:
     return found
 
 
-def library_for(plan, root: Path | None = None) -> Path | None:
-    """The first library whose manifest has art for every character id the plan casts, or None."""
+def library_for(plan, root: Path | None = None) -> list[Path] | None:
+    """All the cast libraries, merged, when together they have art for every character id the plan casts (a character stored once is reused wherever the story
+    needs them, even in another story's library); else None. The result goes straight to ``Library`` / ``CutoutRenderer``."""
     needed = {member.character_id for scene in plan.scenes for member in scene.cast}
-    for directory in library_roots(root):
+    roots = library_roots(root)
+    have: set[str] = set()
+    for directory in roots:
         try:
-            characters = set(json.loads((directory / "manifest.json").read_text(encoding="utf-8"))["characters"])
+            have |= set(json.loads((directory / "manifest.json").read_text(encoding="utf-8"))["characters"])
         except (OSError, ValueError, KeyError):
             continue
-        if needed <= characters:
-            return directory
-    return None
+    return roots if roots and needed <= have else None
