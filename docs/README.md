@@ -8,7 +8,9 @@ Start with the [project README](../readme.md). Current operational guides are li
 - [Developer scripts](../scripts/README.md)
 - [Shared agent skills](../agent-kit/README.md)
 - [Code map and graph](code-graph/CODE_MAP.md)
-- [Cut-out renderer, cast library and picture checks](cutout-renderer.md) and [pose-sheet prompts](cutout-sheet-prompts.md)
+- [Cut-out renderer, cast library, picture checks, art catalogue and the writer contract](cutout-renderer.md) and [pose-sheet prompts](cutout-sheet-prompts.md)
+- [Mahabharata Day 1: scripts, scores, v1 vs v2, how the next episode is queued](mahabharata-day1/README.md)
+- [Codex runner as a user service, no sudo](deploy/codex-runner-user.md) and [the root-owned system runner](deploy/codex-runner-runtime.md)
 - [Word stress for the narrator](voice-emphasis.md) and [Google voice connector and choice](google-voice.md)
 - [Virality research for story scripts](virality-research.md)
 
