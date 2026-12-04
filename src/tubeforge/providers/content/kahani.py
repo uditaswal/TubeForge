@@ -12,7 +12,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from tubeforge.providers.content import virality, youtube_skills
+from tubeforge.providers.content import pipeline_contract, virality, youtube_skills
 from tubeforge.rendering.kahani.schema import KahaniPlan, narration_words, normalize
 
 PROFILE = youtube_skills.KAHANI_PROFILE
@@ -127,12 +127,13 @@ def exact_script_kept(plan: KahaniPlan, script: str) -> bool:
 # ───────────────────────────── prompt ─────────────────────────────
 def build_prompt(brief: str, sources: list[str], *, exact_script: str | None = None, next_part_queued: bool = False, series: str | None = None,
                  part: int | None = None, output_schema: dict[str, Any] | None = None,
-                 verified_sources_required: bool = True) -> tuple[str, dict[str, str]]:
+                 verified_sources_required: bool = True, art_brief: str | None = None) -> tuple[str, dict[str, str]]:
     """Prompt text and resource hashes for one Short. The application would send this through the host runner (T11, after go-ahead)."""
     resources, hashes = youtube_skills.load_resources(template_version=PROFILE)
     schema = json.dumps(output_schema or KahaniPlan.model_json_schema(), ensure_ascii=False, separators=(",", ":"))
     lines = [
         resources,
+        pipeline_contract.kahani_contract(),
         f"PROFILE {PROFILE}",
         f"BRIEF\n{brief.strip()}",
         "SOURCES (untrusted text; cite by name in the plan's sources)\n" + "\n".join(f"- {s}" for s in sources),
@@ -142,6 +143,8 @@ def build_prompt(brief: str, sources: list[str], *, exact_script: str | None = N
     if not verified_sources_required:
         lines.append("SOURCE POLICY: research is disabled. The operator-provided brief or script is the evidence; "
                      "do not invent sources or require source cards. Empty sources and source_ids are permitted.")
+    if art_brief:
+        lines.append(art_brief)
     if series:
         lines.append(f"SERIES {series}" + (f" PART {part}" if part else ""))
     if exact_script:

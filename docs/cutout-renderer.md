@@ -63,3 +63,11 @@ A story repeats its characters and places, so stored art is never drawn again. S
 - **Gaps are the only thing worth generating.** `scripts/art_catalog.py gaps <content_package.json>` (and `kahani_submit_plan.py`, and `cutout-report.json` -> `art_gaps`) lists, per scene, what the stored art cannot give
   exactly: a character with no art, a pose or expression that falls back, a place and time with only a neighbouring background. Draw only those, in one sheet, then add the sheet to the library spec
   (`docs/mahabharata-day1/cast-spec.json` is the example) and rebuild; nothing already stored is regenerated.
+
+## What the writer is told (`providers/content/pipeline_contract.py`, `ART_BRIEF`)
+Every Kahani writer (Codex or Claude, one prompt through `kahani.build_prompt`) gets, besides the narration craft in `kahani-v1.md` and the schema:
+- the **pipeline contract**: who draws, voices, times, mixes and checks; the schema vocabulary; what each choice causes (length from words, pose, template camera, highlight words as gold captions and voice stress,
+  beats as flash/impact/whoosh/sparkle/label); the plan refusals (named person not cast, child not shown, long static scene, waking while lying); accuracy and respect rules; and that a person approves everything.
+  It is generated from the code's constants, so a new template or pose appears in it automatically (`tests/test_kahani_supplied_plan.py`).
+- the **art brief** (`catalog.brief()`): the stored characters, poses, tags and scenes, added as a request note starting `ART_BRIEF:` and lifted into the trusted part of the prompt.
+Deploying a change to either: the worker compares `prompt_sha256` with the host runner's, so restart the Claude runner (`scripts/restart_stack.sh`) and reinstall and restart the Codex runner (sudo, `docs/deploy/codex-runner-runtime.md`).

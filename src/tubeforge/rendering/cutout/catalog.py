@@ -14,6 +14,7 @@ from pathlib import Path
 
 from tubeforge.rendering.cutout import choose
 from tubeforge.rendering.cutout.library import EXPRESSION_ALIAS, PLACE_ALIAS, Library
+from tubeforge.rendering.cutout.rules import ART_BRIEF_PREFIX, MAX_BRIEF_CHARS  # noqa: F401  (re-exported)
 
 PLACES = {"fort", "palace", "chamber", "courtyard", "field", "hill", "road"}
 
@@ -121,3 +122,36 @@ def gaps(plan, library: Library) -> list[dict]:
         if key != exact and not (same_family and key_time == scene.setting.time_of_day):
             found.append({"scene": number, "kind": "scene", "wanted": exact, "used": key, "note": "no exact place and time stored: the nearest stored background is used"})
     return found
+
+
+
+
+def brief(art_root: Path | None = None) -> str | None:
+    """The stored art as plain text for the script writer (None when nothing is stored): cast from these ids and poses so the Short is drawn from art that exists.
+    The application puts this in the request (a ``notes`` entry starting ``ART_BRIEF:``) so the worker, the cache and the host runner all see the same text."""
+    try:
+        rows = entries(art_root)
+    except (OSError, ValueError, KeyError):
+        return None
+    figures: dict[str, dict] = {}
+    for row in rows:
+        if row["kind"] != "figure":
+            continue
+        item = figures.setdefault(row["character"], {"poses": [], "aliases": row["aliases"], "tags": set(), "story": row["story"]})
+        label = row["pose"] + ("" if row["expression"] == "calm" else f"@{row['expression']}")
+        if label not in item["poses"]:
+            item["poses"].append(label)
+        item["tags"].update(row["tags"])
+    scenes = sorted({row["id"] for row in rows if row["kind"] == "scene"})
+    if not figures:
+        return None
+    lines = [f"{ART_BRIEF_PREFIX} stored art for this series. Reuse it; nothing stored is ever redrawn.",
+             "CHARACTERS (id: stored poses; Hindi names; tags). Use these ids in `characters` and `cast` when the story has the person, and only poses listed here (a missing pose falls back to the nearest one):"]
+    for character, item in sorted(figures.items()):
+        tags = sorted(item["tags"] - {"calm", item["story"], *[p.partition("@")[0] for p in item["poses"]]})
+        lines.append(f"- {character} [{item['story']}]: {', '.join(item['poses'])}" + (f"; names {', '.join(item['aliases'])}" if item["aliases"] else "") + (f"; {', '.join(tags)}" if tags else ""))
+    lines.append("SCENES stored as place-time (place: " + ", ".join(sorted(PLACES)) + "): " + ", ".join(scenes))
+    lines += ["RULES: (1) Whoever the narration names must be on screen in that scene, so cast them. (2) A line about a baby or child needs a figure whose tags include `child` (for example a mother carrying her baby). "
+              "(3) If the story needs a person or place that is not listed, do not invent an id: use the closest stored one and keep the line general; the application reports the gap and it is drawn once, then stored. "
+              "(4) Keep a scene to about 26 words or fewer unless the picture changes; split a long scene. (5) Ask for an expression the art lacks only when the story needs it (it falls back to calm)."]
+    return "\n".join(lines)[:MAX_BRIEF_CHARS]
