@@ -12,6 +12,14 @@ caps=[("Marks ka stress|prep kha raha hai","Gita ka ek shlok|raasta dikhata hai"
 ("Ye raha|plot twist","Result pakka nahi|phir bhi kaam mat chhodo"),
 ("Rank predict|karne se achha","Ek mock question|solve karo"),
 ("Kal ka result|abhi lock nahi","Aaj ka plan|agla step likho")]
+import random
+random.seed(7)
+def embers(n=22):
+    out=[]
+    for k in range(n):
+        x0=random.randint(40,1000); sp=random.randint(110,240); off=random.randint(0,2000); sz=random.choice((22,30,40,54)); ph=random.random()*6; fr=random.uniform(1.0,2.6); amp=random.randint(20,60); al=random.choice((0.35,0.5,0.65))
+        out.append(f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='\u25cf':fontcolor=0xFFA53A@{al}:fontsize={sz}:x='{x0}+{amp}*sin(t*{fr:.2f}+{ph:.2f})':y='1960-mod(t*{sp}+{off},2100)'")
+    return out
 FT="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"; FPS=24; X=0.3
 f=[]; inputs=[]
 for i,(a,b) in enumerate(zip(st,ends)):
@@ -31,8 +39,8 @@ for i,(c1,c2) in enumerate(caps):
         for k,line in enumerate(txt.split("|")):
             line=line.replace("'","")
             draw.append(f"drawtext=fontfile={FT}:text='{line}':fontcolor=yellow:fontsize=66:borderw=7:bordercolor=black:x=(w-text_w)/2:y=h-{520-k*100}:enable='between(t,{t0:.2f},{t1:.2f})'")
-f.append(f"[{cur}]"+",".join(draw)+"[vout]")
+f.append(f"[{cur}]"+",".join(embers()+draw)+"[vout]")
 (g/"filter.txt").write_text(";\n".join(f))
-cmd=["ffmpeg","-v","error","-y",*inputs,"-i",str(g/"final.wav"),"-filter_complex_script",str(g/"filter.txt"),"-map","[vout]","-map",f"{6}:a","-t",f"{total:.2f}","-c:v","libx264","-preset","veryfast","-crf","20","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart",str(g/"gita_short.mp4")]
+cmd=["ffmpeg","-v","error","-y",*inputs,"-i",str(g/"final.wav"),"-filter_complex_script",str(g/"filter.txt"),"-map","[vout]","-map",f"{6}:a","-t",f"{total:.2f}","-c:v","libx264","-preset","veryfast","-crf","20","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart",str(g/"gita_short_embers.mp4")]
 subprocess.run(["nice","-n","10"]+cmd,check=True)
 print("ok")
