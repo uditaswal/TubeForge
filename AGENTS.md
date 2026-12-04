@@ -25,6 +25,7 @@ Inspect and edit repo files, add tests, install Python packages in the project e
 - Python with renderer deps: `.venv-benchmark/bin/python` with `PYTHONPATH=src`. Full suite ≈ 18 min: run it in the background.
 
 ## Working
+- Commit completed, validated task changes on `dev` or the task branch before handing over; follow the existing restrictions on `main`, merges and pushes.
 - Multi-phase work: write a short plan first (per phase: user-visible outcome, acceptance test, evidence, out of scope). One phase at a time.
 - Run relevant tests after a coherent stage, not after every edit. Fix failures rather than reporting them.
 - Same root problem after two repair attempts or 45 min: stop and report evidence, two options and a recommendation.

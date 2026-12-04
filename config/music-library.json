@@ -3020,6 +3020,37 @@
     "texture": "sparse",
     "flux_ratio": 0.128
    }
+  },
+  {
+   "id": "547792",
+   "file": "mahabharata-intake/misc_lamour-toujours-important-scenes_547792.mp3",
+   "original_name": "vidssave.com L'amour Toujours (Extended Mix) 48KBPS.mp3",
+   "title": "L amour Toujours (Extended Mix)",
+   "source": "misc",
+   "tier": 2,
+   "rights_note": "operator-supplied audio; licence and publication rights not verified",
+   "kind": "music",
+   "duration": 280.372,
+   "sha256": "54779288c8d09ba75547ef59979520ba091de932019bfc29bfb93d1f9e110f27",
+   "moods": [],
+   "characters": [],
+   "instruments": [],
+   "genres": [],
+   "energy": "medium",
+   "tempo_bpm": 0.0,
+   "key": "",
+   "mode": "",
+   "texture": "",
+   "arc": "",
+   "brightness": "",
+   "use": [
+    "climax"
+   ],
+   "source_url": "",
+   "attribution_required": false,
+   "attribution": "",
+   "tags_basis": "operator requested for important scenes; audio characteristics not analysed or listening-reviewed",
+   "features": {}
   }
  ]
 }

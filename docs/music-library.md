@@ -27,6 +27,12 @@ Moods, characters and instruments come from the **file name and title** (plus th
 energy (relative to this library, with filename priors such as "war" = high, "sad" = low), brightness, arc and fades are **measured**
 from the signal. Nobody listened to the tracks: treat tags as a first pass and correct `config/music-library.json` where an ear disagrees.
 
+## Operator-supplied important-scene track
+
+`L amour Toujours (Extended Mix) - important scenes` (ID `547792`) is available in the Studio music picker and preview. The operator supplied the 280.37-second MP3 for important scenes. Select it explicitly for a suitable video; this does not assign it to every important scene or alter existing jobs. The scene fit has not been listening-reviewed. Metadata is in `config/music-library.json`, the local `data/music/library.json`, the dashboard `data/music/catalog.json`, and `data/music/mahabharata-intake/additional-audio-catalog.json`; audio remains local and git-ignored. Its tempo and energy have not been analysed: the catalog's `0` BPM and `medium` energy are placeholders, not measurements.
+
+Licence, attribution requirements and publication permission for this particular recording are not verified. It is not covered by the separate operator statement about Star Plus tracks. Confirm the recording's rights and update its licence record before considering publication.
+
 ## Commands
 ```
 scripts/music_library.py scan    --root data/music            # measure + tag every track -> data/music/library.json
