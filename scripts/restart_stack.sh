@@ -31,4 +31,7 @@ fi
 for _ in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:62065/login 2>/dev/null && break; sleep 2; done
 curl -fsS -o /dev/null -w "dashboard: HTTP %{http_code}\n" http://127.0.0.1:62065/login
 docker compose ps --format '{{.Name}} {{.Status}}'
+PYCHK="${TUBEFORGE_PYTHON:-$ROOT/../Youtube_Video_Producer/.venv-benchmark/bin/python}"
+sleep 3
+PYTHONPATH=src "$PYCHK" scripts/check_runners.py || echo "WARNING: a host runner differs from the worker prompt (see above); Codex needs scripts/deploy_codex_runner.sh (sudo)" >&2
 echo "claude runner pid: $(pgrep -f '[t]ubeforge.host_claude_runner' | head -1)"
