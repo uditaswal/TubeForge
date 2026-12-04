@@ -59,7 +59,7 @@ class BatchReviewRepository:
         from tubeforge.pipeline.channel_safety import disclosure_record, read_audio
         audio = read_audio(final.path, self.music_catalog) if final else {}
         verified_sources_required = True
-        if job and json.loads(job.request_json).get('prompt_version') == 'm6-content-kahani-v1':
+        if job and json.loads(job.request_json).get('prompt_version') in {'m6-content-kahani-v1', 'm6-content-illustrated-v1'}:
             policy = next((a for a in artifacts if a.name == 'kahani_source_policy' and a.stage == JobState.CONTENT_GENERATING.value), None)
             if policy:
                 try:

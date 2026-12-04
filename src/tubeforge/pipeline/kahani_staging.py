@@ -25,7 +25,7 @@ _RECEIPT = 'kahani_render_receipt'
 
 
 def stage_and_register(runner, job, *, worker_id: str, clock: Callable[[], datetime],
-                       producer: Callable[[Path], None], cancelled: Callable[[], bool]) -> Path:
+                       producer: Callable[[Path], None], cancelled: Callable[[], bool], plan_key: str = 'kahani_plan') -> Path:
     """Produce privately; publish all checkpoint records in one lease-fenced transaction.
 
     The caller is responsible for an ownership guard during producer execution and
@@ -81,7 +81,7 @@ def stage_and_register(runner, job, *, worker_id: str, clock: Callable[[], datet
             package = json.loads((folder / 'content_package.json').read_text(encoding='utf-8'))
             audio = json.loads((folder / 'reference/mix/audio-provenance.json').read_text(encoding='utf-8'))
             licenses = audio.get('audio_licenses')
-            if (package.get('kahani_plan') != plan_receipt['plan']
+            if (package.get(plan_key) != plan_receipt['plan']
                     or package.get('request', {}).get('sources') != trusted_sources
                     or not isinstance(licenses, list)
                     or not {'voice', 'music'}.issubset({item.get('asset') for item in licenses if isinstance(item, dict)})):

@@ -174,7 +174,7 @@ class WorkerService:
             from tubeforge.db.batch_review import file_checksum
             qa_folder = Path(root) / job.id
             final_path = qa_folder / 'final.mp4'
-            if job.request.prompt_version == 'm6-content-kahani-v1':
+            if job.request.prompt_version in {'m6-content-kahani-v1', 'm6-content-illustrated-v1'}:
                 from tubeforge.db.repositories import ArtifactRepository
                 final = ArtifactRepository(self.jobs._session_factory).get(job.id, JobState.FINAL_RENDERING, 'final')
                 if final is None:

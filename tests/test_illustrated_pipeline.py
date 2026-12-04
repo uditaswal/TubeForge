@@ -36,8 +36,8 @@ def test_registry_routes_and_stays_additive():
     assert registry.key_for(prompt_version="m6-content-v8") == "story"
     assert registry.key_for(prompt_version=None) == "story"
     illustrated = registry.spec("illustrated")
-    assert not illustrated.selectable and illustrated.status == "implemented"
-    assert "illustrated" not in registry.batch_profiles()      # not offered anywhere until the Studio wiring lands
+    assert illustrated.selectable and illustrated.status == "implemented" and illustrated.batch_profile == "illustrated"
+    assert "illustrated" in registry.batch_profiles()
     assert len({p.key for p in registry.PIPELINES}) == len(registry.PIPELINES)
 
 
