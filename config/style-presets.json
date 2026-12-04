@@ -1,0 +1,41 @@
+{
+  "presets": [
+    {
+      "id": "standard",
+      "label": "Standard",
+      "description": "Today's default behaviour: Story look, standard audio, no preset-specific overrides.",
+      "pipeline": "story",
+      "visual_style": "cinematic-tech",
+      "audio_preset": "standard",
+      "language": "en",
+      "music_policy": "synthesized",
+      "notes": "Default. Selecting it (or nothing) must leave existing jobs byte-identical."
+    },
+    {
+      "id": "tech-explainer",
+      "label": "Tech explainer (original look and audio)",
+      "description": "The original rate-limiting style: today's Story look with the standard audio mix.",
+      "pipeline": "story",
+      "visual_style": "cinematic-tech",
+      "audio_preset": "standard",
+      "language": "en",
+      "music_policy": "synthesized",
+      "notes": "Same settings as standard; kept as a named choice so tech videos keep their own preset."
+    },
+    {
+      "id": "mahabharat-epic",
+      "label": "Mahabharat epic (Illustrated Cuts)",
+      "description": "Illustrated Cuts look with the epic audio preset and a Hindi narrator.",
+      "pipeline": "illustrated",
+      "visual_style": "illustrated-cuts",
+      "audio_preset": "mahabharat-epic",
+      "voice_id": "hm_omega",
+      "language": "hi",
+      "prompt_profile": "m6-content-illustrated-v1",
+      "topic_pack": "mahabharat",
+      "recommended_count": 5,
+      "music_policy": "selected-track",
+      "notes": "Final look is the v3 Shantanu and Ganga proof."
+    }
+  ]
+}
