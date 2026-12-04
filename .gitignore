@@ -120,3 +120,4 @@ doc-internal/
 
 # Dashboard build tooling (design/): node_modules is rebuilt by scripts/build_design_css.sh
 design/node_modules/
+!src/tubeforge/assets/sfx/**/*.wav

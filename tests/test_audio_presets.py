@@ -9,7 +9,7 @@ from tubeforge.media import dramatic_cue as dc
 from tubeforge.media.audio_presets import SPINE_BED_DB, AudioPreset, get, load_presets
 from tubeforge.media.preset_mix import Cut, apply_preset, load_wav
 
-SFX = Path(__file__).resolve().parents[1] / "assets" / "sfx" / "epic"
+SFX = Path(__file__).resolve().parents[1] / "src" / "tubeforge" / "assets" / "sfx" / "epic"
 RATE = 8000
 
 

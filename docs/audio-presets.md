@@ -18,7 +18,7 @@ from `music_under_voice_db`, not hard-coded. Level is measured while the narrato
 | `swell_into_pauses` | music rises (about 5.6 dB) into speech pauses |
 | `climax_start_scene` | scene index where the climax level starts (1.5 s ramp); null keeps one level |
 | `sfx_per_cut` | whoosh+thud on scene starts, rotating swish/tick/thud on other cuts |
-| `sfx_pack` | folder under `assets/sfx/` (`epic`) |
+| `sfx_pack` | folder under `src/tubeforge/assets/sfx/` (`epic`) |
 | `cue_layer` | riser and impact (bell+boom on the last of several) at dramatic scenes, with bed ducks via `dramatic_cue`; brand sting when the file exists |
 | `silence_beats` | bed drops to silence 0.3 s before each dramatic scene |
 | `ambience` | looped SFX name (e.g. `river`) under the intimate half |
