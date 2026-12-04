@@ -1,0 +1,259 @@
+{
+ "1": {
+  "hook": "शंतनु ने गंगा को कौन-सा वचन दिया था?",
+  "options": [
+   {
+    "hook": "शंतनु ने गंगा को कौन-सा वचन दिया था?",
+    "score": 100,
+    "problems": []
+   },
+   {
+    "hook": "गंगा ने राजा शंतनु से कौन-सी एक शर्त रखी थी?",
+    "score": 100,
+    "problems": []
+   },
+   {
+    "hook": "एक वचन ने शंतनु से उनका पूरा परिवार छीन लिया, कौन-सा वचन?",
+    "score": null,
+    "problems": [
+     "scenes.0.highlight_words: List should have at least 3 items after validation, not 2"
+    ]
+   },
+   {
+    "hook": "क्या आप जानते हैं शंतनु ने गंगा से कौन-सा वचन लिया था?",
+    "score": 100,
+    "problems": []
+   }
+  ],
+  "problems": [],
+  "virality": {
+   "total": 100,
+   "threshold": 60,
+   "signals": [
+    {
+     "name": "question hook",
+     "points": 20,
+     "max": 20,
+     "met": true,
+     "advice": "open scene 1 with one question the viewer wants answered"
+    },
+    {
+     "name": "short hook",
+     "points": 10,
+     "max": 10,
+     "met": true,
+     "advice": "the opening sentence has 8 words; aim for 14 or fewer so it lands in about three seconds"
+    },
+    {
+     "name": "hook answered at the end",
+     "points": 20,
+     "max": 20,
+     "met": true,
+     "advice": "the last scenes should answer the opening question using its own key words"
+    },
+    {
+     "name": "a turn in the middle",
+     "points": 10,
+     "max": 10,
+     "met": true,
+     "advice": "add one turn (but, suddenly) in the middle so the story is not a straight line"
+    },
+    {
+     "name": "short sentences",
+     "points": 10,
+     "max": 10,
+     "met": true,
+     "advice": "sentences average 9.0 words; aim for 12 or fewer"
+    },
+    {
+     "name": "question for the viewer",
+     "points": 15,
+     "max": 15,
+     "met": true,
+     "advice": "end with one concrete question to the viewer (comment or send) about the story"
+    },
+    {
+     "name": "follow invitation",
+     "points": 15,
+     "max": 15,
+     "met": true,
+     "advice": "close with one line inviting the viewer to follow for a daily kahani"
+    }
+   ],
+   "note": "Structural craft score from the script's words (hook, payoff, turn, pace, viewer question, follow invitation). It does not predict views; compare it with real retention and sends."
+  },
+  "words": 153
+ },
+ "2": {
+  "hook": "गंगा अपने हर नवजात बेटे को नदी में क्यों ले जाती थीं?",
+  "options": [
+   {
+    "hook": "गंगा अपने हर नवजात बेटे को नदी में क्यों ले जाती थीं?",
+    "score": 100,
+    "problems": []
+   },
+   {
+    "hook": "गंगा अपने नवजात बच्चों को नदी में क्यों बहा देती थीं?",
+    "score": 100,
+    "problems": []
+   },
+   {
+    "hook": "राजा शंतनु सात बार चुप क्यों रहे?",
+    "score": null,
+    "problems": [
+     "scenes.0.highlight_words: List should have at least 3 items after validation, not 1"
+    ]
+   },
+   {
+    "hook": "गंगा के सात पुत्र कहाँ गए?",
+    "score": null,
+    "problems": [
+     "scenes.0.highlight_words: List should have at least 3 items after validation, not 2"
+    ]
+   }
+  ],
+  "problems": [],
+  "virality": {
+   "total": 100,
+   "threshold": 60,
+   "signals": [
+    {
+     "name": "question hook",
+     "points": 20,
+     "max": 20,
+     "met": true,
+     "advice": "open scene 1 with one question the viewer wants answered"
+    },
+    {
+     "name": "short hook",
+     "points": 10,
+     "max": 10,
+     "met": true,
+     "advice": "the opening sentence has 12 words; aim for 14 or fewer so it lands in about three seconds"
+    },
+    {
+     "name": "hook answered at the end",
+     "points": 20,
+     "max": 20,
+     "met": true,
+     "advice": "the last scenes should answer the opening question using its own key words"
+    },
+    {
+     "name": "a turn in the middle",
+     "points": 10,
+     "max": 10,
+     "met": true,
+     "advice": "add one turn (but, suddenly) in the middle so the story is not a straight line"
+    },
+    {
+     "name": "short sentences",
+     "points": 10,
+     "max": 10,
+     "met": true,
+     "advice": "sentences average 8.7 words; aim for 12 or fewer"
+    },
+    {
+     "name": "question for the viewer",
+     "points": 15,
+     "max": 15,
+     "met": true,
+     "advice": "end with one concrete question to the viewer (comment or send) about the story"
+    },
+    {
+     "name": "follow invitation",
+     "points": 15,
+     "max": 15,
+     "met": true,
+     "advice": "close with one line inviting the viewer to follow for a daily kahani"
+    }
+   ],
+   "note": "Structural craft score from the script's words (hook, payoff, turn, pace, viewer question, follow invitation). It does not predict views; compare it with real retention and sends."
+  },
+  "words": 174
+ },
+ "3": {
+  "hook": "आठवें बच्चे को नदी में जाने से किसने रोका?",
+  "options": [
+   {
+    "hook": "आठवें बच्चे को नदी में जाने से किसने रोका?",
+    "score": 100,
+    "problems": []
+   },
+   {
+    "hook": "आठवें बच्चे को किसने बचाया?",
+    "score": 100,
+    "problems": []
+   },
+   {
+    "hook": "शंतनु ने आठवें बच्चे के लिए क्या खोया?",
+    "score": 100,
+    "problems": []
+   },
+   {
+    "hook": "आठवाँ बच्चा कैसे बचा, और गंगा क्यों चली गईं?",
+    "score": null,
+    "problems": [
+     "scenes.0.highlight_words: List should have at least 3 items after validation, not 1"
+    ]
+   }
+  ],
+  "problems": [],
+  "virality": {
+   "total": 100,
+   "threshold": 60,
+   "signals": [
+    {
+     "name": "question hook",
+     "points": 20,
+     "max": 20,
+     "met": true,
+     "advice": "open scene 1 with one question the viewer wants answered"
+    },
+    {
+     "name": "short hook",
+     "points": 10,
+     "max": 10,
+     "met": true,
+     "advice": "the opening sentence has 9 words; aim for 14 or fewer so it lands in about three seconds"
+    },
+    {
+     "name": "hook answered at the end",
+     "points": 20,
+     "max": 20,
+     "met": true,
+     "advice": "the last scenes should answer the opening question using its own key words"
+    },
+    {
+     "name": "a turn in the middle",
+     "points": 10,
+     "max": 10,
+     "met": true,
+     "advice": "add one turn (but, suddenly) in the middle so the story is not a straight line"
+    },
+    {
+     "name": "short sentences",
+     "points": 10,
+     "max": 10,
+     "met": true,
+     "advice": "sentences average 7.5 words; aim for 12 or fewer"
+    },
+    {
+     "name": "question for the viewer",
+     "points": 15,
+     "max": 15,
+     "met": true,
+     "advice": "end with one concrete question to the viewer (comment or send) about the story"
+    },
+    {
+     "name": "follow invitation",
+     "points": 15,
+     "max": 15,
+     "met": true,
+     "advice": "close with one line inviting the viewer to follow for a daily kahani"
+    }
+   ],
+   "note": "Structural craft score from the script's words (hook, payoff, turn, pace, viewer question, follow invitation). It does not predict views; compare it with real retention and sends."
+  },
+  "words": 142
+ }
+}

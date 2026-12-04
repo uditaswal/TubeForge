@@ -68,13 +68,13 @@ class Library:
 
     def background_key(self, place: str, time_of_day: str) -> str:
         keys = self.manifest["backgrounds"]
-        base = PLACE_ALIAS.get(place, "field")
-        for time in TIME_ORDER.get(time_of_day, TIME_ORDER["night"]):
-            if f"{base}-{time}" in keys:
-                return f"{base}-{time}"
-        for key in keys:
-            if key.startswith(base + "-"):
-                return key
+        for base in dict.fromkeys((place, PLACE_ALIAS.get(place, "field"))):      # the exact place first (a palace has its own art if the library has one), then its family
+            for time in TIME_ORDER.get(time_of_day, TIME_ORDER["night"]):
+                if f"{base}-{time}" in keys:
+                    return f"{base}-{time}"
+            for key in keys:
+                if key.startswith(base + "-"):
+                    return key
         return next(iter(keys)) if keys else ""
 
     def background(self, key: str) -> Image.Image:

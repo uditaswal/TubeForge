@@ -1,0 +1,6 @@
+{"sheets": {
+ "sheet-shantanu-ganga": [["shantanu","stand","front"],["shantanu","point","left"],["shantanu","kneel","left"],["ganga","stand","front"],["ganga","point","right"],["ganga","kneel","left"]],
+ "sheet-devavrata-sage-vasu": [["devavrata","stand","right"],["devavrata","point","right"],["devavrata","kneel","right"],["vasishtha","stand","front"],["vasu","stand","front"],["vasu","kneel","left"]]},
+ "backgrounds": {
+ "sheet-bg-river": ["road-dawn","road-day","road-night","field-day"],
+ "sheet-bg-palace": ["palace-day","palace-night","hill-dawn","hill-night"]}}

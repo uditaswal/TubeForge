@@ -19,8 +19,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--raw", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--spec", type=Path, help="JSON {\"sheets\": {name: [[character, pose, faces] x6]}, \"backgrounds\": {name: [key x4]}} for a cast other than the built-in Ramayana one")
     args = parser.parse_args()
-    manifest = library_build.build(args.raw, args.out)
+    spec = json.loads(args.spec.read_text(encoding="utf-8")) if args.spec else {}
+    manifest = library_build.build(args.raw, args.out, sheets=spec.get("sheets"), backgrounds=spec.get("backgrounds"))
     print(json.dumps({"characters": {c: sorted(p) for c, p in manifest["characters"].items()}, "backgrounds": sorted(manifest["backgrounds"])}, indent=1))
     return 0
 

@@ -101,11 +101,14 @@ def _save(rgba: np.ndarray, path: Path) -> tuple[int, int]:
     return big.shape[1], big.shape[0]
 
 
-def build(raw: Path, library: Path, extra_backgrounds: dict[str, Path] | None = None) -> dict:
-    """Write ``library/<character>/<pose>.png``, ``library/backgrounds/<key>.png`` and ``library/manifest.json``; returns the manifest."""
+def build(raw: Path, library: Path, extra_backgrounds: dict[str, Path] | None = None, *, sheets: dict | None = None, backgrounds: dict | None = None) -> dict:
+    """Write ``library/<character>/<pose>.png``, ``library/backgrounds/<key>.png`` and ``library/manifest.json``; returns the manifest.
+    ``sheets`` and ``backgrounds`` replace the built-in Ramayana layout (see ``scripts/build_cast_library.py --spec``): sheet name -> cells of (character, pose, faces), background sheet name -> keys."""
+    sheet_layout = {name: [tuple(cell) for cell in cells] for name, cells in (sheets if sheets is not None else SHEETS).items()}
+    background_layout = backgrounds if backgrounds is not None else BACKGROUNDS
     manifest: dict = {"version": 1, "characters": {}, "backgrounds": {}}
     carriers: dict[str, tuple[np.ndarray, str]] = {}   # character -> (original-size cut of fly_mountain, faces), for a flagged fallback flight
-    for sheet, cells in SHEETS.items():
+    for sheet, cells in sheet_layout.items():
         source = raw / f"{sheet}.png"
         if not source.is_file():
             continue
@@ -126,10 +129,10 @@ def build(raw: Path, library: Path, extra_backgrounds: dict[str, Path] | None = 
             width, height = _save(strip_mountain(cell), library / character / "fly.png")
             poses["fly"] = {"file": str(Path(character) / "fly.png"), "size": [width, height], "faces": faces, "eyes": "open",
                             "expression": "calm", "holds": None, "needs_native": True}
-    sheets = {name: raw / f"{name}.png" for name in BACKGROUNDS}
-    sheets.update(extra_backgrounds or {})
-    for name, keys in BACKGROUNDS.items():
-        source = sheets.get(name)
+    background_sheets = {name: raw / f"{name}.png" for name in background_layout}
+    background_sheets.update(extra_backgrounds or {})
+    for name, keys in background_layout.items():
+        source = background_sheets.get(name)
         if source is None or not Path(source).is_file():
             continue
         picture = Image.open(source).convert("RGB")
