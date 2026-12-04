@@ -3,7 +3,7 @@ from pathlib import Path
 g=Path("/home/uditaswal/tmp/gita"); S=Path("/home/uditaswal/tmp/stills")
 meta=json.load(open(g/"voice.json")); st=meta["starts"]; total=meta["dur"]
 ends=st[1:]+[total]
-imgs=["01-night-desk.png","01-krishna-and-arjun.png","02-blank-scorecard.png","01-krishna-and-arjun.png","03-dawn-planner.png","02-student-rank-list.png"]
+imgs=["01-night-desk.png","01-krishna-and-arjun.png","02-blank-scorecard.png","04-arjun-closeup.png","03-dawn-planner.png","02-student-rank-list.png"]
 motion=["in","in","in","out","in","in"]
 anchor=[("iw/2-(iw/zoom/2)","ih/2-(ih/zoom/2)"),("iw*0.35-(iw/zoom*0.35)","ih/2-(ih/zoom/2)"),("iw/2-(iw/zoom/2)","ih*0.55-(ih/zoom*0.55)"),("iw*0.8-(iw/zoom*0.8)","ih*0.35-(ih/zoom*0.35)"),("iw/2-(iw/zoom/2)","ih/2-(ih/zoom/2)"),("iw*0.6-(iw/zoom*0.6)","ih/2-(ih/zoom/2)")]
 caps=[("Marks ka stress|prep kha raha hai","Gita ka ek shlok|raasta dikhata hai"),
