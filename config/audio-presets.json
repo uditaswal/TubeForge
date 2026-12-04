@@ -1,0 +1,37 @@
+{
+  "presets": [
+    {
+      "id": "standard",
+      "label": "Standard",
+      "description": "Built-in, no change: voice plus the spine's placed music bed. Listed here for visibility; the built-in definition always wins.",
+      "voice_id": null, "voice_speed": null,
+      "line_gap_s": 0.0, "hook_gap_s": 0.0, "reveal_gap_s": 0.0,
+      "music_under_voice_db": [18.4, 18.4],
+      "swell_into_pauses": false, "climax_start_scene": null,
+      "sfx_per_cut": false, "sfx_pack": null, "cue_layer": false, "silence_beats": false,
+      "ambience": null, "brand_sting_path": null
+    },
+    {
+      "id": "mahabharat-epic",
+      "label": "Mahabharat epic",
+      "description": "Intimate flute half, then a climax; music about 14 dB under the voice, 7 dB in the climax, swelling into pauses; a hit on every cut, dramatic cues, silence beats and river ambience.",
+      "voice_id": null, "voice_speed": null,
+      "line_gap_s": 0.35, "hook_gap_s": 0.6, "reveal_gap_s": 0.5,
+      "music_under_voice_db": [14.0, 7.0],
+      "swell_into_pauses": true, "climax_start_scene": 4,
+      "sfx_per_cut": true, "sfx_pack": "epic", "cue_layer": true, "silence_beats": true,
+      "ambience": "river", "brand_sting_path": null
+    },
+    {
+      "id": "documentary-calm",
+      "label": "Documentary calm",
+      "description": "Music 12 dB under the voice (10 dB in the later half), no per-cut sound effects and no cue layer.",
+      "voice_id": null, "voice_speed": null,
+      "line_gap_s": 0.25, "hook_gap_s": 0.4, "reveal_gap_s": 0.3,
+      "music_under_voice_db": [12.0, 10.0],
+      "swell_into_pauses": true, "climax_start_scene": 4,
+      "sfx_per_cut": false, "sfx_pack": null, "cue_layer": false, "silence_beats": false,
+      "ambience": null, "brand_sting_path": null
+    }
+  ]
+}
