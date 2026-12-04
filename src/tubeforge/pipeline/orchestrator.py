@@ -18,7 +18,7 @@ from typing import Callable
 from pydantic import ValidationError
 
 from tubeforge.core.config import FinalRenderConfig, PreviewRenderConfig, PublicationPreparationConfig, PublicationVerificationConfig, Settings, ShortsFinalRenderConfig, ShortsPreviewRenderConfig, SourceClipConfig, VoicePipelineConfig, YouTubePublishingConfig
-from tubeforge.core.errors import AmbiguousProviderError, ProviderAuthenticationError, ProviderCancellation, ProviderValidationError, RemoteResourceMissingError, RepairableAlignmentResult, RetryableProviderError
+from tubeforge.core.errors import AmbiguousProviderError, ProviderAuthenticationError, ProviderCancellation, ProviderValidationError, RemoteResourceMissingError, RepairableAlignmentResult, RetryableProviderError, StillsPending
 from tubeforge.core.state_machine import PipelineSnapshot, PipelineStateMachine
 from tubeforge.db.repositories import PAUSABLE_STATES, ApprovalRepository, Artifact, ArtifactRepository, AssetCacheRepository, ExternalOperationRepository, JobEventRepository, JobRepository, PipelineJob, PublicationRepository, SourceMedia, SourceMediaRepository
 from tubeforge.domain.contracts import AssetCandidate, AssetSearchRequest, ContentPackage, ContentRequest, PublishPrivacy, PublishRequest, RemoteProcessingState, RemotePublicationSnapshot, SourceReference, VideoMetadata, VoiceRequest, video_plan_from_package
@@ -85,6 +85,9 @@ def _event(event: str, **fields: object) -> None:
     logger.info(json.dumps({"event": event, **fields}, sort_keys=True, default=str))
 
 
+STILLS_BACKOFF_SECONDS = 60  # a job waiting for Illustrated pictures is looked at again this often
+
+
 class PipelineOrchestrator:
     """Run one job synchronously, committing only short persistence operations."""
 
@@ -121,6 +124,7 @@ class PipelineOrchestrator:
         self.reference_config = ReferenceShortConfig()
         self.retired_prompt_versions: frozenset[str] = frozenset()
         self.kahani_producer = None  # Installed only when the worker's render dependencies are configured.
+        self.stills_backoff: dict[str, int] = {}  # job id -> seconds: Illustrated pictures not ready, the worker waits (not a failure)
         self.illustrated_producer = None  # Same for Illustrated Cuts (Kokoro, FFmpeg and the sound-effect pack only).
 
     @classmethod
@@ -242,6 +246,12 @@ class PipelineOrchestrator:
                 self._ensure_ownership(force=True)
                 cancelled = self.machine.transition(PipelineSnapshot(job.state, job.resume_state), JobState.CANCELLED)
                 self._update_state(job.id, cancelled.state, job.state if job.state in PAUSABLE_STATES else None)
+                return self.jobs.get(job.id)
+            except StillsPending as error:
+                # Waiting for pictures is neither a failure nor a retry: keep the state, tell the worker to release the job and look again later.
+                self._ensure_ownership(force=True)
+                self.events.append(job.id, "stills_pending", needed=error.needed, ready=error.ready)
+                self.stills_backoff[job.id] = STILLS_BACKOFF_SECONDS
                 return self.jobs.get(job.id)
             except (RetryableProviderError, ProviderValidationError, ProviderAuthenticationError, ValidationError) as error:
                 self._ensure_ownership(force=True)

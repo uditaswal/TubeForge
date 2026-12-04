@@ -138,22 +138,40 @@ def test_producer_picks_stills_and_passes_the_preset_and_setting_cap(tmp_path, m
     monkeypatch.setattr(voice, "kokoro_tts", lambda *a, **kw: seen.setdefault("tts_kw", kw) and (lambda text, voice_id: None))
     store = runtime_settings.RuntimeSettings(tmp_path / "settings.json")
     monkeypatch.setattr(runtime_settings, "shared", lambda: store)
-    producer = IllustratedLocalProducer(_kokoro(tmp_path), ffmpeg="python3", stills_root=tmp_path / "stills")
-    producer("plan", [], tmp_path / "out", lambda: False, job_id="job1", audio_preset="mahabharat-epic")
+    plan = SimpleNamespace(scenes=[object(), object()])
+    producer = IllustratedLocalProducer(_kokoro(tmp_path), ffmpeg="python3", stills_root=tmp_path / "stills", codex="python3")   # codex "available"
+    producer(plan, [], tmp_path / "out", lambda: False, job_id="job1", audio_preset="mahabharat-epic")
     assert isinstance(seen["image_provider"], images.CodexImageProvider) and seen["max_images"] == 10
     assert seen["image_provider"].max_images == 10 and seen["audio_preset"] == "mahabharat-epic"
     store.update("illustrated.max_images", 3, "test", _settings(tmp_path))
     seen.clear()
     (tmp_path / "stills" / "job1").mkdir(parents=True)
-    producer("plan", [], tmp_path / "out", lambda: False, job_id="job1", audio_preset=None)
-    assert seen["image_provider"].__class__.__name__ == "CodexImageProvider" and seen["image_provider"].max_images == 3   # folder empty: cap honoured
     (tmp_path / "stills" / "job1" / "scene01.png").write_bytes(b"png" * 600)
-    producer("plan", [], tmp_path / "out", lambda: False, job_id="job1")
-    assert isinstance(seen["image_provider"], images.FolderProvider) and seen["max_images"] == 3
+    producer(plan, [], tmp_path / "out", lambda: False, job_id="job1")     # one of two: codex fills the gap, the existing one is reused
+    assert isinstance(seen["image_provider"], images.CodexImageProvider) and seen["image_provider"].max_images == 3
     assert (tmp_path / "out" / "stills" / "scene01.png").stat().st_size == 1800
+    (tmp_path / "stills" / "job1" / "scene02.jpg").write_bytes(b"jpg" * 600)
+    producer(plan, [], tmp_path / "out", lambda: False, job_id="job1")
+    assert isinstance(seen["image_provider"], images.FolderProvider) and seen["max_images"] == 3
     from tubeforge.rendering.shorts.encode import RenderCancelled
     with pytest.raises(RenderCancelled):
-        producer("plan", [], tmp_path / "out", lambda: True)
+        producer(plan, [], tmp_path / "out", lambda: True)
+
+
+def test_missing_pictures_without_codex_raise_stills_pending_not_a_failure(tmp_path):
+    from tubeforge.core.errors import ProviderValidationError, StillsPending
+    from tubeforge.pipeline.illustrated_local import stills_status
+    plan = SimpleNamespace(scenes=[object()] * 3)
+    producer = IllustratedLocalProducer(_kokoro(tmp_path), ffmpeg="python3", stills_root=tmp_path / "stills", codex="no-such-codex-binary")
+    folder = tmp_path / "stills" / "j"
+    folder.mkdir(parents=True)
+    (folder / "scene02.png").write_bytes(b"x" * 2000)
+    (folder / "scene03.png").write_bytes(b"x" * 10)      # too small to be a picture
+    assert stills_status(tmp_path / "stills", "j", 3) == {"needed": 3, "ready": 1}
+    assert stills_status(tmp_path / "stills", "absent", 3) == {"needed": 3, "ready": 0}
+    with pytest.raises(StillsPending) as caught:
+        producer(plan, [], tmp_path / "out", lambda: False, job_id="j")
+    assert (caught.value.needed, caught.value.ready) == (3, 1) and isinstance(caught.value, ProviderValidationError)
 
 
 def test_max_images_setting_is_registered_and_documented():

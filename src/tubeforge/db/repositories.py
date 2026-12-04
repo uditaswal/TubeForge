@@ -327,6 +327,7 @@ class JobRepository:
             JobState.AUTH_REQUIRED, JobState.FAILED_EXHAUSTED,
             JobState.PUBLICATION_VERIFICATION_PENDING,
             JobState.FAILED_RETRYABLE,
+            JobState.KAHANI_RENDERING,  # claimable below, once any 'waiting for pictures' back-off has passed
             # Retained only so M8 rows remain readable; never resume them
             # automatically because they may represent external side effects.
             JobState.PREVIEW_APPROVAL_REQUIRED, JobState.PRIVATE_UPLOAD_READY,
@@ -360,6 +361,7 @@ class JobRepository:
                 # leaves the job waiting, and without a back-off it would be re-claimed several times a second.
                 and_(PipelineJobRecord.state == JobState.SCRIPT_APPROVAL_REQUIRED.value, approved(ApprovalGate.SCRIPT), or_(PipelineJobRecord.next_retry_at.is_(None), PipelineJobRecord.next_retry_at <= now)),
                 and_(PipelineJobRecord.state == JobState.PREVIEW_READY.value, approved(ApprovalGate.PREVIEW), or_(PipelineJobRecord.next_retry_at.is_(None), PipelineJobRecord.next_retry_at <= now)),
+                and_(PipelineJobRecord.state == JobState.KAHANI_RENDERING.value, or_(PipelineJobRecord.next_retry_at.is_(None), PipelineJobRecord.next_retry_at <= now)),
                 and_(PipelineJobRecord.state == JobState.PUBLICATION_APPROVAL_REQUIRED.value, approved(ApprovalGate.PUBLICATION_PREPARATION)),
                 and_(PipelineJobRecord.state == JobState.PUBLICATION_READY.value, approved(ApprovalGate.PUBLISH)),
                 and_(PipelineJobRecord.state == JobState.FAILED_RETRYABLE.value, PipelineJobRecord.next_retry_at <= now),

@@ -136,3 +136,30 @@ def test_a_plain_batch_short_still_takes_the_standard_path(stack):
     request = runtime.jobs.get(job_id).request
     assert request.prompt_version != 'm6-content-illustrated-v1' and request.audio_preset is None
     assert 'audio_preset' not in request.model_dump(mode='json')
+
+
+def test_missing_pictures_back_the_job_off_without_failing_or_consuming_retries(stack, monkeypatch):
+    from tubeforge.core.errors import StillsPending
+    client, runtime = stack
+    _, job_id = _produce(client, runtime, style_preset='mahabharat-epic')
+    monkeypatch.setattr(runtime.orchestrator.content, 'generate_illustrated', lambda *a, **k: _plan(), raising=False)
+    class Producer:
+        attempts = 0
+        def preflight(self, audio_preset=None): pass
+        def __call__(self, saved_plan, sources, folder, cancelled, **kw):
+            Producer.attempts += 1
+            raise StillsPending(8, 3)
+    runtime.orchestrator.illustrated_producer = Producer()
+    worker = WorkerService('illustrated-test-worker', runtime.jobs, runtime.orchestrator)
+    assert worker.run_once().state is JobState.SCRIPT_APPROVAL_REQUIRED
+    package = runtime.artifacts.get(job_id, JobState.CONTENT_GENERATING, 'content_package')
+    runtime.approvals.record(uuid4().hex, job_id, ApprovalGate.SCRIPT, ApprovalStatus.APPROVED, actor='operator', reviewed_identity=package.checksum_sha256)
+    before = runtime.jobs.get(job_id).attempt_count
+    result = worker.run_once()
+    assert Producer.attempts == 1 and result.state is JobState.KAHANI_RENDERING and result.failure_message is None
+    job = runtime.jobs.get(job_id)
+    assert job.claim_owner is None and job.next_retry_at is not None and job.attempt_count == before
+    pending = [e.details for e in runtime.events.list_for_job(job_id) if e.event_type == 'stills_pending']
+    assert pending and (pending[0]['needed'], pending[0]['ready']) == (8, 3)
+    assert worker.run_once() is None            # backed off: not claimed again until the wait is over
+    assert Producer.attempts == 1

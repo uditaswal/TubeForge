@@ -10,8 +10,27 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from tubeforge.core.errors import ProviderValidationError
+from tubeforge.core.errors import ProviderValidationError, StillsPending  # noqa: F401  (StillsPending re-exported)
 from tubeforge.pipeline.illustrated_short import SFX_ROOT
+
+
+def _scene_images(folder: Path) -> dict[int, Path]:
+    from tubeforge.docu.images import IMAGE_SUFFIXES
+    found: dict[int, Path] = {}
+    if folder is None or not folder.is_dir():
+        return found
+    for path in sorted(folder.glob("scene*")):
+        digits = path.stem[5:]
+        if path.suffix in IMAGE_SUFFIXES and digits.isdigit() and path.is_file() and not path.is_symlink() and path.stat().st_size > 1024:
+            found.setdefault(int(digits), path)
+    return found
+
+
+def stills_status(stills_root, job_id: str, scene_count: int) -> dict:
+    """``{"needed": scene_count, "ready": n}``: how many of scenes 1..scene_count have a picture in ``<stills_root>/<job id>/``."""
+    folder = Path(stills_root) / job_id if stills_root is not None and job_id else None
+    have = _scene_images(folder)
+    return {"needed": int(scene_count), "ready": sum(1 for n in range(1, scene_count + 1) if n in have)}
 
 
 class IllustratedLocalProducer:
@@ -36,17 +55,22 @@ class IllustratedLocalProducer:
                 raise ProviderValidationError(f"the sound-effect pack {preset.sfx_pack!r} is missing for audio preset {preset.id!r}")
         return preset
 
-    def image_provider(self, job_id: str | None, max_images: int, target: Path):
-        """FolderProvider when ``data/illustrated-stills/<job id>/`` holds pictures (copied into the render's own ``stills``
-        folder, where the renderer looks), otherwise the Codex provider capped at ``max_images`` new pictures."""
+    def image_provider(self, job_id: str | None, max_images: int, target: Path, scene_count: int):
+        """Copy any pictures from ``data/illustrated-stills/<job id>/`` into the render's own ``stills`` folder (where the renderer
+        looks). All there: FolderProvider. Some missing: the Codex provider capped at ``max_images`` new pictures, or, when codex is
+        not available in this process, ``StillsPending`` (the worker waits; nothing fails)."""
         from tubeforge.docu import images
         folder = self.stills_root / job_id if (self.stills_root is not None and job_id) else None
-        found = [p for p in sorted(folder.glob("scene*")) if p.suffix in images.IMAGE_SUFFIXES and p.is_file() and not p.is_symlink()] \
-            if folder is not None and folder.is_dir() else []
+        found = _scene_images(folder)
+        ready = sum(1 for n in range(1, scene_count + 1) if n in found)
+        if ready < scene_count and shutil.which(self.codex) is None:
+            raise StillsPending(scene_count, ready, f"waiting for pictures: {ready} of {scene_count} ready; codex is not available here, "
+                                f"run scripts/illustrated_stills.py on the host")
         if found:
             (target / "stills").mkdir(parents=True, exist_ok=True)
-            for path in found:
-                shutil.copyfile(path, target / "stills" / path.name)
+            for number, path in found.items():
+                shutil.copyfile(path, target / "stills" / f"scene{number:02d}{path.suffix}")
+        if ready >= scene_count:
             return images.FolderProvider()
         return images.CodexImageProvider(codex=self.codex, max_images=max_images)
 
@@ -59,7 +83,7 @@ class IllustratedLocalProducer:
         if cancelled():
             raise RenderCancelled("cancelled before Illustrated Cuts models load")
         cap = int(runtime_settings.shared().value("illustrated.max_images", 10))
-        provider = self.image_provider(job_id, cap, Path(folder))
+        provider = self.image_provider(job_id, cap, Path(folder), len(plan.scenes))
         tts = voice.kokoro_tts(Path(self.kokoro.model_path), Path(self.kokoro.voices_path), speed=preset.voice_speed or 1.0, lang="hi")
         illustrated_short.produce(plan, folder, sources=sources, tts=tts, image_provider=provider, audio_preset=audio_preset,
                                   max_images=cap, music_selection=music_selection, ffmpeg=self.ffmpeg, cancelled=cancelled)
