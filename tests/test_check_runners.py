@@ -47,3 +47,15 @@ def test_match_stale_and_rejected(tmp_path, capsys):
     assert module.main() == 1
     out = capsys.readouterr().out
     assert "claude  STALE" in out and "restart_stack" in out and "codex   UNREACHABLE" in out
+
+
+def test_the_runner_paths_follow_the_environment_so_it_can_run_as_a_user_service():
+    import subprocess
+    import sys
+    code = "from tubeforge import host_codex_runner as r; print(r.RUNNER_ROOT, r.CODEX_RUNTIME)"
+    src = str(Path(__file__).resolve().parents[1] / "src")
+    default = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env={"PYTHONPATH": src, "PATH": "/usr/bin:/bin"}, timeout=60)
+    assert default.stdout.split() == ["/var/lib/tubeforge-codex", "/opt/tubeforge-codex-runner/codex-runtime"], default.stderr[-300:]   # the system service is unchanged
+    custom = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60,
+                            env={"PYTHONPATH": src, "PATH": "/usr/bin:/bin", "TUBEFORGE_CODEX_RUNNER_ROOT": "/tmp/state", "TUBEFORGE_CODEX_RUNTIME": "/tmp/rt"})
+    assert custom.stdout.split() == ["/tmp/state", "/tmp/rt"]

@@ -21,7 +21,7 @@ from tubeforge.providers.content.host_runner_protocol import GenerateKahaniPlanR
 from tubeforge.providers.content.kahani_runner import prepare_kahani  # noqa: E402
 
 FIX = {"claude": "scripts/restart_stack.sh --no-build  (restarts the Claude runner)",
-       "codex": "scripts/deploy_codex_runner.sh  (sudo: reinstalls the root-owned wheel and restarts the service)"}
+       "codex": "scripts/restart_stack.sh --no-build for the user-level runner, or scripts/deploy_codex_runner.sh (sudo) for the root-owned system runner"}
 
 
 def probe(owner: str) -> GenerateKahaniPlanRequest:
@@ -34,9 +34,11 @@ def probe(owner: str) -> GenerateKahaniPlanRequest:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--claude-socket", default="data/run/claude/claude.sock")
-    parser.add_argument("--codex-socket", default="/run/tubeforge-codex/codex.sock")
+    parser.add_argument("--codex-socket", default=None, help="default: the user-level runner socket data/run/codex/codex.sock when it exists, else the system /run/tubeforge-codex/codex.sock")
     args = parser.parse_args()
     stale = False
+    user_socket = Path("data/run/codex/codex.sock")
+    args.codex_socket = args.codex_socket or str(user_socket if user_socket.exists() else "/run/tubeforge-codex/codex.sock")
     for owner, path in (("claude", args.claude_socket), ("codex", args.codex_socket)):
         message = probe(owner)
         mine = prepare_kahani(message, max_chars=200_000).prompt_sha256

@@ -1,0 +1,20 @@
+[Unit]
+Description=TubeForge Codex runner (user-level, no sudo)
+Requires=tubeforge-codex-runner.socket
+
+[Service]
+WorkingDirectory=%h/docker/tubeforge/tubeforge-dev
+# Code comes from the dev checkout, so a restart (scripts/restart_stack.sh) is the whole deploy. The system service's root-owned wheel is not used.
+Environment=PYTHONPATH=%h/docker/tubeforge/tubeforge-dev/src
+Environment=TUBEFORGE_CODEX_RUNNER_ROOT=%h/.local/share/tubeforge-codex
+ExecStart=%h/docker/tubeforge/Youtube_Video_Producer/.venv-benchmark/bin/python -m tubeforge.host_codex_runner
+Restart=on-failure
+# What a user unit can still enforce: no privilege gain, a private /tmp, a read-only filesystem except the runner's own state.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=%h/.local/share/tubeforge-codex
+UMask=0077
+
+[Install]
+WantedBy=default.target
