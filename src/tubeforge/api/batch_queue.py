@@ -108,6 +108,11 @@ def build_topic_pack_markdown(count: int, titles, *, length_s: int = 60, preset=
         visual = getattr(preset, 'visual_style', None)
         if visual:
             lines.append('visual_style: ' + json.dumps(visual))
+        if preset is not None and getattr(preset, 'id', None):
+            # Naming the preset is what routes an illustrated preset to the Illustrated pipeline (batch_plans sets profile from it).
+            lines.append('style_preset: ' + json.dumps(preset.id))
+            if getattr(preset, 'audio_preset', None):
+                lines.append('audio_preset: ' + json.dumps(preset.audio_preset))
         blocks.append(f'## {topic.title}\n```yaml\n' + '\n'.join(lines) + '\n```\n')
         items.append({'id': short_id, 'title': topic.title, 'source_note': topic.source_note})
     return '\n'.join(blocks), items

@@ -166,6 +166,8 @@ class VideoBriefRequest(BaseModel):
     script_owner: str | None = Field(default=None, pattern=r"^(codex|claude)$")
     # Studio's single "script writer" choice. Omitted = the configured default (Sonnet, medium effort).
     script_model: str | None = Field(default=None, pattern=r"^(sonnet-medium|opus|gpt-sol)$")
+    # Optional Studio style preset (config/style-presets.json). Absent keeps today's behaviour exactly.
+    style_preset: str | None = Field(default=None, pattern=r"^[a-z0-9-]{1,60}$")
 
 
 THUMBNAIL_NOTE_PREFIX = "Thumbnail direction from the operator (shape the thumbnail text options and the hook's promise around it): "
@@ -405,6 +407,17 @@ def _video_request(value: VideoBriefRequest, settings: Settings, *, available_mu
         else:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Claude script writers are not enabled in this TubeForge configuration")
     owner, claude_model = SCRIPT_MODELS[choice]
+    style_visual = None
+    if value.style_preset:
+        from tubeforge.domain.style_presets import get_preset
+        try:
+            style = get_preset(value.style_preset)
+        except KeyError as error:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
+        if style.pipeline == "illustrated":
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                                detail="Illustrated Cuts videos are made from Batch plans for now. Choose it there.")
+        style_visual = style.visual_style
     channel, profile = voice_for(settings.pipeline.codex, value.channel_identity)
     voice_id, voice_speed_scale = channel_voice_character_for(settings.pipeline.codex, value.channel_identity, value.voice_id)
     request = ContentRequest(
@@ -418,7 +431,7 @@ def _video_request(value: VideoBriefRequest, settings: Settings, *, available_mu
         sources=tuple(sources),
         notes=notes, review_mode=value.review_mode or preset.review_mode,
         captions_enabled=preset.captions_enabled if value.captions_enabled is None else value.captions_enabled,
-        music_track=music, visual_style=value.visual_style or preset.visual_style, visual_source=value.visual_source, mcp_servers=tuple(mcp), voice_id=voice_id, voice_speed_scale=voice_speed_scale,
+        music_track=music, visual_style=value.visual_style or style_visual or preset.visual_style, visual_source=value.visual_source, mcp_servers=tuple(mcp), voice_id=voice_id, voice_speed_scale=voice_speed_scale,
         preset_name=name, aspect_ratio=preset.aspect_ratio,
     )
     return _fit_prompt(request, settings)
@@ -1340,6 +1353,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_story_profile_routes(app, runtime)
     from tubeforge.api.style_presets import register_style_preset_routes
     register_style_preset_routes(app, runtime)
+    from tubeforge.api.batch_queue import register_batch_queue_routes
+    from tubeforge.api.batch_schedule import register_batch_schedule_routes
+    register_batch_queue_routes(app, runtime)
+    register_batch_schedule_routes(app, runtime)
     from tubeforge.api.publishing_schedule import register_publishing_schedule_routes
     register_publishing_schedule_routes(app, runtime, publisher_presence, manual_posts, delivery_queue)
     from tubeforge.api.runtime_settings import register_settings_routes

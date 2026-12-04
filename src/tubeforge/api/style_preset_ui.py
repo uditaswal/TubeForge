@@ -27,6 +27,8 @@ window.TFStylePicker=window.TFStylePicker||(()=>{
     const select=host.querySelector('select'),note=host.querySelector('.style-note'),unavail=host.querySelector('.style-unavail');
     let presets=[];
     const reasonFor=(p,avail)=>{
+      if(opts.disableAll)return opts.disableAll;
+      if(opts.batchOnly&&p.pipeline==='illustrated')return 'Illustrated Cuts videos are made from Batch plans for now. Choose it on Batch plans.';
       if(p.selectable===false||p.available===false)return p.unavailable_reason||p.reason||'This video pipeline is not selectable yet.';
       const a=avail[p.id];return a&&a.selectable===false?(a.reason||'This video pipeline is not selectable yet.'):null;
     };

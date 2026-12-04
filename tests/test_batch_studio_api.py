@@ -134,4 +134,14 @@ def test_topic_pack_plan_imports_nothing_and_states_live_counts(client):
 def test_preset_availability_is_truthful(client):
     data = client.get('/api/batch-queue/presets').json()
     assert data['standard']['selectable'] is True
+    assert data['mahabharat-epic']['selectable'] is True and not data['mahabharat-epic'].get('reason')
+
+
+def test_unselectable_pipeline_is_reported_with_a_reason(client, monkeypatch):
+    import dataclasses
+    from tubeforge.pipeline import registry
+    off = dataclasses.replace(registry.BY_KEY['illustrated'], selectable=False)
+    monkeypatch.setitem(registry.BY_KEY, 'illustrated', off)
+    data = client.get('/api/batch-queue/presets').json()
     assert data['mahabharat-epic']['selectable'] is False and 'not selectable' in data['mahabharat-epic']['reason']
+    assert data['standard']['selectable'] is True

@@ -82,7 +82,7 @@ JOB_EXTRAS_SCRIPT = JOB_EXTRAS_SCRIPT + STYLE_PICKER_SCRIPT + r"""<script>
 (() => {
   const form=document.querySelector('#createForm');if(!form||!window.TFStylePicker||document.querySelector('#createStylePreset'))return;
   const host=document.createElement('div');
-  const picker=window.TFStylePicker.mount(host,{id:'createStylePreset',label:'Style preset (optional)'});
+  const picker=window.TFStylePicker.mount(host,{id:'createStylePreset',label:'Style preset (optional)',batchOnly:true});
   const hint=document.createElement('p');hint.className='sub';hint.textContent='A preset sets the look, voice and audio mix together. Leave it empty to keep today\u2019s behaviour.';
   const submit=form.querySelector('button[type=submit],button:not([type])');(submit||form.lastElementChild).before(host,hint);
   form.addEventListener('reset',()=>setTimeout(()=>{picker.value=''},0));
