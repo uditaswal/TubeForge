@@ -54,3 +54,12 @@ Characters outside the library need a sheet first. Not wired into the worker as 
   checkpoints the worker would write itself, with provenance `operator_supplied_plan`. The job then waits at **script approval**; the operator approves the exact script, the worker renders, QA runs and the
   Short lands in Day review. No writer call is made, nothing is approved, nothing is published. `--check-only` gives the verdict without touching the database.
 - Library spec keys (`scripts/build_cast_library.py --spec`): `sheets`, `backgrounds`, `names`, `roles`, `same_as`, `halo` (characters whose glow has its green key fringe cleared at build time).
+
+## Reuse first: the art catalogue (`rendering/cutout/catalog.py`, `scripts/art_catalog.py`)
+A story repeats its characters and places, so stored art is never drawn again. Stored art lives as `data/art/<story>/cast-library/<character>/<pose>[-<expression>].png` (the file name is the action) and
+`backgrounds/<place>-<time>.png`; `manifest.json` carries faces, expression, holds, `names` (the Hindi words that name a character), `roles`, `same_as` and `meta` (`story`, per-character `tags`).
+- **One merged index.** All libraries are read as one (`Library([dirs])`, `choose.library_for`): a character stored once (Hanuman in the Ramayana library) is reused in any other story's plan. The first library wins a repeated name.
+- `scripts/art_catalog.py index` writes `data/art/catalog.json` and the readable `data/art/CATALOG.md` (the worker refreshes them after a cut-out render); `ls --character ganga --pose kneel`, `ls --tag mahabharata --kind scene`.
+- **Gaps are the only thing worth generating.** `scripts/art_catalog.py gaps <content_package.json>` (and `kahani_submit_plan.py`, and `cutout-report.json` -> `art_gaps`) lists, per scene, what the stored art cannot give
+  exactly: a character with no art, a pose or expression that falls back, a place and time with only a neighbouring background. Draw only those, in one sheet, then add the sheet to the library spec
+  (`docs/mahabharata-day1/cast-spec.json` is the example) and rebuild; nothing already stored is regenerated.

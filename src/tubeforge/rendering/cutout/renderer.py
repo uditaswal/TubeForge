@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from tubeforge.rendering.cutout import qa, stage
+from tubeforge.rendering.cutout import catalog, qa, stage
 from tubeforge.rendering.cutout.library import Library
 
 INTERNAL_FPS = 24
@@ -70,7 +70,7 @@ class CaptionPainter:
 
 class CutoutRenderer:
     def __init__(self, library_dir: Path, *, ffmpeg: str = "ffmpeg", strict: bool = True) -> None:
-        self.library_dir = Path(library_dir)
+        self.library_dir = [Path(item) for item in library_dir] if isinstance(library_dir, (list, tuple)) else Path(library_dir)
         self.ffmpeg = ffmpeg
         self.strict = strict            # error findings stop the video; ``strict=False`` records them and renders anyway
         self.last_report: dict = {}
@@ -115,7 +115,7 @@ class CutoutRenderer:
             missing += absent
             scenes.append({"scene": setup.index + 1, "mode": setup.mode, "background": library.background_key(scene.setting.place, scene.setting.time_of_day),
                            "wanted": [{"character": m.character_id, "pose": m.pose} for m in scene.cast], "used": used, "missing": absent})
-        return {"renderer": "cutout", "scenes": scenes, "missing_characters": sorted(set(missing))}
+        return {"renderer": "cutout", "scenes": scenes, "missing_characters": sorted(set(missing)), "art_gaps": catalog.gaps(render.plan, library)}
 
     def __call__(self, render, silent_video: Path) -> None:
         library = Library(self.library_dir)

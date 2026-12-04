@@ -111,14 +111,14 @@ def _save(rgba: np.ndarray, path: Path) -> tuple[int, int]:
 
 
 def build(raw: Path, library: Path, extra_backgrounds: dict[str, Path] | None = None, *, sheets: dict | None = None, backgrounds: dict | None = None,
-          names: dict | None = None, roles: dict | None = None, same_as: dict | None = None, halo: list | None = None) -> dict:
+          names: dict | None = None, roles: dict | None = None, same_as: dict | None = None, halo: list | None = None, meta: dict | None = None) -> dict:
     """Write ``library/<character>/<pose>.png``, ``library/backgrounds/<key>.png`` and ``library/manifest.json``; returns the manifest.
     ``sheets`` and ``backgrounds`` replace the built-in Ramayana layout (see ``scripts/build_cast_library.py --spec``): sheet name -> cells of (character, pose, faces), background sheet name -> keys.
     ``names`` (character -> the Hindi words that name them), ``roles`` (character -> "child" for art that shows a baby) and ``same_as`` (character -> the character it
-    is a variant of, e.g. a mother holding her baby) feed the picture checks in ``qa.py``. ``halo`` lists characters drawn with a glow whose green key fringe is cleared."""
+    is a variant of, e.g. a mother holding her baby) feed the picture checks in ``qa.py``. ``meta`` is ``{"story": ..., "characters": {id: {"tags": [...]}}}`` for the art catalogue. ``halo`` lists characters drawn with a glow whose green key fringe is cleared."""
     sheet_layout = {name: [tuple(cell) for cell in cells] for name, cells in (sheets if sheets is not None else SHEETS).items()}
     background_layout = backgrounds if backgrounds is not None else BACKGROUNDS
-    manifest: dict = {"version": 1, "characters": {}, "backgrounds": {}, "names": names or {}, "roles": roles or {}, "same_as": same_as or {}}
+    manifest: dict = {"version": 1, "characters": {}, "backgrounds": {}, "names": names or {}, "roles": roles or {}, "same_as": same_as or {}, "meta": meta or {}}
     carriers: dict[str, tuple[np.ndarray, str]] = {}   # character -> (original-size cut of fly_mountain, faces), for a flagged fallback flight
     for sheet, cells in sheet_layout.items():
         source = raw / f"{sheet}.png"

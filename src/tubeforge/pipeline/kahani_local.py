@@ -78,6 +78,11 @@ class KahaniLocalProducer:
             kahani_short.produce(plan, folder, sources=sources, tts=tts, aligner=aligner, renderer=CutoutRenderer(cast_library, strict=True),
                                  ffmpeg=self.ffmpeg, cancelled=cancelled, alignment_budget_seconds=budget, width=720, height=1280,
                                  music_selection=music_selection, watermark=watermark, audio_delivery=audio_delivery)
+            try:
+                from tubeforge.rendering.cutout import catalog
+                catalog.write_index()        # keep the readable art catalogue current (best effort: a read-only art directory must not fail a finished Short)
+            except OSError:
+                pass
             return
         with browser_environment() as env:
             renderer = hyperframes_renderer.HyperFramesRenderer(hyperframes_bin=binary, node_path=node_path,

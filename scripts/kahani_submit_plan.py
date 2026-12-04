@@ -41,7 +41,12 @@ def main() -> int:
         for problem in error.problems:
             print(" -", problem)
         return 1
-    print(f"plan ok: {plan.title!r}, {plan.word_count} words, look {'cast-library ' + str(library) if library else 'hyperframes'}")
+    print(f"plan ok: {plan.title!r}, {plan.word_count} words, look {'cast-library (' + str(len(library)) + ' libraries merged)' if library else 'hyperframes'}")
+    if library:
+        from tubeforge.rendering.cutout import catalog
+        from tubeforge.rendering.cutout.library import Library
+        for gap in catalog.gaps(plan, Library(library)):
+            print(f"  art gap, scene {gap['scene']}: {gap['kind']} {gap.get('character') or gap.get('wanted')}: {gap['note']}")
     if args.check_only:
         return 0
     from tubeforge.core.config import AppConfig, DatabaseConfig, Settings
