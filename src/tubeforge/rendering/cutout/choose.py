@@ -24,6 +24,8 @@ def library_roots(root: Path | None = None) -> list[Path]:
 def library_for(plan, root: Path | None = None) -> list[Path] | None:
     """All the cast libraries, merged, when together they have art for every character id the plan casts (a character stored once is reused wherever the story
     needs them, even in another story's library); else None. The result goes straight to ``Library`` / ``CutoutRenderer``."""
+    if plan is None:
+        return None
     needed = {member.character_id for scene in plan.scenes for member in scene.cast}
     roots = library_roots(root)
     have: set[str] = set()

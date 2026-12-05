@@ -242,6 +242,7 @@ class PixabayClient:
             raise ProviderValidationError("Pixabay download has an unsupported file type")
         destination = self.root / "files" / f"{asset.kind}-{asset.asset_id}{extension}"
         if destination.is_file() and destination.stat().st_size > 0:
+            self._catalogue_image(asset, destination)
             return destination
         temporary = destination.with_suffix(destination.suffix + ".part")
         try:
@@ -253,4 +254,20 @@ class PixabayClient:
             temporary.unlink(missing_ok=True)
         (destination.with_suffix(".json")).write_text(json.dumps(asset.evidence(), indent=2))
         self.library.add(asset, destination)
+        self._catalogue_image(asset, destination)
         return destination
+
+    @staticmethod
+    def _catalogue_image(asset: StockAsset, path: Path) -> None:
+        """Record a downloaded still in the image library (licence, creator, source page) so it shows in the dashboard and is never fetched twice
+        for the same purpose. Best effort: a catalogue problem must never fail a download."""
+        if asset.kind != "image":
+            return
+        try:
+            from tubeforge.assets.image_catalog import ImageCatalog
+            ImageCatalog().add(path, {"source": "stock", "provider": "pixabay", "search_query": asset.tags, "source_url": asset.page_url,
+                                      "licence": asset.license_name, "creator": asset.author, "attribution": f"Image by {asset.author} on Pixabay",
+                                      "tags": [t.strip() for t in asset.tags.split(",") if t.strip()]})
+        except Exception:  # noqa: BLE001 - best effort by design
+            import logging
+            logging.getLogger(__name__).warning("image library entry for %s was not written", path.name, exc_info=True)

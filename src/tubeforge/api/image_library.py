@@ -31,6 +31,9 @@ dialog.img-dialog{width:min(96vw,56rem);max-height:92vh;overflow:auto;padding:1r
 .img-detail img{width:100%;height:auto;border-radius:var(--tf-radius-md);background:var(--tf-input)}
 .img-detail dl{margin:0;display:grid;grid-template-columns:7rem minmax(0,1fr);gap:.35rem .75rem;font-size:13px}
 .img-detail dt{color:var(--tf-muted)}.img-detail dd{margin:0;overflow-wrap:anywhere}
+dialog.img-dialog>.row{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.75rem}
+.img-detail dl{display:grid;grid-template-columns:7.5rem minmax(0,1fr);gap:.35rem .9rem;align-content:start;margin:0}.img-detail dt,.img-detail dd{padding:0;margin:0}
+.img-detail img{max-height:70vh;object-fit:contain}
 .img-detail .prompt{white-space:pre-wrap}
 </style>
 '''
