@@ -19,6 +19,14 @@ class ProviderValidationError(ProviderError):
     """An invalid provider result that needs operator correction."""
 
 
+class StillsPending(ProviderValidationError):
+    """Illustrated Cuts pictures are not all there yet and cannot be drawn in this process. Not a failure: the worker waits and retries."""
+
+    def __init__(self, needed: int, ready: int, message: str | None = None):
+        self.needed, self.ready = needed, ready
+        super().__init__(message or f"waiting for pictures: {ready} of {needed} ready")
+
+
 class InsufficientSourcesError(ProviderValidationError):
     """A blocked brief; never a narration result or automatic retry."""
 

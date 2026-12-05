@@ -105,6 +105,14 @@ class WorkerService:
             self._batch_thumbnail(result, guard)
             self._batch_qa(result, guard)
             _event("job_run_finished", job_id=job.id, state=result.state.value, duration_ms=round((time.perf_counter() - started) * 1000, 1), **process_stats())
+            waiting = getattr(self.orchestrator, "stills_backoff", {}).pop(result.id, None)
+            if waiting is not None and result.state is JobState.KAHANI_RENDERING:
+                # Pictures not ready: release without touching the retry count, the script allowance or any failure state.
+                now = self._now()
+                self.jobs.defer_verification(result.id, self.worker_id, now=now, next_retry_at=now + timedelta(seconds=waiting))
+                _event("stills_pending", job_id=result.id, state=result.state.value, retry_in_seconds=waiting)
+                self._record(result.id, "stills_backoff", state=result.state.value, retry_in_seconds=waiting)
+                return result
             if result.state is JobState.FAILED_RETRYABLE:
                 return self._schedule_retry(result)
             if result.state is JobState.PUBLICATION_VERIFICATION_PENDING:
@@ -174,7 +182,7 @@ class WorkerService:
             from tubeforge.db.batch_review import file_checksum
             qa_folder = Path(root) / job.id
             final_path = qa_folder / 'final.mp4'
-            if job.request.prompt_version == 'm6-content-kahani-v1':
+            if job.request.prompt_version in {'m6-content-kahani-v1', 'm6-content-illustrated-v1'}:
                 from tubeforge.db.repositories import ArtifactRepository
                 final = ArtifactRepository(self.jobs._session_factory).get(job.id, JobState.FINAL_RENDERING, 'final')
                 if final is None:

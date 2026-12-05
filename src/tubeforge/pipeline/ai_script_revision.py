@@ -10,7 +10,9 @@ from tubeforge.domain.states import JobState
 
 def queue_ai_script_revision(runtime, parent_id, *, instruction, expected_checksum, actor, request_transform=lambda request: request):
     parent = runtime.jobs.get(parent_id)
-    from tubeforge.pipeline.registry import is_kahani
+    from tubeforge.pipeline.registry import is_illustrated, is_kahani
+    if is_illustrated(parent.request):
+        raise ValueError('AI script revision is not available for Illustrated Cuts yet')
     if parent.state != JobState.SCRIPT_APPROVAL_REQUIRED or parent.claim_owner is not None:
         raise ValueError('AI revision requires an unclaimed pending script review')
     saved = runtime.artifacts.get(parent_id, JobState.CONTENT_GENERATING, 'content_package')

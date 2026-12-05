@@ -172,6 +172,8 @@ class VideoBriefRequest(BaseModel):
     script_owner: str | None = Field(default=None, pattern=r"^(codex|claude)$")
     # Studio's single "script writer" choice. Omitted = the configured default (Sonnet, medium effort).
     script_model: str | None = Field(default=None, pattern=r"^(sonnet-medium|opus|gpt-sol)$")
+    # Optional Studio style preset (config/style-presets.json). Absent keeps today's behaviour exactly.
+    style_preset: str | None = Field(default=None, pattern=r"^[a-z0-9-]{1,60}$")
 
 
 THUMBNAIL_NOTE_PREFIX = "Thumbnail direction from the operator (shape the thumbnail text options and the hook's promise around it): "
@@ -413,6 +415,17 @@ def _video_request(value: VideoBriefRequest, settings: Settings, *, available_mu
     if value.watermark_style is not None and not _watermark(value.channel_watermark):
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="type the watermark text, or press 'Use channel name', before choosing its look")
     owner, claude_model = SCRIPT_MODELS[choice]
+    style_visual = None
+    if value.style_preset:
+        from tubeforge.domain.style_presets import get_preset
+        try:
+            style = get_preset(value.style_preset)
+        except KeyError as error:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
+        if style.pipeline == "illustrated":
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                                detail="Illustrated Cuts videos are made from Batch plans for now. Choose it there.")
+        style_visual = style.visual_style
     channel, profile = voice_for(settings.pipeline.codex, value.channel_identity)
     voice_id, voice_speed_scale = channel_voice_character_for(settings.pipeline.codex, value.channel_identity, value.voice_id)
     request = ContentRequest(
@@ -426,7 +439,7 @@ def _video_request(value: VideoBriefRequest, settings: Settings, *, available_mu
         sources=tuple(sources),
         notes=notes, review_mode=value.review_mode or preset.review_mode,
         captions_enabled=preset.captions_enabled if value.captions_enabled is None else value.captions_enabled,
-        music_track=music, audio_delivery=value.audio_delivery, voice_source=value.voice_source, google_voice=value.google_voice, visual_style=value.visual_style or preset.visual_style, visual_source=value.visual_source, mcp_servers=tuple(mcp), voice_id=voice_id, voice_speed_scale=voice_speed_scale,
+        music_track=music, audio_delivery=value.audio_delivery, voice_source=value.voice_source, google_voice=value.google_voice, visual_style=value.visual_style or style_visual or preset.visual_style, visual_source=value.visual_source, mcp_servers=tuple(mcp), voice_id=voice_id, voice_speed_scale=voice_speed_scale,
         preset_name=name, aspect_ratio=preset.aspect_ratio,
     )
     return _fit_prompt(request, settings)
@@ -1360,6 +1373,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_batch_routes(app, runtime, batch_request)
     from tubeforge.api.story_profiles import register_story_profile_routes
     register_story_profile_routes(app, runtime)
+    from tubeforge.api.style_presets import register_style_preset_routes
+    register_style_preset_routes(app, runtime)
+    from tubeforge.api.batch_queue import register_batch_queue_routes
+    from tubeforge.api.batch_schedule import register_batch_schedule_routes
+    register_batch_queue_routes(app, runtime)
+    register_batch_schedule_routes(app, runtime)
     from tubeforge.api.publishing_schedule import register_publishing_schedule_routes
     register_publishing_schedule_routes(app, runtime, publisher_presence, manual_posts, delivery_queue)
     from tubeforge.api.runtime_settings import register_settings_routes
@@ -2293,11 +2312,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 package = runtime.artifacts.get(job_id, JobState.CONTENT_GENERATING, "content_package")
                 if package is None:
                     raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="script is unavailable")
-                if job.request.prompt_version == "m6-content-kahani-v1":
+                if job.request.prompt_version in ("m6-content-kahani-v1", "m6-content-illustrated-v1"):
                     if not _artifact_file_matches(package):
                         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="script is unavailable or changed")
                     if reviewed_identity is None:
-                        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Review the Kahani script before approving it")
+                        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=("Review the Kahani script before approving it" if job.request.prompt_version == "m6-content-kahani-v1" else "Review the script before approving it"))
                 if reviewed_identity is not None and reviewed_identity != package.checksum_sha256:
                     raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="script changed; reload before approving")
                 reviewed_identity = package.checksum_sha256
@@ -2338,6 +2357,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             artifact = runtime.artifacts.get(job_id, JobState.CONTENT_GENERATING, "content_package")
             if artifact is None:
                 raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="script is unavailable")
+            if job.request.prompt_version == "m6-content-illustrated-v1":
+                if not _artifact_file_matches(artifact):
+                    raise HTTPException(status_code=409, detail="Illustrated script is unavailable or changed")
+                from tubeforge.pipeline.illustrated_short import build_content_package as build_illustrated_package
+                from tubeforge.rendering.illustrated.schema import IllustratedPlan
+                try:
+                    package = json.loads(Path(artifact.path).read_text(encoding="utf-8"))
+                    plan = IllustratedPlan.model_validate(package["illustrated_plan"])
+                    if package != build_illustrated_package(plan, package["request"]["sources"], package.get("audio_preset") or "standard"):
+                        raise ValueError("package contents differ from the plan")
+                except (ValueError, KeyError, TypeError, OSError) as error:
+                    raise HTTPException(status_code=409, detail="Illustrated script package is invalid") from error
+                return {"package": package, "reviewed_identity": artifact.checksum_sha256,
+                        "skill_checks": None, "direction": None, "editable": False, "ai_revision_allowed": False,
+                        "target_duration_seconds": job.request.target_duration_seconds}
             if job.request.prompt_version == "m6-content-kahani-v1":
                 if not _artifact_file_matches(artifact):
                     raise HTTPException(status_code=409, detail="Kahani script is unavailable or changed")
@@ -2403,8 +2437,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             job = runtime.jobs.get(job_id)
             if job.state is not JobState.SCRIPT_APPROVAL_REQUIRED or job.claim_owner is not None:
                 raise HTTPException(status_code=409, detail="revision requires an unclaimed pending script review")
-            if job.request.prompt_version == "m6-content-kahani-v1":
-                raise HTTPException(status_code=409, detail="Kahani script revision is not available here")
+            if job.request.prompt_version in ("m6-content-kahani-v1", "m6-content-illustrated-v1"):
+                raise HTTPException(status_code=409, detail=("Kahani script revision is not available here" if job.request.prompt_version == "m6-content-kahani-v1" else "Script revision is not available for this video type here"))
             package = ContentPackage.model_validate(runtime.orchestrator._required_json(job_id, JobState.CONTENT_GENERATING, "content_package"))
             from tubeforge.providers.content.prompts import build_revision_prompt, prompt_evidence
             prompt = build_revision_prompt(package, revision.instruction, max_chars=settings.pipeline.codex.max_prompt_chars)
@@ -2423,8 +2457,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             job = runtime.jobs.get(job_id)
             if job.state is not JobState.SCRIPT_APPROVAL_REQUIRED or job.claim_owner is not None:
                 raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="script revisions are allowed only while an unclaimed script approval is pending")
-            if job.request.prompt_version == "m6-content-kahani-v1":
-                raise HTTPException(status_code=409, detail="Kahani script revision is not available here")
+            if job.request.prompt_version in ("m6-content-kahani-v1", "m6-content-illustrated-v1"):
+                raise HTTPException(status_code=409, detail=("Kahani script revision is not available here" if job.request.prompt_version == "m6-content-kahani-v1" else "Script revision is not available for this video type here"))
             current = runtime.orchestrator._required_json(job_id, JobState.CONTENT_GENERATING, "content_package")
             package = ContentPackage.model_validate(current)
             if len(revision.narrations) != len(package.script_sections):

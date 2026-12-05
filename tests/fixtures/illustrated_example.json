@@ -1,0 +1,113 @@
+{
+  "title": "Shantanu and Ganga",
+  "voice": "hm_omega",
+  "scenes": [
+    {
+      "narration": "एक राजा ने अपने सात बच्चे नदी में बहते देखे, और एक शब्द नहीं बोला। क्यों?",
+      "caption_lines": [
+        "Ek raja ne saat bache|nadi mein behte dekhe,",
+        "Aur ek shabd nahi bola.|Kyun?"
+      ],
+      "image_prompt": "Wide vertical view of King Shantanu alone at a moonlit river bend, silently watching ripples, flat cel-shaded comic illustration, bold ink outlines, rich deep-blue and gold palette, cinematic rim light, NO text/letters/numbers, nothing graphic or violent, respectful",
+      "dramatic": false,
+      "source_ids": [
+        "shantanu-ganga"
+      ]
+    },
+    {
+      "narration": "राजा शांतनु ने गंगा को बस एक बार देखा, और सीधा सिम्प बन गए।",
+      "caption_lines": [
+        "Raja Shantanu ne Ganga|ko bas ek baar dekha,",
+        "aur seedha simp|ban gaye."
+      ],
+      "image_prompt": "Shantanu sees Goddess Ganga on the riverbank for the first time, her face serene in the evening light, flat cel-shaded comic illustration, bold ink outlines, rich deep-blue and gold palette, cinematic rim light, NO text/letters/numbers, nothing graphic or violent, respectful",
+      "dramatic": false,
+      "source_ids": [
+        "shantanu-ganga"
+      ]
+    },
+    {
+      "narration": "गंगा बोलीं, शादी करूँगी, पर एक शर्त है। मैं कुछ भी करूँ, तुम सवाल नहीं पूछोगे। पूछा, तो मैं चली जाऊँगी।",
+      "caption_lines": [
+        "Ganga boli, shaadi|karungi, ek shart hai.",
+        "Main kuch bhi karun,|tum sawal nahi poochoge.",
+        "Poocha, toh main|chali jaungi."
+      ],
+      "image_prompt": "Goddess Ganga and Shantanu speak on the riverbank with solemn expressions and a still river behind them, flat cel-shaded comic illustration, bold ink outlines, rich deep-blue and gold palette, cinematic rim light, NO text/letters/numbers, nothing graphic or violent, respectful",
+      "dramatic": false,
+      "source_ids": [
+        "shantanu-ganga"
+      ]
+    },
+    {
+      "narration": "पहला बेटा हुआ, और गंगा उसे नदी में ले गईं। शांतनु चुप रहे। दूसरा, तीसरा, ऐसे सात बेटे।",
+      "caption_lines": [
+        "Pehla beta hua,|Ganga nadi tak le gayi.",
+        "Shantanu chup rahe.|Aise saat bete."
+      ],
+      "image_prompt": "Shantanu watches from a distance as Ganga walks toward the river, with the far bank reflected in the water, flat cel-shaded comic illustration, bold ink outlines, rich deep-blue and gold palette, cinematic rim light, NO text/letters/numbers, nothing graphic or violent, respectful",
+      "dramatic": false,
+      "source_ids": [
+        "shantanu-ganga"
+      ]
+    },
+    {
+      "narration": "आठवें पर शांतनु से रहा नहीं गया। रुको! ये क्या कर रही हो?",
+      "caption_lines": [
+        "Aathve par Shantanu se|raha nahi gaya.",
+        "Ruko! Ye kya|kar rahi ho?"
+      ],
+      "image_prompt": "Shantanu raises an open hand from the bank and calls to Goddess Ganga, who turns to face him, flat cel-shaded comic illustration, bold ink outlines, rich deep-blue and gold palette, cinematic rim light, NO text/letters/numbers, nothing graphic or violent, respectful",
+      "dramatic": true,
+      "source_ids": [
+        "shantanu-ganga"
+      ]
+    },
+    {
+      "narration": "गंगा मुस्कुराईं। ये आठ वसु थे, श्राप से धरती पर आए थे। मैं इन्हें मुक्त कर रही थी।",
+      "caption_lines": [
+        "Ganga muskurayi.|Ye aath Vasu the,",
+        "shraap se dharti|par aaye the.",
+        "Main inhe mukt|kar rahi thi."
+      ],
+      "image_prompt": "Goddess Ganga calmly explains the Vasus' curse to Shantanu beside the water, flat cel-shaded comic illustration, bold ink outlines, rich deep-blue and gold palette, cinematic rim light, NO text/letters/numbers, nothing graphic or violent, respectful",
+      "dramatic": true,
+      "source_ids": [
+        "shantanu-ganga"
+      ]
+    },
+    {
+      "narration": "आठवाँ बेटा बच गया। आगे चलकर वही बना भीष्म। शर्त टूटी, और महाभारत की नींव पड़ गई।",
+      "caption_lines": [
+        "Aathva beta bach gaya.|Wahi bana Bhishma.",
+        "Shart tooti, aur|Mahabharat ki neev padi."
+      ],
+      "image_prompt": "Goddess Ganga holds the infant Devavrata safely beside the river, Shantanu looking on, flat cel-shaded comic illustration, bold ink outlines, rich deep-blue and gold palette, cinematic rim light, NO text/letters/numbers, nothing graphic or violent, respectful",
+      "dramatic": false,
+      "source_ids": [
+        "shantanu-ganga"
+      ]
+    },
+    {
+      "narration": "पर भीष्म ने ऐसी कौन सी कसम खाई कि पूरा खानदान उलझ गया? पार्ट टू में।",
+      "caption_lines": [
+        "Par Bhishma ne aisi|kaun si kasam khayi",
+        "ki poora khandaan|uljh gaya? Part 2 mein."
+      ],
+      "image_prompt": "Older Devavrata stands on the riverbank in contemplation, framed by the same bend as the opening, flat cel-shaded comic illustration, bold ink outlines, rich deep-blue and gold palette, cinematic rim light, NO text/letters/numbers, nothing graphic or violent, respectful",
+      "dramatic": false,
+      "source_ids": [
+        "shantanu-ganga"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "shantanu-ganga",
+      "title": "Mahabharata, Adi Parva, Sambhava Parva, sections XCVII–C (Kisari Mohan Ganguli translation)",
+      "url": "https://en.wikisource.org/wiki/The_Mahabharata/Book_1:_Adi_Parva/Section_XCVIII"
+    }
+  ],
+  "series_name": "Mahabharata",
+  "part": 1
+}

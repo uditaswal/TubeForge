@@ -287,6 +287,10 @@ DEFINITIONS: tuple[Definition, ...] = (
     Definition("kahani.render_timeout_seconds", "Kahani Shorts", "Time allowed to draw one Short (seconds)",
                "How long the HyperFrames render of one kahani Short may run before it is stopped and retried. A 50-second Short takes about "
                "5-12 minutes on this machine depending on its load. Applies to the next Short.", "int", lambda s: 1800, 120, 7200),
+    Definition("illustrated.max_images", "Illustrated Cuts Shorts", "Most new pictures drawn for one Short",
+               "Upper limit on image-generation calls for one Illustrated Cuts Short (one picture per scene). Pictures already in "
+               "data/illustrated-stills/<job id>/ are reused and not counted. A plan with more scenes than this stops with a clear "
+               "message instead of drawing without a limit. Applies to the next Short.", "int", lambda s: 10, 1, 30),
     Definition("google_tts.enabled", "Google voice (paid, optional)", "Use the Google voice for kahani Shorts",
                "Off (default): narration uses the local Kokoro voice, which is free. On: a kahani Short asks Google Cloud Text-to-Speech first, sentence by sentence, "
                "and falls back to Kokoro (with a note) when the key is missing, Google fails or the monthly limit below is reached. Needs GOOGLE_TTS_API_KEY in .env. Applies to the next Short.",

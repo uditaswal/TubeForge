@@ -13,6 +13,12 @@ Optional fields include `length_s` (30–90; default 60), `ending` (`loop` or
 `thumbnail: {text: ..., visual: ...}`, `tags`, and opaque `narration` text.
 The **Video profile** selector or a per-short `profile: kahani` field can preserve a Kahani choice in the plan. Kahani rows can be selected for production after the updated worker image and local multilingual model are installed. The worker checks its dependencies before a writer call. The **Kahani voice** selector sets `hf_alpha` or `hf_beta` for Kahani shorts in the import; a per-short `voice_id` takes precedence, and the default is `hf_beta`. Changing the selector requires validating the import again. Kahani requests target 30–60 seconds; in exact mode the full supplied narration is preserved, and a script that cannot fit must be revised rather than shortened automatically. A per-short `profile: standard` overrides the import selector. Existing plans with no profile continue to use the standard workflow.
 
+**Illustrated Cuts (`profile: illustrated`).** A short may set `style_preset: <id>` (from `config/style-presets.json`, e.g. `mahabharat-epic`) and `audio_preset: <id>` (from `config/audio-presets.json`); naming an Illustrated Cuts style preset selects the profile. The import form also accepts a plan-level default `style_preset`/`audio_preset` for shorts that set none (story/standard presets change nothing). An unknown id is a line-numbered import error that lists the known ids. The job is a normal Hindi short: the writer plan (prompt `m6-content-illustrated-v1`) goes to script approval, then the local producer (`pipeline/illustrated_local.py`: Kokoro, FFmpeg and the sound-effect pack; no Whisper, no HyperFrames) renders it and the final goes to Day review and staging like a Kahani. Pictures come from `data/illustrated-stills/<job id>/` when `sceneNN.png` files exist there, otherwise from the Codex image provider capped by Settings `illustrated.max_images`. Length is 30-90 s. AI script revision is not available for these jobs yet.
+
+**Pictures for Illustrated Cuts ("waiting for pictures").** The worker container has no `codex`, so it cannot draw. When a job reaches rendering and `data/illustrated-stills/<job id>/` has fewer than one picture (`sceneNN.png`, over 1 KB) per scene, the job is not failed: it records a `stills_pending` event (needed and ready counts), is released and looked at again about every 60 s, and shows as waiting for pictures. This never counts against a retry limit or the script allowance, and it renders by itself once the pictures exist. To make them, on the host: (1) `python scripts/illustrated_stills.py --list` shows the jobs whose script is approved and how many images each still needs; (2) the operator approves a budget with `python scripts/illustrated_stills.py --approve-images N` (the only way the approved count rises; it is kept in `data/illustrated-stills/budget.json` as `{"approved_images": N, "used": M}`; with no budget it draws nothing and prints the number it would need); an assistant may run these only on the operator's request, stating the image count first; (3) `nice -n 10 python scripts/illustrated_stills.py --run [--job <id>]` draws the missing pictures one at a time through the Codex image provider, never beyond the budget, recording usage after each image; it skips files that exist, so it can be repeated. `pipeline.illustrated_local.stills_status(stills_root, job_id, scene_count)` gives `{"needed", "ready"}` for the queue view. Plans with more scenes than Settings `illustrated.max_images` still stop with a message when codex is available in the process.
+
+**Automatic input repair.** `pipeline/input_repair.py` fixes small mistakes deterministically and reports each as a visible import note instead of rejecting the plan: stray spaces and casing in `profile`/preset ids, invisible characters in titles, unknown fields dropped, a missing id made from the title, `length_s` clamped, and (for an Illustrated plan) caption lines re-wrapped at word boundaries with characters that break the ffmpeg text filter removed. A structural error (nothing readable, an unknown preset id) still fails with its line number.
+
 Publish dates are metadata; importing never schedules or uploads anything.
 
 **Your own script.** Add `script: |` (or `narration: |`, the same field; giving both is an error) to the short's yaml block. `narration` is used: the writer keeps your wording and order, splits it
@@ -148,3 +154,26 @@ The guard warns; it does not block production, move dates, or schedule uploads.
 For undated Shorts, the repetition window uses the stored job/topic creation time;
 `window_basis` identifies that fallback. Entries without either usable timestamp
 are listed in `unassessed_ids`. Cadence still warns that a publish time is missing.
+
+## Queue overview, add videos, topic pack and release schedule (Batch plans page)
+
+Routes (`api/batch_queue.py`, `api/batch_schedule.py`; the integrator registers `register_batch_queue_routes` and
+`register_batch_schedule_routes` in `api/app.py`):
+
+- `GET /api/batch-queue`: read-only. Per plan and per short: plain state label, the named approval it waits for, queue
+  place and what it waits behind. The queue is strictly FIFO across all plans: the first unfinished job (for example a
+  script at `script_approval_required`) blocks every later one, and the message says so. ETA appears only from measured
+  `batch_run_finished` timings of finished jobs; otherwise the reason it is unknown is shown.
+- `GET /api/batch-queue/presets`: which style presets a new job can choose today (from `pipeline/registry.py`).
+- `GET /api/batch-queue/topic-pack`, `POST /api/batch-queue/topic-pack/plan`: builds plan markdown from
+  `mahabharat_topic_pack(n, titles)`. Imports nothing, calls no writer or image provider. Estimate shown before any
+  import: up to 2 writer calls and 7 images per video; producing stays the existing "Produce selected shorts" action.
+- `POST /api/batch-schedule/preview` and `/apply`: sets `publish_at` on the plan's unproduced shorts in queue order
+  (uploads per day, slot times, first day, time zone). Metadata only: no upload, no platform post. Preview runs
+  `cadence_report` (advisory) plus a slot-in-the-past check. Apply needs the preview's `expected` values and refuses
+  with 409 if any short changed or was produced since.
+
+"Add videos" re-imports into the same plan id through the normal import preview; the page says the plan already has N
+shorts and that produced shorts never change. Repair notes (`parse_notes` objects and a `notes` list of strings) are
+shown as "Fixed automatically", never as failures. The style preset selector (`GET /api/style-presets`) is on Batch
+import, the New generation form and the series profile form; nothing is sent when no preset is chosen.

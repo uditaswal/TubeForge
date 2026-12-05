@@ -213,8 +213,9 @@ def test_batch_and_series_profiles_come_from_the_registry():
     allowed = {value for value in get_args(BatchShort.model_fields["profile"].annotation) if isinstance(value, str)}
     for arg in get_args(BatchShort.model_fields["profile"].annotation):
         allowed |= {value for value in get_args(arg) if isinstance(value, str)}
-    assert allowed == set(registry.batch_profiles()) == {"standard", "kahani"}   # a new batch profile must be a registry entry
+    assert allowed == set(registry.batch_profiles()) == {"standard", "kahani", "illustrated"}   # a new batch profile must be a registry entry
     assert registry.for_batch_profile(None).key == "story" and registry.for_batch_profile("kahani").key == "kahani"
+    assert registry.for_batch_profile("illustrated").key == "illustrated"
     with pytest.raises(KeyError):
         registry.for_batch_profile("docu")
 

@@ -1,4 +1,5 @@
 """Saved generation details and truthful copy controls for Studio."""
+from tubeforge.api.style_preset_ui import STYLE_PICKER_SCRIPT
 
 
 GENERATION_CONTROLS = r"""<dialog id="retryJob" aria-labelledby="retryJobTitle"><div class="modal-head"><h2 id="retryJobTitle">Retry generation</h2><button class="close" type="button" id="retryJobClose" aria-label="Close retry">×</button></div><div class="modal-body"><p class="sub">Starts a new job with the same destinations. The failed job and its script-attempt allowance stay as they are. Edit the request JSON below, or leave it unchanged; an identical request reuses the same allowance and may fail the same way.</p><div id="retryJobState" class="retry-state" role="status"></div><textarea id="retryJobJson" spellcheck="false" aria-label="Request JSON" disabled></textarea><div class="retry-actions"><button id="retryJobReset" class="secondary" type="button" disabled>Reset to saved</button><button id="retryJobSubmit" type="button" disabled>Start new job</button></div></div></dialog><script>
@@ -72,5 +73,20 @@ JOB_EXTRAS_SCRIPT = r"""<script>
       if(select&&[...select.options].some(o=>o.value===id)){select.value=id;select.dispatchEvent(new Event('change'));select.scrollIntoView({block:'center'});try{sessionStorage.removeItem('tubeforge:publish-job')}catch(_){}clearInterval(timer)}
       else if(tries>40){clearInterval(timer)}},250)}
   window.addEventListener('hashchange',preselect);setTimeout(preselect,0);
+})();
+</script>"""
+
+
+# Style preset choice on the New generation form. Nothing is sent unless a preset is chosen, so today's request is unchanged.
+JOB_EXTRAS_SCRIPT = JOB_EXTRAS_SCRIPT + STYLE_PICKER_SCRIPT + r"""<script>
+(() => {
+  const form=document.querySelector('#createForm');if(!form||!window.TFStylePicker||document.querySelector('#createStylePreset'))return;
+  const host=document.createElement('div');
+  const picker=window.TFStylePicker.mount(host,{id:'createStylePreset',label:'Style preset (optional)',batchOnly:true});
+  const hint=document.createElement('p');hint.className='sub';hint.textContent='A preset sets the look, voice and audio mix together. Leave it empty to keep today\u2019s behaviour.';
+  const submit=form.querySelector('button[type=submit],button:not([type])');(submit||form.lastElementChild).before(host,hint);
+  form.addEventListener('reset',()=>setTimeout(()=>{picker.value=''},0));
+  const original=window.fetch;
+  window.fetch=(url,init={})=>{if(String(url)==='/api/videos'&&init.body&&picker.value){try{const body=JSON.parse(init.body);body.style_preset=picker.value;init={...init,body:JSON.stringify(body)}}catch(_){}}return original(url,init)};
 })();
 </script>"""
