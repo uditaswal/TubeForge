@@ -46,7 +46,7 @@ def google_ok(url, headers, body):
 
 def eleven_ok(url, headers, body):
     if url.endswith("/v1/voices"):
-        return 200, json.dumps({"voices": [{"voice_id": "OTHERvoice0001", "name": "Other"}, {"voice_id": "VIRAJvoice00042", "name": "Viraj"}]}).encode()
+        return 200, json.dumps({"voices": [{"voice_id": "OTHERvoice0001", "name": "Other"}, {"voice_id": "VIRAJvoice00042", "name": "Viraj - Energetic, Clear Narrator"}]}).encode()
     if url.endswith("/v1/models"):
         return 200, json.dumps([{"model_id": "eleven_v3", "name": "Eleven v3"},
                                 {"model_id": "eleven_v4_model", "name": "Eleven v4", "can_do_text_to_speech": True}]).encode()
@@ -317,7 +317,7 @@ def test_elevenlabs_check_reports_quota_voice_and_model(tmp_path, no_env_ids):
     client = el.ElevenLabsClient(tmp_path, api_key=lambda: ELEVEN_KEY, transport=Fake(eleven_ok), clock=lambda: NOW, cap=lambda: 10_000)
     report = client.check()
     assert report["quota"] == {"used": 120, "limit": 10000, "remaining": 9880}
-    assert report["voice"] == {"name": "Viraj", "voice_id": "VIRAJvoice00042"}
+    assert report["voice"] == {"name": "Viraj - Energetic, Clear Narrator", "voice_id": "VIRAJvoice00042"}
     assert report["model"] == {"name": "Eleven v4", "model_id": "eleven_v4_model"}
 
 
@@ -366,4 +366,4 @@ def test_tts_lines_serves_a_cached_elevenlabs_line_without_a_key(tmp_path):
                             env=_clean_env(tmp_path), capture_output=True, text=True, timeout=120, cwd=REPO)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "from cache (no call)" in result.stdout
-    assert json.loads((out / "line1.json").read_text(encoding="utf-8"))["voice"] == "Viraj"
+    assert json.loads((out / "line1.json").read_text(encoding="utf-8"))["voice"] == "Viraj - Energetic, Clear Narrator"

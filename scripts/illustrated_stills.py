@@ -99,6 +99,10 @@ def run(jobs: list[dict], stills_root: Path, budget_path: Path, provider, out=pr
                 out("budget reached; stopping")
                 return made
             path = provider.get(request, folder)
+            if getattr(provider, "last_reused", False):      # copied from the image library: nothing was generated or billed
+                made += 1
+                out(f"{job['job_id']} {request.id} -> {path.name} (reused from the image library, no generation)")
+                continue
             budget["used"] += 1
             write_budget(budget_path, budget)       # recorded after every image
             made += 1
@@ -136,7 +140,7 @@ def main(argv=None) -> int:
         print(f"total needed {total}; budget approved {budget['approved_images']}, used {budget['used']}")
     if a.run:
         from tubeforge.docu import images
-        provider = images.CodexImageProvider(codex=a.codex, max_images=max(sum(j["needed"] for j in jobs), 1))
+        provider = images.CatalogedProvider(images.CodexImageProvider(codex=a.codex, max_images=max(sum(j["needed"] for j in jobs), 1)))
         run(jobs, a.stills_root, budget_path, provider)
     return 0
 

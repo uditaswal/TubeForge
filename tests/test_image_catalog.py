@@ -74,3 +74,28 @@ def test_cli_import_dir_uses_manifest_prompts_only(tmp_path):
     catalog = ImageCatalog(lib)
     prompts = sorted(r.prompt or "" for r in catalog.find())
     assert prompts == ["", "a dawn river"]  # nothing invented for the image without a manifest entry
+
+
+def test_cataloged_provider_reuses_a_drawn_prompt_without_generating(tmp_path):
+    from tubeforge.assets.image_catalog import ImageCatalog
+    from tubeforge.docu.images import CatalogedProvider
+    from tubeforge.docu.storyboard import ImageRequest
+    from PIL import Image
+
+    class Inner:
+        name = "fake"
+        calls = 0
+        def get(self, request, folder):
+            Inner.calls += 1
+            folder.mkdir(parents=True, exist_ok=True)
+            path = folder / f"{request.id}.png"
+            Image.new("RGB", (64, 64), "red").save(path)
+            path.write_bytes(path.read_bytes() + b"0" * 2000)
+            return path
+
+    provider = CatalogedProvider(Inner(), ImageCatalog(tmp_path / "lib"), used_by="job-1")
+    request = ImageRequest(id="scene01", kind="scene", prompt="Shantanu by the Ganga", digest="d", filename="scene01.png")
+    first = provider.get(request, tmp_path / "a")
+    assert Inner.calls == 1 and provider.last_reused is False and first.is_file()
+    second = provider.get(ImageRequest(id="scene05", kind="scene", prompt="  shantanu BY the ganga ", digest="d", filename="scene05.png"), tmp_path / "b")
+    assert Inner.calls == 1 and provider.last_reused is True and second.is_file()

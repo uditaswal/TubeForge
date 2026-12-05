@@ -31,8 +31,9 @@ BASE_URL = "https://api.elevenlabs.io"
 KEY_ENV = "ELEVENLABS_API_KEY"
 VOICE_ID_ENV = "ELEVENLABS_VOICE_ID"          # optional: the id of the default voice, to skip the name lookup
 MODEL_ID_ENV = "ELEVENLABS_MODEL_ID"          # optional: the id of the default model, to skip the name lookup
-DEFAULT_VOICE_NAME = "Viraj"
+DEFAULT_VOICE_NAME = "Viraj - Energetic, Clear Narrator"
 DEFAULT_MODEL_NAME = "Eleven v4"
+KNOWN_MODEL_IDS = {"Eleven v4": "eleven_v4"}   # measured 6 Dec: the API accepted eleven_v4 for TTS
 DEFAULT_LANGUAGE = "hi"
 DEFAULT_CAP = 10_000
 OUTPUT_FORMAT = "pcm_24000"
@@ -156,6 +157,12 @@ class ElevenLabsClient:
         env_id = (os.environ.get(MODEL_ID_ENV) or "").strip() if use_env and name == DEFAULT_MODEL_NAME else ""
         if env_id:
             return _checked_id(env_id, MODEL_ID_ENV)
+        if name == DEFAULT_MODEL_NAME:
+            try:
+                models = [m for m in self.list_models() if m["tts"] is not False]
+                return self._lookup(("model", name), name, models, "model", MODEL_ID_ENV)
+            except ElevenLabsError:      # a key without models_read cannot list models; the measured id of "Eleven v4" is used
+                return KNOWN_MODEL_IDS[DEFAULT_MODEL_NAME]
         models = [m for m in self.list_models() if m["tts"] is not False]
         return self._lookup(("model", name), name, models, "model", MODEL_ID_ENV)
 
@@ -165,6 +172,8 @@ class ElevenLabsClient:
         wanted = name.strip().casefold()
         id_field = "voice_id" if what == "voice" else "model_id"
         matches = [r for r in rows if r["name"].strip().casefold() == wanted]
+        if not matches and what == "voice":      # a unique "Name - description" voice may be asked for by its first name
+            matches = [r for r in rows if r["name"].strip().casefold().split(" - ")[0] == wanted]
         if not matches:
             raise ElevenLabsError(f"No {what} named {name!r} in this ElevenLabs account. Add it to the account or set {env_name}.")
         if len(matches) > 1:

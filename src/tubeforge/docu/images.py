@@ -227,3 +227,40 @@ def collect(requests: list[ImageRequest], provider: ImageProvider, folder: Path,
 
 def is_placeholder(path: Path) -> bool:
     return path.with_suffix(".placeholder").exists()
+
+
+class CatalogedProvider:
+    """Wrap any image provider with the image library: a prompt that was already drawn is copied from the library (no new
+    generation, ``last_reused`` is True so the caller does not spend budget); a new picture is added to the library with its
+    prompt, so it is never paid for twice."""
+
+    def __init__(self, inner: ImageProvider, catalog=None, *, source: str = "ai", topic: str | None = None, used_by: str | None = None) -> None:
+        from tubeforge.assets.image_catalog import ImageCatalog
+        self.inner, self.catalog = inner, catalog or ImageCatalog()
+        self.name, self.source, self.topic, self.used_by = f"cataloged-{getattr(inner, 'name', 'provider')}", source, topic, used_by
+        self.last_reused = False
+        self.reused = 0
+
+    def get(self, request: ImageRequest, folder: Path) -> Path:
+        import shutil
+
+        from tubeforge.assets.image_catalog import prompt_hash
+        self.last_reused = False
+        existing = find_existing(folder, request)
+        model = getattr(self.inner, "name", None)
+        digest = prompt_hash(request.prompt, model)
+        if existing is None:
+            hit = self.catalog.get_by_prompt_hash(digest)
+            source = self.catalog.abs_path(hit) if hit else None
+            if hit and source and source.is_file():
+                folder.mkdir(parents=True, exist_ok=True)
+                target = folder / f"{request.id}{source.suffix}"
+                shutil.copyfile(source, target)
+                self.last_reused, self.reused = True, self.reused + 1
+                if self.used_by:
+                    self.catalog.mark_used(hit.sha256, self.used_by)
+                return target
+        path = existing or self.inner.get(request, folder)
+        record, _ = self.catalog.add(path, {"source": self.source, "provider": model, "model": model, "prompt": request.prompt,
+                                            "topic": self.topic, "used_by": [self.used_by] if self.used_by else []})
+        return path
