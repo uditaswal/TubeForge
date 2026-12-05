@@ -9,7 +9,7 @@ auth:
   secure_cookies: false
 database:
   url: "sqlite:///./data/tubeforge.db"
-  busy_timeout_ms: 5000
+  busy_timeout_ms: 30000
 pipeline:
   content_provider: "fake"
   voice_provider: "fake"

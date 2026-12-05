@@ -5,7 +5,7 @@ app:
   port: 8080
 database:
   url: "sqlite:///./data/tubeforge.db"
-  busy_timeout_ms: 5000
+  busy_timeout_ms: 30000
 pipeline:
   content_provider: "fake" # Test offline first. Production supports codex + piper together.
   voice_provider: "fake"
