@@ -145,3 +145,30 @@ def test_unselectable_pipeline_is_reported_with_a_reason(client, monkeypatch):
     data = client.get('/api/batch-queue/presets').json()
     assert data['mahabharat-epic']['selectable'] is False and 'not selectable' in data['mahabharat-epic']['reason']
     assert data['standard']['selectable'] is True
+
+
+def test_queue_survives_mixed_naive_and_aware_timestamps(client):
+    """Jobs can come back with naive (SQLite) and aware created_at values; ordering must not crash on the mix."""
+    import dataclasses
+    from datetime import UTC
+    runtime = client.app.state.runtime
+    client.post('/api/batch-plans/produce', json={'ids': ['s1', 's2', 's3']})
+    real_get = runtime.jobs.get
+    seen = []
+
+    def mixed_get(job_id):
+        job = real_get(job_id)
+        base = job.created_at.replace(tzinfo=None) if job.created_at else None
+        stamp = base if len(seen) % 2 == 0 else (base.replace(tzinfo=UTC) if base else None)
+        seen.append(job_id)
+        try:
+            return job.model_copy(update={'created_at': stamp})
+        except AttributeError:
+            return dataclasses.replace(job, created_at=stamp)
+
+    runtime.jobs.get = mixed_get
+    try:
+        response = client.get('/api/batch-queue?plan_id=epic')
+    finally:
+        runtime.jobs.get = real_get
+    assert response.status_code == 200 and response.json()['totals']['queued'] == 3

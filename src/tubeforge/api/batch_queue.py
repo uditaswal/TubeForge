@@ -151,6 +151,8 @@ def register_batch_queue_routes(app, runtime):
                 try:
                     job = runtime.jobs.get(row['job_id'])
                     state, failure, created = job.state.value, job.failure_message, job.created_at
+                    if created is not None and created.tzinfo is None:
+                        created = created.replace(tzinfo=UTC)   # SQLite returns naive UTC timestamps
                 except KeyError:
                     state, failure = 'cancelled', 'The linked generation no longer exists.'
             short = row['short']
