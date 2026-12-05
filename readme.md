@@ -14,6 +14,10 @@ The review screen can prepare a destination draft from an approved video.
 
 ![Prepare a publishing draft with a sample account](docs/images/prepare-draft-demo.png)
 
+The Studio start page, from the same isolated demo (no accounts or publishing data):
+
+![Studio start page](docs/images/studio-demo.png)
+
 ## What you can do
 
 - Create 30–120 second Shorts with local narration, captions, visuals and audio.
@@ -93,6 +97,46 @@ For YouTube, create a Google Cloud OAuth client, enable YouTube Data API v3 in t
 
 Instagram requires a Meta app configured for Instagram Login, a Professional account, the required permissions and a browser-reachable HTTPS callback. Account connection and Instagram publishing are separate stages. The current publishing worker does not enable Instagram delivery. See [platform integrations](docs/operations/platform-integrations.md) for details and current limitations.
 
+## Image library
+
+Every AI-generated, downloaded stock or uploaded image is saved once in a catalogue (by SHA-256, with prompt, provider, licence, creator, tags and where it was used), so a picture that already exists is reused instead of paid for again. The dashboard's **Images** page (`/library/images`) is a read-only browser over it; `scripts/asset_catalog.py` imports and queries it from the command line. The Illustrated stills generator (`scripts/illustrated_stills.py`) checks the catalogue by prompt before it generates; other generators are not wired yet. See [image library](docs/asset-library.md).
+
+![Images page with the detail dialog open (sample images and prompts)](docs/images/library-images-demo.png)
+
+On a phone-width screen the grid stays two columns wide:
+
+![Images page at phone width](docs/images/library-images-demo-mobile.png)
+
+## Narration connectors (optional, paid)
+
+Besides the local Kokoro and Piper voices, two cloud voices are available, both off unless called and both capped per month on `/settings` (cached repeats are free and not counted):
+
+- **Google Chirp 3 HD** (default voice `hi-IN-Chirp3-HD-Enceladus`): put `GOOGLE_TTS_API_KEY` in `.env`; the Text-to-Speech API must be enabled for its project.
+- **ElevenLabs** (voice `Viraj`, model `Eleven v4`): put `ELEVENLABS_API_KEY` in `.env`. On the free plan library voices are refused over the API (HTTP 402) and a key without `user_read`/`models_read` cannot list quota or models.
+
+```bash
+python scripts/tts_check.py --google        # free GET-only check; never prints a key (--elevenlabs for the other)
+python scripts/tts_lines.py --provider google --script script.json --out DIR --lines 1 2   # billed unless cached
+```
+
+The Google and ElevenLabs rows on the Settings page, as shown in the demo:
+
+![Voice rows on the Settings page](docs/images/settings-voice-demo.png)
+
+Details, request shapes and every variable: [narration connectors](docs/tts-connectors.md).
+
+## Caption sync
+
+Illustrated Cuts times each caption phrase from the aligned narration words (shared local Whisper stage) instead of a character-count split; phrases without a measured word fall back to an estimate and are logged. `scripts/caption_sync_check.py` prints the schedule for a rendered voice file and timeline. See [caption sync](docs/caption-sync.md).
+
+## Protecting `data/`
+
+`data/` holds the database, backups, caches of paid calls, stored art, proofs and supplied music, and in a worktree it is a symlink to the main checkout. Never delete through it by hand: `scripts/safe_clean.py` deletes scratch paths only (under `$HOME/tmp`, `data/tmp`, `data/scratch`), is a dry run unless you pass `--yes`, and refuses protected folders and symlinks. See [data protection](docs/data-protection.md) and [testing layout](docs/testing-layout.md).
+
+## Scripts
+
+Developer and operator tools (stack control, runners, renders, checks, catalogue, TTS, cleanup) are indexed with their inputs and an example command in [scripts/README.md](scripts/README.md). To regenerate the demo screenshots above against a throwaway database, run `PYTHONPATH=src python scripts/readme_screenshots.py`.
+
 ## Logs and troubleshooting
 
 Application logs are stored in `data/logs/`. The web service records dashboard and account connection activity, the worker records pipeline activity, and the scheduler, publisher and Claude runner each have their own logs.
@@ -144,6 +188,10 @@ Dashboard passwords are hashed and connected-account credentials are encrypted. 
 | Long-form scripts | [docs/operations/long-form-scripts.md](docs/operations/long-form-scripts.md) |
 | Account and platform setup | [docs/operations/platform-integrations.md](docs/operations/platform-integrations.md) |
 | Settings | [docs/settings.md](docs/settings.md) |
+| Narration connectors (Google, ElevenLabs) | [docs/tts-connectors.md](docs/tts-connectors.md) |
+| Image library | [docs/asset-library.md](docs/asset-library.md) |
+| Caption sync | [docs/caption-sync.md](docs/caption-sync.md) |
+| Data protection and testing layout | [docs/data-protection.md](docs/data-protection.md), [docs/testing-layout.md](docs/testing-layout.md) |
 | Logging | [docs/operations/logging.md](docs/operations/logging.md) |
 | Security | [SECURITY.md](SECURITY.md) |
 

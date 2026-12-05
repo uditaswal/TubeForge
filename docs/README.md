@@ -13,6 +13,11 @@ Start with the [project README](../readme.md). Current operational guides are li
 - [Codex runner as a user service, no sudo](deploy/codex-runner-user.md) and [the root-owned system runner](deploy/codex-runner-runtime.md)
 - [Word stress for the narrator](voice-emphasis.md) and [Google voice connector and choice](google-voice.md)
 - [Virality research for story scripts](virality-research.md)
+- [tts-connectors.md](tts-connectors.md) — Google Chirp 3 HD and ElevenLabs narration: env vars, caps, `scripts/tts_check.py`, `scripts/tts_lines.py`
+- [asset-library.md](asset-library.md) — image catalogue, `scripts/asset_catalog.py` and the Images page
+- [caption-sync.md](caption-sync.md) — Illustrated captions timed from aligned narration, `scripts/caption_sync_check.py`
+- [data-protection.md](data-protection.md) — what lives in `data/` and `scripts/safe_clean.py`
+- [testing-layout.md](testing-layout.md) — where tests and experiments go, how to run one
 
 - [Reference-video intake operator workflow](operations/reference-intake.md) and [LF1 acceptance evidence](long-form-lf1-review.md) — real metadata/caption intake, supplied transcript fallback and immutable review; video generation remains a later phase
 - [Importing finished videos into Generations](importing-videos.md) — `scripts/import_videos.py` manifest tool, read-only entries, backup, undo

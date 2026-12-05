@@ -2,7 +2,7 @@
 
 Every AI-generated, downloaded stock or uploaded image is saved once, catalogued and reusable, so a picture that
 already exists is never paid for again. Status: **IMPLEMENTED** (catalogue, CLI, read-only dashboard page); the
-pipeline does not call it yet (see "Not wired").
+Illustrated Cuts stills use it (see "Wired"); other generators do not yet.
 
 - Code: `src/tubeforge/assets/image_catalog.py` (imports nothing from the pipeline). CLI: `scripts/asset_catalog.py`
   (each subcommand is documented in its docstring). Page: `/library/images` ("Images" in the System nav group),
@@ -36,6 +36,8 @@ prompt, licence, creator and attribution. Files are served only by 64-hex sha256
 (`/api/library/images`, `/{sha}`, `/{sha}/thumb`, `/{sha}/file`); no client path reaches the filesystem. A running
 dashboard needs a restart to show the page (`scripts/restart_stack.sh`).
 
-## Not wired
-The generators (Gemini stills, Pixabay/Openverse downloads) do not yet call `get_by_prompt_hash`/`add`. That is the
-next step; the existing stills were imported without prompts because their manifests held none.
+## Wired
+`scripts/illustrated_stills.py` draws through `docu.images.CatalogedProvider`: a prompt already in the library is copied
+from it (no generation, no budget spent, logged as "reused from the image library"); a new picture is added with its prompt,
+provider and the job id in `used_by`. Not yet wired: the Gemini still generator and the Pixabay/Openverse downloads. The
+existing stills were imported without prompts because their manifests held none, so they are not found by prompt.

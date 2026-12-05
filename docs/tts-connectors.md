@@ -55,3 +55,10 @@ connector refuses brackets. Put word pronunciations in `config/pronunciations.js
 - Billing is per character. Google's cap counts the text of each Chirp line; ElevenLabs counts the text only.
 - Listing voices, models, and quota is free. A cache hit is free.
 - Nothing runs automatically: a script or the app must call the connector.
+
+## ElevenLabs account limits (measured 6 Dec)
+- The free plan answers **402 paid_plan_required** for library voices through the API (the default voice "Viraj - Energetic, Clear Narrator"
+  is one). Premade voices work; a paid plan is needed for Viraj.
+- The key used for the check had no `user_read` or `models_read`, so the quota check fails with 401. Voice listing and text-to-speech work.
+  Without `models_read` the model "Eleven v4" resolves to its measured id `eleven_v4`.
+- The voice is looked up by full name or by a unique first name; set `ELEVENLABS_VOICE_ID` when two voices share a first name.
