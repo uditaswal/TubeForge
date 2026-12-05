@@ -1,0 +1,4 @@
+{
+  "_about": "Chirp 3 HD pronunciations (google_tts.py). Each key is a phrase as it appears in the text; value is an IPA or X-SAMPA pronunciation, either a string (IPA) or {\"pronunciation\": \"...\", \"encoding\": \"ipa\" | \"x-sampa\"}. One entry per line: a line with two applicable entries is refused. Empty until the operator adds words.",
+  "entries": {}
+}

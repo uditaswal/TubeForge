@@ -1,12 +1,18 @@
-"""Optional Google Cloud text-to-speech (Gemini TTS) by API key: a paid external API, off by default.
+"""Optional Google Cloud text-to-speech by API key: a paid external API, off by default.
+
+Two voices share this module and one cache, ledger and cap:
+- Gemini TTS (``VoiceConfig``, ``synthesize``): the Kahani narrator, with a speaking-style prompt and ``voice.modelName``.
+- Chirp 3 HD (``synthesize_chirp``): default Hindi voice ``hi-IN-Chirp3-HD-Enceladus``, plain text, no prompt or model. Used by the
+  connector scripts (``scripts/tts_lines.py``, ``scripts/tts_check.py``).
 
 Rules this module enforces (plan T12, AGENTS.md "no paid API without approval"):
 - The key comes from ``GOOGLE_TTS_API_KEY`` and is sent only in the ``x-goog-api-key`` header, never in a URL, a log line, a cache file,
   an artifact or an error message. API key only: no OAuth, no service account.
-- Every synthesis is cached by a hash of (text, language, model, voice, prompt, rate), so a retry or a re-render never bills twice.
+- Every synthesis is cached by a hash of its request, so a retry or a re-render never bills twice. A cache hit makes no call.
 - Every billed call is counted in a ledger; a monthly character cap (a Setting) refuses the call instead of billing. ``KahaniTts`` then
   falls back to the local Kokoro voice for that sentence and records a visible note: never a silent bill.
-- The request shape is the operator-supplied one (LINEAR16, ``input.prompt`` + ``input.text``, ``voice.modelName``).
+- The Gemini request shape is the operator-supplied one (LINEAR16, ``input.prompt`` + ``input.text``, ``voice.modelName``). The Chirp shape is
+  ``{"input": {"text"}, "voice": {"languageCode", "name"}, "audioConfig": {"audioEncoding": "LINEAR16", "speakingRate": 1.0}}``.
 """
 from __future__ import annotations
 
@@ -35,6 +41,8 @@ PRICING_URL = "https://cloud.google.com/text-to-speech/pricing"
 DEFAULT_CAP = 20_000
 PREVIEW_TEXT = "नमस्ते, यह आवाज़ का एक छोटा सा नमूना है।"
 MAX_TEXT_CHARS = 5_000
+CHIRP_VOICE = "hi-IN-Chirp3-HD-Enceladus"     # default Hindi Chirp 3 HD voice (Cloud Text-to-Speech v1 voice name)
+CHIRP_LANGUAGE = "hi-IN"
 _LANG = re.compile(r"^[a-z]{2,3}-[A-Z]{2}$")
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
 
@@ -127,6 +135,56 @@ def cache_key(text: str, config: VoiceConfig) -> str:
                                      ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
+def chirp_cache_key(text: str, voice: str, language_code: str, speaking_rate: float, applied: list | tuple = ()) -> str:
+    """A key that can never equal a Gemini key: the first field names the request family. ``applied`` is the lexicon entries that
+    change this text (``applicable_pronunciations``), so editing an entry that does not occur in the line keeps its cache."""
+    return hashlib.sha256(json.dumps(["chirp3-hd", text, language_code, voice, round(float(speaking_rate), 3),
+                                      [list(entry) for entry in applied]], ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+# --- Chirp 3 HD pronunciation lexicon -------------------------------------------------------------------------------------------------------
+# Google's Chirp 3 HD page (docs.cloud.google.com/text-to-speech/docs/chirp3-hd) says it supports custom pronunciations as IPA or X-SAMPA
+# for words in the input text, given as ``input.custom_pronunciations`` with ``phrase``, ``phonetic_encoding`` and ``pronunciation``, and that
+# bracket tags are not pronunciation markup (only ``[pause ...]`` works, and only in the ``markup`` field). It does not say how several
+# pronunciations combine in one request, and the page's example shows one object, so a line with more than one applicable entry is refused.
+# SSML is not used: it is documented for synchronous requests only and is not needed for word-level pronunciation.
+PRONUNCIATIONS_PATH = Path(__file__).resolve().parents[4] / "config" / "pronunciations.json"
+_ENCODINGS = {"ipa": "PHONETIC_ENCODING_IPA", "x-sampa": "PHONETIC_ENCODING_X_SAMPA"}
+_BRACKETS = re.compile(r"[\[\]]")
+
+
+def pronunciations_path() -> Path:
+    return Path(os.environ.get("TUBEFORGE_PRONUNCIATIONS", str(PRONUNCIATIONS_PATH)))
+
+
+def load_lexicon(path: Path | None = None) -> dict[str, tuple[str, str]]:
+    """``{"phrase": "pronunciation"}`` or ``{"phrase": {"pronunciation": ..., "encoding": "ipa" | "x-sampa"}}`` -> {phrase: (pronunciation, encoding)}.
+    A missing file is an empty lexicon. A malformed file is refused, never silently ignored."""
+    path = path or pronunciations_path()
+    if not path.is_file():
+        return {}
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8")).get("entries", {})
+    except (ValueError, AttributeError) as error:
+        raise GoogleTtsError(f"{path.name} is not valid JSON with an \"entries\" object.") from error
+    lexicon: dict[str, tuple[str, str]] = {}
+    for phrase, value in raw.items():
+        if isinstance(value, str):
+            pron, encoding = value, "ipa"
+        elif isinstance(value, dict):
+            pron, encoding = value.get("pronunciation", ""), str(value.get("encoding", "ipa")).lower()
+        else:
+            raise GoogleTtsError(f"Pronunciation for {phrase!r} must be a string or an object.")
+        if not phrase.strip() or len(phrase) > 100 or not pron.strip() or len(pron) > 200 or encoding not in _ENCODINGS:
+            raise GoogleTtsError(f"Pronunciation entry {phrase!r} needs a phrase (up to 100 characters), a pronunciation (up to 200) and encoding ipa or x-sampa.")
+        lexicon[phrase] = (pron.strip(), encoding)
+    return lexicon
+
+
+def applicable_pronunciations(text: str, lexicon: dict[str, tuple[str, str]]) -> list[tuple[str, str, str]]:
+    return sorted((phrase, pron, enc) for phrase, (pron, enc) in lexicon.items() if phrase in text)
+
+
 class Ledger:
     """Append-only count of billed characters, one JSON line per billed call (no text, no key)."""
 
@@ -198,6 +256,11 @@ def decode_wav(wav: bytes) -> tuple[np.ndarray, int]:
     return samples, int(rate)
 
 
+def _seconds(wav: bytes) -> float:
+    with wave.open(io.BytesIO(wav), "rb") as source:
+        return round(source.getnframes() / source.getframerate(), 2)
+
+
 class GoogleTtsClient:
     def __init__(self, root: Path, *, api_key: Callable[[], str | None] | None = None, transport: Transport | None = None,
                  clock: Callable[[], datetime] | None = None, cap: Callable[[], int] | None = None, endpoint: str = ENDPOINT,
@@ -224,27 +287,90 @@ class GoogleTtsClient:
     def synthesize(self, text: str, config: VoiceConfig) -> Synthesis:
         text = text.strip()
         config = config.validated()
-        if not text:
-            raise GoogleTtsError("There is no text to speak.")
-        if len(text) > MAX_TEXT_CHARS:
-            raise GoogleTtsError(f"Google voice takes at most {MAX_TEXT_CHARS} characters at once.")
+        self._check_text(text)
         key = cache_key(text, config)
-        path = self.cache_dir / f"{key}.wav"
-        if path.is_file():
-            return Synthesis(path.read_bytes(), True, 0)            # a cache hit never calls Google and is never counted
-        secret = (self._key() or "").strip()
-        if not secret:
-            raise GoogleTtsKeyMissing("GOOGLE_TTS_API_KEY is not set, so the Google voice cannot be used.")
+        cached = self._cached(key)
+        if cached is not None:
+            return cached                                           # a cache hit never calls Google and is never counted
+        secret = self._secret()
         needed = len(text) + len(config.prompt)
-        now = self._clock()
-        used, cap = self.ledger.month_total(now), int(self._cap())
-        if used + needed > cap:
-            raise GoogleTtsCapExceeded(used, cap, needed)           # never a silent bill
+        now = self._check_cap(needed)
         body = json.dumps({
             "audioConfig": {"audioEncoding": "LINEAR16", "pitch": 0, "speakingRate": config.speaking_rate},
             "input": {"prompt": config.prompt, "text": text},
             "voice": {"languageCode": config.language_code, "modelName": config.model_name, "name": config.voice_name},
         }, ensure_ascii=False).encode("utf-8")
+        wav = self._post_audio(body, secret)
+        return self._store(key, wav, needed, now)
+
+    def synthesize_chirp(self, text: str, voice: str = CHIRP_VOICE, language_code: str = CHIRP_LANGUAGE, speaking_rate: float = 1.0,
+                         lexicon: dict[str, tuple[str, str]] | None = None) -> Synthesis:
+        """One Chirp 3 HD line. Same key, cache, cap and ledger as ``synthesize``; billed per character of ``text``.
+
+        Pronunciations come from the lexicon (default ``config/pronunciations.json``), never from bracket notes in the text."""
+        text = text.strip()
+        self._check_text(text)
+        if _BRACKETS.search(text):
+            raise GoogleTtsError("Chirp 3 HD does not read bracket notes such as [whisper]; put the pronunciation in config/pronunciations.json instead.")
+        if not _LANG.match(language_code):
+            raise GoogleTtsError("Language must look like hi-IN.")
+        if not _NAME.match(voice):
+            raise GoogleTtsError("Voice name may use letters, digits, dots, dashes and underscores (up to 80 characters).")
+        if not 0.5 <= float(speaking_rate) <= 2.0:
+            raise GoogleTtsError("Speaking rate must be between 0.5 and 2.0.")
+        rate = round(float(speaking_rate), 3)
+        lexicon = load_lexicon() if lexicon is None else lexicon
+        applied = applicable_pronunciations(text, lexicon)
+        if len(applied) > 1:
+            raise GoogleTtsError(f"This line has {len(applied)} pronunciation entries ({', '.join(p for p, _, _ in applied)}); Chirp 3 HD takes one per "
+                                 "request in the documented shape, so keep one of them in a line.")
+        key = chirp_cache_key(text, voice, language_code, rate, applied)
+        cached = self._cached(key)
+        if cached is not None:
+            return cached
+        secret = self._secret()
+        needed = len(text)
+        now = self._check_cap(needed)
+        request_input: dict = {"text": text}
+        if applied:
+            phrase, pron, enc = applied[0]
+            request_input["custom_pronunciations"] = {"phrase": phrase, "phonetic_encoding": _ENCODINGS[enc], "pronunciation": pron}
+        body = json.dumps({
+            "input": request_input,
+            "voice": {"languageCode": language_code, "name": voice},
+            "audioConfig": {"audioEncoding": "LINEAR16", "speakingRate": rate},
+        }, ensure_ascii=False).encode("utf-8")
+        wav = self._post_audio(body, secret)
+        meta = {"provider": "google-cloud-tts", "api": "text:synthesize v1", "model": "chirp3-hd", "voice": voice, "language": language_code,
+                "speaking_rate": rate, "characters": needed, "seconds": _seconds(wav),
+                "pronunciations": [{"phrase": p, "encoding": e, "pronunciation": pr} for p, pr, e in applied]}
+        return self._store(key, wav, needed, now, meta)
+
+    @staticmethod
+    def _check_text(text: str) -> None:
+        if not text:
+            raise GoogleTtsError("There is no text to speak.")
+        if len(text) > MAX_TEXT_CHARS:
+            raise GoogleTtsError(f"Google voice takes at most {MAX_TEXT_CHARS} characters at once.")
+
+    def _cached(self, key: str) -> Synthesis | None:
+        path = self.cache_dir / f"{key}.wav"
+        return Synthesis(path.read_bytes(), True, 0) if path.is_file() else None
+
+    def _secret(self) -> str:
+        secret = (self._key() or "").strip()
+        if not secret:
+            raise GoogleTtsKeyMissing("GOOGLE_TTS_API_KEY is not set, so the Google voice cannot be used.")
+        return secret
+
+    def _check_cap(self, needed: int) -> datetime:
+        now = self._clock()
+        used, cap = self.ledger.month_total(now), int(self._cap())
+        if used + needed > cap:
+            raise GoogleTtsCapExceeded(used, cap, needed)           # never a silent bill
+        return now
+
+    def _post_audio(self, body: bytes, secret: str) -> bytes:
         status, payload = self._transport(self.endpoint, {"content-type": "application/json; charset=utf-8", "x-goog-api-key": secret}, body, self.timeout)
         if status != 200:
             raise GoogleTtsError(self._failure(status, payload, secret))
@@ -253,10 +379,17 @@ class GoogleTtsClient:
         except (ValueError, KeyError, TypeError) as error:
             raise GoogleTtsError("Google answered without usable audio.") from error
         decode_wav(wav)                                              # refuse anything that is not 16-bit WAV before caching it
+        return wav
+
+    def _store(self, key: str, wav: bytes, needed: int, now: datetime, meta: dict | None = None) -> Synthesis:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
+        path = self.cache_dir / f"{key}.wav"
         tmp = path.with_suffix(".tmp")
         tmp.write_bytes(wav)
         tmp.replace(path)
+        if meta is not None:                                         # sidecar: metadata only, never the key
+            sidecar = self.cache_dir / f"{key}.json"
+            sidecar.write_text(json.dumps({**meta, "created": now.isoformat(timespec="seconds")}, ensure_ascii=False, indent=1), encoding="utf-8")
         self.ledger.add(needed, now)
         return Synthesis(wav, False, needed)
 

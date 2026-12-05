@@ -298,6 +298,9 @@ DEFINITIONS: tuple[Definition, ...] = (
     Definition("google_tts.monthly_char_cap", "Google voice (paid, optional)", "Most characters sent to Google per month",
                "Counts the text plus the speaking-style line of every billed call; cached repeats are free and not counted. When the next call would pass this limit it is refused and Kokoro "
                "is used, never a silent bill. Applies to the next call.", "int", lambda s: 20_000, 0, 5_000_000),
+    Definition("elevenlabs_tts.monthly_char_cap", "ElevenLabs voice (paid, optional)", "Most characters sent to ElevenLabs per month",
+               "Counts the characters of every billed call (the text only); cached repeats are free and not counted. When the next call would pass this limit it is refused "
+               "before it is sent, never a silent bill. Applies to the next call.", "int", lambda s: 10_000, 0, 5_000_000),
     Definition("worker.retry_base_seconds", "Retries", "First wait before a retry (seconds)",
                "After a temporary failure the worker waits this long, then twice as long each time, up to the cap below.",
                "int", lambda s: s.worker.retry_base_seconds, 1, 3600),
