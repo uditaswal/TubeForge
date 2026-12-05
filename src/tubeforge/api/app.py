@@ -1385,6 +1385,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_settings_routes(app, runtime)
     from tubeforge.api.watermark_ui import register_watermark_routes
     register_watermark_routes(app, runtime)
+    from tubeforge.api.image_library import register_image_library_routes
+    register_image_library_routes(app, runtime)
     from tubeforge.api.reference_intake import register_reference_routes
     register_reference_routes(app, runtime, application_settings, routing_policy)
     from tubeforge.api.long_form import register_long_form_routes

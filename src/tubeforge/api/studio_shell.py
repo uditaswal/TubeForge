@@ -19,6 +19,7 @@ STUDIO_NAV_ITEMS = [
     ("accounts", "/#accounts", "Accounts"),
     ("media", "/#media", "Media tools"),
     ("publishing", "/#publishing", "Publishing"),
+    ("images", "/library/images", "Images"),
     ("settings", "/settings", "Settings"),
 ]
 
