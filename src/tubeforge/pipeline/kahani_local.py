@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from tubeforge.core.errors import ProviderValidationError
+from tubeforge.media import hindi_pronunciation
 from tubeforge.media import word_timing as alignment
 from tubeforge.rendering.kahani import hyperframes_renderer
 
@@ -61,11 +62,16 @@ class KahaniLocalProducer:
         if cancelled():
             from tubeforge.rendering.shorts.encode import RenderCancelled
             raise RenderCancelled('cancelled before Kahani models load')
-        tts = kahani_short.kokoro_hindi_tts(Path(self.kokoro.model_path), Path(self.kokoro.voices_path))
+        pronunciation_enabled = self.kokoro.kahani_hindi_pronunciation
+        tts = kahani_short.kokoro_hindi_tts(
+            Path(self.kokoro.model_path), Path(self.kokoro.voices_path),
+            hindi_pronunciation=pronunciation_enabled,
+        )
         aligner = alignment.WhisperLineAligner(str(model), threads=threads)
         with browser_environment() as env:
             renderer = hyperframes_renderer.HyperFramesRenderer(hyperframes_bin=binary, node_path=node_path,
                 cancelled=cancelled, env=env)
             kahani_short.produce(plan, folder, sources=sources, tts=tts, aligner=aligner, renderer=renderer,
                                  ffmpeg=self.ffmpeg, cancelled=cancelled, alignment_budget_seconds=budget,
-                                 music_selection=music_selection)
+                                 music_selection=music_selection,
+                                 voice_profile=hindi_pronunciation.PROFILE if pronunciation_enabled else None)

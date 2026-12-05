@@ -125,3 +125,14 @@ Batch plans has a per-plan **Resume missed production days after downtime** chec
 `kahani.music_decode_timeout_seconds` bounds decoding of an explicit local catalogue track (default 60 seconds, editable 5–600). The existing reader uses the value at the next music stage without restart. Changed or missing selected files fail rather than substitute music.
 
 `HYPERFRAMES_BROWSER_PATH` selects an already installed Chromium executable for HyperFrames capture; restart the worker after changing it. This avoids a managed-browser download when running under an arbitrary container UID. Child browser config/cache directories use task-local scratch and are cleaned after production; HOME is unchanged.
+
+## Kahani Hindi pronunciation profile
+
+The worker uses standard Kokoro Hindi unless `pipeline.kokoro.kahani_hindi_pronunciation`
+is set to `true` in its YAML configuration. Restart the worker after changing its
+configuration. Newly produced Kahani Shorts then use a local, speech-only profile
+that expands the supported Hinglish loanwords, applies explicit Kokoro phonemes
+to the three variants of “आठ”, and adds a 140 ms pause between comma-separated
+clauses. The original script remains the caption and alignment input. The audio
+provenance records `hindi-pronunciation-v1`, and the changed video needs exact
+review before delivery.

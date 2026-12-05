@@ -84,11 +84,13 @@ class KahaniError(ValueError):
     pass
 
 
-def kokoro_hindi_tts(model_path: Path, voices_path: Path) -> Tts:
+def kokoro_hindi_tts(model_path: Path, voices_path: Path, *, hindi_pronunciation: bool = False) -> Tts:
     """Local Kokoro (Hindi voices hf_alpha, hf_beta, hm_omega, hm_psi). Loaded lazily; the engine is shared (media/voice.py)."""
     from tubeforge.media import voice as shared_voice
 
-    return shared_voice.kokoro_tts(model_path, voices_path, speed=1.08, lang="hi")
+    return shared_voice.kokoro_tts(
+        model_path, voices_path, speed=1.08, lang="hi", hindi_pronunciation=hindi_pronunciation,
+    )
 
 
 def _trim(samples: np.ndarray, rate: int, threshold: float = 0.012) -> np.ndarray:
@@ -240,6 +242,7 @@ def produce(
     cancelled: Callable[[], bool] = lambda: False,
     alignment_budget_seconds: float = 600.0,
     voice_model_name: str = "kokoro-v1.0",
+    voice_profile: str | None = None,
     music_selection: MusicSelection | None = None,
 ) -> KahaniOutputs:
     from tubeforge.rendering.shorts.encode import RenderCancelled
@@ -328,6 +331,8 @@ def produce(
         "input_measurement": mastered["input_measurement"], "mastered_measurement": mastered["mastered_measurement"], "mastering": mastered["mastering"],
         "mix_sha256": hashlib.sha256(mix_wav.read_bytes()).hexdigest(),
     }
+    if voice_profile is not None:
+        provenance["voice_profile"] = voice_profile
     audio_provenance = mix_dir / "audio-provenance.json"
     audio_provenance.write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
     raw.unlink(missing_ok=True)

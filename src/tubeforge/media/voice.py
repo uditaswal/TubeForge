@@ -56,12 +56,17 @@ def language_for(voice: str) -> str:
     return "en-us"
 
 
-def kokoro_tts(model_path: Path, voices_path: Path, *, speed: float = 1.0, lang: str | None = None) -> Tts:
+def kokoro_tts(model_path: Path, voices_path: Path, *, speed: float = 1.0, lang: str | None = None,
+               hindi_pronunciation: bool = False) -> Tts:
     """A sentence synthesiser. ``lang`` fixes the language; ``None`` derives it from each voice id."""
     loaded = engine(model_path, voices_path)
 
     def speak(text: str, voice: str) -> tuple[np.ndarray, int]:
-        samples, rate = loaded.create(text, voice=voice, speed=speed, lang=lang or language_for(voice))
+        language = lang or language_for(voice)
+        if hindi_pronunciation and language == "hi":
+            from tubeforge.media import hindi_pronunciation as hindi
+            return hindi.synthesize(loaded, text, voice, speed)
+        samples, rate = loaded.create(text, voice=voice, speed=speed, lang=language)
         return np.asarray(samples, dtype=np.float32), int(rate)
 
     return speak
