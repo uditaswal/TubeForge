@@ -35,7 +35,7 @@ class DatabaseConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     url: str
-    busy_timeout_ms: int = Field(default=5000, ge=0, le=120_000)
+    busy_timeout_ms: int = Field(default=30_000, ge=0, le=120_000)
 
     @field_validator("url")
     @classmethod
