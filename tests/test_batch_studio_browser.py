@@ -80,8 +80,9 @@ def test_batch_studio_panels_responsive(tmp_path):
                 # Style preset: unavailable presets are disabled with a reason; choosing nothing is the default.
                 page.locator('#importStylePreset option[value="tech-explainer"]').wait_for(state='attached')
                 epic = page.locator('#importStylePreset option[value="mahabharat-epic"]')
-                assert epic.evaluate('o => o.disabled') and 'not available yet' in epic.inner_text(), epic.evaluate('o => o.outerHTML')
-                assert page.locator('#importStyle .style-unavail').inner_text().count('not available yet') >= 1
+                # Illustrated Cuts is selectable on Batch import now that its pipeline is installed.
+                assert not epic.evaluate('o => o.disabled'), epic.evaluate('o => o.outerHTML')
+                assert page.locator('#importStyle .style-unavail').is_hidden()
                 assert page.locator('#importStylePreset').input_value() == ''
                 page.locator('#importStylePreset').select_option('tech-explainer')
                 assert 'Audio:' in page.locator('#importStyle .style-note').inner_text()
@@ -141,6 +142,10 @@ def test_batch_studio_panels_responsive(tmp_path):
                 page.goto(base + '/#studio', wait_until='networkidle')
                 page.locator('#createStylePreset').wait_for(state='visible')
                 assert page.locator('#createStylePreset').input_value() == ''
+                gen_epic = page.locator('#createStylePreset option[value="mahabharat-epic"]')
+                gen_epic.wait_for(state='attached')
+                assert gen_epic.evaluate('o => o.disabled') and 'not available yet' in gen_epic.inner_text()   # batch-only for now
+                assert 'Batch plans' in page.locator('#createStylePreset').evaluate("s => s.parentElement.parentElement.querySelector('.style-unavail').innerText")
                 page.evaluate("document.querySelector('#createStylePreset').scrollIntoView({behavior: 'instant', block: 'center'})")
                 page.screenshot(path=str(evidence / 'generation-phone.png'), full_page=False)
                 page.set_viewport_size({'width': 1440, 'height': 1000})

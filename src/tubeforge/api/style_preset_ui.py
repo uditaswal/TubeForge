@@ -5,7 +5,7 @@ today). Choosing nothing keeps today's behaviour: the selector's value is then t
 """
 STYLE_PICKER_SCRIPT = r'''<style>
 .style-picker{display:grid;gap:6px;min-width:0;max-width:100%}
-.style-picker select{width:100%;max-width:100%;min-width:0;text-overflow:ellipsis}
+.style-picker select{width:100%;max-width:100%;min-width:0;text-overflow:ellipsis;min-height:44px;line-height:1.35;padding-block:9px}
 .style-picker label{display:grid;gap:4px;margin:0}
 .style-picker .style-note{margin:0;font-size:12px;line-height:1.5;color:var(--tf-muted);max-width:var(--tf-form)}
 .style-picker .style-note strong{color:var(--tf-text);font-weight:500}
