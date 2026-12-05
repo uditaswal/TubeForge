@@ -413,6 +413,17 @@ class JobRepository:
                 # A worker started for one kind of work leaves the other kind queued for a different worker.
                 clip_job = func.coalesce(func.json_extract(PipelineJobRecord.request_json, "$.production_mode"), "generated") == "source_clip"
                 eligible = and_(eligible, clip_job if job_kinds == "clips" else ~clip_job)
+            # An ordinary (non-batch) Illustrated Cuts job that reached Final ready waits for review: the Story publication
+            # stages need a timing map an illustrated video does not have. Batch illustrated jobs keep their QA claim above.
+            plain_link = aliased(TopicRecord)
+            eligible = and_(eligible, ~and_(
+                PipelineJobRecord.state == JobState.FINAL_READY.value,
+                func.json_extract(PipelineJobRecord.request_json, "$.prompt_version") == "m6-content-illustrated-v1",
+                ~exists(select(plain_link.id).where(
+                    plain_link.generation_job_id == PipelineJobRecord.id,
+                    func.json_extract(plain_link.options_json, "$.batch_plan.id").is_not(None),
+                ).correlate(PipelineJobRecord)),
+            ))
             eligible = and_(eligible, PipelineJobRecord.reference_only.is_(False))
             eligible = and_(eligible, ~and_(
                 func.json_extract(PipelineJobRecord.request_json,"$.clip_revision_id").is_not(None),

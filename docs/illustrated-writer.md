@@ -141,3 +141,7 @@ phrases (each line at most 24 characters), and every `image_prompt` is made to e
 narration script, sources, hooks, a prompt with no scene description, Devanagari captions, a word longer than 24 characters) are still rejected.
 Found live: the first two Mahabharat drafts were rejected for exactly these two slips and each cost a live call. Runners import this code at start:
 restart them after a change (`scripts/restart_stack.sh`).
+
+## Diagnosing a stuck SQLite write lock (5 Dec)
+
+Seen once: the worker idled while holding SQLite's write lock (kernel lock table showed the worker pid with a WRITE lock on `tubeforge.db-shm` range 120), so web writes such as login returned 500 and the worker's own claim query crashed with `database is locked`. A restart of the worker cleared it. Three offline reproductions did not leak the lock (a failed final stage, a slow render with a busy keepalive thread, repeated waiting-for-pictures back-offs), so the cause is not found yet. Next time, before restarting, dump every thread's stack: `docker compose kill -s SIGUSR1 worker` then `docker compose logs worker --since 2m` (the worker registers `faulthandler` on SIGUSR1). To find the holder: read `/proc/locks`, map the inode of `data/tubeforge.db-shm` to a pid (WRITE on range 120 is the WAL writer).

@@ -38,6 +38,11 @@ def main() -> None:
 
     signal.signal(signal.SIGINT, stop)
     signal.signal(signal.SIGTERM, stop)
+    try:  # `docker compose kill -s SIGUSR1 worker` prints every thread's stack to the log without stopping the worker
+        import faulthandler
+        faulthandler.register(signal.SIGUSR1, all_threads=True)
+    except (AttributeError, ValueError, OSError, RuntimeError):
+        pass
     try:
         while not stopping:
             intake = runtime.reference_intakes.run_once(worker.worker_id, cancelled=lambda: stopping)

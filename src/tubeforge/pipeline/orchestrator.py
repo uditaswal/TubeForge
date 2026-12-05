@@ -876,6 +876,8 @@ class PipelineOrchestrator:
             self._quality_gate(job, cancellation_requested)
             self._transition(job, JobState.FINAL_READY); return
         if job.state is JobState.FINAL_READY:
+            if pipeline_registry.is_illustrated(job.request):
+                return   # Illustrated finals wait for review; the Story publication stages need a timing map they do not have
             self._quality_gate(job, cancellation_requested)
             self._transition(job, JobState.PUBLICATION_PREPARING); return
         if job.state is JobState.PUBLICATION_PREPARING:

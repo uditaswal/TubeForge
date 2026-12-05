@@ -163,3 +163,25 @@ def test_missing_pictures_back_the_job_off_without_failing_or_consuming_retries(
     assert pending and (pending[0]['needed'], pending[0]['ready']) == (8, 3)
     assert worker.run_once() is None            # backed off: not claimed again until the wait is over
     assert Producer.attempts == 1
+
+
+def test_plain_illustrated_job_at_final_ready_waits_for_review_and_never_enters_the_story_stages(stack):
+    """"Retry as new" makes an ordinary job. At Final ready it used to be claimed and failed on a Story-only timing map."""
+    import sqlite3
+    client, runtime = stack
+    _, batch_job = _produce(client, runtime, style_preset='mahabharat-epic')
+    runtime.jobs.update_state(batch_job, JobState.CANCELLED)          # let the worker see only the ordinary job
+    job = runtime.jobs.create(uuid4().hex, runtime.jobs.get(batch_job).request)
+    runtime.jobs.update_state(job.id, JobState.FINAL_READY)
+    worker = WorkerService('plain-illustrated-worker', runtime.jobs, runtime.orchestrator)
+    for _ in range(3):
+        worker.run_once()
+    current = runtime.jobs.get(job.id)
+    assert current.state is JobState.FINAL_READY and current.failure_message is None and current.claim_owner is None
+    kinds = [e.event_type for e in runtime.events.list_for_job(job.id)]
+    assert 'job_claimed' not in kinds and 'job_error' not in kinds
+    connection = sqlite3.connect(runtime.database.engine.url.database, timeout=1)
+    try:
+        connection.execute('BEGIN IMMEDIATE'); connection.execute('ROLLBACK')   # no write lock is left behind
+    finally:
+        connection.close()
