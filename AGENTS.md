@@ -7,6 +7,7 @@ Rules enforced by hooks (`.pre-commit-config.yaml`) are listed once and not repe
 - Commit on `main`, push to any remote, force-push, or merge to `main` without explicit approval for that exact merge.
 - Publish to YouTube/Instagram, use paid external APIs, or make a live writer (Claude/Codex) call without the operator's go-ahead (state provider, calls and cost first).
 - Reset a script-attempt allowance, expose secrets, alter host networking/firewall, touch unrelated Docker workloads, delete unrelated user files, or run destructive DB operations outside the TubeForge test/local DB.
+- Delete anything under `data/` except through `scripts/safe_clean.py` (`docs/data-protection.md`).
 - Use `--no-verify` or add AI-attribution trailers (hook-enforced).
 
 ## Allowed without asking
