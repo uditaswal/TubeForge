@@ -213,3 +213,24 @@ def align_lines(
     sources = {w.source for w in out}
     method = "whisper-forced" if sources == {"whisper"} else "estimate" if sources == {"estimate"} else "mixed"
     return AlignmentResult(tuple(out), method, model_name if "whisper" in sources else None, tuple(reasons), round(time.monotonic() - started, 2))
+
+
+def align_local_lines(voice_wav: Path | None, lines: list[LineSpan], *,
+                      model_dir: Path | None = None, cache_root: Path = Path("data/benchmark/models"),
+                      audio_16k: np.ndarray | None = None, cancelled: Callable[[], bool] = lambda: False) -> AlignmentResult:
+    """Use an installed multilingual snapshot only. Reuse the normal per-line timing and fallback."""
+    import logging
+
+    log = logging.getLogger(__name__).warning
+    model, threads, budget = configured_options()
+    if model_dir is None:
+        snapshots = cache_root / f"models--Systran--faster-whisper-{model}" / "snapshots"
+        model_dir = next((p.parent for p in sorted(snapshots.glob("*/model.bin"), reverse=True)), None)
+    aligner = None
+    if model_dir is not None and (model_dir / "model.bin").is_file():
+        try:
+            aligner = WhisperLineAligner(str(model_dir.resolve()), threads=threads)
+        except (ImportError, OSError, ValueError, RuntimeError) as error:
+            log("Local caption aligner unavailable: %s", error)
+    return align_lines(voice_wav, lines, audio_16k=audio_16k, aligner=aligner, budget_seconds=budget,
+                       model_name=model, log=log, cancelled=cancelled)

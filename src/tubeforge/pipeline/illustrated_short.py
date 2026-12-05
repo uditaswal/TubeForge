@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from tubeforge.media import audio_presets, finish, mastering, mix as narration, speech
+from tubeforge.media import audio_presets, finish, mastering, mix as narration, speech, word_timing
 from tubeforge.media.preset_mix import Cut, apply_preset
 from tubeforge.pipeline.channel_safety import DISCLOSURE_TEXT
 from tubeforge.pipeline.kahani_short import KahaniOutputs, _music_bed
@@ -153,6 +153,7 @@ def produce(
     ffmpeg: str = "ffmpeg",
     cancelled: Callable[[], bool] = lambda: False,
     voice_model_name: str = "kokoro-v1.0",
+    alignment_cache: Path = Path("data/benchmark/models"),
     min_seconds: float = MIN_SECONDS,
     max_seconds: float = MAX_SECONDS,
 ) -> IllustratedOutputs:
@@ -202,9 +203,16 @@ def produce(
     mastered = narration.master_or_glue(raw, mix_wav, ffmpeg=ffmpeg, rate=SR, cancelled=cancelled)
 
     check_cancelled()
+    sentences = [text for scene in plan.scenes for text in writer.sentences(scene.narration)]
+    lines = [word_timing.LineSpan(text, a, b, scene)
+             for text, (a, b, scene) in zip(sentences, spans, strict=True)]
+    aligned = word_timing.align_local_lines(mix_dir / "voice.wav", lines, cache_root=alignment_cache, cancelled=cancelled)
+    cues = [(i, cue) for i, (scene, (a, b)) in enumerate(zip(plan.scenes, times, strict=True))
+            for cue in renderer.phrase_timings(scene.caption_lines, a, b, [w for w in aligned.words if w.scene == i], scene=i)]
+    events = [(cue.start, cue.end, cue.phrase.split("|")) for _, cue in cues]
     images = stills.collect_stills(plan, out / "stills", image_provider, max_images)
     silent = out / "silent.mp4"
-    renderer.render_silent(plan, shots, times, images, silent, width=width, height=height, fps=fps, ffmpeg=ffmpeg, cancelled=cancelled)
+    renderer.render_silent(plan, shots, times, images, silent, events=events, width=width, height=height, fps=fps, ffmpeg=ffmpeg, cancelled=cancelled)
     check_cancelled()
     final = out / "final.mp4"
     try:
@@ -227,7 +235,10 @@ def produce(
         "fps": fps, "duration": round(duration, 3), "visual_style": VISUAL_STYLE, "audio_preset": preset.id,
         "scenes": [{"id": i + 1, "start": round(a, 3), "end": round(b, 3)} for i, (a, b) in enumerate(times)],
         "shots": [{"start": round(s.start, 3), "dur": round(s.dur, 3), "scene": s.scene_index + 1, "framing": s.framing} for s in shots],
-        "voice_lines": [{"start": a, "end": b, "scene": c + 1} for a, b, c in spans],
+        "voice_lines": [{"start": line.start, "end": line.end, "scene": line.scene + 1, "text": line.text} for line in lines],
+        "captions": [{"scene": i + 1, "text": cue.phrase, "start": cue.start, "end": cue.end,
+                      "timing": cue.timing_source}
+                     for i, cue in cues],
     }, indent=1), encoding="utf-8")
     content_package = out / "content_package.json"
     content_package.write_text(json.dumps(build_content_package(plan, sources, preset.id), ensure_ascii=False, indent=2), encoding="utf-8")
