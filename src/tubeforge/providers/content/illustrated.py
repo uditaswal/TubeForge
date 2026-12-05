@@ -239,12 +239,76 @@ def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
+def _greedy_lines(words: list[str], width: int) -> list[str] | None:
+    lines, current = [], ""
+    for word in words:
+        if len(word) > width:
+            return None
+        if not current:
+            current = word
+        elif len(current) + 1 + len(word) <= width:
+            current += " " + word
+        else:
+            lines.append(current)
+            current = word
+    if current:
+        lines.append(current)
+    return lines
+
+
+def _fix_caption(phrase: Any) -> list[Any]:
+    """One caption phrase -> one or more phrases of exactly two lines, each at most MAX_CAPTION_CHARS: clean unsafe characters, then
+    re-wrap at word boundaries choosing a line width that gives an even number of balanced lines. Unfixable phrases are returned as they
+    came so the strict validator still rejects them."""
+    if not isinstance(phrase, str):
+        return [phrase]
+    from tubeforge.rendering.illustrated.schema import clean_caption_text
+    lines = [clean_caption_text(line) for line in phrase.split("|")]
+    lines = [line for line in lines if line]
+    if len(lines) == 2 and all(len(line) <= MAX_CAPTION_CHARS for line in lines):
+        return ["|".join(lines)]
+    words = " ".join(lines).split()
+    for width in range(MAX_CAPTION_CHARS, 9, -1):
+        wrapped = _greedy_lines(words, width) if words else None
+        if wrapped and len(wrapped) % 2 == 0:
+            return ["|".join(wrapped[i:i + 2]) for i in range(0, len(wrapped), 2)]
+    return [phrase]
+
+
+def auto_repair(data: Any) -> Any:
+    """Fix only mechanical draft slips before validation, with no extra model call: caption phrases are cleaned and re-wrapped into
+    balanced two-line phrases, and every image_prompt is made to end with the exact art-style suffix. Anything else (scene count,
+    narration, sources, hooks, a prompt with no scene description) is left for the strict validator, so a genuinely wrong draft is
+    still rejected. Never raises."""
+    try:
+        if not isinstance(data, dict) or not isinstance(data.get("scenes"), list):
+            return data
+        scenes = []
+        for scene in data["scenes"]:
+            if isinstance(scene, dict) and isinstance(scene.get("caption_lines"), list):
+                phrases: list[Any] = []
+                for phrase in scene["caption_lines"]:
+                    phrases.extend(_fix_caption(phrase))
+                scene = {**scene, "caption_lines": phrases}
+            prompt = scene.get("image_prompt") if isinstance(scene, dict) else None
+            if isinstance(prompt, str) and prompt.strip():
+                body = prompt.rpartition(ART_STYLE_SUFFIX)[0] if ART_STYLE_SUFFIX in prompt else prompt
+                body = body.rstrip(" ,.:;\n\t")
+                if body and not prompt.rstrip().endswith(ART_STYLE_SUFFIX):
+                    scene = {**scene, "image_prompt": f"{body}, {ART_STYLE_SUFFIX}"}
+            scenes.append(scene)
+        return {**data, "scenes": scenes}
+    except Exception:  # repair is best effort; the validator below stays the authority
+        return data
+
+
 def validate_output(
     raw: str | dict[str, Any], *, sources: Sequence[SourceReference], verified_sources_required: bool = True,
 ) -> tuple[IllustratedPlan | None, list[str]]:
     """Return an accepted plan or repair messages. Invalid plans never leave this boundary."""
     try:
         data = json.loads(raw, object_pairs_hook=_unique_json_object) if isinstance(raw, str) else raw
+        data = auto_repair(data)
         plan = IllustratedPlan.model_validate(data, strict=True)
     except ValidationError as error:
         return None, [f"{'.'.join(map(str, item['loc']))}: {item['msg']}" for item in error.errors()]

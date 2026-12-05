@@ -131,3 +131,13 @@ TMPDIR="$HOME/tmp" PYTHONPATH=src nice -n 10 \
   /home/uditaswal/docker/tubeforge/Youtube_Video_Producer/.venv-benchmark/bin/python \
   -m pytest -q tests/test_illustrated_writer.py tests/test_illustrated_runtime.py
 ```
+
+
+## Automatic draft repair (5 Dec)
+
+`validate_output` (and so `parse_plan` and `bind_illustrated_output`, in the runners and in the worker) first applies `auto_repair`, which fixes only
+mechanical slips without another model call: caption phrases are cleaned of characters that break captions and re-wrapped into balanced two-line
+phrases (each line at most 24 characters), and every `image_prompt` is made to end with the exact art-style suffix. Real problems (scene count,
+narration script, sources, hooks, a prompt with no scene description, Devanagari captions, a word longer than 24 characters) are still rejected.
+Found live: the first two Mahabharat drafts were rejected for exactly these two slips and each cost a live call. Runners import this code at start:
+restart them after a change (`scripts/restart_stack.sh`).

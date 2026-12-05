@@ -102,16 +102,13 @@ def test_rejects_invalid_json_or_root_shape(raw):
 @pytest.mark.parametrize(
     ("field", "value", "message"),
     [
-        ("caption_lines", ["single line"], "two nonempty Roman Hinglish lines"),
-        ("caption_lines", ["Teen|alag|line"], "non-empty lines"),
-        ("caption_lines", ["|Kyun?"], "non-empty lines"),
-        ("caption_lines", ["Raja|" + "a" * 25], "over 24 characters"),
+        ("caption_lines", ["|Kyun?"], "non-empty lines"),                  # one word cannot be split into two lines
+        ("caption_lines", ["Raja|" + "a" * 25], "over 24 characters"),     # an unbreakable 25-character word
         ("caption_lines", ["राजा|Kyun?"], "Roman Hinglish"),
         ("caption_lines", ["Raja\nKyun|Ganga"], "Roman Hinglish"),
         ("caption_lines", [], "at least 1 item"),
         ("narration", "Raja नदी ke paas.", "Latin"),
         ("narration", "क्या आप जानते हैं कि एक राजा नदी के पास क्यों गया?", "generic"),
-        ("image_prompt", "A king by a river", "exact art style suffix"),
         ("image_prompt", illustrated.ART_STYLE_SUFFIX, "scene description"),
         ("dramatic", "true", "valid boolean"),
         ("source_ids", ["made-up"], "unknown source ids"),
@@ -123,6 +120,18 @@ def test_rejects_bad_scenes(example, field, value, message):
     example["scenes"][0][field] = value
     with pytest.raises(ValueError, match=message):
         illustrated.parse_plan(example, sources=[SHANTANU])
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("caption_lines", ["single line"]),            # one line: split at the middle word
+    ("caption_lines", ["Teen|alag|line"]),         # three lines: re-wrapped into two-line phrases
+    ("image_prompt", "A king by a river"),         # missing art-style suffix: appended
+])
+def test_mechanical_slips_are_repaired_not_rejected(example, field, value):
+    example["scenes"][0][field] = value
+    plan = illustrated.parse_plan(example, sources=[SHANTANU])
+    assert plan.scenes[0].image_prompt.endswith(illustrated.ART_STYLE_SUFFIX)
+    assert all(len(phrase.split("|")) == 2 for phrase in plan.scenes[0].caption_lines)
 
 
 def test_caption_accepts_exactly_24_characters(example):
@@ -237,3 +246,30 @@ def test_narration_allows_digits_and_at_most_two_latin_words(example, text, ok):
     plan, problems = illustrated.validate_output(example, sources=[SHANTANU])
     assert not any("Latin" in problem for problem in problems) is ok or plan is None
     assert (any("Latin" in problem for problem in problems)) is (not ok)
+
+
+def test_auto_repair_fixes_long_captions_and_missing_style_suffix_without_a_new_call(example, request_data):
+    broken = json.loads(json.dumps(example))
+    broken["scenes"][0]["caption_lines"] = ["roka, aur sach saamne aaya|dosra line yahan hai bahut lamba"]
+    for scene in broken["scenes"]:
+        scene["image_prompt"] = scene["image_prompt"].replace(illustrated.ART_STYLE_SUFFIX, "").rstrip(" ,")
+    plan, problems = illustrated.validate_output(broken, sources=request_data.sources)
+    assert plan is not None, problems
+    assert all(scene.image_prompt.endswith(illustrated.ART_STYLE_SUFFIX) for scene in plan.scenes)
+    assert all(len(line) <= illustrated.MAX_CAPTION_CHARS for scene in plan.scenes for phrase in scene.caption_lines for line in phrase.split("|"))
+
+
+def test_auto_repair_does_not_hide_real_problems(example, request_data):
+    short = json.loads(json.dumps(example))
+    short["scenes"] = short["scenes"][:3]                      # too few scenes: not a mechanical slip
+    assert illustrated.validate_output(short, sources=request_data.sources)[0] is None
+    wrong_source = json.loads(json.dumps(example))
+    wrong_source["scenes"][0]["source_ids"] = ["invented-source"]
+    assert illustrated.validate_output(wrong_source, sources=request_data.sources)[0] is None
+
+
+def test_auto_repair_is_idempotent_and_never_raises(example):
+    once = illustrated.auto_repair(example)
+    assert illustrated.auto_repair(once) == once
+    assert illustrated.auto_repair("not a mapping") == "not a mapping"
+    assert illustrated.auto_repair({"scenes": "nope"}) == {"scenes": "nope"}
