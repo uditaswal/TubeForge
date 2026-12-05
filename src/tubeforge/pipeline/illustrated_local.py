@@ -1,4 +1,4 @@
-"""Local Illustrated Cuts producer: explicit dependency checks, no Whisper and no HyperFrames, no model downloads.
+"""Local Illustrated Cuts producer: explicit dependency checks, optional local Whisper and no HyperFrames, no model downloads.
 
 Same call signature as ``KahaniLocalProducer`` so the orchestrator installs and calls it the same way; the extra keyword
 arguments (``job_id``, ``audio_preset``) are optional. Pictures come from ``data/illustrated-stills/<job id>/`` when files exist
@@ -34,8 +34,10 @@ def stills_status(stills_root, job_id: str, scene_count: int) -> dict:
 
 
 class IllustratedLocalProducer:
-    def __init__(self, kokoro, *, ffmpeg: str, stills_root: Path | None = None, codex: str = "codex"):
+    def __init__(self, kokoro, *, ffmpeg: str, stills_root: Path | None = None, codex: str = "codex",
+                 alignment_cache: Path = Path("data/benchmark/models")):
         self.kokoro, self.ffmpeg, self.codex = kokoro, ffmpeg, codex
+        self.alignment_cache = alignment_cache
         self.stills_root = Path(stills_root) if stills_root is not None else None
 
     def preflight(self, audio_preset: str | None = None):
@@ -86,4 +88,4 @@ class IllustratedLocalProducer:
         provider = self.image_provider(job_id, cap, Path(folder), len(plan.scenes))
         tts = voice.kokoro_tts(Path(self.kokoro.model_path), Path(self.kokoro.voices_path), speed=preset.voice_speed or 1.0, lang="hi")
         illustrated_short.produce(plan, folder, sources=sources, tts=tts, image_provider=provider, audio_preset=audio_preset,
-                                  max_images=cap, music_selection=music_selection, ffmpeg=self.ffmpeg, cancelled=cancelled)
+                                  max_images=cap, alignment_cache=self.alignment_cache, music_selection=music_selection, ffmpeg=self.ffmpeg, cancelled=cancelled)

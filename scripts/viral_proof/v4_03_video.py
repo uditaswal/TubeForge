@@ -1,7 +1,19 @@
-"""v3 step 1: reference-style rhythm. Each beat is cut into ~2.4 s shots, each a different framing (wide/close/detail) of the beat's still,
+"""v4 video: reference-style rhythm. Each beat is cut into ~2.4 s shots, each a different framing (wide/close/detail) of the beat's still,
 hard cuts, slow push inside every shot. Writes cuts.json (cut times and kinds) for the sound design."""
+import argparse
 import json, subprocess
+import sys
 from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from tubeforge.media import mastering, word_timing
+from tubeforge.rendering.illustrated.renderer import phrase_timings
+parser = argparse.ArgumentParser()
+parser.add_argument("--script", type=Path, help="Original v4 narration JSON with its lines array")
+parser.add_argument("--model", type=Path, help="Installed multilingual faster-whisper directory")
+args = parser.parse_args()
 W = Path("/home/uditaswal/tmp/v4"); S = Path("/home/uditaswal/docker/tubeforge/Youtube_Video_Producer/data/proofs/shantanu_v4/stills")
 meta = json.load(open(W/"voice.json")); st = meta["starts"]; total = meta["dur"]; ends = st[1:] + [total]
 imgs = ["01","02","03","04","05","06","07","07"]
@@ -34,13 +46,32 @@ for n, (t0, d, im, (cx, cy, cs), first) in enumerate(shots):
     f.append(f"[{n}]crop=iw*{cs}:ih*{cs}:iw*{cx}:ih*{cy},scale=1188:2112:flags=lanczos,zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s=1080x1920:fps={FPS},setsar=1,trim=duration={d:.3f},setpts=PTS-STARTPTS[v{n}]")
 f.append("".join(f"[v{n}]" for n in range(len(shots))) + f"concat=n={len(shots)}:v=1:a=0[cat]")
 draw = []
+if args.script:
+    texts = json.loads(args.script.read_text())["lines"]
+else:
+    # Both v4 voice providers save the exact spoken text beside each cached line.
+    texts = []
+    for i in range(len(st)):
+        sidecar = W / "voice_lines" / f"line{i + 1}.json"
+        if not sidecar.is_file():
+            texts = []
+            break
+        texts.append(json.loads(sidecar.read_text())["text"])
+voice_ends = st[1:] + [meta.get("voice_end", total)]
+aligned_words = ()
+if texts:
+    lines = [word_timing.LineSpan(text, a, b, i)
+             for i, (text, a, b) in enumerate(zip(texts, st, voice_ends, strict=True))]
+    voice = mastering.resample_soxr(np.load(W / "voice.npy"), meta["rate"], word_timing.SAMPLE_RATE)
+    aligned_words = word_timing.align_local_lines(None, lines, model_dir=args.model, audio_16k=voice).words
+else:
+    import logging
+    logging.warning("No narration transcript for alignment. Supply --script ORIGINAL.json for caption sync.")
 for i, phr in enumerate(caps):
-    a, b = st[i] + 0.1, ends[i] - 0.15; weights = [len(p) for p in phr]; tot = sum(weights); t0 = a
-    for p, wgt in zip(phr, weights):
-        t1 = t0 + (b - a)*wgt/tot
-        for k, line in enumerate(p.split("|")):
-            draw.append(f"drawtext=fontfile={FT}:text='{line.replace(chr(39), '')}':fontcolor=yellow:fontsize=60:borderw=7:bordercolor=black:x=(w-text_w)/2:y=h-{500-k*98}:enable='between(t,{t0:.2f},{t1:.2f})'")
-        t0 = t1
+    words = [w for w in aligned_words if w.scene == i]
+    for cue in phrase_timings(phr, st[i], ends[i], words, scene=i, count_bars=True):
+        for k, line in enumerate(cue.phrase.split("|")):
+            draw.append(f"drawtext=fontfile={FT}:text='{line.replace(chr(39), '')}':fontcolor=yellow:fontsize=60:borderw=7:bordercolor=black:x=(w-text_w)/2:y=h-{500-k*98}:enable='gte(t,{cue.start:.3f})*lt(t,{cue.end:.3f})'")
 f.append("[cat]" + ",".join(draw) + "[vout]")
 (W/"filter4.txt").write_text(";\n".join(f))
 json.dump({"cuts": [{"t": round(s[0], 2), "beat_start": s[4]} for s in shots[1:]], "n": len(shots)}, open(W/"cuts.json", "w"))

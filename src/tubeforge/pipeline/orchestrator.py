@@ -143,8 +143,10 @@ class PipelineOrchestrator:
         orchestrator.kahani_producer = KahaniLocalProducer(settings.pipeline.kokoro, settings.pipeline.reference_short,
                                                          ffmpeg=str(settings.pipeline.voice.ffmpeg_executable))
         from tubeforge.pipeline.illustrated_local import IllustratedLocalProducer
+        alignment_model = settings.pipeline.reference_short.alignment_model_path
         orchestrator.illustrated_producer = IllustratedLocalProducer(
             settings.pipeline.kokoro, ffmpeg=str(settings.pipeline.voice.ffmpeg_executable),
+            alignment_cache=alignment_model.parents[2] if alignment_model and len(alignment_model.parents) >= 3 else Path("data/benchmark/models"),
             stills_root=settings.pipeline.voice.artifact_root.parent / "illustrated-stills")
         orchestrator.reference_config = settings.pipeline.reference_short
         orchestrator.retired_prompt_versions = frozenset(settings.pipeline.video_generation.retired_prompt_versions)
