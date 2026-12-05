@@ -6,7 +6,7 @@ sys.path.insert(0, "src")
 from tubeforge.media import mix, dramatic_cue as dc
 W = Path("/home/uditaswal/tmp/v4"); SFX = W/"sfx"
 M = Path("/home/uditaswal/docker/tubeforge/tubeforge-dev/data/music/mahabharata-intake")
-meta = json.load(open(W/"voice.json")); rate = meta["rate"]; st = meta["starts"]; dur = meta["dur"]
+meta = json.load(open(W/"voice.json")); rate = meta["rate"]; st = meta["starts"]; dur = meta["dur"]; VE = meta.get("voice_end", dur-3.2)
 v = np.load(W/"voice.npy"); n = len(v)
 def load(p, ss=0.0, t=None):
     cmd = ["ffmpeg","-v","error","-ss",str(ss),"-i",str(p)] + (["-t",str(t)] if t else []) + ["-ac","1","-ar",str(rate),"-f","f32le","-"]
@@ -45,7 +45,7 @@ def smooth(x, a, r):
     return out
 speak_s = smooth(speaking[:len(bed_p)], 0.15, 0.45)
 tt = np.arange(len(bed_p))/rate
-arc = np.interp(tt, [0, T5-1.5, T5, st[7], dur], [3.7, 3.7, 8.2, 8.2, 5.0])   # quiet and intimate, then the climax opens up
+arc = np.interp(tt, [0, T5-1.5, T5, st[7], VE, VE+0.6, dur], [3.7, 3.7, 8.2, 8.2, 8.2, 12.0, 11.0])   # theme lifts after the last word   # quiet and intimate, then the climax opens up
 swell = (0.45 + 1.25*(1 - speak_s))*arc
 m = (voice_stem + bed_p*duck*swell)[:n].astype(np.float32)
 def place(x, snd, t, g):
@@ -63,6 +63,8 @@ for ci, c in enumerate(cuts):                       # a sound on every cut, like
     t = c["t"]
     if c["beat_start"]: place(m, whoosh, t-0.18, 0.16); place(m, thud, t, 0.38)
     else: place(m, [swish, tick, thud][ci % 3], t-0.04 if ci % 3 == 0 else t, [0.20, 0.22, 0.26][ci % 3])
+place(m, bell, VE+0.10, 0.40); place(m, boom, VE+0.10, 0.45); place(m, rise, VE-1.0, 0.25)   # closing hit on "dekhe" + the theme swell
+m[int((dur-1.6)*rate):] *= np.linspace(1, 0, len(m)-int((dur-1.6)*rate)).astype(np.float32)   # fade the theme out
 print("cut hits", len(cuts))
 raw = W/"mix_raw.wav"; pcm = (np.clip(m, -1, 1)*32767).astype("<i2")
 with wave.open(str(raw), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(pcm.tobytes())
