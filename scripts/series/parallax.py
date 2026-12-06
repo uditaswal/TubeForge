@@ -19,6 +19,13 @@ ROOT = Path(__file__).resolve().parents[2]
 MODEL = ROOT / "data/cache/depth/model_quantized.onnx"
 OUT_W, OUT_H = 1080, 1920
 BIG_W, BIG_H = 1188, 2112          # 10% margin around the output frame, as in the classic renderer
+# Displacements are specified at the 1080 x 1920 output resolution.
+WATER_DISPLACEMENT = 2.0
+WATER_SPARKLE = 0.04
+FIGURE_BREATHING = 0.0035
+FIGURE_SWAY = 1.2
+LIGHT_FLICKER = 0.06
+FILM_BREATHING = 0.015
 _session = None
 
 
@@ -71,11 +78,59 @@ def _prepare(image: np.ndarray, depth: np.ndarray, crop):
     return big, dep
 
 
-def frames(image: np.ndarray, depth: np.ndarray, crop, count: int, direction: int = 1, zoom_in: bool = True, amplitude: float = 34.0):
+
+def water_mask(image: np.ndarray, depth: np.ndarray) -> np.ndarray:
+    """Soft candidate mask, based on RGB colour and low position or depth."""
+    hsv = cv2.cvtColor(image, cv2.COLOR_RGB2HSV)
+    h, w = depth.shape
+    colour = ((hsv[..., 0] >= 80) & (hsv[..., 0] <= 125) &
+              (hsv[..., 1] >= 45) & (hsv[..., 1] <= 235))
+    low = (np.arange(h)[:, None] >= h * 0.55) | (depth < 0.35)
+    mask = (colour & low).astype(np.float32)
+    return cv2.GaussianBlur(mask, (0, 0), max(1.0, min(h, w) * 0.008))
+
+
+def _ambient_masks(image: np.ndarray, depth: np.ndarray):
+    water = water_mask(image, depth)
+    near = (depth > np.percentile(depth, 65)).astype(np.float32)
+    near = cv2.GaussianBlur(near, (0, 0), max(1.0, min(depth.shape) * 0.012))
+    hsv = cv2.cvtColor(image, cv2.COLOR_RGB2HSV)
+    warm = ((hsv[..., 0] <= 30) & (hsv[..., 1] >= 45) & (hsv[..., 2] >= 220)).astype(np.uint8)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(warm, 8)
+    light = np.zeros(depth.shape, np.float32)
+    for i in range(1, count):
+        if stats[i, cv2.CC_STAT_AREA] <= depth.size * 0.02:
+            light[labels == i] = 1
+    light = cv2.GaussianBlur(light, (0, 0), max(1.0, min(depth.shape) * 0.006))
+    ys = np.where(near > 0.5)[0]
+    base = float(ys.max()) if ys.size else float(depth.shape[0])
+    return water, near, light, base
+
+
+def _ambient_frame(frame, water, near, light, base, t, shot_index, u, v):
+    phase = 2 * np.pi * t
+    wave = (np.sin(u * (2 * np.pi / max(1, OUT_W * .17)) + v * .015 - phase * .22) +
+            np.sin(u * (2 * np.pi / max(1, OUT_W * .31)) - v * .009 + phase * .13)) * .5
+    sway = FIGURE_SWAY * np.sin(phase / 5.0)
+    breath = FIGURE_BREATHING * np.sin(phase / 5.0)
+    mx = u + water * WATER_DISPLACEMENT * wave + near * sway
+    my = v + near * (base - v) * breath
+    moved = cv2.remap(frame, mx.astype(np.float32), my.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    # A fixed sum of slow oscillators gives a smooth, shot-specific flicker.
+    rng = np.random.default_rng(shot_index)
+    phases = rng.uniform(0, 2 * np.pi, 3)
+    flicker = sum(np.sin(phase * f + p) for f, p in zip((.73, 1.17, 1.91), phases)) / 3
+    sparkle = WATER_SPARKLE * wave * np.sin(phase * .18 + v * .025)
+    gain = 1 + FILM_BREATHING * np.sin(phase / 7.0) + water * sparkle + light * LIGHT_FLICKER * flicker
+    return np.clip(moved.astype(np.float32) * gain[..., None], 0, 255).astype(np.uint8)
+
+def frames(image: np.ndarray, depth: np.ndarray, crop, count: int, direction: int = 1, zoom_in: bool = True, amplitude: float = 34.0, *, ambient: bool = False, fps: float = 24, shot_index: int = 0):
     """Yield `count` RGB frames (OUT_H, OUT_W, 3). Near pixels move more than far ones; the camera also pushes in (or out) by 7%."""
     big, dep = _prepare(image, depth, crop)
     u, v = np.meshgrid(np.arange(OUT_W, dtype=np.float32), np.arange(OUT_H, dtype=np.float32))
     k = BIG_W / OUT_W
+    if ambient:
+        water, near, light, base = _ambient_masks(big, dep)
     for i in range(count):
         t = i / max(1, count - 1)
         e = t * t * (3 - 2 * t)                       # smoothstep ease
@@ -85,17 +140,23 @@ def frames(image: np.ndarray, depth: np.ndarray, crop, count: int, direction: in
         d = cv2.remap(dep, sx, sy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         shift = direction * amplitude * (e - 0.5) * 2 * (d - 0.45)
         frame = cv2.remap(big, sx + shift, sy + 0.25 * shift, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        if ambient:
+            water_view = cv2.remap(water, sx + shift, sy + 0.25 * shift, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+            near_view = cv2.remap(near, sx + shift, sy + 0.25 * shift, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+            light_view = cv2.remap(light, sx + shift, sy + 0.25 * shift, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+            base_view = OUT_H / 2 + (base - BIG_H / 2) * z / k
+            frame = _ambient_frame(frame, water_view, near_view, light_view, base_view, i / fps, shot_index, u, v)
         yield frame
 
 
-def render_shot(image_path: Path, depth: np.ndarray, crop, dur: float, fps: int, direction: int, zoom_in: bool, out_mp4: Path) -> None:
+def render_shot(image_path: Path, depth: np.ndarray, crop, dur: float, fps: int, direction: int, zoom_in: bool, out_mp4: Path, *, ambient: bool = False, shot_index: int = 0) -> None:
     image = cv2.imread(str(image_path))[:, :, ::-1]
     count = max(2, int(round(dur * fps)) + 2)
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
     proc = subprocess.Popen(['nice', '-n', '10', 'ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OUT_W}x{OUT_H}', '-r', str(fps),
                              '-i', '-', '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '14', '-pix_fmt', 'yuv420p', str(out_mp4)], stdin=subprocess.PIPE)
     try:
-        for frame in frames(image, depth, crop, count, direction, zoom_in):
+        for frame in frames(image, depth, crop, count, direction, zoom_in, ambient=ambient, fps=fps, shot_index=shot_index):
             proc.stdin.write(np.ascontiguousarray(frame).tobytes())
     finally:
         proc.stdin.close()

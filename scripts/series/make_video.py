@@ -102,6 +102,7 @@ def main():
     parser.add_argument('episode')
     parser.add_argument('--model', type=Path)
     parser.add_argument('--living', action='store_true')
+    parser.add_argument('--ambient', action='store_true', help='experimental ambient motion on depth-parallax shots')
     parser.add_argument('--classic', action='store_true', help='flat crop-and-push instead of the depth parallax camera')
     parser.add_argument('--dry-run', action='store_true')
     args = parser.parse_args()
@@ -128,6 +129,8 @@ def main():
     use_parallax = (not args.classic) and parallax.model_available()
     if not args.classic and not use_parallax:
         logging.warning('Depth model missing (data/cache/depth/model_quantized.onnx); using the classic crop-and-push camera.')
+    if args.ambient and not use_parallax:
+        raise ValueError('--ambient requires the depth-parallax camera and its model')
     graph = build_filter(shots, events, args.living, clips=use_parallax)
     print(f'Filter size: {len(graph.encode())} bytes; shots: {len(shots)}')
     for shot in shots:
@@ -147,7 +150,7 @@ def main():
     (work / 'cuts.json').write_text(json.dumps(cuts, indent=2) + '\n', encoding='utf-8')
     inputs = []
     if use_parallax:
-        clip_dir = work / 'shots'
+        clip_dir = work / ('shots-ambient' if args.ambient else 'shots')
         depths = {}
         for n, shot in enumerate(shots):
             clip = clip_dir / f'shot{n:02d}.mp4'
@@ -155,7 +158,7 @@ def main():
                 still = ep.directory / 'stills' / (shot['still'] + '.png')
                 if shot['still'] not in depths:
                     depths[shot['still']] = parallax.depth_for(still, work / 'depth' / (shot['still'] + '.npy'))
-                parallax.render_shot(still, depths[shot['still']], shot['crop'], shot['dur'], FPS, 1 if n % 2 == 0 else -1, n % 2 == 0, clip)
+                parallax.render_shot(still, depths[shot['still']], shot['crop'], shot['dur'], FPS, 1 if n % 2 == 0 else -1, n % 2 == 0, clip, ambient=args.ambient, shot_index=n)
                 print(f"parallax shot {n + 1}/{len(shots)} rendered", flush=True)
             inputs += ['-i', str(clip)]
     else:
