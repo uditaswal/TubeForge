@@ -16,7 +16,7 @@
   "महल में सब कुछ था, पर हँसी नहीं थी। राजा हर दिन अपने ही वचन से लड़ते रहे।",
   "फिर आठवें पुत्र का जन्म हुआ।",
   "इस बार शंतनु के भीतर का पिता जाग उठा।",
-  "क्या वे वचन तोड़ देंगे? नेक्स्ट पार्ट में देखें।"
+  "क्या शंतनु वचन तोड़कर आठवें पुत्र को बचा पाएँगे? नेक्स्ट पार्ट में देखें।"
  ],
  "captions": [
   [
@@ -46,7 +46,8 @@
    "Is baar Shantanu ke|andar ka pita jaag utha."
   ],
   [
-   "Kya wo vachan|tod denge?",
+   "Kya Shantanu vachan tod|kar aathve putra ko",
+   "bacha payenge?",
    "Next part mein|dekhe."
   ]
  ],
@@ -122,5 +123,5 @@
   }
  ],
  "voice": "hi-IN-Chirp3-HD-Enceladus",
- "words": 109
+ "words": 113
 }

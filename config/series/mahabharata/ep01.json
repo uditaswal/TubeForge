@@ -9,19 +9,19 @@
   "still_id": "s2"
  },
  "lines": [
-  "एक राजा ने रानी को ऐसा वचन दिया, जिसे निभाना उनका सबसे बड़ा दर्द बन गया।",
+  "राजा का वचन ऐसा था कि अपने पुत्र को बचाने पर वह टूट जाता।",
   "गंगा के किनारे राजा शंतनु ने एक तेजस्वी स्त्री को देखा और विवाह का प्रस्ताव रखा।",
   "वे स्वयं देवी गंगा थीं। उन्होंने कहा, मैं जो भी करूँ, आप मुझे रोकेंगे नहीं, और कभी कठोर बात नहीं कहेंगे।",
   "शंतनु ने कहा, ऐसा ही होगा। उन्हें लगा, यह तो बहुत छोटी शर्त है।",
   "समय बीता, और पहला पुत्र हुआ। राजा का मन ख़ुशी से भर उठा।",
   "पर अगले ही पल गंगा उस नवजात को लेकर नदी की ओर चल पड़ीं।",
   "राजा देखते रह गए। रोकते, तो वचन टूटता। चुप रहते, तो पुत्र जाता।",
-  "शंतनु ने वचन चुना। पर आगे जो हुआ, उसने उन्हें भीतर तक हिला दिया। नेक्स्ट पार्ट में देखें।"
+  "शंतनु ने वचन चुना। पर गंगा यहीं नहीं रुकीं। नेक्स्ट पार्ट में देखें।"
  ],
  "captions": [
   [
-   "Ek raja ne rani ko|aisa vachan diya,",
-   "jo nibhana unka sabse|bada dard ban gaya."
+   "Raja ka vachan aisa tha|ki apne putra ko bachane",
+   "par wo toot jata."
   ],
   [
    "Ganga ke kinare Shantanu|ne ek stree dekhi,",
@@ -48,8 +48,8 @@
    "Rokte to vachan tootta.|Chup rahe, putra jata."
   ],
   [
-   "Shantanu ne vachan|chuna. Par aage jo hua,",
-   "usne unhe bheetar|tak hila diya.",
+   "Shantanu ne vachan|chuna. Par Ganga yahin",
+   "nahi ruki.",
    "Next part mein|dekhe."
   ]
  ],
@@ -125,5 +125,5 @@
   }
  ],
  "voice": "hi-IN-Chirp3-HD-Enceladus",
- "words": 125
+ "words": 118
 }

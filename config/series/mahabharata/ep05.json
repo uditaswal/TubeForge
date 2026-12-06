@@ -13,10 +13,10 @@
   "देवव्रत ने पिता से उदासी का कारण पूछा। शंतनु ने घुमाकर बात की, असली कारण नहीं बताया।",
   "तब देवव्रत ने बूढ़े मंत्री से पूछा, और मंत्री ने निषादराज की शर्त बता दी।",
   "देवव्रत बड़े क्षत्रियों को साथ लेकर निषादराज के पास पहुँचे और पिता के लिए उनकी पुत्री माँगी।",
-  "निषादराज को चिंता थी कि सौतेला पुत्र आगे चलकर प्रतिद्वंद्वी बन सकता है।",
+  "निषादराज को डर था कि देवव्रत आगे चलकर सत्यवती के पुत्र के प्रतिद्वंद्वी बन सकते हैं।",
   "देवव्रत ने सबके सामने कहा, मैं राजगद्दी पर अपना अधिकार छोड़ चुका हूँ। इस कन्या का पुत्र ही हमारा राजा होगा।",
-  "पूरी सभा में सन्नाटा छा गया। पर निषादराज अब भी संतुष्ट नहीं थे।",
-  "उन्होंने एक और बात कही, जिसने देवव्रत को और कठिन वचन तक पहुँचा दिया। नेक्स्ट पार्ट में देखें।"
+  "देवव्रत ने अधिकार छोड़ा, पर निषादराज की चिंता अभी भी बाक़ी थी।",
+  "अब निषादराज को देवव्रत के होने वाले पुत्रों से भी उत्तराधिकार का डर था। नेक्स्ट पार्ट में देखें।"
  ],
  "captions": [
   [
@@ -36,20 +36,20 @@
    "aur pita ke liye|unki putri maangi."
   ],
   [
-   "Nishadraj ko chinta thi,|sautela putra baad mein",
-   "virodhi ban sakta hai."
+   "Nishadraj ko dar tha ki|Devavrat aage chalkar",
+   "Satyavati ke putra ke|virodhi ban sakte hain."
   ],
   [
    "Devavrat ne sabke saamne|kaha, maine rajgaddi par",
    "apna adhikar chhod diya.|Iska putra hi raja hoga."
   ],
   [
-   "Poori sabha mein|sannata chha gaya.",
-   "Par Nishadraj ab|bhi santusht nahi the."
+   "Devavrat ne adhikar|chhoda, par Nishadraj ki",
+   "chinta abhi baaki thi."
   ],
   [
-   "Unhone ek aur baat kahi,|jisne Devavrat ko",
-   "aur kathin vachan|tak pahuncha diya.",
+   "Ab Nishadraj ko Devavrat|ke hone wale putron se",
+   "bhi uttaradhikar|ka dar tha.",
    "Next part mein|dekhe."
   ]
  ],
@@ -125,5 +125,5 @@
   }
  ],
  "voice": "hi-IN-Chirp3-HD-Enceladus",
- "words": 130
+ "words": 132
 }

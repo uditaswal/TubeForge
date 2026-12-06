@@ -9,23 +9,24 @@
   "still_id": "s3"
  },
  "lines": [
-  "एक वचन ऐसा था, जिसे सुनकर देवता भी फूल बरसाने लगे।",
-  "निषादराज बोले, आपका वचन अटल है, पर आपके पुत्रों पर मुझे संदेह है।",
+  "देवव्रत ने पिता के विवाह के लिए आजीवन ब्रह्मचर्य की प्रतिज्ञा ली।",
+  "निषादराज बोले, आपका वचन अटल है, पर आपके पुत्र मेरी बेटी के पुत्र का हक़ छीन सकते हैं।",
   "तब देवव्रत ने सबके सामने कहा, आज से मैं ब्रह्मचर्य का व्रत लेता हूँ।",
   "उसी क्षण आकाश से फूल बरसे। देवता, अप्सराएँ और ऋषि बोले, यह भीष्म है, यानी भयंकर प्रतिज्ञा करने वाला।",
   "अब निषादराज की सारी शंका मिट गई।",
   "शंतनु को जब यह पता चला, तो उन्होंने पुत्र को वरदान दिया, मृत्यु तभी आएगी, जब तुम चाहोगे।",
-  "पर इसी प्रतिज्ञा ने आगे चलकर कुरु वंश की सबसे बड़ी उलझन खड़ी कर दी।",
-  "कैसी उलझन? नेक्स्ट पार्ट में देखें।"
+  "पर इसी प्रतिज्ञा ने आगे चलकर कुरु वंश के उत्तराधिकार पर संकट खड़ा कर दिया।",
+  "इस प्रतिज्ञा के बाद कुरु सिंहासन का उत्तराधिकारी कौन बना? नेक्स्ट पार्ट में देखें।"
  ],
  "captions": [
   [
-   "Ek vachan aisa tha,|jise sunkar devta bhi",
-   "phool barsane lage."
+   "Devavrat ne pita ke|vivah ke liye aajeevan",
+   "brahmacharya ki|pratigya li."
   ],
   [
-   "Nishadraj bole, aapka|vachan atal hai, par",
-   "aapke putron par|mujhe sandeh hai."
+   "Nishadraj bole, aapka|vachan atal hai,",
+   "par aapke putra meri|beti ke putra ka haq",
+   "chheen sakte hain."
   ],
   [
    "Tab Devavrat ne kaha,|aaj se main brahmacharya",
@@ -43,11 +44,12 @@
    "tabhi aayegi, jab|tum chahoge."
   ],
   [
-   "Par isi pratigya ne|aage chalkar Kuru vansh",
-   "ki sabse badi|uljhan khadi kar di."
+   "Par isi pratigya ne aage|chalkar Kuru vansh ke",
+   "uttaradhikar par|sankat khada kar diya."
   ],
   [
-   "Kaisi uljhan?",
+   "Is pratigya ke baad|Kuru sinhasan ka",
+   "uttaradhikari kaun bana?",
    "Next part mein|dekhe."
   ]
  ],
@@ -127,5 +129,5 @@
   }
  ],
  "voice": "hi-IN-Chirp3-HD-Enceladus",
- "words": 103
+ "words": 117
 }

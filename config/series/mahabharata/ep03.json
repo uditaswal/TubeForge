@@ -9,19 +9,19 @@
   "still_id": "s1"
  },
  "lines": [
-  "आठवीं बार राजा चुप नहीं रहे, और उसी पल वचन टूट गया।",
+  "आठवें पुत्र को बचाने के लिए शंतनु ने गंगा से किया वचन तोड़ दिया।",
   "शंतनु चिल्ला उठे, इसे मत मारो! गंगा रुक गईं।",
   "गंगा बोलीं, राजन, हमारी शर्त पूरी हुई। मैं इसे नहीं डुबाऊँगी, पर अब मुझे जाना होगा।",
   "गंगा ने सच बताया। ये आठों बालक वसु थे। उन्होंने ऋषि वशिष्ठ की गाय चुराई थी, इसलिए शाप से इन्हें धरती पर जन्म लेना पड़ा।",
   "सात वसुओं को गंगा ने जन्म लेते ही मुक्त कर दिया। आठवें को शाप मिला कि उसकी कोई संतान नहीं होगी।",
   "गंगा उस बालक को लेकर चली गईं। कई वर्ष बाद एक युवक ने दिव्य अस्त्र से गंगा का बहाव रोक दिया।",
   "गंगा ने कहा, यही तुम्हारा आठवाँ पुत्र है, देवव्रत। शंतनु ने उसे गले लगाकर युवराज बना दिया।",
-  "पर इसी युवराज की क़िस्मत में एक ऐसी प्रतिज्ञा थी, जिसने इतिहास बदल दिया। नेक्स्ट पार्ट में देखें।"
+  "पर इसी युवराज के सामने जल्द ही एक ऐसी शर्त आने वाली थी, जो उसका अधिकार छीन सकती थी। नेक्स्ट पार्ट में देखें।"
  ],
  "captions": [
   [
-   "Aathvi baar raja chup|nahi rahe, aur usi pal",
-   "vachan toot gaya."
+   "Aathve putra ko bachane|ke liye Shantanu ne",
+   "Ganga se kiya vachan|tod diya."
   ],
   [
    "Shantanu chilla uthe,|ise mat maro!",
@@ -49,8 +49,8 @@
    "Shantanu ne use gale|lagakar yuvraj banaya."
   ],
   [
-   "Par is yuvraj ki kismat|mein ek pratigya thi,",
-   "jisne itihas|badal diya.",
+   "Par is yuvraj ke saamne|jald ek aisi shart aane",
+   "wali thi, jo uska|adhikar chheen sakti thi",
    "Next part mein|dekhe."
   ]
  ],
@@ -130,5 +130,5 @@
   }
  ],
  "voice": "hi-IN-Chirp3-HD-Enceladus",
- "words": 139
+ "words": 146
 }

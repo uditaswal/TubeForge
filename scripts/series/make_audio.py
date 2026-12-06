@@ -138,16 +138,18 @@ def main():
         sf.write(raw, result, rate, subtype='FLOAT')
         info = mix.master_or_glue(raw, mastered, rate=rate)
         subprocess.run(['ffmpeg', '-v', 'error', '-i', str(work / 'video.mp4'), '-i', str(mastered), '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', str(video)], check=True)
-        for _ in range(2):     # the encoded file is what is gated: AAC can overshoot the WAV's true peak, so trim and re-encode if needed
+        for _ in range(3):     # the encoded file is what is gated: fit loudness into -15..-13 LUFS and true peak <= -1.5 dBTP, then re-encode
             lufs, peak = measure_encoded(video)
-            if peak <= -1.55:
+            if -15.0 < lufs < -13.0 and peak <= -1.55:
                 break
-            trim_db = peak + 1.65
-            data, wav_rate = sf.read(mastered, dtype='float32')
-            sf.write(mastered, data * (10 ** (-trim_db / 20)), wav_rate, subtype='PCM_16')
+            gain_db = -14.5 - lufs
+            fitted = Path(tmp) / 'fitted.wav'
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(mastered), '-af', f'volume={gain_db:.2f}dB,alimiter=limit=0.80:attack=5:release=60:level=disabled',
+                            '-c:a', 'pcm_s16le', str(fitted)], check=True)
+            fitted.replace(mastered)
             video.unlink()
             subprocess.run(['ffmpeg', '-v', 'error', '-i', str(work / 'video.mp4'), '-i', str(mastered), '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', str(video)], check=True)
-            print(f'true peak {peak:.2f} dBTP was over the limit; trimmed {trim_db:.2f} dB and re-encoded')
+            print(f'loudness {lufs:.1f} LUFS / peak {peak:.2f} dBTP outside the gate; applied {gain_db:+.2f} dB with a true-peak limiter and re-encoded')
         for source, target in ((mastered, outputs[0]), (video, outputs[1])):
             with target.open('xb') as out, source.open('rb') as src:
                 import shutil

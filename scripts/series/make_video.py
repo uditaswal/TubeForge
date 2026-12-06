@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 from scripts.series.episode_spec import ROOT, load_episode
 from tubeforge.media import mastering, word_timing
+from scripts.series import parallax
 from tubeforge.rendering.illustrated.renderer import phrase_timings
 
 FPS = 24
@@ -67,9 +68,12 @@ def escape_text(text):
     return text.replace('\\', r'\\\\').replace("'", r"'\\\''").replace(':', r'\:').replace('%', r'\%').replace(',', r'\,').replace(';', r'\;').replace('[', r'\[').replace(']', r'\]')
 
 
-def build_filter(shots, events, living=False):
+def build_filter(shots, events, living=False, clips=False):
     parts = []
     for n, shot in enumerate(shots):
+        if clips:     # pre-rendered parallax clips: just normalise and cut to length
+            parts.append(f"[{n}:v]setsar=1,trim=duration={shot['dur']:.6f},setpts=PTS-STARTPTS[v{n}]")
+            continue
         x, y, size = shot['crop']
         duration = shot['dur']
         frames = int(duration * FPS) + 2
@@ -98,6 +102,7 @@ def main():
     parser.add_argument('episode')
     parser.add_argument('--model', type=Path)
     parser.add_argument('--living', action='store_true')
+    parser.add_argument('--classic', action='store_true', help='flat crop-and-push instead of the depth parallax camera')
     parser.add_argument('--dry-run', action='store_true')
     args = parser.parse_args()
     ep = load_episode(args.episode)
@@ -120,7 +125,10 @@ def main():
         if not any(w.source != 'estimate' for w in words):
             logging.warning('Word alignment unavailable; captions use estimated timing.')
     events = build_caption_events(ep.data['captions'], starts, duration, words)
-    graph = build_filter(shots, events, args.living)
+    use_parallax = (not args.classic) and parallax.model_available()
+    if not args.classic and not use_parallax:
+        logging.warning('Depth model missing (data/cache/depth/model_quantized.onnx); using the classic crop-and-push camera.')
+    graph = build_filter(shots, events, args.living, clips=use_parallax)
     print(f'Filter size: {len(graph.encode())} bytes; shots: {len(shots)}')
     for shot in shots:
         print(f"{shot['t']:.2f} +{shot['dur']:.2f} {shot['still']} {shot['crop']} beat_start={shot['beat_start']}")
@@ -138,8 +146,21 @@ def main():
     cuts = [{'t': round(s['t'], 2), 'beat_start': s['beat_start']} for s in shots[1:]]
     (work / 'cuts.json').write_text(json.dumps(cuts, indent=2) + '\n', encoding='utf-8')
     inputs = []
-    for shot in shots:
-        inputs += ['-loop', '1', '-t', f"{shot['dur'] + .2:.3f}", '-i', str(ep.directory / 'stills' / (shot['still'] + '.png'))]
+    if use_parallax:
+        clip_dir = work / 'shots'
+        depths = {}
+        for n, shot in enumerate(shots):
+            clip = clip_dir / f'shot{n:02d}.mp4'
+            if not clip.is_file():
+                still = ep.directory / 'stills' / (shot['still'] + '.png')
+                if shot['still'] not in depths:
+                    depths[shot['still']] = parallax.depth_for(still, work / 'depth' / (shot['still'] + '.npy'))
+                parallax.render_shot(still, depths[shot['still']], shot['crop'], shot['dur'], FPS, 1 if n % 2 == 0 else -1, n % 2 == 0, clip)
+                print(f"parallax shot {n + 1}/{len(shots)} rendered", flush=True)
+            inputs += ['-i', str(clip)]
+    else:
+        for shot in shots:
+            inputs += ['-loop', '1', '-t', f"{shot['dur'] + .2:.3f}", '-i', str(ep.directory / 'stills' / (shot['still'] + '.png'))]
     subprocess.run(['nice', '-n', '10', 'ffmpeg', '-v', 'error', '-n', *inputs, '-filter_complex_script', str(graph_path),
                     '-map', '[vout]', '-an', '-t', str(duration), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
                     '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(work / 'video.mp4')], check=True)
