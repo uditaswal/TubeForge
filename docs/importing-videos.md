@@ -11,6 +11,7 @@ PYTHONPATH=src .venv-benchmark/bin/python scripts/import_videos.py --remove <job
 ```
 
 The dashboard reads the database on every request, so entries show immediately; no restart. Run it with the worker idle.
+Imported artifact paths are stored relative to the repository root so the dashboard container can open them.
 
 ## Manifest
 

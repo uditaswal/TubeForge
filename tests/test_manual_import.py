@@ -42,6 +42,24 @@ def test_single_video_becomes_read_only_job_with_not_available_markers(env):
     assert (folder / "final.mp4").read_bytes() == video.read_bytes()
 
 
+@pytest.mark.parametrize("absolute_root", [False, True])
+def test_import_stores_repo_relative_artifact_paths(env, monkeypatch, absolute_root):
+    runtime, video, _, tmp = env
+    monkeypatch.chdir(tmp)
+    root = Path("data/artifacts")
+    result, = mi.import_entries(runtime, [Entry(video, "My Reel")], root.resolve() if absolute_root else root)
+    assert result.status == "imported"
+    artifacts = runtime.artifacts.list_for_job(result.job_id)
+    names = {"final": "final.mp4", "cover": "cover.jpg", "storyboard": "storyboard.jpg", "reference_script": "script.json",
+             "reference_timeline": "timeline.json", "checksums": "SHA256SUMS"}
+    assert {a.name for a in artifacts} == names.keys()
+    for artifact in artifacts:
+        path = Path(artifact.path)
+        assert not path.is_absolute()
+        assert path == root / result.job_id / names[artifact.name]
+        assert path.is_file()
+
+
 def test_rerun_skips_and_dry_run_changes_nothing(env):
     runtime, video, root, _ = env
     assert mi.import_entries(runtime, [Entry(video, "A")], root, dry_run=True)[0].status == "would import"
