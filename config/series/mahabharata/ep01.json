@@ -1,0 +1,129 @@
+{
+ "series": "mahabharata",
+ "episode": 1,
+ "title": "शंतनु ने गंगा को कौन-सा वचन दिया?",
+ "source": "K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections XCVI-XCVIII (96-98)",
+ "thumbnail": {
+  "headline_devanagari": "शंतनु का वचन",
+  "headline_roman": "Shantanu ka vachan",
+  "still_id": "s2"
+ },
+ "lines": [
+  "एक राजा ने रानी को ऐसा वचन दिया, जिसे निभाना उनका सबसे बड़ा दर्द बन गया।",
+  "गंगा के किनारे राजा शंतनु ने एक तेजस्वी स्त्री को देखा और विवाह का प्रस्ताव रखा।",
+  "वे स्वयं देवी गंगा थीं। उन्होंने कहा, मैं जो भी करूँ, आप मुझे रोकेंगे नहीं, और कभी कठोर बात नहीं कहेंगे।",
+  "शंतनु ने कहा, ऐसा ही होगा। उन्हें लगा, यह तो बहुत छोटी शर्त है।",
+  "समय बीता, और पहला पुत्र हुआ। राजा का मन ख़ुशी से भर उठा।",
+  "पर अगले ही पल गंगा उस नवजात को लेकर नदी की ओर चल पड़ीं।",
+  "राजा देखते रह गए। रोकते, तो वचन टूटता। चुप रहते, तो पुत्र जाता।",
+  "शंतनु ने वचन चुना। पर आगे जो हुआ, उसने उन्हें भीतर तक हिला दिया। नेक्स्ट पार्ट में देखें।"
+ ],
+ "captions": [
+  [
+   "Ek raja ne rani ko|aisa vachan diya,",
+   "jo nibhana unka sabse|bada dard ban gaya."
+  ],
+  [
+   "Ganga ke kinare Shantanu|ne ek stree dekhi,",
+   "aur vivah ka|prastav rakha."
+  ],
+  [
+   "Wo swayam Ganga thi.|Boli, main jo karun,",
+   "tum mujhe rokoge nahi,|kadvi baat nahi kahoge."
+  ],
+  [
+   "Shantanu bole,|aisa hi hoga.",
+   "Unhe laga, ye shart|bahut chhoti hai."
+  ],
+  [
+   "Samay beeta, aur pehla|putra hua.",
+   "Raja ka man khushi|se bhar utha."
+  ],
+  [
+   "Par agle hi pal Ganga|navjaat ko lekar",
+   "nadi ki or chal padi."
+  ],
+  [
+   "Raja dekhte rah gaye.",
+   "Rokte to vachan tootta.|Chup rahe, putra jata."
+  ],
+  [
+   "Shantanu ne vachan|chuna. Par aage jo hua,",
+   "usne unhe bheetar|tak hila diya.",
+   "Next part mein|dekhe."
+  ]
+ ],
+ "stills": [
+  {
+   "id": "s1",
+   "lines": [
+    0
+   ],
+   "prompt": "{shantanu} stands alone at dawn on the sandy bank of the Ganga river, gazing across the water, wide shot, misty morning, temple spires far away"
+  },
+  {
+   "id": "s2",
+   "lines": [
+    1
+   ],
+   "prompt": "{shantanu} on the river bank looking at {ganga} who stands radiant in shallow water with a white lotus in her hair, soft golden light, medium shot"
+  },
+  {
+   "id": "s3",
+   "lines": [
+    2,
+    3
+   ],
+   "prompt": "{ganga} speaking calmly with one hand raised in a gesture of condition, {shantanu} listening with a hand on his chest, river bank at sunrise, medium two-shot"
+  },
+  {
+   "id": "s4",
+   "lines": [
+    4
+   ],
+   "prompt": "{shantanu} in a palace courtyard joyfully holding a swaddled newborn, {ganga} smiling beside him, oil lamps, warm evening light"
+  },
+  {
+   "id": "s5",
+   "lines": [
+    5
+   ],
+   "prompt": "{ganga} walking toward the river ghat at dusk carrying a swaddled newborn, seen from behind, long shadows, stone steps into water"
+  },
+  {
+   "id": "s6",
+   "lines": [
+    6
+   ],
+   "prompt": "{shantanu} on a palace balcony at dusk, fists clenched on the stone railing, torn between speaking and silence, river below, dramatic sky"
+  },
+  {
+   "id": "s7",
+   "lines": [
+    7
+   ],
+   "prompt": "close-up of {shantanu} with eyes closed and a single tear, torchlight on his face, silent anguish"
+  }
+ ],
+ "music": {
+  "bed": "Flute & Humming Version",
+  "climax": "Piano And Flute Version",
+  "end_theme": "Yada Yada Hi Dharmasya"
+ },
+ "cues": [
+  {
+   "line": 5,
+   "kind": "riser"
+  },
+  {
+   "line": 6,
+   "kind": "silence"
+  },
+  {
+   "line": 7,
+   "kind": "impact"
+  }
+ ],
+ "voice": "hi-IN-Chirp3-HD-Enceladus",
+ "words": 125
+}

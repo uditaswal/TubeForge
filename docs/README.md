@@ -42,3 +42,5 @@ Start with the [project README](../readme.md). Current operational guides are li
 - [Before-upload channel safety checklist](channel-safety-checklist.md)
 
 - [Video direction review](video-direction-review.md) — advisory scene/channel context and local benchmark evidence
+
+- [Series production (work in progress)](series-production.md)

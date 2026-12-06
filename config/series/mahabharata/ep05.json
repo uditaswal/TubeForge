@@ -1,0 +1,129 @@
+{
+ "series": "mahabharata",
+ "episode": 5,
+ "title": "देवव्रत ने अपना सिंहासन क्यों छोड़ा?",
+ "source": "K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections C (100)",
+ "thumbnail": {
+  "headline_devanagari": "सिंहासन त्याग",
+  "headline_roman": "Sinhasan tyaag",
+  "still_id": "s6"
+ },
+ "lines": [
+  "एक बेटे ने पिता की ख़ुशी के लिए वह सिंहासन छोड़ दिया, जो उसका ही था।",
+  "देवव्रत ने पिता से उदासी का कारण पूछा। शंतनु ने घुमाकर बात की, असली कारण नहीं बताया।",
+  "तब देवव्रत ने बूढ़े मंत्री से पूछा, और मंत्री ने निषादराज की शर्त बता दी।",
+  "देवव्रत बड़े क्षत्रियों को साथ लेकर निषादराज के पास पहुँचे और पिता के लिए उनकी पुत्री माँगी।",
+  "निषादराज को चिंता थी कि सौतेला पुत्र आगे चलकर प्रतिद्वंद्वी बन सकता है।",
+  "देवव्रत ने सबके सामने कहा, मैं राजगद्दी पर अपना अधिकार छोड़ चुका हूँ। इस कन्या का पुत्र ही हमारा राजा होगा।",
+  "पूरी सभा में सन्नाटा छा गया। पर निषादराज अब भी संतुष्ट नहीं थे।",
+  "उन्होंने एक और बात कही, जिसने देवव्रत को और कठिन वचन तक पहुँचा दिया। नेक्स्ट पार्ट में देखें।"
+ ],
+ "captions": [
+  [
+   "Ek bete ne pita ki|khushi ke liye wo",
+   "sinhasan chhod diya,|jo uska hi tha."
+  ],
+  [
+   "Devavrat ne pita se|udaasi ka karan poocha.",
+   "Shantanu ne ghuma kar|baat ki, asli nahi."
+  ],
+  [
+   "Tab Devavrat ne boodhe|mantri se poocha,",
+   "aur mantri ne Nishadraj|ki shart bata di."
+  ],
+  [
+   "Devavrat bade kshatriyon|ko saath lekar pahunche",
+   "aur pita ke liye|unki putri maangi."
+  ],
+  [
+   "Nishadraj ko chinta thi,|sautela putra baad mein",
+   "virodhi ban sakta hai."
+  ],
+  [
+   "Devavrat ne sabke saamne|kaha, maine rajgaddi par",
+   "apna adhikar chhod diya.|Iska putra hi raja hoga."
+  ],
+  [
+   "Poori sabha mein|sannata chha gaya.",
+   "Par Nishadraj ab|bhi santusht nahi the."
+  ],
+  [
+   "Unhone ek aur baat kahi,|jisne Devavrat ko",
+   "aur kathin vachan|tak pahuncha diya.",
+   "Next part mein|dekhe."
+  ]
+ ],
+ "stills": [
+  {
+   "id": "s1",
+   "lines": [
+    0
+   ],
+   "prompt": "{devavrata} standing before the empty Kuru throne in the Hastinapura court at twilight, looking at it with calm resolve, carved pillars, hanging lamps"
+  },
+  {
+   "id": "s2",
+   "lines": [
+    1
+   ],
+   "prompt": "{devavrata} gently questioning his father {shantanu} who turns his face away, in a palace garden at dusk, lanterns, tender and tense"
+  },
+  {
+   "id": "s3",
+   "lines": [
+    2
+   ],
+   "prompt": "{devavrata} speaking with an elderly white-bearded minister in a quiet palace chamber, the old man revealing a secret in a low voice, lamp light"
+  },
+  {
+   "id": "s4",
+   "lines": [
+    3
+   ],
+   "prompt": "{devavrata} riding in a procession with elderly Kshatriya chiefs toward the Yamuna river village, banners, horses, dusty road, golden afternoon"
+  },
+  {
+   "id": "s5",
+   "lines": [
+    4
+   ],
+   "prompt": "{nishadraj} sitting in his riverside court of fishermen, thoughtful and wary, {satyavati} standing quietly behind him, nets and boats in the background"
+  },
+  {
+   "id": "s6",
+   "lines": [
+    5
+   ],
+   "prompt": "{devavrata} standing tall with raised right hand making his declaration before the assembly of chiefs and fishermen, powerful, hero's pose, dramatic sunset sky behind"
+  },
+  {
+   "id": "s7",
+   "lines": [
+    6,
+    7
+   ],
+   "prompt": "wide shot of the silent assembly, all faces stunned, {nishadraj} still unsure in the foreground, {devavrata} in the centre looking resolute, tense mood"
+  }
+ ],
+ "music": {
+  "bed": "Piano And Flute Version",
+  "climax": "Ekalavya Intro",
+  "end_theme": "Yada Yada Hi Dharmasya"
+ },
+ "cues": [
+  {
+   "line": 5,
+   "kind": "impact"
+  },
+  {
+   "line": 6,
+   "kind": "silence"
+  },
+  {
+   "line": 7,
+   "kind": "riser"
+  }
+ ],
+ "voice": "hi-IN-Chirp3-HD-Enceladus",
+ "words": 130
+}

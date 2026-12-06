@@ -1,0 +1,124 @@
+{
+ "series": "mahabharata",
+ "episode": 4,
+ "title": "सत्यवती से विवाह में बाधा क्या थी?",
+ "source": "K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections C (100)",
+ "thumbnail": {
+  "headline_devanagari": "एक शर्त",
+  "headline_roman": "Ek shart",
+  "still_id": "s3"
+ },
+ "lines": [
+  "राजा को एक कन्या पसंद आई, पर उसकी शर्त मानना अपने ही बेटे के साथ अन्याय होता।",
+  "देवव्रत को युवराज बने चार वर्ष बीत चुके थे। एक दिन शंतनु यमुना के किनारे वन में गए।",
+  "वहाँ उन्हें नाव चलाती एक कन्या दिखी, सत्यवती, निषादराज की पुत्री।",
+  "शंतनु ने उसके पिता से विवाह की बात की।",
+  "निषादराज ने शर्त रखी, इसका पुत्र ही आपके बाद राजा बनेगा।",
+  "शंतनु का मन नहीं माना। वे देवव्रत को छोड़कर किसी और को राजा कैसे बनाते?",
+  "वे हस्तिनापुर लौट आए, पर उस कन्या का विचार उनके मन से नहीं गया। वे उदास रहने लगे।",
+  "पिता की यह उदासी देवव्रत की नज़र से कितने दिन छिपती? नेक्स्ट पार्ट में देखें।"
+ ],
+ "captions": [
+  [
+   "Raja ko ek kanya pasand|aayi, par uski shart",
+   "maanna apne hi bete|ke saath anyay hota."
+  ],
+  [
+   "Devavrat ko yuvraj bane|chaar saal beet gaye.",
+   "Ek din Shantanu Yamuna|ke kinare van gaye."
+  ],
+  [
+   "Wahan nav chalati ek|kanya dikhi, Satyavati,",
+   "Nishadraj ki putri."
+  ],
+  [
+   "Shantanu ne uske pita|se vivah ki baat ki."
+  ],
+  [
+   "Nishadraj ki shart thi,|iska putra hi aapke",
+   "baad raja banega."
+  ],
+  [
+   "Shantanu ka man nahi|maana. Devavrat ko chhod",
+   "kar kisi aur ko raja|kaise banate?"
+  ],
+  [
+   "Wo Hastinapur laute,|par us kanya ka vichar",
+   "unke man se nahi gaya.|Wo udaas rehne lage."
+  ],
+  [
+   "Pita ki ye udaasi|Devavrat ki nazar se",
+   "kitne din chhipti?",
+   "Next part mein|dekhe."
+  ]
+ ],
+ "stills": [
+  {
+   "id": "s1",
+   "lines": [
+    0
+   ],
+   "prompt": "{shantanu} seated alone on a stone balcony of the Hastinapura palace at dusk, chin resting on his hand, distant river, melancholy, lamps being lit"
+  },
+  {
+   "id": "s2",
+   "lines": [
+    1
+   ],
+   "prompt": "{shantanu} walking through a green forest on the bank of the Yamuna river, soft morning light, deer in the distance, royal hunting attire"
+  },
+  {
+   "id": "s3",
+   "lines": [
+    2
+   ],
+   "prompt": "{satyavati} rowing a wooden boat across the Yamuna with passengers, graceful and strong, lotus-filled river, golden sunlight, wide shot"
+  },
+  {
+   "id": "s4",
+   "lines": [
+    3
+   ],
+   "prompt": "{shantanu} speaking respectfully with {nishadraj} the stout fisher chief outside his riverside hut, nets drying, boats on the shore, medium two-shot"
+  },
+  {
+   "id": "s5",
+   "lines": [
+    4
+   ],
+   "prompt": "{nishadraj} with arms folded and a firm expression stating his condition, {shantanu} stunned in front of him, river bank village, dramatic late afternoon light"
+  },
+  {
+   "id": "s6",
+   "lines": [
+    5
+   ],
+   "prompt": "{shantanu} turning away from the fisher chief and walking silently back along the river bank, head bowed, long evening shadows"
+  },
+  {
+   "id": "s7",
+   "lines": [
+    6,
+    7
+   ],
+   "prompt": "{devavrata} standing in a palace corridor noticing his father {shantanu} sitting sad and distant in the courtyard beyond, concerned, soft lamp light"
+  }
+ ],
+ "music": {
+  "bed": "Sathyavathi Theme",
+  "climax": "The Name Of This Trip Sad Version",
+  "end_theme": "Yada Yada Hi Dharmasya"
+ },
+ "cues": [
+  {
+   "line": 4,
+   "kind": "impact"
+  },
+  {
+   "line": 5,
+   "kind": "silence"
+  }
+ ],
+ "voice": "hi-IN-Chirp3-HD-Enceladus",
+ "words": 114
+}

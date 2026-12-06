@@ -1,0 +1,126 @@
+{
+ "series": "mahabharata",
+ "episode": 2,
+ "title": "गंगा अपने बच्चों को नदी में क्यों ले गईं?",
+ "source": "K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections XCVIII (98)",
+ "thumbnail": {
+  "headline_devanagari": "सात बार चुप...",
+  "headline_roman": "Saat baar chup",
+  "still_id": "s3"
+ },
+ "lines": [
+  "सात बार एक पिता ने अपने नवजात को नदी में जाते देखा, और कुछ नहीं बोला।",
+  "हर बार गंगा बच्चे को नदी में छोड़ देतीं और कहतीं, यह तुम्हारे हित के लिए है।",
+  "पहला, दूसरा, तीसरा, और ऐसे सात पुत्र चले गए। शंतनु का मन उन्हें कभी स्वीकार नहीं कर पाया।",
+  "पर वे चुप रहे, क्योंकि उन्हें डर था कि बोले तो गंगा उन्हें छोड़कर चली जाएँगी।",
+  "महल में सब कुछ था, पर हँसी नहीं थी। राजा हर दिन अपने ही वचन से लड़ते रहे।",
+  "फिर आठवें पुत्र का जन्म हुआ।",
+  "इस बार शंतनु के भीतर का पिता जाग उठा।",
+  "क्या वे वचन तोड़ देंगे? नेक्स्ट पार्ट में देखें।"
+ ],
+ "captions": [
+  [
+   "Saat baar ek pita ne|navjaat ko nadi mein",
+   "jaate dekha, aur kuch|nahi bola."
+  ],
+  [
+   "Har baar Ganga bachche|ko nadi mein chhod deti,",
+   "aur kehti, ye tumhare|hit ke liye hai."
+  ],
+  [
+   "Pehla, doosra, teesra,|aise saat putra gaye.",
+   "Shantanu ka man ise|kabhi maan na paya."
+  ],
+  [
+   "Par wo chup rahe,|kyonki dar tha,",
+   "bole to Ganga unhe|chhod jayengi."
+  ],
+  [
+   "Mahal mein sab kuch tha,|par hansi nahi thi.",
+   "Raja har din apne hi|vachan se ladte rahe."
+  ],
+  [
+   "Phir aathve putra|ka janm hua."
+  ],
+  [
+   "Is baar Shantanu ke|andar ka pita jaag utha."
+  ],
+  [
+   "Kya wo vachan|tod denge?",
+   "Next part mein|dekhe."
+  ]
+ ],
+ "stills": [
+  {
+   "id": "s1",
+   "lines": [
+    0
+   ],
+   "prompt": "{shantanu} standing at a palace window at night, looking down toward the river, a distant lone figure with a bundle on the ghat, moonlight, sorrow"
+  },
+  {
+   "id": "s2",
+   "lines": [
+    1
+   ],
+   "prompt": "{ganga} at the river's edge at night lowering a bundle gently into the dark water, lotus flowers, silver moonlight on ripples, serene and solemn"
+  },
+  {
+   "id": "s3",
+   "lines": [
+    2
+   ],
+   "prompt": "{shantanu} sitting on the palace floor with seven small empty cradles lined up behind him, oil lamps, deep shadows, grief"
+  },
+  {
+   "id": "s4",
+   "lines": [
+    3
+   ],
+   "prompt": "{shantanu} biting back words, mouth tight, behind him {ganga} walks away toward the river, both in a dim palace corridor with carved pillars"
+  },
+  {
+   "id": "s5",
+   "lines": [
+    4
+   ],
+   "prompt": "a vast empty royal hall of the Kuru palace, {shantanu} alone on the throne with head resting on his hand, long shadows, lamps flickering"
+  },
+  {
+   "id": "s6",
+   "lines": [
+    5
+   ],
+   "prompt": "{ganga} holding the eighth newborn in her arms at the palace doorway at dawn, golden light, {shantanu} approaching from a distance"
+  },
+  {
+   "id": "s7",
+   "lines": [
+    6,
+    7
+   ],
+   "prompt": "close-up of {shantanu} with fierce resolve, eyes wide and wet, lips parting to speak, torchlight, cinematic"
+  }
+ ],
+ "music": {
+  "bed": "Humming Version 01",
+  "climax": "Gandhari's Grief",
+  "end_theme": "Yada Yada Hi Dharmasya"
+ },
+ "cues": [
+  {
+   "line": 0,
+   "kind": "silence"
+  },
+  {
+   "line": 5,
+   "kind": "riser"
+  },
+  {
+   "line": 6,
+   "kind": "impact"
+  }
+ ],
+ "voice": "hi-IN-Chirp3-HD-Enceladus",
+ "words": 109
+}

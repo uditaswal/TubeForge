@@ -1,0 +1,131 @@
+{
+ "series": "mahabharata",
+ "episode": 6,
+ "title": "देवव्रत भीष्म कैसे बने?",
+ "source": "K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections C (100)",
+ "thumbnail": {
+  "headline_devanagari": "भीष्म प्रतिज्ञा",
+  "headline_roman": "Bhishm pratigya",
+  "still_id": "s3"
+ },
+ "lines": [
+  "एक वचन ऐसा था, जिसे सुनकर देवता भी फूल बरसाने लगे।",
+  "निषादराज बोले, आपका वचन अटल है, पर आपके पुत्रों पर मुझे संदेह है।",
+  "तब देवव्रत ने सबके सामने कहा, आज से मैं ब्रह्मचर्य का व्रत लेता हूँ।",
+  "उसी क्षण आकाश से फूल बरसे। देवता, अप्सराएँ और ऋषि बोले, यह भीष्म है, यानी भयंकर प्रतिज्ञा करने वाला।",
+  "अब निषादराज की सारी शंका मिट गई।",
+  "शंतनु को जब यह पता चला, तो उन्होंने पुत्र को वरदान दिया, मृत्यु तभी आएगी, जब तुम चाहोगे।",
+  "पर इसी प्रतिज्ञा ने आगे चलकर कुरु वंश की सबसे बड़ी उलझन खड़ी कर दी।",
+  "कैसी उलझन? नेक्स्ट पार्ट में देखें।"
+ ],
+ "captions": [
+  [
+   "Ek vachan aisa tha,|jise sunkar devta bhi",
+   "phool barsane lage."
+  ],
+  [
+   "Nishadraj bole, aapka|vachan atal hai, par",
+   "aapke putron par|mujhe sandeh hai."
+  ],
+  [
+   "Tab Devavrat ne kaha,|aaj se main brahmacharya",
+   "ka vrat leta hoon."
+  ],
+  [
+   "Usi kshan aakash se|phool barse. Sab bole,",
+   "ye Bhishm hai, yaani|bhayankar pratigya wala."
+  ],
+  [
+   "Ab Nishadraj ki saari|shanka mit gayi."
+  ],
+  [
+   "Shantanu ne putra ko|varadaan diya, mrityu",
+   "tabhi aayegi, jab|tum chahoge."
+  ],
+  [
+   "Par isi pratigya ne|aage chalkar Kuru vansh",
+   "ki sabse badi|uljhan khadi kar di."
+  ],
+  [
+   "Kaisi uljhan?",
+   "Next part mein|dekhe."
+  ]
+ ],
+ "stills": [
+  {
+   "id": "s1",
+   "lines": [
+    0
+   ],
+   "prompt": "a shower of flower petals falling from a luminous evening sky over a river bank, gods and apsaras faintly visible among golden clouds, mythic wonder, wide shot"
+  },
+  {
+   "id": "s2",
+   "lines": [
+    1
+   ],
+   "prompt": "{nishadraj} gesturing doubtfully with one hand while speaking to {devavrata}, the assembly of chiefs watching, river village, late golden light"
+  },
+  {
+   "id": "s3",
+   "lines": [
+    2
+   ],
+   "prompt": "{devavrata} with his right hand raised high taking a solemn vow, standing in the river bank assembly, eyes blazing, rim-lit by the sunset, heroic low-angle shot"
+  },
+  {
+   "id": "s4",
+   "lines": [
+    3
+   ],
+   "prompt": "{devavrata} surrounded by falling flowers as sages, gods and apsaras bless him from the sky, awe on the faces of the chiefs below, divine golden light"
+  },
+  {
+   "id": "s5",
+   "lines": [
+    4,
+    5
+   ],
+   "prompt": "{shantanu} placing his hand on the head of {devavrata} in blessing, {satyavati} standing humbly nearby, palace courtyard at dusk, tender emotion"
+  },
+  {
+   "id": "s6",
+   "lines": [
+    6
+   ],
+   "prompt": "{devavrata} as the warrior Bhishma, tall and still, standing alone at the river bank at dusk with his bow, a long shadow behind him, solitary and powerful"
+  },
+  {
+   "id": "s7",
+   "lines": [
+    7
+   ],
+   "prompt": "the empty Kuru throne in the Hastinapura court under a single beam of light, dust in the air, ominous quiet, wide shot"
+  }
+ ],
+ "music": {
+  "bed": "Humming Version 01",
+  "climax": "Karna Intro",
+  "end_theme": "Yada Yada Hi Dharmasya"
+ },
+ "cues": [
+  {
+   "line": 0,
+   "kind": "riser"
+  },
+  {
+   "line": 2,
+   "kind": "silence"
+  },
+  {
+   "line": 3,
+   "kind": "impact"
+  },
+  {
+   "line": 5,
+   "kind": "bell"
+  }
+ ],
+ "voice": "hi-IN-Chirp3-HD-Enceladus",
+ "words": 103
+}

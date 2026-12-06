@@ -1,0 +1,98 @@
+# Series production: one command per episode
+
+How the six Mahabharata Shorts (episodes 1-6, Shantanu to Bhishma's vow) were made, so another AI model or a person can make episode 7 onward
+without re-deriving anything. Code: `scripts/series/` (see its README first). Nothing here publishes.
+
+**Status (6 Dec 2026):** IMPLEMENTED. The state of each episode is in `data/series/mahabharata/epNN/qa/report.json`. **Not verified by ear:**
+nobody has listened to the final mixes; QA measures loudness and caption timing only. The "animation" is camera motion on painted stills
+(push, crop changes, optional parallax), not character animation. No upload, scheduling or dashboard approval gate was used.
+
+## What one episode is
+8 narration lines (about 100-140 Devanagari words, 35-50 s) -> 7 painted stills -> a 1080x1920 Short with yellow Roman-Hinglish captions timed to
+the spoken words, a music bed from the operator's Mahabharat intake tracks, cut sounds, a climax track, a closing theme, and two thumbnails.
+
+## Folder layout (everything for an episode lives in one folder)
+```
+config/series/<series>/epNN.json        tracked copy of the spec (data/ is git-ignored)
+config/mahabharata-art-style.json       art bible: style text, negative list, fixed character descriptions
+data/series/<series>/epNN/
+  episode.json                          the spec (copy from config/series/...)
+  work/voice.npy voice.wav voice.json   narration, line start times, voice_end
+  stills/<id>.png                       painted pictures (also recorded in the image library)
+  work/video.mp4 cuts.json timeline.json video-filter.txt
+  work/final.wav  final.mp4             mastered mix; final video
+  thumb_1280x720.jpg thumb_1080x1920.jpg
+  qa/report.json qa/contact.png         gates + contact sheet
+  report.json run.log                   what ran, seconds, billed characters
+```
+
+## Spec fields (`episode.json`, validated by `scripts/series/episode_spec.py`)
+`episode`, `title` (Devanagari), `source` (edition + section numbers), `lines` (Devanagari narration, no `[brackets]`), `captions` (one list of Roman
+phrases per line; `|` breaks a display line; at most two display lines of at most 24 characters), `stills` (`id`, `lines` = which narration lines
+it covers, `prompt` with `{shantanu}`-style character tokens, optional `crops`), `thumbnail` (`headline_devanagari`, `headline_roman`, `still_id`),
+`music` (`bed`, `climax`, `end_theme` = unique substrings of titles in `data/music/mahabharata-intake/intake-catalog.json`), `cues`
+(`{line, kind}`; kinds riser, boom, bell, impact, silence), optional `pronunciations`. Every line must be covered by exactly one still.
+
+## Writing a script (the part that needs judgement)
+1. Read the actual text first. These six come from K. M. Ganguli's public-domain translation, Adi Parva, Sambhava Parva, sections XCVI-C (96-100)
+   on Project Gutenberg (eBook 15474). sacred-texts.com refuses automated fetches and Wikisource returned 404. Put the section numbers in `source`.
+2. Where the text differs from popular retellings, follow the text: Ganga's condition is "do not interfere with me in anything I do, and never
+   speak to me unkindly" (not "never question"); Devavrata gets the reason from the old minister after his father gives a general answer; the chief's
+   first worry is a step-brother as rival, his second is Devavrata's own sons; the name Bhishma is given by the gods and Apsaras; the boon is that
+   death comes only when he wishes.
+3. Hook first: line 1 states the stake or the contradiction in one sentence; no greeting. Dignified storyteller Hindi: the operator rejected heavy
+   Gen-Z slang. One or two questions per script at most. The last line sets up the next episode and ends "नेक्स्ट पार्ट में देखें" (spoken) and
+   "Next part mein dekhe." (caption). Never say "part 2".
+4. `hookscore.py` of yt-script scores English only and is not meaningful for Devanagari; judge hooks by reading them aloud.
+5. Do not invent facts, quotes or motives; when the text is silent, stay silent. Record anything uncertain in `source`.
+
+## Run it
+All commands use `PYTHONPATH=src .venv-benchmark/bin/python`.
+```sh
+-m scripts.series.run_episode data/series/mahabharata/ep07 --plan             # what would run, nothing executes
+-m scripts.series.run_episode data/series/mahabharata/ep07 --model <faster-whisper small snapshot dir>
+-m scripts.series.run_episode data/series/mahabharata/ep07 --redo video       # set a stage's outputs aside (renamed, never deleted) and redo it
+scripts/series/run_series.sh mahabharata 1 6                                  # unattended, one episode at a time
+-m scripts.series.host_results mahabharata --index                            # review page: http://127.0.0.1:62070/series-mahabharata.html
+```
+Stages in order: `make_voice` -> `make_stills` -> `make_thumbnail` -> `make_video` -> `make_audio` -> `qa_episode`; each skips work whose outputs
+exist. Load the Google key first for the voice: `set -a; . ./.env; set +a` (read from `GOOGLE_TTS_API_KEY`, never printed).
+
+## What costs money, and the guards
+- **Voice:** Google Cloud TTS Chirp 3 HD `hi-IN-Chirp3-HD-Enceladus`, about 500-700 characters per episode. Every line is cached by content hash
+  (`data/cache/google-chirp3`), so a rerun is free; `--max-chars` refuses a run above the limit; the monthly cap is on `/settings`. Per-word
+  pronunciation fixes go in `config/pronunciations.json` (changing one re-synthesises only the lines that contain the word).
+- **Pictures:** Codex image tool, about 1 minute per picture, 7 per episode. A prompt already in the image library is reused (no call). A call can
+  time out after 10 minutes; rerun `make_stills` (finished pictures are skipped). Every picture is catalogued with its prompt
+  (`scripts/asset_catalog.py`, dashboard page Images).
+- **Everything else is local and free:** Whisper small (word timing), FFmpeg, Pillow.
+
+## Look and sound
+- Art bible `config/mahabharata-art-style.json`: painterly Raja Ravi Varma / Amar Chitra Katha look, authentic Indian costume, no European or Greek
+  architecture, no text in the picture. Characters have fixed descriptions (Shantanu, Ganga, Devavrata, Bhishma, Satyavati, Nishadraj); add a
+  character there before using a new `{token}` in a prompt.
+- Crops default to large windows so faces stay inside the frame; give `crops` per still when a picture needs a tighter shot.
+- Audio: music bed and climax track per episode from the operator's Star Plus intake (an operator statement of permission, not a verified licence),
+  closing theme "Yada Yada Hi Dharmasya" after the last word, whoosh/thud on scene cuts, risers and impacts from `cues`. Mastered to -15..-13 LUFS and
+  true peak at or below -1.5 dBTP, measured on the encoded file; if AAC overshoots, `make_audio` trims and re-encodes.
+- Thumbnails: gold Devanagari headline (Noto Serif Devanagari Bold through Pillow with RAQM), episode badge, series strap, 16:9 and 9:16.
+
+## Review checklist (a person or an AI)
+1. Open `qa/contact.png`: faces inside every frame, costume consistent, no stray text, captions legible.
+2. Listen once: voice pacing and pronunciation, music not covering words, the closing theme after the last word.
+3. `qa/report.json`: all gates PASS (resolution, frame rate, duration, audio, loudness, contact sheet, thumbnails, caption drift).
+4. Read the script against the cited sections; check the `source` line.
+5. Optional: `.agents/skills/om-video-quality/qa_check.py` expects a pipeline `content_package.json`, which series folders do not have, so one gate
+   fails by design.
+
+## Bring the result into the dashboard
+`scripts/import_videos.py` (see `docs/importing-videos.md`) lists a finished file in Generations from a small JSON manifest; the pictures are
+already on the Images page. Approval, scheduling and upload stay manual and are not part of this pipeline.
+
+## Known limits and troubleshooting
+- The video step takes about 20 minutes per episode on this host (Whisper alignment plus FFmpeg). Run one heavy job at a time.
+- The root disk is a spinning drive: a test run and a render at the same time saturate it (`/proc/pressure/io`), and SQLite lock errors and very slow
+  commands appeared under that load. The database lock wait is now a setting (`database.busy_timeout_ms`, default 30 s).
+- Caption timing uses the aligned words; if the Whisper model is missing it logs the fallback and splits by character count.
+- An unknown `{token}` in a still prompt stops `make_stills`.
+- Faces can drift between pictures for the same character; compare the contact sheet and redraw one still with a tighter prompt if needed.

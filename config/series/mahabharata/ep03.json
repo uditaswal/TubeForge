@@ -1,0 +1,134 @@
+{
+ "series": "mahabharata",
+ "episode": 3,
+ "title": "आठवें पुत्र को किसने बचाया?",
+ "source": "K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections XCVIII-C (98-100); LXVI-LXVII (66-67)",
+ "thumbnail": {
+  "headline_devanagari": "वचन टूटा",
+  "headline_roman": "Vachan toota",
+  "still_id": "s1"
+ },
+ "lines": [
+  "आठवीं बार राजा चुप नहीं रहे, और उसी पल वचन टूट गया।",
+  "शंतनु चिल्ला उठे, इसे मत मारो! गंगा रुक गईं।",
+  "गंगा बोलीं, राजन, हमारी शर्त पूरी हुई। मैं इसे नहीं डुबाऊँगी, पर अब मुझे जाना होगा।",
+  "गंगा ने सच बताया। ये आठों बालक वसु थे। उन्होंने ऋषि वशिष्ठ की गाय चुराई थी, इसलिए शाप से इन्हें धरती पर जन्म लेना पड़ा।",
+  "सात वसुओं को गंगा ने जन्म लेते ही मुक्त कर दिया। आठवें को शाप मिला कि उसकी कोई संतान नहीं होगी।",
+  "गंगा उस बालक को लेकर चली गईं। कई वर्ष बाद एक युवक ने दिव्य अस्त्र से गंगा का बहाव रोक दिया।",
+  "गंगा ने कहा, यही तुम्हारा आठवाँ पुत्र है, देवव्रत। शंतनु ने उसे गले लगाकर युवराज बना दिया।",
+  "पर इसी युवराज की क़िस्मत में एक ऐसी प्रतिज्ञा थी, जिसने इतिहास बदल दिया। नेक्स्ट पार्ट में देखें।"
+ ],
+ "captions": [
+  [
+   "Aathvi baar raja chup|nahi rahe, aur usi pal",
+   "vachan toot gaya."
+  ],
+  [
+   "Shantanu chilla uthe,|ise mat maro!",
+   "Ganga ruk gayi."
+  ],
+  [
+   "Boli, rajan, shart poori|hui. Main ise nahi",
+   "dubaungi, par ab|mujhe jana hoga."
+  ],
+  [
+   "Ganga ne sach bataya.|Ye aathon vasu the.",
+   "Rishi Vashishth ki gaay|churayi thi, isliye",
+   "shaap se janm|lena pada."
+  ],
+  [
+   "Saat vasuon ko Ganga|ne mukt kar diya.",
+   "Aathve ko shaap tha,|uski santaan nahi hogi."
+  ],
+  [
+   "Ganga use lekar chali|gayi. Kai varsh baad",
+   "ek yuvak ne divya astra|se nadi ka bahav roka."
+  ],
+  [
+   "Ganga boli, yahi tumhara|aathva putra, Devavrat.",
+   "Shantanu ne use gale|lagakar yuvraj banaya."
+  ],
+  [
+   "Par is yuvraj ki kismat|mein ek pratigya thi,",
+   "jisne itihas|badal diya.",
+   "Next part mein|dekhe."
+  ]
+ ],
+ "stills": [
+  {
+   "id": "s1",
+   "lines": [
+    0,
+    1
+   ],
+   "prompt": "{shantanu} rushing forward at the river ghat at dawn with arm outstretched shouting, {ganga} turning back with a swaddled newborn, dramatic moment, rim light"
+  },
+  {
+   "id": "s2",
+   "lines": [
+    2
+   ],
+   "prompt": "{ganga} standing waist-deep in the Ganga river holding the eighth newborn, speaking gravely to {shantanu} on the steps, soft dawn light"
+  },
+  {
+   "id": "s3",
+   "lines": [
+    3
+   ],
+   "prompt": "the divine cow Nandini glowing gently in the hermitage of sage Vasishtha, eight radiant Vasus in celestial form reaching for the cow, forest ashram, mythic painterly style"
+  },
+  {
+   "id": "s4",
+   "lines": [
+    4
+   ],
+   "prompt": "{ganga} blessing seven small glowing lights rising from the river toward the sky at dawn, serene, mist and golden light"
+  },
+  {
+   "id": "s5",
+   "lines": [
+    5
+   ],
+   "prompt": "a young tall warrior prince {devavrata} standing in the flowing Ganga river holding a bow, his arrows forming a wall that holds back the water, astonished {shantanu} watching from the bank"
+  },
+  {
+   "id": "s6",
+   "lines": [
+    6
+   ],
+   "prompt": "{ganga} presenting {devavrata} to {shantanu} on the river bank, the father embracing his grown son, tears of joy, golden hour"
+  },
+  {
+   "id": "s7",
+   "lines": [
+    7
+   ],
+   "prompt": "{devavrata} as crown prince standing in the Hastinapura court wearing a simple crown, noble and still, evening light through carved windows, thoughtful"
+  }
+ ],
+ "music": {
+  "bed": "Humming Version 02",
+  "climax": "Ekalavya Intro",
+  "end_theme": "Yada Yada Hi Dharmasya"
+ },
+ "cues": [
+  {
+   "line": 1,
+   "kind": "impact"
+  },
+  {
+   "line": 3,
+   "kind": "riser"
+  },
+  {
+   "line": 5,
+   "kind": "impact"
+  },
+  {
+   "line": 6,
+   "kind": "bell"
+  }
+ ],
+ "voice": "hi-IN-Chirp3-HD-Enceladus",
+ "words": 139
+}

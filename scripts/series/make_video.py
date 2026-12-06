@@ -1,0 +1,149 @@
+"""Build the silent illustrated episode video from local stills and narration timing."""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import subprocess
+from pathlib import Path
+
+import numpy as np
+from scripts.series.episode_spec import ROOT, load_episode
+from tubeforge.media import mastering, word_timing
+from tubeforge.rendering.illustrated.renderer import phrase_timings
+
+FPS = 24
+DEFAULT_CROPS = [(0, 0, 1), (0, .08, .85), (.15, 0, .85), (0, .15, .80)]   # large windows: faces stay inside the frame
+FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+
+
+def build_shots(stills, starts, duration, target=2.4):
+    if not starts or starts[0] != 0 or any(b <= a for a, b in zip(starts, starts[1:])) or duration <= starts[-1]:
+        raise ValueError('voice starts must begin at zero and increase within duration')
+    by_line = {i: still for still in stills for i in still['lines']}
+    if set(by_line) != set(range(len(starts))):
+        raise ValueError('stills must cover all voice lines')
+    shots, counts = [], {}
+    for i, (start, end) in enumerate(zip(starts, starts[1:] + [duration])):
+        still = by_line[i]
+        crops = [crop for crop in still.get('crops', DEFAULT_CROPS) if crop[2] >= .6]
+        if not crops:
+            raise ValueError(f"still {still['id']} has no crop with size >= 0.6")
+        count = max(1, round((end - start) / target))
+        length = (end - start) / count
+        for j in range(count):
+            n = counts.get(still['id'], 0)
+            shots.append({'t': start + j * length, 'dur': length, 'still': still['id'],
+                          'crop': crops[n % len(crops)], 'beat_start': j == 0})
+            counts[still['id']] = n + 1
+    return shots
+
+
+def build_caption_events(captions, starts, duration, words=()):
+    events = []
+    for i, (phrases, start, end) in enumerate(zip(captions, starts, starts[1:] + [duration], strict=True)):
+        for cue in phrase_timings(phrases, start, end, [w for w in words if w.scene == i], scene=i, count_bars=True):
+            lines = cue.phrase.split('|')
+            if len(lines) > 2:
+                raise ValueError('video captions may have at most two displayed lines')
+            events.append((cue.start, cue.end, lines))
+    return events
+
+
+def build_timeline(spoken_lines, captions, starts, duration, words=(), voice_end=None):
+    """The schedule actually used, in the format scripts/caption_sync_check.py reads (scene ids are 1-based)."""
+    ends = list(starts[1:]) + [duration]
+    rows = []
+    for i, (phrases, start, end) in enumerate(zip(captions, starts, ends, strict=True)):
+        for cue in phrase_timings(phrases, start, end, [w for w in words if w.scene == i], scene=i, count_bars=True):
+            rows.append({'text': cue.phrase, 'start': round(cue.start, 3), 'end': round(cue.end, 3), 'scene': i + 1})
+    return {'scenes': [{'id': i + 1, 'start': a, 'end': b} for i, (a, b) in enumerate(zip(starts, ends, strict=True))],
+            'captions': rows,
+            'voice_lines': [{'scene': i + 1, 'text': t, 'start': a, 'end': (min(b, voice_end) if voice_end else b)} for i, (t, a, b) in enumerate(zip(spoken_lines, starts, ends, strict=True))]}
+
+
+def escape_text(text):
+    # FFmpeg filter parser and drawtext expansion both process this string.
+    return text.replace('\\', r'\\\\').replace("'", r"'\\\''").replace(':', r'\:').replace('%', r'\%').replace(',', r'\,').replace(';', r'\;').replace('[', r'\[').replace(']', r'\]')
+
+
+def build_filter(shots, events, living=False):
+    parts = []
+    for n, shot in enumerate(shots):
+        x, y, size = shot['crop']
+        duration = shot['dur']
+        frames = int(duration * FPS) + 2
+        z = f'1+0.07*on/{frames}' if n % 2 == 0 else f'1.07-0.07*on/{frames}'
+        base = (f"[{n}:v]crop='min(iw,ih*9/16)':'min(ih,iw*16/9)',"
+                f'crop=iw*{size}:ih*{size}:iw*{x}:ih*{y},scale=1188:2112:flags=lanczos,')
+        if living:
+            # A translucent, slightly larger copy drifts against the camera layer.
+            parts.append(base + f'split=2[a{n}][b{n}]')
+            parts.append(f"[a{n}]zoompan=z='{z}':x='iw/2-iw/zoom/2+2*sin(on/90)':y='ih/2-ih/zoom/2':d={frames}:s=1080x1920:fps={FPS}[aout{n}]")
+            parts.append(f"[b{n}]zoompan=z='{z}+0.02':x='iw/2-iw/zoom/2-2*sin(on/90)':y='ih/2-ih/zoom/2':d={frames}:s=1080x1920:fps={FPS},format=yuva420p,colorchannelmixer=aa=0.08[bout{n}]")
+            parts.append(f'[aout{n}][bout{n}]overlay=shortest=1,vignette=PI/8,setsar=1,trim=duration={duration:.6f},setpts=PTS-STARTPTS[v{n}]')
+        else:
+            parts.append(base + f"zoompan=z='{z}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={frames}:s=1080x1920:fps={FPS},setsar=1,trim=duration={duration:.6f},setpts=PTS-STARTPTS[v{n}]")
+    parts.append(''.join(f'[v{n}]' for n in range(len(shots))) + f'concat=n={len(shots)}:v=1:a=0[cat]')
+    draws = []
+    for start, end, lines in events:
+        for k, line in enumerate(lines):
+            draws.append(f"drawtext=fontfile={FONT}:text='{escape_text(line)}':fontcolor=yellow:fontsize=60:borderw=7:bordercolor=black:x=(w-text_w)/2:y=h-{500-k*98}:enable='gte(t,{start:.3f})*lt(t,{end:.3f})'")
+    parts.append('[cat]' + (','.join(draws) if draws else 'null') + '[vout]')
+    return ';\n'.join(parts)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('episode')
+    parser.add_argument('--model', type=Path)
+    parser.add_argument('--living', action='store_true')
+    parser.add_argument('--dry-run', action='store_true')
+    args = parser.parse_args()
+    ep = load_episode(args.episode)
+    work = ep.directory / 'work'
+    meta = json.loads((work / 'voice.json').read_text(encoding='utf-8'))
+    starts, duration = meta['starts'], meta['dur']
+    if len(starts) != len(ep.data['lines']):
+        raise ValueError('voice timing does not match narration lines')
+    shots = build_shots(ep.data['stills'], starts, duration)
+    words = ()
+    if not args.dry_run:
+        ends = starts[1:] + [meta['voice_end']]
+        spans = [word_timing.LineSpan(text, a, b, i) for i, (text, a, b) in enumerate(zip(ep.data['lines'], starts, ends, strict=True))]
+        voice = mastering.resample_soxr(np.load(work / 'voice.npy'), meta['rate'], word_timing.SAMPLE_RATE)
+        model = args.model
+        if model is None:
+            snapshots = ROOT / 'data/benchmark/models/models--Systran--faster-whisper-small/snapshots'
+            model = next((p.parent for p in sorted(snapshots.glob('*/model.bin'), reverse=True)), None)
+        words = word_timing.align_local_lines(None, spans, model_dir=model, cache_root=ROOT / 'data/benchmark/models', audio_16k=voice).words
+        if not any(w.source != 'estimate' for w in words):
+            logging.warning('Word alignment unavailable; captions use estimated timing.')
+    events = build_caption_events(ep.data['captions'], starts, duration, words)
+    graph = build_filter(shots, events, args.living)
+    print(f'Filter size: {len(graph.encode())} bytes; shots: {len(shots)}')
+    for shot in shots:
+        print(f"{shot['t']:.2f} +{shot['dur']:.2f} {shot['still']} {shot['crop']} beat_start={shot['beat_start']}")
+    if args.dry_run:
+        return
+    outputs = [work / name for name in ('video-filter.txt', 'cuts.json', 'video.mp4')]
+    if any(path.exists() for path in outputs):
+        raise FileExistsError('Video output already exists; preserve or move existing work before rendering.')
+    missing = [s['still'] for s in shots if not (ep.directory / 'stills' / (s['still'] + '.png')).is_file()]
+    if missing:
+        raise FileNotFoundError(f'Missing stills: {sorted(set(missing))}')
+    (work / 'timeline.json').write_text(json.dumps(build_timeline(ep.data['lines'], ep.data['captions'], starts, duration, words, meta.get('voice_end')), ensure_ascii=False, indent=1), encoding='utf-8')
+    graph_path = work / 'video-filter.txt'
+    graph_path.write_text(graph, encoding='utf-8')
+    cuts = [{'t': round(s['t'], 2), 'beat_start': s['beat_start']} for s in shots[1:]]
+    (work / 'cuts.json').write_text(json.dumps(cuts, indent=2) + '\n', encoding='utf-8')
+    inputs = []
+    for shot in shots:
+        inputs += ['-loop', '1', '-t', f"{shot['dur'] + .2:.3f}", '-i', str(ep.directory / 'stills' / (shot['still'] + '.png'))]
+    subprocess.run(['nice', '-n', '10', 'ffmpeg', '-v', 'error', '-n', *inputs, '-filter_complex_script', str(graph_path),
+                    '-map', '[vout]', '-an', '-t', str(duration), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
+                    '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(work / 'video.mp4')], check=True)
+
+
+if __name__ == '__main__':
+    main()
