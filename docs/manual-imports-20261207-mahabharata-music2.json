@@ -1,0 +1,46 @@
+{
+ "videos": [
+  {
+   "path": "data/series/mahabharata/ep01_music2/final_new.mp4",
+   "title": "महाभारत कथा भाग 1 (नया संगीत): शंतनु ने गंगा को कौन-सा वचन दिया?",
+   "language": "hi",
+   "description_file": "data/series/mahabharata/ep01_music2/credits.txt",
+   "notes": "Series pipeline, 7 Dec 2026: same video and narration as the original part 1, with the story-driven licensed music mix (six chosen tracks). Ambient-motion video. Unpublished review copy; operator chose the new music after listening to the comparison page."
+  },
+  {
+   "path": "data/series/mahabharata/ep02_music2/final_new.mp4",
+   "title": "महाभारत कथा भाग 2 (नया संगीत): गंगा अपने बच्चों को नदी में क्यों ले गईं?",
+   "language": "hi",
+   "description_file": "data/series/mahabharata/ep02_music2/credits.txt",
+   "notes": "Series pipeline, 7 Dec 2026: same video and narration as the original part 2, with the story-driven licensed music mix (six chosen tracks). Ambient-motion video. Unpublished review copy; operator chose the new music after listening to the comparison page."
+  },
+  {
+   "path": "data/series/mahabharata/ep03_music2/final_new.mp4",
+   "title": "महाभारत कथा भाग 3 (नया संगीत): आठवें पुत्र को किसने बचाया?",
+   "language": "hi",
+   "description_file": "data/series/mahabharata/ep03_music2/credits.txt",
+   "notes": "Series pipeline, 7 Dec 2026: same video and narration as the original part 3, with the story-driven licensed music mix (six chosen tracks). Plain video. Unpublished review copy; operator chose the new music after listening to the comparison page."
+  },
+  {
+   "path": "data/series/mahabharata/ep04_music2/final_new.mp4",
+   "title": "महाभारत कथा भाग 4 (नया संगीत): सत्यवती से विवाह में बाधा क्या थी?",
+   "language": "hi",
+   "description_file": "data/series/mahabharata/ep04_music2/credits.txt",
+   "notes": "Series pipeline, 7 Dec 2026: same video and narration as the original part 4, with the story-driven licensed music mix (six chosen tracks). Plain video. Unpublished review copy; operator chose the new music after listening to the comparison page."
+  },
+  {
+   "path": "data/series/mahabharata/ep05_music2/final_new.mp4",
+   "title": "महाभारत कथा भाग 5 (नया संगीत): देवव्रत ने अपना सिंहासन क्यों छोड़ा?",
+   "language": "hi",
+   "description_file": "data/series/mahabharata/ep05_music2/credits.txt",
+   "notes": "Series pipeline, 7 Dec 2026: same video and narration as the original part 5, with the story-driven licensed music mix (six chosen tracks). Plain video. Unpublished review copy; operator chose the new music after listening to the comparison page."
+  },
+  {
+   "path": "data/series/mahabharata/ep06_music2/final_new.mp4",
+   "title": "महाभारत कथा भाग 6 (नया संगीत): देवव्रत भीष्म कैसे बने?",
+   "language": "hi",
+   "description_file": "data/series/mahabharata/ep06_music2/credits.txt",
+   "notes": "Series pipeline, 7 Dec 2026: same video and narration as the original part 6, with the story-driven licensed music mix (six chosen tracks). Plain video. Unpublished review copy; operator chose the new music after listening to the comparison page."
+  }
+ ]
+}
