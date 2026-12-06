@@ -128,3 +128,22 @@ At audio-build time licensed tracks generate `credits.txt` and `work/music.json`
 `make_video EP_DIR --ambient` opts into subtle water, near-depth breathing and sway, warm-light flicker, and frame luminance variation on the depth-parallax camera. It is off by default and requires the depth model. The masks are colour and depth heuristics, not semantic water or figure detection; review each actual shot for misplaced motion and edge artifacts. Ambient clips use `work/shots-ambient/`, separate from the plain clips.
 
 To compare a single numbered shot, with its existing `work/depth/<still>.npy` cache, use `python -m scripts.series.make_ambient_preview EP_DIR --shot 1 --seconds 3 --out PATH_PREFIX`. It writes separate `-plain.mp4` and `-ambient.mp4` files and refuses existing outputs. Inside series episode folders, previews are restricted to `work/experimental/`. This is experimental and has not been validated on real footage.
+
+## Second music pass: six licensed tracks, audio only (7 Dec 2026)
+
+Status: **IMPLEMENTED; nobody has listened to the new mixes yet.** Nothing is applied to the episodes: `epNN/` (voice, `work/final.wav`, `final.mp4`) is untouched.
+Registered with `add_licensed_track` from each `candidate.json` (`data/music/licensed/`): Nu Flute, Big Drumming, The Curtain Rises, Discovery Hit (Kevin MacLeod, CC BY 4.0, credit required),
+Indian Bansuri Flute Tarana Raga Music (boopul) and Epic Drums Stomp Percussion (MiroMaxMusic), both Pixabay Content Licence. No field of these six says NOT VERIFIED, but every licence field
+comes from the operator-supplied review (the agent did not re-read the pages); the Pixabay ones also say "save the licence certificate before publishing", and the bansuri is labelled AI generated.
+
+```sh
+PYTHONPATH=src .venv-benchmark/bin/python -m scripts.series.make_audio_music2 data/series/mahabharata/ep01     # -> ep01_music2/{final_new.wav,final_new.mp3,music_plan.json,credits.txt}
+-m scripts.series.check_intelligibility EP_DIR --audio EP_music2/final_new.mp3 --out EP_music2/intelligibility.json   # faster-whisper small only
+-m scripts.series.build_music2_assets   # -> data/hosted/music2/ (45 s clips at -20 LUFS, CURRENT/NEW mp3, joined stories, manifest.json)
+-m scripts.series.build_music2_pages data/hosted/music2/manifest.json --out-dir data/hosted   # music-six.html, story-audio-compare.html
+```
+- Plans (the story reasoning, per episode) live in `scripts/series/music2_plans.py` and are copied with measurements into each `music_plan.json`. `scripts/series/analyse_music.py` measures the tracks (tempo, energy over time, band balance; tempo is unreliable on the flute tracks).
+- Music changes only on line starts, as a 1.0 s equal-power crossfade (0.7 s before the line, 0.3 s after). Discovery Hit is only ever its first 5 s (0.3-5.0 s) looped with a 1.2 s crossfade. Big Drumming is high-passed at 140 Hz (it is 80-95% below 250 Hz). Stomp hits and the Curtain Rises sting sit outside the ducked bed, 0.25 s before the cue line / at the end of the last word. Cliffhanger episodes (2, 4, 6) end on the Discovery Hit loop, not a sting.
+- Same voice, ducking, SFX (`make_audio.add_effects`, factored out of `make_audio.main`), mastering and shared mix chain as the current mixes. The encoded mp3 is gated at -15..-13 LUFS and true peak at or below -1.5 dBTP (aimed at -14.5).
+- `credits.txt` per episode holds the exact CC BY 4.0 blocks for the MacLeod tracks used; the Pixabay credit is optional and appears on `music-six.html`.
+- Measured, not heard: new mp3 -14.5..-14.8 LUFS, -1.8..-2.3 dBTP. Whisper-small similarity of the new mix against the clean voice: drop 0.006, 0.094, -0.002, -0.011, -0.006, -0.015 (episodes 1-6); episode 2 is the one to listen to for the music masking words. It is a proxy for words only. Applying a version means re-muxing `final.mp4` per episode, which waits for the operator's choice.

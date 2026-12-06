@@ -17,7 +17,7 @@ Everything not listed under "Open" is frozen.
 - Settings `/settings` (`docs/settings.md`); exact-script mode (`pipeline/exact_fit.py`); clips (`docs/clips.md`).
 ## Open (status label — next action)
 **Series ambient motion — IMPLEMENTED:** synthetic tests only; inspect an authorized one-shot comparison before use. See `docs/series-production.md`.
-**Series music replacement — IMPLEMENTED:** registry, planned swaps, derived credits and licence QA; real track registration and audio rebuild not measured. See `docs/series-production.md`.
+**Series music replacement — IMPLEMENTED:** six licensed tracks registered, new audio-only mixes + listening pages built on `feat/music-recreation`; NOT listened to. Operator picks CURRENT or NEW per episode before any re-mux. See `docs/series-production.md`.
 **Series pipeline — IMPLEMENTED in part** on `feat/series-pipeline`: audio and QA have synthetic tests; reconcile voice output paths and produce caption timing for QA before integration. No real render or audio measurement. See `docs/series-production.md`.
 **Illustrated caption sync — IMPLEMENTED, merged on dev (47895aa9).** Synthetic timing checks only; Shantanu v4 NOT re-rendered. [Workflow and limits](caption-sync.md).
 0. **Dashboard overhaul — merged into `dev` 3 Dec (4f1507f), web restart still needed to load the new head/markup.** Black default and browser-local navy option (Appearance in the navigation); shared controls, Studio and publishing forms and sign-in page restyled. 100 related tests pass on the merged tree; Studio and Generations captured in both themes at 390/768/1440 px. The two Chromium workflow tests are opt-in (skipped by default).
@@ -44,7 +44,7 @@ Everything not listed under "Open" is frozen.
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 ## Next command
 Series ambient: when authorized, compare one shot with `python -m scripts.series.make_ambient_preview EP_DIR --shot 1 --seconds 3 --out PATH_PREFIX`.
-Series music: review `docs/series-production.md` and register a reviewed track only when the operator chooses to swap.
+Series music: listen at http://127.0.0.1:62070/story-audio-compare.html (tunnel `ssh -L 62070:127.0.0.1:62070 <server>`) and `music-six.html`; ask which version to apply. Importer paths fixed (repo-relative).
 Series: reconcile voice paths and caption timeline, then test integration; no provider calls or heavy jobs without operator authorization.
 Mahabharata series ep 1-6: IMPLEMENTED; all 8 QA gates pass on each (contact sheets + thumbnails inspected, NOT listened to). Review: http://127.0.0.1:62070/series-mahabharata.html. Make ep 7+: `docs/series-production.md`, `scripts/series/`. Scripts self-approved by the operator's overnight instruction; nothing uploaded.
 Music: `scripts/save_audio.py` adds supplied files locally without AI; The Child In Us (`b02a93`) and A Modern Mantra (`552b39`) are in the picker; rights and scene fit need review (`docs/music-library.md`). Dashboard: run `scripts/restart_stack.sh` to load the merged overhaul (static colours already follow the files; the theme switch needs the restart). See `docs/dashboard-appearance.md`.
