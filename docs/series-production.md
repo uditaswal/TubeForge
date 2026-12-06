@@ -5,7 +5,7 @@ without re-deriving anything. Code: `scripts/series/` (see its README first). No
 
 **Status (6 Dec 2026):** IMPLEMENTED. The state of each episode is in `data/series/mahabharata/epNN/qa/report.json`. **Not verified by ear:**
 nobody has listened to the final mixes; QA measures loudness and caption timing only. The "animation" is camera motion on painted stills
-(push, crop changes, optional parallax), not character animation. No upload, scheduling or dashboard approval gate was used.
+(a depth-parallax camera: each painting gets a depth map so near figures slide against the background, plus a slow push), not character animation. No upload, scheduling or dashboard approval gate was used.
 
 ## What one episode is
 8 narration lines (about 100-140 Devanagari words, 35-50 s) -> 7 painted stills -> a 1080x1920 Short with yellow Roman-Hinglish captions timed to
@@ -71,6 +71,10 @@ exist. Load the Google key first for the voice: `set -a; . ./.env; set +a` (read
 - Art bible `config/mahabharata-art-style.json`: painterly Raja Ravi Varma / Amar Chitra Katha look, authentic Indian costume, no European or Greek
   architecture, no text in the picture. Characters have fixed descriptions (Shantanu, Ganga, Devavrata, Bhishma, Satyavati, Nishadraj); add a
   character there before using a new `{token}` in a prompt.
+- Camera: `make_video` renders a 2.5D depth-parallax camera by default (`scripts/series/parallax.py`; Depth-Anything-V2-small, Apache-2.0, quantised ONNX,
+  about 4 s per picture, cached in `work/depth/`). One-time model download (27 MB):
+  `curl -L -o data/cache/depth/model_quantized.onnx https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx`.
+  `--classic` selects the older flat crop-and-push camera, and it is used automatically (with a warning) if the model file is missing.
 - Crops default to large windows so faces stay inside the frame; give `crops` per still when a picture needs a tighter shot.
 - Audio: music bed and climax track per episode from the operator's Star Plus intake (an operator statement of permission, not a verified licence),
   closing theme "Yada Yada Hi Dharmasya" after the last word, whoosh/thud on scene cuts, risers and impacts from `cues`. Mastered to -15..-13 LUFS and
@@ -84,6 +88,15 @@ exist. Load the Google key first for the voice: `set -a; . ./.env; set +a` (read
 4. Read the script against the cited sections; check the `source` line.
 5. Optional: `.agents/skills/om-video-quality/qa_check.py` expects a pipeline `content_package.json`, which series folders do not have, so one gate
    fails by design.
+
+## Objective listening proxy
+`python -m scripts.series.check_intelligibility data/series/mahabharata/ep01` transcribes the clean voice and the final mix with local Whisper and compares both
+to the script (`qa/intelligibility.json`). On 6 Dec the clean voice scored only 0.43-0.60 (Whisper small's Hindi accuracy is the limit) and the final mix
+lost 0-0.07 against it, so the music is not masking the words. It does not replace listening for pacing, tone or pronunciation.
+
+## Hook review
+`docs/series-hook-review.md` is a Codex editorial review (no audience data). Concrete suggestions that matched the cited Ganguli sections were adopted in the
+6 Dec re-render (episode 1, 3, 4, 6 hooks and several closing lines); it could not check the source text itself.
 
 ## Bring the result into the dashboard
 `scripts/import_videos.py` (see `docs/importing-videos.md`) lists a finished file in Generations from a small JSON manifest; the pictures are
