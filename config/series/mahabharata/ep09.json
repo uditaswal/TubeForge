@@ -1,0 +1,145 @@
+{
+ "series": "mahabharata",
+ "episode": 9,
+ "title": "अंबा ने भीष्म से क्या कहा, और सत्यवती ने क्या माँगा?",
+ "source": "K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections CII-CIII (102-103)",
+ "thumbnail": {
+  "headline_devanagari": "सत्य का व्रत",
+  "headline_roman": "Satya ka vrat",
+  "still_id": "s7"
+ },
+ "lines": [
+  "एक कन्या को जाने दिया, दो का विवाह हुआ, और सात वर्ष बाद कुरु वंश का राजा बिना संतान के चला गया।",
+  "अंबा ने भीष्म से कहा, मैंने मन में सौभ के राजा को पति चुन लिया था, और मेरे पिता भी इससे सहमत थे।",
+  "भीष्म ने वेद जानने वाले ब्राह्मणों से सलाह ली, और अंबा को अपनी इच्छा से जाने की अनुमति दे दी।",
+  "अंबिका और अंबालिका का विवाह विधि से विचित्रवीर्य के साथ हुआ। सात वर्ष वे उनके साथ रहे।",
+  "फिर विचित्रवीर्य को क्षय रोग ने घेर लिया। इलाज की बहुत कोशिश हुई, पर वे नहीं बचे।",
+  "सत्यवती ने भीष्म से कहा, वंश चलाने के लिए तुम राजगद्दी संभालो, विवाह करो, और इन रानियों से संतान उत्पन्न करो।",
+  "भीष्म ने उत्तर दिया, धरती अपनी गंध छोड़ दे, सूर्य अपना तेज, पर मैं सत्य नहीं छोड़ सकता।",
+  "तब भीष्म ने कहा, वंश बचाने का क्षत्रियों में एक पुराना नियम है। वह क्या था? नेक्स्ट पार्ट में देखें।"
+ ],
+ "captions": [
+  [
+   "Ek kanya ko jaane diya,|do ka vivah hua, aur",
+   "saat varsh baad Kuru|vansh ka raja bina",
+   "santan ke chala gaya."
+  ],
+  [
+   "Amba ne Bhishm se kaha,|maine man mein Saubh ke",
+   "raja ko pati chun liya|tha, aur mere pita bhi",
+   "isse sahmat the."
+  ],
+  [
+   "Bhishm ne Ved jaanne|wale brahmanon se salah",
+   "li, aur Amba ko apni|ichha se jaane ki",
+   "anumati de di."
+  ],
+  [
+   "Ambika aur Ambalika ka|vivah vidhi se",
+   "Vichitravirya ke saath|hua. Saat varsh ve unke",
+   "saath rahe."
+  ],
+  [
+   "Phir Vichitravirya ko|kshay rog ne gher liya.",
+   "Ilaaj ki bahut koshish|hui, par ve nahi bache."
+  ],
+  [
+   "Satyavati ne Bhishm se|kaha, vansh chalane ke",
+   "liye tum rajgaddi|sambhalo, vivah karo,",
+   "aur in raniyon se santan|utpann karo."
+  ],
+  [
+   "Bhishm ne uttar diya,|dharti apni gandh chhod",
+   "de, surya apna tej, par|main satya nahi chhod",
+   "sakta."
+  ],
+  [
+   "Tab Bhishm ne kaha,|vansh bachane ka",
+   "kshatriyon mein ek|purana niyam hai. Woh",
+   "kya tha? Next part mein|dekhe."
+  ]
+ ],
+ "stills": [
+  {
+   "id": "s1",
+   "lines": [
+    0
+   ],
+   "prompt": "the Kuru palace of Hastinapura at dusk under heavy dark clouds, a single lamp burning in a high window, ominous stillness, wide shot"
+  },
+  {
+   "id": "s2",
+   "lines": [
+    1
+   ],
+   "prompt": "{amba} speaking to {bhishma} in the palace hall, hands folded, anxious and tearful, ministers watching, warm lamp light"
+  },
+  {
+   "id": "s3",
+   "lines": [
+    2
+   ],
+   "prompt": "{bhishma} consulting learned Vedic brahmins in a palace courtyard around a sacred fire, then gesturing gentle permission to {amba}, solemn mood"
+  },
+  {
+   "id": "s4",
+   "lines": [
+    3
+   ],
+   "prompt": "wedding rites of {vichitravirya} with {ambika} and {ambalika} around a sacred fire, brahmins chanting, {bhishma} and {satyavati} blessing them, marigold garlands"
+  },
+  {
+   "id": "s5",
+   "lines": [
+    4
+   ],
+   "prompt": "{vichitravirya} pale and weak on a royal bed, physicians and relatives anxious around him, the evening sun setting through a palace window"
+  },
+  {
+   "id": "s6",
+   "lines": [
+    5
+   ],
+   "prompt": "{satyavati} in a pale widow's saree pleading with {bhishma}, two young queens in white behind her, palace courtyard at dusk, grief and urgency"
+  },
+  {
+   "id": "s7",
+   "lines": [
+    6,
+    7
+   ],
+   "prompt": "{bhishma} standing firm with one hand raised in the vow of truth, a vast sunset sky behind him, {satyavati} listening with bowed head, powerful and solemn"
+  }
+ ],
+ "music": {
+  "bed": {
+   "licensed": "nu-flute"
+  },
+  "climax": {
+   "licensed": "big-drumming"
+  },
+  "end_theme": {
+   "licensed": "the-curtain-rises"
+  }
+ },
+ "cues": [
+  {
+   "line": 0,
+   "kind": "silence"
+  },
+  {
+   "line": 4,
+   "kind": "bell"
+  },
+  {
+   "line": 6,
+   "kind": "impact"
+  },
+  {
+   "line": 7,
+   "kind": "riser"
+  }
+ ],
+ "voice": "hi-IN-Chirp3-HD-Enceladus",
+ "words": 158
+}

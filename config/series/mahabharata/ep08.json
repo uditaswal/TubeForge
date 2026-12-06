@@ -1,0 +1,145 @@
+{
+ "series": "mahabharata",
+ "episode": 8,
+ "title": "भीष्म काशी के स्वयंवर से तीन राजकुमारियों को क्यों ले गए?",
+ "source": "K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections CII (102)",
+ "thumbnail": {
+  "headline_devanagari": "भीष्म का स्वयंवर",
+  "headline_roman": "Bhishm ka swayamvar",
+  "still_id": "s4"
+ },
+ "lines": [
+  "एक रथ पर अकेले भीष्म, और सामने अनगिनत राजा।",
+  "सत्यवती की आज्ञा से भीष्म वाराणसी पहुँचे, जहाँ काशी नरेश की तीन कन्याओं का स्वयंवर हो रहा था।",
+  "जब राजाओं के नाम पुकारे जा रहे थे, भीष्म ने तीनों कन्याओं को अपने भाई के लिए चुना, और रथ पर बिठा लिया।",
+  "उन्होंने राजाओं को ललकारा, मैं इन्हें बल से ले जा रहा हूँ। हिम्मत हो तो मुझे हराओ, या हार मानो।",
+  "राजा हथियार बाँधकर टूट पड़े, और एक साथ दस हज़ार बाण छोड़े। भीष्म ने हर बाण रास्ते में ही काट दिया।",
+  "फिर राजा शल्य आगे आए और बोले, रुको, रुको। भीष्म ने उनके घोड़े और सारथी गिरा दिए, पर उनकी जान बख़्श दी।",
+  "अकेले भीष्म ने सब राजाओं को हरा दिया, और तीनों कन्याओं को बेटियों जैसे आदर से हस्तिनापुर ले आए।",
+  "पर तभी सबसे बड़ी कन्या अंबा ने भीष्म से एक बात कही। वह क्या थी? नेक्स्ट पार्ट में देखें।"
+ ],
+ "captions": [
+  [
+   "Ek rath par akele|Bhishm, aur saamne",
+   "anginat raja."
+  ],
+  [
+   "Satyavati ki agya se|Bhishm Varanasi",
+   "pahunche, jahan Kashi|naresh ki teen kanyaon",
+   "ka swayamvar ho raha|tha."
+  ],
+  [
+   "Jab rajaon ke naam|pukare ja rahe the,",
+   "Bhishm ne teeno kanyaon|ko apne bhai ke liye",
+   "chuna, aur rath par|bitha liya."
+  ],
+  [
+   "Unhone rajaon ko|lalkara, main inhe bal",
+   "se le ja raha hoon.|Himmat ho to mujhe",
+   "harao, ya haar mano."
+  ],
+  [
+   "Raja hathiyar bandhkar|toot pade, aur ek saath",
+   "das hazaar baan chhode.|Bhishm ne har baan raste",
+   "mein hi kaat diya."
+  ],
+  [
+   "Phir raja Shalya aage|aaye aur bole, ruko,",
+   "ruko. Bhishm ne unke|ghode aur sarathi gira",
+   "diye, par unki jaan|bakhsh di."
+  ],
+  [
+   "Akele Bhishm ne sab|rajaon ko hara diya, aur",
+   "teeno kanyaon ko betiyon|jaise aadar se",
+   "Hastinapur le aaye."
+  ],
+  [
+   "Par tabhi sabse badi|kanya Amba ne Bhishm se",
+   "ek baat kahi. Woh kya|thi? Next part mein",
+   "dekhe."
+  ]
+ ],
+ "stills": [
+  {
+   "id": "s1",
+   "lines": [
+    0
+   ],
+   "prompt": "{bhishma} alone in a single war chariot facing a vast sea of assembled kings and chariots, wide heroic shot, dusty golden sunlight"
+  },
+  {
+   "id": "s2",
+   "lines": [
+    1
+   ],
+   "prompt": "the grand swayamvara hall in Varanasi with kings seated in rows, three princesses {amba}, {ambika} and {ambalika} standing with flower garlands, rich silks and lamps"
+  },
+  {
+   "id": "s3",
+   "lines": [
+    2
+   ],
+   "prompt": "{bhishma} lifting the three princesses {amba}, {ambika} and {ambalika} onto his chariot as an astonished assembly of kings watches, a herald frozen mid-announcement"
+  },
+  {
+   "id": "s4",
+   "lines": [
+    3
+   ],
+   "prompt": "{bhishma} in his chariot with his bow raised in defiance, the three princesses behind him, kings rising in rage in the background, low heroic angle"
+  },
+  {
+   "id": "s5",
+   "lines": [
+    4
+   ],
+   "prompt": "a sky full of arrows from many kings' chariots while {bhishma} shoots arrows that cut them in mid-air, dramatic motion, smoke and dust"
+  },
+  {
+   "id": "s6",
+   "lines": [
+    5
+   ],
+   "prompt": "{salya} charging in his chariot as {bhishma} cuts down his horses and charioteer, the defeated king looking up in shock, battlefield dust"
+  },
+  {
+   "id": "s7",
+   "lines": [
+    6,
+    7
+   ],
+   "prompt": "{bhishma}'s chariot arriving at the gates of Hastinapura at golden evening with the three princesses seated safely, {amba} turning gravely to speak to him"
+  }
+ ],
+ "music": {
+  "bed": {
+   "licensed": "nu-flute"
+  },
+  "climax": {
+   "licensed": "big-drumming"
+  },
+  "end_theme": {
+   "licensed": "the-curtain-rises"
+  }
+ },
+ "cues": [
+  {
+   "line": 2,
+   "kind": "riser"
+  },
+  {
+   "line": 3,
+   "kind": "impact"
+  },
+  {
+   "line": 5,
+   "kind": "impact"
+  },
+  {
+   "line": 6,
+   "kind": "bell"
+  }
+ ],
+ "voice": "hi-IN-Chirp3-HD-Enceladus",
+ "words": 151
+}

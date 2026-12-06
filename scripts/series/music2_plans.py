@@ -101,4 +101,50 @@ PLANS = {
         'hits': [{'track': STOMP, 'at': 'L3', 'db': -7, 'why': 'flowers fall and the gods speak (impact cue)'}],
         'sting': None,
     },
+    7: {
+        'summary': "Bansuri carries the hope placed on Satyavati's two sons; Nu Flute mourns Shantanu. Drums march with Chitrangada's conquests, a Discovery Hit pulse marks the gandharva's challenge, "
+                   "and drums with a Stomp hit land the three-year duel and his death. Nu Flute holds the funeral and the boy-king, and bansuri with a Curtain Rises sting turns toward Vichitravirya's marriage.",
+        'segments': [
+            {'id': 'a', 'role': 'the hope of two sons', 'track': BANSURI, 'src': 105, 'start': '0', 'end': 'L2+0.3', 'gain_db': 0, 'fade_in': 0.5},
+            {'id': 'b', 'role': 'Shantanu is gone', 'track': NU, 'src': 17.2, 'start': 'L2-0.7', 'end': 'L3+0.3', 'gain_db': 0},
+            {'id': 'c', 'role': "Chitrangada's conquests: march", 'track': DRUM, 'src': 12, 'hpf': 140, 'start': 'L3-0.7', 'end': 'L4+0.3', 'gain_db': -5},
+            {'id': 'd', 'role': "the gandharva's challenge", 'track': DH, 'loop': True, 'start': 'L4-0.7', 'end': 'L5+0.3', 'gain_db': -3},
+            {'id': 'e', 'role': 'the three-year duel and the death', 'track': DRUM, 'src': 90, 'hpf': 140, 'start': 'L5-0.7', 'end': 'L6+0.3', 'gain_db': -1},
+            {'id': 'f', 'role': 'funeral and the boy-king', 'track': NU, 'src': 32.7, 'start': 'L6-0.7', 'end': 'L7+0.3', 'gain_db': -1},
+            {'id': 'g', 'role': "toward Vichitravirya's marriage", 'track': BANSURI, 'src': 150, 'start': 'L7-0.7', 'end': 'VE+0.2', 'gain_db': 0, 'fade_out': 0.8},
+        ],
+        'hits': [{'track': STOMP, 'at': 'L5', 'db': -7, 'why': 'Chitrangada is slain (impact cue)'}],
+        'sting': {'track': CURTAIN, 'peak_after_ve': 1.5, 'db': -3, 'why': 'resolved closing sting after the last word'},
+    },
+    8: {
+        'summary': "Drums open on one chariot against a sea of kings. Bansuri is the swayamvara hall; a Discovery Hit pulse holds the moment Bhishma lifts the princesses. "
+                   "Drums with a Stomp hit carry his challenge and the storm of arrows, a second hit lands on Shalya's defeat, bansuri is the calm arrival, and the closing question about Amba rides a Discovery Hit loop.",
+        'segments': [
+            {'id': 'a', 'role': 'one chariot against many kings', 'track': DRUM, 'src': 40, 'hpf': 140, 'start': '0', 'end': 'L1+0.3', 'gain_db': -4, 'fade_in': 0.3},
+            {'id': 'b', 'role': 'the swayamvara hall', 'track': BANSURI, 'src': 120, 'start': 'L1-0.7', 'end': 'L2+0.3', 'gain_db': 0},
+            {'id': 'c', 'role': 'the princesses are taken', 'track': DH, 'loop': True, 'start': 'L2-0.7', 'end': 'L3+0.3', 'gain_db': -4},
+            {'id': 'd', 'role': "Bhishma's challenge", 'track': DRUM, 'src': 50, 'hpf': 140, 'start': 'L3-0.7', 'end': 'L4+0.3', 'gain_db': -3},
+            {'id': 'e', 'role': 'arrows and the duel with Shalya', 'track': DRUM, 'src': 'cont:d', 'hpf': 140, 'start': 'L4-0.7', 'end': 'L6+0.3', 'gain_db': -1},
+            {'id': 'f', 'role': 'the calm arrival at Hastinapura', 'track': BANSURI, 'src': 175, 'start': 'L6-0.7', 'end': 'L7+0.3', 'gain_db': 0},
+            {'id': 'g', 'role': 'what Amba said: the question', 'track': DH, 'loop': True, 'start': 'L7-0.7', 'end': 'D', 'gain_db': -2, 'fade_in': 1.0, 'fade_out': 0.4},
+        ],
+        'hits': [{'track': STOMP, 'at': 'L3', 'db': -7, 'why': 'the challenge to the kings (impact cue)'},
+                 {'track': STOMP, 'at': 'L5', 'db': -7, 'why': "Shalya's horses fall (impact cue)"}],
+        'sting': None,
+    },
+    9: {
+        'summary': "A Discovery Hit pulse opens on a king gone without a child. Nu Flute carries Amba's plea and Bhishma's leave for her to go, bansuri the wedding, Nu Flute again the illness and death. "
+                   "A pulse marks Satyavati's urgent request, drums with a Stomp hit carry Bhishma's refusal to give up truth, and the closing question about the Kshatriya rule rides a Discovery Hit loop.",
+        'segments': [
+            {'id': 'a', 'role': 'a king without an heir', 'track': DH, 'loop': True, 'start': '0', 'end': 'L1+0.3', 'gain_db': -4, 'fade_in': 1.0},
+            {'id': 'b', 'role': "Amba's plea and Bhishma's leave", 'track': NU, 'src': 17.2, 'start': 'L1-0.7', 'end': 'L3+0.3', 'gain_db': 0},
+            {'id': 'c', 'role': 'the wedding', 'track': BANSURI, 'src': 90, 'start': 'L3-0.7', 'end': 'L4+0.3', 'gain_db': 0},
+            {'id': 'd', 'role': 'illness and death', 'track': NU, 'src': 48.7, 'start': 'L4-0.7', 'end': 'L5+0.3', 'gain_db': -1},
+            {'id': 'e', 'role': "Satyavati's urgent request", 'track': DH, 'loop': True, 'start': 'L5-0.7', 'end': 'L6+0.3', 'gain_db': -4},
+            {'id': 'f', 'role': 'the vow of truth holds', 'track': DRUM, 'src': 130, 'hpf': 140, 'start': 'L6-0.7', 'end': 'L7+0.3', 'gain_db': -2},
+            {'id': 'g', 'role': 'the old Kshatriya rule: the question', 'track': DH, 'loop': True, 'start': 'L7-0.7', 'end': 'D', 'gain_db': -2, 'fade_in': 1.0, 'fade_out': 0.4},
+        ],
+        'hits': [{'track': STOMP, 'at': 'L6', 'db': -7, 'why': 'I cannot renounce truth (impact cue)'}],
+        'sting': None,
+    },
 }
