@@ -12,6 +12,7 @@ import tempfile
 from fractions import Fraction
 from pathlib import Path
 from scripts.series.episode_spec import load_episode
+from scripts.series.add_licensed_track import DEFAULT_ROOT, load_track
 
 
 def gate(ok, detail):
@@ -50,13 +51,30 @@ def parse_ebur128(output):
     return float(loudness[-1]), float(peak[-1])
 
 
+def music_licence_gate(ep):
+    notes, errors, tracks = [], [], []
+    for slot, value in ep.data['music'].items():
+        if slot not in ('bed', 'climax', 'end_theme'):
+            continue
+        if isinstance(value, str):
+            notes.append(f'{slot}: intake (operator statement of permission, not a verified licence)')
+        else:
+            try:
+                row = load_track(value['licensed'], ep.licensed_root or DEFAULT_ROOT)
+                tracks.append({'slot': slot, 'track': row['title'], 'artist': row['artist'], 'licence': row['licence'], 'url': row['source_url'], 'licence_url': row['licence_url']})
+            except (ValueError, KeyError, TypeError) as exc:
+                errors.append(f'{slot}: {exc}')
+    status = 'FAIL' if errors else 'NOTE' if notes else 'PASS'
+    return {'status': status, 'detail': errors + notes, 'tracks': tracks}
+
+
 def run_qa(ep, model=None):
     folder = ep.directory
     video, qa = folder / 'final.mp4', folder / 'qa'
     report_path, contact = qa / 'report.json', qa / 'contact.png'
     if report_path.exists() or contact.exists(): raise FileExistsError('Refusing to overwrite existing QA output')
     qa.mkdir(exist_ok=True)
-    results = {}
+    results = {'music_licence': music_licence_gate(ep)}
     try:
         probe = subprocess.run(['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', str(video)], capture_output=True, text=True, check=True)
         results.update(probe_gates(json.loads(probe.stdout)))
@@ -95,7 +113,7 @@ def run_qa(ep, model=None):
         except (OSError, ValueError, KeyError, RuntimeError) as exc:
             results['caption_drift'] = gate(False, str(exc))
     passed = all(item['status'] != 'FAIL' for item in results.values())
-    report = {'status': 'PASS' if passed else 'FAIL', 'gates': results}
+    report = {'status': 'PASS' if passed else 'FAIL', 'gates': results, 'music': results['music_licence']['tracks']}
     with report_path.open('x', encoding='utf-8') as out: json.dump(report, out, indent=2, ensure_ascii=False, allow_nan=False)
     return report
 
@@ -105,7 +123,7 @@ def main():
     parser.add_argument('episode', type=Path)
     parser.add_argument('--model', type=Path, help='Installed multilingual Whisper model (optional; runs alignment)')
     args = parser.parse_args()
-    report = run_qa(load_episode(args.episode), args.model)
+    report = run_qa(load_episode(args.episode, allow_invalid_licensed=True), args.model)
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0 if report['status'] == 'PASS' else 1
 

@@ -8,3 +8,5 @@ Resumable per-episode pipeline for the Mahabharata Shorts series (works for any 
 
 Stages (each is also a module you can run alone): `make_voice` -> `make_stills` -> `make_thumbnail` -> `make_video` -> `make_audio` -> `qa_episode`.
 `episode_spec.py` validates `episode.json`. Nothing here publishes.
+
+Licensed music: register evidence with `python -m scripts.series.add_licensed_track`, inspect it with `--list` or `--show ID`, then preview a replacement with `python -m scripts.series.swap_music EP_DIR --bed ID --climax ID --end ID`. Add `--out PATH` to create a separate proposed episode spec. See `docs/series-production.md` for the full workflow and licence caveats.

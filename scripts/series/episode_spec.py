@@ -39,9 +39,16 @@ class Episode:
     directory: Path
     data: dict[str, Any]
     music: dict[str, dict[str, Any]]
+    licensed_root: Path | None = None
+
+    @property
+    def music_credits(self) -> list[dict[str, Any]]:
+        """Licence credits derived from the resolved tracks, never spec input."""
+        return [{key: row.get(key) for key in ('id', 'title', 'artist', 'licence', 'source_url', 'licence_url', 'attribution')}
+                for row in {r['id']: r for r in self.music.values() if 'path' in r}.values()]
 
 
-def load_episode(path: str | Path, *, catalog: Path = CATALOG) -> Episode:
+def load_episode(path: str | Path, *, catalog: Path = CATALOG, licensed_root: Path | None = None, allow_invalid_licensed: bool = False) -> Episode:
     path = Path(path)
     if path.is_dir():
         path = path / 'episode.json'
@@ -99,10 +106,26 @@ def load_episode(path: str | Path, *, catalog: Path = CATALOG) -> Episode:
     if not isinstance(thumb, dict) or thumb.get('still_id') not in ids or any(not isinstance(thumb.get(k), str) or not thumb[k].strip() for k in ('headline_devanagari', 'headline_roman')):
         raise ValueError('thumbnail needs both headlines and an existing still_id')
     music = data.get('music', {})
-    if not isinstance(music, dict) or any(not isinstance(music.get(k), str) for k in ('bed', 'climax', 'end_theme')):
-        raise ValueError('music needs bed, climax and end_theme title substrings')
-    resolved = {k: resolve_music(music[k], catalog) for k in ('bed', 'climax', 'end_theme')}
+    if not isinstance(music, dict):
+        raise ValueError('music needs bed, climax and end_theme slots')
+    from scripts.series.add_licensed_track import DEFAULT_ROOT, load_track
+    resolved = {}
+    for slot in ('bed', 'climax', 'end_theme'):
+        value = music.get(slot)
+        if isinstance(value, str):
+            resolved[slot] = resolve_music(value, catalog)
+        elif isinstance(value, dict) and set(value) == {'licensed'} and isinstance(value['licensed'], str):
+            try:
+                resolved[slot] = load_track(value['licensed'], licensed_root or DEFAULT_ROOT)
+            except ValueError:
+                if not allow_invalid_licensed:
+                    raise
+                resolved[slot] = {}
+        else:
+            raise ValueError(f'music {slot} must be a title substring or {{"licensed": "track-id"}}')
+    if 'music_credits' in data:
+        raise ValueError('music_credits is derived from registered tracks, not written in the spec')
     for cue in data.get('cues', []):
         if not isinstance(cue, dict) or type(cue.get('line')) is not int or not 0 <= cue['line'] < len(lines) or cue.get('kind') not in ('riser', 'boom', 'bell', 'impact', 'silence'):
             raise ValueError('cue needs a valid zero-based line and kind riser, boom, bell, impact or silence')
-    return Episode(path.parent, data, resolved)
+    return Episode(path.parent, data, resolved, licensed_root)

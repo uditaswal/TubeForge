@@ -2,11 +2,9 @@
 
 **Hard limit: 60 lines.** Current focus, open items, next command. Detail goes in the linked doc, history in git
 (previous long versions: `git show 01dad7f:docs/HANDOFF.md`, or `dev` before the 23 Nov merge). Rules: `AGENTS.md`. Docs index: `docs/README.md`.
-
 ## Goal
 Operator drops a link or brief → AI Short / clip / long script → local render (Kokoro TTS, Python/FFmpeg) → review → approved upload
 to several social accounts. The AI (Codex or Claude) only returns a strict JSON script + scene plan; pixels, audio and encoding are local.
-
 ## Current focus (one at a time)
 **YouTube Live recorder repair — IMPLEMENTED.** Provider, split audio/video clocks and nonblocking resolution are deployed on dev; 63 tests pass, retained real-footage replay reached final_ready with nine QA passes, and deployment health/cache/hash checks pass. Fresh live acceptance awaits a reachable active broadcast; the 28 Nov check timed out and current live status is unknown. docs/youtube-live-recorder.md.
 **PeakCut dev release — VERIFIED.** All migration code is on dev; migration code a1b3b1f, schema 0041 and all six recreated services are verified. Claude is active. Remaining source-quality/performance/live-platform acceptance is in docs/peakcut-adoption-plan.md. Operator chose to retain the old checkout and its local files; it is fully merged and inactive. No further paid calls.
@@ -19,8 +17,8 @@ Everything not listed under "Open" is frozen.
 - Reference Shorts (9:16, 30–120 s): `pipeline/reference_short.py` → `rendering/shorts/`. Preview 720×1280, final 1080×1920; QA −15..−13 LUFS, TP ≤ −1.5.
 - Batch plans (`api/batch*.py`): import → strictly FIFO queue → Day review (`/batch/review`). Spend cap 40 calls / $8 / 24 h.
 - Settings `/settings` (`docs/settings.md`); exact-script mode (`pipeline/exact_fit.py`); clips (`docs/clips.md`).
-
 ## Open (status label — next action)
+**Series music replacement — IMPLEMENTED:** registry, planned swaps, derived credits and licence QA; real track registration and audio rebuild not measured. See `docs/series-production.md`.
 **Series pipeline — IMPLEMENTED in part** on `feat/series-pipeline`: audio and QA have synthetic tests; reconcile voice output paths and produce caption timing for QA before integration. No real render or audio measurement. See `docs/series-production.md`.
 **Illustrated caption sync — IMPLEMENTED, merged on dev (47895aa9).** Synthetic timing checks only; Shantanu v4 NOT re-rendered. [Workflow and limits](caption-sync.md).
 0. **Dashboard overhaul — merged into `dev` 3 Dec (4f1507f), web restart still needed to load the new head/markup.** Black default and browser-local navy option (Appearance in the navigation); shared controls, Studio and publishing forms and sign-in page restyled. 100 related tests pass on the merged tree; Studio and Generations captured in both themes at 390/768/1440 px. The two Chromium workflow tests are opt-in (skipped by default).
@@ -46,6 +44,7 @@ Everything not listed under "Open" is frozen.
 ## Frozen (do not work on until the operator reopens)
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 ## Next command
+Series music: review `docs/series-production.md` and register a reviewed track only when the operator chooses to swap.
 Series: reconcile voice paths and caption timeline, then test integration; no provider calls or heavy jobs without operator authorization.
 Mahabharata series ep 1-6: IMPLEMENTED; all 8 QA gates pass on each (contact sheets + thumbnails inspected, NOT listened to). Review: http://127.0.0.1:62070/series-mahabharata.html. Make ep 7+: `docs/series-production.md`, `scripts/series/`. Scripts self-approved by the operator's overnight instruction; nothing uploaded.
 Music: `scripts/save_audio.py` adds supplied files locally without AI; The Child In Us (`b02a93`) and A Modern Mantra (`552b39`) are in the picker; rights and scene fit need review (`docs/music-library.md`). Dashboard: run `scripts/restart_stack.sh` to load the merged overhaul (static colours already follow the files; the theme switch needs the restart). See `docs/dashboard-appearance.md`.

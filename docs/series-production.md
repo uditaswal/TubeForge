@@ -108,3 +108,17 @@ already on the Images page. Approval, scheduling and upload stay manual and are 
 - Caption timing uses the aligned words; if the Whisper model is missing it logs the fallback and splits by character count.
 - An unknown `{token}` in a still prompt stops `make_stills`.
 - Faces can drift between pictures for the same character; compare the contact sheet and redraw one still with a tighter prompt if needed.
+
+## Replacing the music (licensed or original)
+
+The six existing episodes still use intake tracks until the operator decides to swap them. The operator's reported permission is not a verified licence document. Register an already downloaded track only after reviewing its rights (see [music licence checklist](music-licence-checklist.md)):
+
+```bash
+python -m scripts.series.add_licensed_track track.wav --id my-track --title 'Title' --artist 'Artist' --source-url 'https://example.org/track' --licence 'CC-BY 4.0' --licence-url 'https://example.org/licence' --attribution 'Exact credit' --commercial-use yes --content-id-note 'none stated' --verified-by 'Reviewer' --verified-on 2026-12-06
+python -m scripts.series.swap_music data/series/mahabharata/ep01 --bed my-track --climax my-track --end my-track
+python -m scripts.series.swap_music data/series/mahabharata/ep01 --bed my-track --climax my-track --end my-track --out proposed-episode.json
+```
+
+Registration records the source and licence URLs, artist, title, exact attribution, commercial-use decision, Content ID note, reviewer and verification date, plus the audio checksum and duration. Allowed names are CC0, CC-BY 4.0, CC-BY 3.0, Pixabay Content Licence and YouTube Audio Library. Other reviewed licences, including original music, require `--licence-other-reviewed` and evidence; that flag records an operator override, not automatic legal verification. CC-BY requires attribution. Only commercial-use `yes` is accepted. `--list` and `--show ID` inspect the registry. The swap command plans by default; `--out` creates a new spec and never changes the existing one or media. Review the proposed spec before using it in an episode build.
+
+At audio-build time licensed tracks generate `credits.txt` and `work/music.json`; QA reports the music details. The `music_licence` gate is PASS when every slot has valid registered evidence, NOTE for any remaining intake slot, and FAIL for missing or invalid licensed evidence. A NOTE does not fail the episode. This records review evidence, not a guarantee of rights. Recreating or imitating a copyrighted theme to avoid detection is not supported.

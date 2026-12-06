@@ -24,6 +24,9 @@ def plan_mix(ep, meta):
     climax = impacts[-1] if impacts else max(0, len(starts) - 2)
     tracks = {}
     for name, row in ep.music.items():
+        if 'path' in row:
+            tracks[name] = {'file': row['path'], 'offset': 30.0 if name == 'bed' and float(row.get('duration_seconds', 0)) > 90 else 0.0}
+            continue
         filename = row['file']
         if Path(filename).name != filename:
             raise ValueError(f'unsafe music filename: {filename}')
@@ -87,6 +90,20 @@ def measure_encoded(path):
     summary = out[out.rindex('Summary:'):]
     import re
     return (float(re.search(r'I:\s+(-?[\d.]+) LUFS', summary).group(1)), float(re.search(r'Peak:\s+(-?[\d.]+) dBFS', summary).group(1)))
+
+
+def write_music_credits(ep):
+    """Write derived credits after a successful audio build."""
+    rows = {row['id']: row for row in ep.music.values() if 'path' in row}
+    if not rows:
+        return
+    lines = []
+    for row in rows.values():
+        credit = row.get('attribution') or f"No attribution required — {row['title']} by {row['artist']} ({row['licence']})"
+        lines.append(credit)
+    (ep.directory / 'credits.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    music = [{'slot': slot, 'track': row['title'], 'artist': row['artist'], 'licence': row['licence'], 'url': row['source_url'], 'licence_url': row['licence_url']} for slot, row in ep.music.items() if 'path' in row]
+    (ep.directory / 'work/music.json').write_text(json.dumps({'music': music}, indent=2, ensure_ascii=False), encoding='utf-8')
 
 
 def main():
@@ -154,6 +171,7 @@ def main():
             with target.open('xb') as out, source.open('rb') as src:
                 import shutil
                 shutil.copyfileobj(src, out)
+        write_music_credits(ep)
         print(json.dumps(info, default=str))
 
 if __name__ == '__main__':
