@@ -106,6 +106,29 @@ def write_music_credits(ep):
     (ep.directory / 'work/music.json').write_text(json.dumps({'music': music}, indent=2, ensure_ascii=False), encoding='utf-8')
 
 
+def add_effects(result, rate, plan, cuts):
+    """Place the episode's sound design (river ambience, cue sounds, cut whooshes and thuds) into ``result`` in place."""
+    needed = {'whoosh', 'thud', 'swish', 'tick'} if cuts else set()
+    needed |= {{'riser': 'rise', 'boom': 'boom', 'impact': 'boom', 'bell': 'bell'}[c['kind']] for c in plan['cues'] if c['kind'] != 'silence'}
+    if plan['river']: needed.add('river')
+    effects = {name: decode(SFX / f'{name}.wav', rate) for name in needed}
+    if plan['river']:
+        river = effects['river']
+        if not len(river): raise ValueError('river effect is empty')
+        ambience = np.resize(river, min(len(result), round(plan['climax_start'] * rate)))
+        place(result, fade(ambience, rate, 1, 2), rate, 0, .20)
+    for cue in plan['cues']:
+        name = {'riser': 'rise', 'boom': 'boom', 'impact': 'boom', 'bell': 'bell'}.get(cue['kind'])
+        if name: place(result, effects[name], rate, cue['time'], .45 if name == 'rise' else .55)
+    for i, cut in enumerate(cuts):
+        if cut['beat_start']:
+            place(result, effects['whoosh'], rate, cut['t'] - .18, .16)
+            place(result, effects['thud'], rate, cut['t'], .38)
+        else:
+            name = ('swish', 'tick', 'thud')[i % 3]
+            place(result, effects[name], rate, cut['t'] - (.04 if i % 3 == 0 else 0), (.20, .22, .26)[i % 3])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('episode', type=Path)
@@ -131,25 +154,7 @@ def main():
     v = mixed.voice if mixed.voice.ndim == 1 else mixed.voice.mean(axis=0)
     b = mixed.bed if mixed.bed.ndim == 1 else mixed.bed.mean(axis=0)
     result = shape_mix(v, b, rate, plan['cues'], plan['climax_start'], plan['voice_end'])
-    needed = {'whoosh', 'thud', 'swish', 'tick'} if cuts else set()
-    needed |= {{'riser': 'rise', 'boom': 'boom', 'impact': 'boom', 'bell': 'bell'}[c['kind']] for c in plan['cues'] if c['kind'] != 'silence'}
-    if plan['river']: needed.add('river')
-    effects = {name: decode(SFX / f'{name}.wav', rate) for name in needed}
-    if plan['river']:
-        river = effects['river']
-        if not len(river): raise ValueError('river effect is empty')
-        ambience = np.resize(river, min(len(result), round(plan['climax_start'] * rate)))
-        place(result, fade(ambience, rate, 1, 2), rate, 0, .20)
-    for cue in plan['cues']:
-        name = {'riser': 'rise', 'boom': 'boom', 'impact': 'boom', 'bell': 'bell'}.get(cue['kind'])
-        if name: place(result, effects[name], rate, cue['time'], .45 if name == 'rise' else .55)
-    for i, cut in enumerate(cuts):
-        if cut['beat_start']:
-            place(result, effects['whoosh'], rate, cut['t'] - .18, .16)
-            place(result, effects['thud'], rate, cut['t'], .38)
-        else:
-            name = ('swish', 'tick', 'thud')[i % 3]
-            place(result, effects[name], rate, cut['t'] - (.04 if i % 3 == 0 else 0), (.20, .22, .26)[i % 3])
+    add_effects(result, rate, plan, cuts)
     with tempfile.TemporaryDirectory(prefix='series-audio-') as tmp:
         raw, mastered, video = (Path(tmp) / n for n in ('raw.wav', 'final.wav', 'final.mp4'))
         sf.write(raw, result, rate, subtype='FLOAT')
