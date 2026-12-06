@@ -1,0 +1,40 @@
+{
+ "videos": [
+  {
+   "path": "data/series/mahabharata/ep01/final.mp4",
+   "title": "महाभारत कथा भाग 1: शंतनु ने गंगा को कौन-सा वचन दिया?",
+   "language": "hi",
+   "notes": "Series pipeline (scripts/series), produced 6 Dec 2026. Unpublished review copy; not listened to. Source: K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections XCVI-XCVIII (96-98)"
+  },
+  {
+   "path": "data/series/mahabharata/ep02/final.mp4",
+   "title": "महाभारत कथा भाग 2: गंगा अपने बच्चों को नदी में क्यों ले गईं?",
+   "language": "hi",
+   "notes": "Series pipeline (scripts/series), produced 6 Dec 2026. Unpublished review copy; not listened to. Source: K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections XCVIII (98)"
+  },
+  {
+   "path": "data/series/mahabharata/ep03/final.mp4",
+   "title": "महाभारत कथा भाग 3: आठवें पुत्र को किसने बचाया?",
+   "language": "hi",
+   "notes": "Series pipeline (scripts/series), produced 6 Dec 2026. Unpublished review copy; not listened to. Source: K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections XCVIII-C (98-100); LXVI-LXVII (66-67)"
+  },
+  {
+   "path": "data/series/mahabharata/ep04/final.mp4",
+   "title": "महाभारत कथा भाग 4: सत्यवती से विवाह में बाधा क्या थी?",
+   "language": "hi",
+   "notes": "Series pipeline (scripts/series), produced 6 Dec 2026. Unpublished review copy; not listened to. Source: K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections C (100)"
+  },
+  {
+   "path": "data/series/mahabharata/ep05/final.mp4",
+   "title": "महाभारत कथा भाग 5: देवव्रत ने अपना सिंहासन क्यों छोड़ा?",
+   "language": "hi",
+   "notes": "Series pipeline (scripts/series), produced 6 Dec 2026. Unpublished review copy; not listened to. Source: K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections C (100)"
+  },
+  {
+   "path": "data/series/mahabharata/ep06/final.mp4",
+   "title": "महाभारत कथा भाग 6: देवव्रत भीष्म कैसे बने?",
+   "language": "hi",
+   "notes": "Series pipeline (scripts/series), produced 6 Dec 2026. Unpublished review copy; not listened to. Source: K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections C (100)"
+  }
+ ]
+}
