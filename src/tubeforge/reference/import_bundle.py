@@ -42,7 +42,12 @@ def import_reference(runtime, folder: Path, title: str, artifact_root: Path, *, 
             if not isinstance(json.load(stream), dict):
                 raise ValueError(f"{name} must contain a JSON object")
     job_id = uuid4().hex
-    root = Path(artifact_root)
+    given_root = Path(artifact_root)
+    root = given_root.resolve()
+    try:
+        stored_root = root.relative_to(Path.cwd().resolve())
+    except ValueError:
+        stored_root = given_root
     root.mkdir(parents=True, exist_ok=True)
     staging = root / (".reference-" + job_id)
     destination = root / job_id
@@ -87,7 +92,7 @@ def import_reference(runtime, folder: Path, title: str, artifact_root: Path, *, 
                 with path.open("rb") as stream:
                     for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                         digest.update(chunk)
-                runtime.artifacts.save(Artifact(job_id, JobState.FINAL_READY, logical, str(path.resolve()), digest.hexdigest(),
+                runtime.artifacts.save(Artifact(job_id, JobState.FINAL_READY, logical, str(stored_root / job_id / name), digest.hexdigest(),
                                                 {"reference_only": True, "supplier_checksum_verified": name in verified, **(provenance or {})}), transaction=session)
         return job_id
     except BaseException:
