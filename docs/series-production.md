@@ -3,8 +3,7 @@
 How the six Mahabharata Shorts (episodes 1-6, Shantanu to Bhishma's vow) were made, so another AI model or a person can make episode 7 onward
 without re-deriving anything. Code: `scripts/series/` (see its README first). Nothing here publishes.
 
-**Status (6 Dec 2026):** IMPLEMENTED. The state of each episode is in `data/series/mahabharata/epNN/qa/report.json`. **Not verified by ear:**
-nobody has listened to the final mixes; QA measures loudness and caption timing only. The "animation" is camera motion on painted stills
+**Status (6 Dec 2026):** IMPLEMENTED. The state of each episode is in `data/series/mahabharata/epNN/qa/report.json`. **Audio:** the operator listened to the six final mixes on 6 Dec and accepted them ("the audio sounds good"); QA itself measures loudness and caption timing only. Music is the Star Plus intake (operator statement of permission, not a verified licence): replacing it with licensed or original music is planned. The "animation" is camera motion on painted stills
 (a depth-parallax camera: each painting gets a depth map so near figures slide against the background, plus a slow push), not character animation. No upload, scheduling or dashboard approval gate was used.
 
 ## What one episode is
