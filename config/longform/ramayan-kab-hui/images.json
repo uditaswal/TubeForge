@@ -1,0 +1,275 @@
+{
+ "title": "रामायण सच में कब हुई थी? त्रेता, राम सेतु और अंगूठी का रहस्य",
+ "topic": "Ramayana: when it happened according to the yuga reckoning, historians, and the Ram Setu, told through its stories, for a devotional Hindi audience",
+ "hook_question": "क्या आपको पता है कि रामायण इतिहास में सच में हुई कब थी?",
+ "voice": "hi-IN-Chirp3-HD-Enceladus",
+ "language": "hi",
+ "style": {
+  "name": "Indian devotional painting",
+  "prompt": "Traditional Indian devotional painting in the manner of classic Raja Ravi Varma oil illustrations and temple calendar art, warm saffron, deep indigo and gold palette, soft glowing light, rich painterly detail, serene dignified faces, respectful depiction of deities and sages, cinematic composition, no text, no letters",
+  "palette": "saffron, indigo, gold, warm brown"
+ },
+ "sources": [
+  {
+   "id": "vishnu_purana",
+   "title": "Vishnu Purana, Wilson translation, Book 1 ch. 3 (measure of time; yuga durations with sandhya)",
+   "url": "https://www.wisdomlib.org/hinduism/book/vishnu-purana-wilson/d/doc115938.html"
+  },
+  {
+   "id": "valmiki_yuddha22",
+   "title": "Valmiki Ramayana, Yuddha Kanda sarga 22 (the bridge)",
+   "url": "https://www.valmikiramayan.net/utf8/yuddha/sarga22/yuddha_22_prose.htm"
+  },
+  {
+   "id": "iitk_valmiki",
+   "title": "Valmiki Ramayana, IIT Kanpur edition",
+   "url": "https://www.valmiki.iitk.ac.in/"
+  },
+  {
+   "id": "adams_bridge_2024",
+   "title": "Physical features of Adam's Bridge from ICESat-2 bathymetry, Scientific Reports 2024",
+   "url": "https://doi.org/10.1038/s41598-024-65908-2"
+  },
+  {
+   "id": "britannica_bridge",
+   "title": "Wikipedia: Adam's Bridge (origin theories and dating studies)",
+   "url": "https://en.wikipedia.org/wiki/Adam%27s_Bridge"
+  },
+  {
+   "id": "ramanujan_300",
+   "title": "A. K. Ramanujan, Three Hundred Ramayanas",
+   "url": "https://www.trans-techresearch.net/wp-content/uploads/2015/05/three-hundred-Ramayanas-A-K-Ramanujan.pdf"
+  },
+  {
+   "id": "unesco_ramlila",
+   "title": "UNESCO: Ramlila, the traditional performance of the Ramayana",
+   "url": "https://ich.unesco.org/en/RL/ramlila-the-traditional-performance-of-the-ramayana-00110"
+  },
+  {
+   "id": "unesco_sbek",
+   "title": "UNESCO: Sbek Thom, Khmer shadow theatre",
+   "url": "https://ich.unesco.org/en/RL/sbek-thom-khmer-shadow-theatre-00108"
+  },
+  {
+   "id": "ics_chart",
+   "title": "International Chronostratigraphic Chart",
+   "url": "https://stratigraphy.org/chart/"
+  },
+  {
+   "id": "smithsonian_erectus",
+   "title": "Smithsonian: Homo erectus",
+   "url": "https://humanorigins.si.edu/evidence/human-fossils/species/homo-erectus"
+  },
+  {
+   "id": "smithsonian_sapiens",
+   "title": "Smithsonian: Homo sapiens",
+   "url": "https://humanorigins.si.edu/evidence/human-fossils/species/homo-sapiens"
+  }
+ ],
+ "images": {
+  "palm_leaf_manuscript": [
+   "object",
+   "Close view of an old palm-leaf manuscript bundle beside a brass oil lamp, warm glow, a sage's hand resting on it"
+  ],
+  "ayodhya_dawn": [
+   "scene",
+   "The ancient city of Ayodhya at dawn, grand palaces and gates beside the Sarayu river, saffron sky, boats on the water"
+  ],
+  "time_wheel": [
+   "diagram",
+   "A vast luminous wheel of the four yugas glowing in a starry sky, four arcs in gold, silver, copper and iron, a cosmic mandala, no letters"
+  ],
+  "sarayu_ghat_night": [
+   "scene",
+   "Devotees lighting small clay lamps and floating them on the Sarayu river ghat at dusk, a warm river of lights"
+  ],
+  "timeline_scale": [
+   "scene",
+   "A long luminous river of time winding from a misty distant past toward a glowing temple on the horizon, ages shown as layered landscapes"
+  ],
+  "treta_age": [
+   "scene",
+   "A golden-age royal court in ancient Ayodhya, a dignified king on a throne, sages and ministers around him, rich textiles"
+  ],
+  "ice_age_land": [
+   "scene",
+   "An ice-age landscape at the foot of vast Himalayan glaciers, woolly mammoths crossing a cold plain under a pale sky"
+  ],
+  "homo_erectus": [
+   "scene",
+   "A small group of early humans, Homo erectus, around a campfire at a cave mouth at dusk, simple stone tools, brow ridges"
+  ],
+  "dinosaur_far_past": [
+   "scene",
+   "A distant prehistoric world, great dinosaurs walking by a shallow sea at sunset, vast and silent"
+  ],
+  "valmiki_sage": [
+   "scene",
+   "Sage Valmiki seated in his forest ashram by the Tamasa river writing verses on palm leaves, a pair of cranes in the sky"
+  ],
+  "oral_recital": [
+   "scene",
+   "A village storyteller reciting an epic at night to a gathered crowd under a banyan tree, lamplight on rapt faces"
+  ],
+  "dasharath_court": [
+   "scene",
+   "King Dasharatha in his palace hall, devastated and slumped on his throne, Queen Kaikeyi standing firm before him, courtiers stunned"
+  ],
+  "ram_accepts": [
+   "portrait",
+   "Prince Rama, calm and smiling, standing with folded hands before his father, resolute and serene, royal robes"
+  ],
+  "sita_ram_lakshman_forest": [
+   "scene",
+   "Rama, Sita and Lakshmana in simple bark clothes walking into a deep green forest at dusk, citizens watching from far behind"
+  ],
+  "guha_ferry": [
+   "scene",
+   "Nishadraja Guha rowing Rama, Sita and Lakshmana across the wide Ganga in a wooden boat at golden hour"
+  ],
+  "bharat_paduka": [
+   "scene",
+   "Prince Bharata carrying Rama's wooden sandals on his head, tearful, leaving a forest clearing while Rama watches"
+  ],
+  "nandigram": [
+   "scene",
+   "Bharata in ascetic dress seated on kusha grass beside an empty throne on which Rama's sandals rest, a lamp burning"
+  ],
+  "ahilya": [
+   "scene",
+   "Ahalya freed and luminous in a quiet ashram, Rama and Lakshmana greeting her respectfully while Sage Vishwamitra watches"
+  ],
+  "shabari": [
+   "scene",
+   "Elderly Shabari offering forest fruits in a leaf bowl to Rama and Lakshmana in a forest hermitage, joyful tears"
+  ],
+  "golden_deer": [
+   "scene",
+   "A magical golden deer in a forest clearing near a leaf hut, Sita pointing toward it, Rama taking up his bow"
+  ],
+  "lakshman_rekha": [
+   "scene",
+   "Lakshmana drawing a glowing line on the ground around a forest hut, Sita inside, a disguised ascetic waiting at the edge of the line"
+  ],
+  "jatayu": [
+   "scene",
+   "The great vulture Jatayu fighting Ravana's aerial chariot in a stormy sky, feathers flying, Sita in the chariot"
+  ],
+  "jatayu_farewell": [
+   "scene",
+   "Rama gently cradling the wounded vulture Jatayu in the forest, Lakshmana kneeling beside them"
+  ],
+  "hanuman_meets_ram": [
+   "scene",
+   "Hanuman disguised as a humble brahmin bowing before Rama and Lakshmana on a hill, then revealing himself with folded hands"
+  ],
+  "sampati": [
+   "scene",
+   "An ancient wingless vulture Sampati on a sea cliff speaking to a circle of vanaras, the sea beyond"
+  ],
+  "hanuman_leap": [
+   "scene",
+   "Hanuman grown huge, leaping from a mountain across the glittering sea at sunset toward a distant island"
+  ],
+  "surasa": [
+   "scene",
+   "Hanuman, tiny, before the vast open mouth of the sea-demoness Surasa in the sky above the ocean"
+  ],
+  "lanka_golden": [
+   "scene",
+   "The golden city of Lanka at night, towering palaces glowing, Hanuman a small figure on a rampart looking out"
+  ],
+  "ashoka_vatika": [
+   "scene",
+   "Sita seated sorrowfully under an ashoka tree in a garden, Hanuman small on a branch above offering a ring with folded hands"
+  ],
+  "lanka_dahan": [
+   "scene",
+   "Hanuman with his tail aflame leaping across rooftops of golden Lanka in flames, night sky orange"
+  ],
+  "vanaras_sea": [
+   "scene",
+   "A vast vanara army on the southern shore at dawn facing the endless sea, Rama kneeling in prayer at the water's edge"
+  ],
+  "setu_building": [
+   "scene",
+   "Vanaras carrying huge stones and uprooted trees to build a causeway into the sea, Nala directing, waves breaking"
+  ],
+  "squirrel": [
+   "scene",
+   "A small striped squirrel carrying sand beside the stone causeway while Rama gently strokes its back with three fingers, vanaras smiling"
+  ],
+  "setu_aerial": [
+   "scene",
+   "An aerial view of a chain of pale limestone shoals curving across turquoise shallow sea between two coasts"
+  ],
+  "rameswaram_floating_stone": [
+   "scene",
+   "A pilgrim holding a light, porous stone that floats in a stone basin at the Rameswaram temple, soft light, devotees around"
+  ],
+  "dhanushkodi": [
+   "scene",
+   "The windswept ruined shoreline of Dhanushkodi at sunset, a lone devotee at the water's edge looking toward the sea"
+  ],
+  "vibhishan_joins": [
+   "scene",
+   "Vibhishana arriving with four ministers at Rama's camp on the shore, Rama welcoming him with open arms, vanaras wary"
+  ],
+  "war_field": [
+   "scene",
+   "A vast epic battlefield outside golden Lanka, two armies clashing, banners and chariots, dust and smoke"
+  ],
+  "lakshman_shakti": [
+   "scene",
+   "Lakshmana fallen on the battlefield, Rama cradling him in grief, Hanuman rising to fly away, dawn still far"
+  ],
+  "sanjeevani": [
+   "scene",
+   "Hanuman flying through the night sky carrying an entire glowing mountain on his palm, stars, the Himalayas below"
+  ],
+  "ram_ravan": [
+   "scene",
+   "Rama on a chariot facing the ten-headed Ravana across the battlefield, a luminous arrow drawn on the bow"
+  ],
+  "ravana_end": [
+   "scene",
+   "The fall of Ravana at dusk, the ten-headed king collapsing, the first light of dawn breaking behind Rama"
+  ],
+  "return_ayodhya": [
+   "scene",
+   "Rama, Sita, Lakshmana and Hanuman in the flying Pushpaka chariot descending over Ayodhya, thousands of lamps glowing in the city below"
+  ],
+  "ring_cave": [
+   "scene",
+   "Hanuman descending into a dark crack in the earth, a faint golden ring glittering far below, roots and stone around him"
+  ],
+  "ring_plate": [
+   "scene",
+   "A vast silver platter heaped with thousands of identical gold rings in an underground hall, the king of the netherworld smiling, Hanuman amazed"
+  ],
+  "devotee_chanting": [
+   "scene",
+   "A family at home in the evening chanting before a small lamp and a picture of Rama, a child with folded hands, warm light"
+  ],
+  "ramlila": [
+   "scene",
+   "A Ramlila performance on a village stage at night, actors in crowns as Rama and Hanuman, a huge crowd with shining eyes"
+  ],
+  "tulsidas": [
+   "scene",
+   "Tulsidas writing the Ramcharitmanas by lamplight in a small room in Varanasi, a river ghat visible through the window"
+  ],
+  "ramakien_dance": [
+   "scene",
+   "Thai Khon masked dancers in gold costumes performing the Ramakien on a lit stage, ornate masks"
+  ],
+  "prambanan": [
+   "scene",
+   "The towering stone spires of Prambanan temple in Java at sunrise, carved Ramayana reliefs on the wall in warm light"
+  ],
+  "end_ring_light": [
+   "scene",
+   "A single gold ring floating above still dark water, reflected, with a soft saffron glow behind it, a quiet ending"
+  ]
+ }
+}

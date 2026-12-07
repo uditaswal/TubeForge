@@ -67,6 +67,36 @@ def kokoro_tts(model_path: Path, voices_path: Path, *, speed: float = 1.0, lang:
     return speak
 
 
+def chirp_tts(client, *, language_code: str = "hi-IN", speaking_rate: float = 1.0, lexicon=None) -> Tts:
+    """A sentence synthesiser on Google Chirp 3 HD (Cloud Text-to-Speech). ``client`` is a ``GoogleTtsClient``: it owns the key, the
+    content-hash cache (a repeated line is free), the monthly character cap and the billing ledger. The voice id is the Chirp voice name."""
+    from tubeforge.providers.voice import google_tts
+
+    def speak(text: str, voice: str) -> tuple[np.ndarray, int]:
+        result = client.synthesize_chirp(text, voice=voice, language_code=language_code, speaking_rate=speaking_rate, lexicon=lexicon)
+        samples, rate = google_tts.decode_wav(result.wav)
+        return np.asarray(samples, dtype=np.float32), int(rate)
+
+    return speak
+
+
+def chirp_uncached(client, texts, voice: str, *, language_code: str = "hi-IN", speaking_rate: float = 1.0, lexicon=None) -> tuple[int, int, list[str]]:
+    """(lines, uncached characters that would be billed, lines whose pronunciation entries Chirp cannot take) for ``texts``, without calling Google."""
+    from tubeforge.providers.voice import google_tts as g
+
+    lexicon = g.load_lexicon() if lexicon is None else lexicon
+    pending, bad = {}, []
+    for text in texts:
+        applied = g.applicable_pronunciations(text, lexicon)
+        if len(applied) > 1:
+            bad.append(text)
+            continue
+        key = g.chirp_cache_key(text, voice, language_code, round(float(speaking_rate), 3), applied)
+        if not (client.cache_dir / f"{key}.wav").is_file():
+            pending[key] = len(text)
+    return len(list(texts)), sum(pending.values()), bad
+
+
 def clear_cache() -> None:
     with _LOCK:
         _ENGINES.clear()
