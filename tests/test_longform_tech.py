@@ -85,7 +85,7 @@ def test_looped_track_trims_fade_out_and_has_no_dip_at_seams(tmp_path):
 def test_description_has_chapters_from_zero_and_music_credit():
     spec = {"youtube": {"summary": "S", "learn": ["a"], "hashtags": ["#x"]},
             "music": [{"credit": "Music: song by Artist"}], "description_extra": "SFX credit"}
-    timeline = {"chapters": [{"id": "c00", "title": "Open", "t": 0.0}, {"id": "c01", "title": "Next", "t": 65.2}]}
+    timeline = {"total": 120.0, "chapters": [{"id": "c00", "title": "Open", "t": 0.0}, {"id": "c01", "title": "Next", "t": 65.2}]}
     text = lf.description(spec, timeline)
     assert "0:00 Open" in text and "1:05 Next" in text
     assert "Music: song by Artist" in text and text.index("Credits") < text.index("#x")
