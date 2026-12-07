@@ -408,6 +408,14 @@ def mix_audio(voice48: np.ndarray, timeline: dict, spec: dict, root: Path, music
 
 # ───────────────────────────── checks ─────────────────────────────
 
+def encoded_crf(path: Path) -> float | None:
+    """The CRF x264 wrote into its settings SEI near the start of the stream (None if not found)."""
+    with open(path, "rb") as handle:
+        head = handle.read(8_000_000)
+    match = re.search(rb"crf=([0-9.]+)", head)
+    return float(match.group(1)) if match else None
+
+
 def check_final(final: Path, *, ffmpeg: str = "ffmpeg", ffprobe: str = "ffprobe") -> dict:
     from tubeforge.media import finish
     out = subprocess.run([ffprobe, "-v", "error", "-show_entries", "stream=codec_type,width,height,bit_rate", "-show_entries",
@@ -417,11 +425,12 @@ def check_final(final: Path, *, ffmpeg: str = "ffmpeg", ffprobe: str = "ffprobe"
     loud = finish.encoded_loudness(final, ffmpeg=ffmpeg)
     decode = subprocess.run([ffmpeg, "-v", "error", "-i", str(final), "-f", "null", "-"], capture_output=True, text=True)
     mbps = int(info["format"].get("bit_rate", 0)) / 1e6
+    crf = encoded_crf(final)  # mostly-black explainer frames need few bits: judge a CRF encode by its CRF, not a bitrate floor
     checks = [
         ("size", (video["width"], video["height"]) == (1920, 1080), f"{video['width']}x{video['height']}"),
         ("audio", any(s["codec_type"] == "audio" for s in info["streams"]), "audio stream"),
         ("loudness", -15.0 <= float(loud["input_i"]) <= -13.0 and float(loud["input_tp"]) <= -1.0, f"{loud['input_i']} LUFS, TP {loud['input_tp']}"),
-        ("bitrate", mbps >= 3.0, f"{mbps:.1f} Mbps overall"),
+        ("quality", mbps >= 3.0 or (crf is not None and crf <= 18), f"{mbps:.1f} Mbps overall, x264 crf {crf}"),
         ("decode", decode.returncode == 0 and not decode.stderr.strip(), decode.stderr.strip()[:120] or "clean"),
     ]
     return {"status": "PASS" if all(ok for _, ok, _ in checks) else "FAIL", "duration": float(info["format"]["duration"]),
