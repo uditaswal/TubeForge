@@ -37,10 +37,14 @@ $PY scripts/longform_tech/dry_run.py config/longform-tech/observability data/lon
 $PY scripts/longform_tech/make.py config/longform-tech/observability data/longform-tech/observability --stages art
 # 3. paid voice + align + render + mix + mux for chosen chapters (Chirp is cached per chunk: edits re-bill only changed chunks)
 $PY scripts/longform_tech/make.py config/longform-tech/observability data/longform-tech/observability --chapters c00,c01 \
-    --stages check,voice,align,frames,audio,mux
+    --stages check,voice,align,frames,audio,mux,describe
+# 4. thumbnail (free, from spec "thumbnail")
+$PY scripts/longform_tech/thumbnail.py config/longform-tech/observability data/longform-tech/observability/thumbnail.png
 ```
 Outputs in the work dir: `voice.wav`, `timeline.json`, `captions.srt` (upload to YouTube; captions are not burned in),
-`chapters.txt` (paste into the description), `final.mp4`, `qa.json`.
+`chapters.txt`, `description.txt` + `tags.txt` (from spec `youtube`, `music[].credit` and `description_extra`), `final.mp4`, `qa.json`.
+The frames stage reuses `video.mp4` only when it is newer than `timeline.json`; the audio stage always remixes when listed.
+QA fails a final whose length differs from the timeline by more than 1 s.
 
 ## Script format (`script.lf`)
 ```
@@ -63,7 +67,13 @@ options reveal/path/pulse/q/token/broken/async), pct (p50/p95/p99/avg), explode,
 - **Product UIs:** never fake a vendor screenshot. Use a labelled HTML mock, or a real screenshot under a free licence with credit. Show the company logo when its name is spoken.
 - **SFX:** modest and caused by something visible. At most one per scene, and the alert/sms motifs repeat only at the payoff.
   Long takes (shred 6.5 s) are trimmed in the mixer (`SFX_MAX_SECONDS`).
-- **Music** rotates through tracks every 4 chapters with a 3 s crossfade, carved under the voice by `media/mix.narration_mix`.
+- **Music:** the operator picks it (they rejected all 15 library/Openverse candidates; the observability video uses their
+  supplied City Lights by Snoozy Beats, CC BY 3.0, credit line in spec `music[].credit`, licence recorded as their statement).
+  One track plays throughout unless a track lists `chapters`; with several tracks and no lists they rotate every 4 chapters.
+  A short song is looped by `looped_track`: its fade-out is cut and seams get a 4 s equal-power crossfade (no level dip).
+  The bed is carved under the voice by `media/mix.narration_mix` (about 20 dB below the voice).
+- **Never reuse a preview's mix for the full video.** A stale `master.wav` once produced a 6-minute "full" final that passed
+  QA; hence the always-remix rule and the duration gate. Mastering time now scales with length (`media/mastering.py`).
 - **Spine:** voice/mix/master/finish come from `src/tubeforge/media/`; only the picture renderer is new.
 - **No padding:** 34 min of real content beats 45 min of filler (operator: shorter is fine).
 - **Always do a dry run before voicing.** The first dry run caught three things a paid render would have shipped:

@@ -141,7 +141,12 @@ def place_bed(bed: np.ndarray, voice: np.ndarray, rate: int, *, below_voice_db: 
 
 def master_two_pass(raw: Path, final: Path, *, ffmpeg: str = "ffmpeg", rate: int | None = None, cancelled=None) -> dict:
     """True-peak limiter, then measure and apply a linear two-pass loudnorm; verify inside the QA contract."""
-    deadline = time.monotonic() + 240
+    try:
+        seconds = sf.info(str(raw)).duration
+    except RuntimeError:
+        seconds = 0.0
+    # 240 s covers a Short; long form needs time in proportion to its length (about 0.5 s per audio second).
+    deadline = time.monotonic() + max(240.0, seconds * 0.5)
     rate = rate or sf.info(str(raw)).samplerate  # loudnorm otherwise upsamples its output to 192 kHz
     limited = final.with_suffix(".limited.wav")
     pending = final.with_suffix(".pending.wav")

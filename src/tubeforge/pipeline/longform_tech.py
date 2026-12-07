@@ -466,7 +466,7 @@ def encoded_crf(path: Path) -> float | None:
     return float(match.group(1)) if match else None
 
 
-def check_final(final: Path, *, ffmpeg: str = "ffmpeg", ffprobe: str = "ffprobe") -> dict:
+def check_final(final: Path, *, expected_seconds: float | None = None, ffmpeg: str = "ffmpeg", ffprobe: str = "ffprobe") -> dict:
     from tubeforge.media import finish
     out = subprocess.run([ffprobe, "-v", "error", "-show_entries", "stream=codec_type,width,height,bit_rate", "-show_entries",
                           "format=duration,bit_rate", "-of", "json", str(final)], capture_output=True, text=True, check=True).stdout
@@ -483,6 +483,9 @@ def check_final(final: Path, *, ffmpeg: str = "ffmpeg", ffprobe: str = "ffprobe"
         ("quality", mbps >= 3.0 or (crf is not None and crf <= 18), f"{mbps:.1f} Mbps overall, x264 crf {crf}"),
         ("decode", decode.returncode == 0 and not decode.stderr.strip(), decode.stderr.strip()[:120] or "clean"),
     ]
+    if expected_seconds is not None:
+        got = float(info["format"]["duration"])
+        checks.append(("duration", abs(got - expected_seconds) <= 1.0, f"{got:.1f}s vs timeline {expected_seconds:.1f}s"))
     return {"status": "PASS" if all(ok for _, ok, _ in checks) else "FAIL", "duration": float(info["format"]["duration"]),
             "checks": [{"check": n, "status": "PASS" if ok else "FAIL", "detail": d} for n, ok, d in checks]}
 

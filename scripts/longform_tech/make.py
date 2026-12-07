@@ -88,10 +88,11 @@ def main() -> int:
         frames.contact_sheet(paths, work / "stills-sheet.png", columns=4, width=480)
         print(f"stills: {len(paths)} -> {work / 'stills-sheet.png'}")
         return 0
-    if "frames" in stages and timeline and not (work / "video.mp4").is_file():
+    video_fresh = (work / "video.mp4").is_file() and (work / "timeline.json").is_file() and (work / "video.mp4").stat().st_mtime > (work / "timeline.json").stat().st_mtime
+    if "frames" in stages and timeline and not video_fresh:  # a picture older than the timeline is stale; never reuse it
         n = frames.render_frames(page, timeline, work / "video.mp4", width=1920, height=1080, crf=16)
         print(f"frames: {n}")
-    if "audio" in stages and timeline and not (work / "master.wav").is_file():
+    if "audio" in stages and timeline:  # always remix when asked: a cached master from an earlier cut once truncated the film
         voice, _ = lf.read_wav(work / "voice.wav")
         roots = a.music_root or [ROOT / "data/music"]
         report = lf.mix_audio(voice, timeline, spec, ROOT, roots, work)
@@ -99,7 +100,7 @@ def main() -> int:
     if "mux" in stages and (work / "video.mp4").is_file() and (work / "master.wav").is_file():
         from tubeforge.media import finish
         finish.mux(work / "video.mp4", work / "master.wav", work / "final.mp4")
-        qa = lf.check_final(work / "final.mp4")
+        qa = lf.check_final(work / "final.mp4", expected_seconds=timeline["total"] if timeline else None)
         (work / "qa.json").write_text(json.dumps(qa, indent=1), encoding="utf-8")
         print("QA", qa["status"], "; ".join(f"{c['check']} {c['status']} ({c['detail']})" for c in qa["checks"]))
     if "describe" in stages and timeline:
