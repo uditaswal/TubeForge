@@ -364,14 +364,27 @@ def build_bed(spec: dict, roots: list[Path], seconds: float, chapters: list[dict
     from tubeforge.rendering.shorts.audio import load_track_bed
     from tubeforge.pipeline.tech_short import find_music
     n = int(seconds * 48000)
-    cuts = [c["t"] for i, c in enumerate(chapters) if i and i % 4 == 0] + [seconds]
+    music = spec["music"]
+    if any(t.get("chapters") for t in music):
+        # explicit plan: a track listing "chapters" plays there; the first track without a list plays everywhere else
+        default = next(t for t in music if not t.get("chapters"))
+        pick = [next((t for t in music if c["id"] in t.get("chapters", [])), default) for c in chapters]
+        cuts, plan = [], []
+        for i, c in enumerate(chapters):
+            if i and pick[i] is not pick[i - 1]:
+                cuts.append(c["t"]); plan.append(pick[i - 1])
+        cuts.append(seconds); plan.append(pick[-1])
+    else:
+        cuts = [c["t"] for i, c in enumerate(chapters) if i and i % 4 == 0] + [seconds]
+        plan = [music[k % len(music)] for k in range(len(cuts))]
     bed, used, start, fade = np.zeros(n, np.float32), [], 0.0, int(3.0 * 48000)
     for k, end in enumerate(cuts):
-        track = spec["music"][k % len(spec["music"])]
+        track = plan[k]
         a, b = int(start * 48000), min(n, int(end * 48000) + fade)
         seg = load_track_bed(find_music(track["file"], roots), b - a, ffmpeg=ffmpeg, deadline=time.monotonic() + 300, cancelled=lambda: False)
         if a:
-            seg[:fade] *= np.linspace(0, 1, fade, dtype=np.float32)
+            f = min(fade, b - a)
+            seg[:f] *= np.linspace(0, 1, f, dtype=np.float32)
         bed[a:b] += seg[: b - a]
         used.append({"from": round(start, 1), "to": round(end, 1), **track})
         start = end

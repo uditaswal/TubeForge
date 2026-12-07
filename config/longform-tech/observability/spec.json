@@ -9,16 +9,19 @@
  "speaking_rate": 1.0,
  "music": [
   {
-   "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3",
-   "licence": "Pixabay Content License (PoorArtistt), tier 1"
+   "file": "o2-finding-ended-pad-delcraft.mp3",
+   "licence": "CC BY 4.0",
+   "credit": "\"Finding Ended Pad\" by DelcraftDigital (freesound.org/s/405441), CC BY 4.0",
+   "note": "provisional pick, operator to confirm"
   },
   {
-   "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_074bpm_0232s_04a246.mp3",
-   "licence": "Pixabay Content License (PoorArtistt), tier 1"
-  },
-  {
-   "file": "pixabay_poorartistt-ambient-house-no-copyright_uplifting_high_123bpm_0240s_12c03a.mp3",
-   "licence": "Pixabay Content License (PoorArtistt), tier 1"
+   "file": "o3-darkest-thursday-kjartan-abel.mp3",
+   "licence": "CC BY 4.0",
+   "credit": "\"Darkest Thursday\" by kjartan_abel (freesound.org/s/558271), CC BY 4.0",
+   "chapters": [
+    "c13"
+   ],
+   "note": "provisional pick, operator to confirm"
   }
  ],
  "sfx_dir": "data/longform-tech/sfx",
@@ -38,7 +41,7 @@
   "two_roads": "A road splitting into two paths at a signpost with blank arrows: the left path leads to a big shiny shop building, the right path leads to a small home garage with an open toolbox and a server rack inside.",
   "growing_bill": "A cash-register receipt growing longer and longer, curling down from a register, while a row of server boxes behind it multiplies from small to many, with an upward arrow; one coral-red price-tag accent."
  },
- "description_extra": "Sound effects made with Earshot (free to use). Logos are trademarks of their owners, shown for identification (Simple Icons, CC0 data). Grafana dashboard screenshot: VulcanSphere, CC0, Wikimedia Commons.",
+ "description_extra": "Sound effects made with Earshot (free to use). Logos are trademarks of their owners, shown for identification (Simple Icons, CC0 data). Grafana dashboard screenshot: VulcanSphere, CC0, Wikimedia Commons. Music: \"Finding Ended Pad\" by DelcraftDigital (freesound.org/s/405441), CC BY 4.0; \"Darkest Thursday\" by kjartan_abel (freesound.org/s/558271), CC BY 4.0.",
  "thumbnail": {
   "line1": "WHY DID IT",
   "line2": "FAIL?",

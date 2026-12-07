@@ -52,3 +52,16 @@ def test_production_script_parses_and_every_sfx_cue_is_known():
     for b in beats:
         for cue in (b.params.get("sfx") or {}).values():
             assert cue in KNOWN_SFX, (b.index, cue)
+
+
+def test_music_plan_assigns_listed_chapters_and_default(monkeypatch):
+    import numpy as np
+    loaded = []
+    monkeypatch.setattr("tubeforge.pipeline.tech_short.find_music", lambda name, roots: name)
+    monkeypatch.setattr("tubeforge.rendering.shorts.audio.load_track_bed",
+                        lambda path, n, **k: (loaded.append(path), np.ones(n, np.float32))[1])
+    spec = {"music": [{"file": "main.mp3"}, {"file": "tense.mp3", "chapters": ["c02"]}]}
+    chapters = [{"id": "c00", "t": 0.0}, {"id": "c01", "t": 1.0}, {"id": "c02", "t": 2.0}, {"id": "c03", "t": 3.0}]
+    _, used = lf.build_bed(spec, [], 4.0, chapters)
+    assert [u["file"] for u in used] == ["main.mp3", "tense.mp3", "main.mp3"]
+    assert [(u["from"], u["to"]) for u in used] == [(0.0, 2.0), (2.0, 3.0), (3.0, 4.0)]

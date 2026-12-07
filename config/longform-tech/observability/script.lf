@@ -85,7 +85,7 @@ The fix is structured logging. Every line is a JSON object with named fields. A 
 @bullets {"h":"Rules for logs that move to *any* tool","items":[{"t":"Timestamps in UTC, ISO 8601","sub":"2026-12-07T14:02:22.481Z","at":"UTC"},{"t":"One JSON object per line","sub":"no multi-line text","at":"line"},{"t":"Standard field names","sub":"OpenTelemetry log model or Elastic Common Schema","at":"standard"},{"t":"snake_case, everywhere, forever","sub":"order_id, never orderId in one place and order_id in another","at":"same"},{"t":"Include trace_id and span_id","sub":"the link to traces","at":"trace"}]}
 If you want your logs to work in any tool, today or five years from now, follow a few rules. Write timestamps in UTC, in ISO eight six oh one format. Write exactly one JSON object per line. Use a standard set of field names, such as the OpenTelemetry log data model, or the Elastic Common Schema, instead of inventing your own. Pick one naming style and use the same names in every service. And include the trace ID and span ID on every line.
 
-@image {"img":"plug_adapter","board":true,"labels":[{"t":"your logs","at":"your"},{"t":"any backend","at":"any"}]}
+@image {"img":"plug_adapter","board":true,"labels":[{"t":"your logs","at":"standard"},{"t":"any backend","at":"plug"}]}
 Why does this matter so much? Because tools change. The company that uses one vendor today may move to another next year, or to something open source. Logs in a standard shape just plug in. Logs in a home-made format need a translation layer, written and maintained forever.
 
 ## c04 | Reading logs on a real server
@@ -130,7 +130,7 @@ So a spike tells you where to look. Lots of four oh ones right after a deploy? P
 
 ## c06 | Logs that don't kill the server
 
-@image {"img":"disk_full","board":true,"labels":[{"t":"/var/log  100%","at":"full"}],"sfx":{"full":"low"}}
+@image {"img":"disk_full","board":true,"labels":[{"t":"/var/log  100%","at":"fills"}],"sfx":{"fills":"low"}}
 Here's a failure that has nothing to do with your code. Logs grow forever. A busy service can write gigabytes a day. And when the disk fills up, the database can't write, uploads fail, and sometimes the whole server stops responding. [pause short] The logs that were supposed to help you debug became the outage.
 
 @stat {"big":"Rotate","sub":"close the file, rename it, compress it, delete the oldest"}
@@ -170,7 +170,7 @@ In code, that's an HMAC with SHA two fifty-six. The key comes from your secret s
 
 ## c08 | Metrics: the scoreboard
 
-@image {"img":"scoreboard","board":true,"labels":[{"t":"orders / min","at":"orders"},{"t":"failed / min","at":"failed"}]}
+@image {"img":"scoreboard","board":true,"labels":[{"t":"orders / min","at":"payments"},{"t":"failed / min","at":"failed"}]}
 Logs are great when you know which event you're looking for. But if you want to know how many payments failed in the last five minutes, counting log lines across fifty servers is slow and expensive. That's what metrics are for. A metric is a number, measured over and over, and kept as a line on a graph.
 
 @bullets {"h":"Three kinds of metric","items":[{"t":"Counter","sub":"only goes up · payments_total","tone":"cy","at":"counter"},{"t":"Gauge","sub":"goes up and down · queue_depth","tone":"amb","at":"gauge"},{"t":"Histogram","sub":"buckets of durations · request_seconds","tone":"grn","at":"histogram"}]}
@@ -179,7 +179,7 @@ There are three kinds you'll use. A counter only goes up, like a car's odometer:
 @pct {"stage":"line"}
 And percentiles are where most people's eyes glaze over, so let's make them easy. [pause short] Imagine a hundred customers paying, one after another. Most are quick. A few are slow. Now line them all up, from the fastest on the left to the slowest on the right.
 
-@pct {"stage":"p50","marks":[{"p":50,"at":"fiftieth"}]}
+@pct {"stage":"p50","marks":[{"p":50,"at":"median"}]}
 Walk to the person standing in the middle, number fifty. Their time is the p fifty, also called the median. Half the customers were faster than this, half were slower. It's the normal experience.
 
 @pct {"stage":"p95","marks":[{"p":50},{"p":95,"at":"ninety-fifth"}]}
@@ -304,7 +304,7 @@ This is a real Grafana dashboard, from the MusicBrainz project's servers. Graphs
 @compare {"left":{"h":"Self-hosted open source","tone":"grn","items":["No licence bill","Data stays on your servers","You run upgrades, storage, scaling, backups","Fewer built-in extras"]},"right":{"h":"Enterprise platform","tone":"cy","items":["Pay per host / data","Data goes to the vendor's cloud (often)","They run it for you","AI root cause, auto-remediation, support"]},"at":["self","enterprise"]}
 So the trade is clear. Self-hosting means no licence bill, and your data never leaves your servers, which matters for privacy and some regulations. In exchange, you run upgrades, storage, scaling and backups, and you give up some enterprise extras: automatic root cause analysis, built-in remediation workflows, and a support team to call at three in the morning.
 
-@bullets {"h":"How to choose","items":[{"t":"Small team, small budget","sub":"Grafana + Prometheus + Loki, or a managed free tier","at":"small"},{"t":"Strict data rules","sub":"self-host, or a vendor region you control","at":"strict"},{"t":"Large estate, little ops time","sub":"an enterprise platform pays for itself","at":"large"},{"t":"Either way","sub":"instrument with OpenTelemetry, so you can switch later","tone":"cy","at":"either"}]}
+@bullets {"h":"How to choose","items":[{"t":"Small team, small budget","sub":"Grafana + Prometheus + Loki, or a managed free tier","at":"small"},{"t":"Strict data rules","sub":"self-host, or a vendor region you control","at":"strict"},{"t":"Large estate, little ops time","sub":"an enterprise platform pays for itself","at":"huge"},{"t":"Either way","sub":"instrument with OpenTelemetry, so you can switch later","tone":"cy","at":"either"}]}
 How do you choose? A small team on a budget usually starts with Grafana, Prometheus and Loki. If you have strict data rules, self-host, or pick a vendor region you control. If you run a huge estate with few people to operate tools, an enterprise platform can pay for itself. [pause short] And either way, instrument with OpenTelemetry, so switching later is a configuration change, not a rewrite.
 
 ## c13 | Solving the payment
