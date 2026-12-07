@@ -73,6 +73,7 @@ options reveal/path/pulse/q/token/broken/async), pct (p50/p95/p99/avg), explode,
   - images captured before they decoded (`ready()` now preloads every art/shot/logo file);
   - thin mock panels, colliding tail percentile labels and top-heavy logo grids (fixed in the kit).
 - The quality gate reads the x264 CRF from the stream: mostly-black explainer frames encode at 2–3 Mbps at CRF 16, which is fine.
+- Codex art from a shell: run with `< /dev/null` (the provider now also closes stdin). Otherwise `codex exec` waits on stdin until it times out.
 - earshot's listening models (torch) are not installed on this host; measure the mix instead and ask the operator to listen.
 - Process hygiene: one heavy job at a time; Chromium profiles go under `$TMPDIR`. Check `pgrep -af 'chromium|ffmpeg'` before stopping.
 
@@ -80,4 +81,4 @@ options reveal/path/pulse/q/token/broken/async), pct (p50/p95/p99/avg), explode,
 - Chirp 3 HD: the whole script is ~27.9k characters (about US$0.84 at US$30/M before the free tier). With this month's earlier use (~38k) the full
   video exceeds the 60k `google_tts.monthly_char_cap`; the operator allowed raising it ("increase the google chirp limit as required").
   The preview (c00+c01) is ~3.3k characters.
-- Codex: 10 single-image calls on the operator's plan (about 1–2 min each).
+- Codex: 13 single-image calls (10 first, then lone_server, two_roads, growing_bill) on the operator's plan (about 1–2 min each).
