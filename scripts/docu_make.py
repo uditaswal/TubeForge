@@ -113,6 +113,44 @@ def cmd_images(args) -> int:
     return 0 if not missing else 1
 
 
+def spoken_chunks(plan: schema.DocuPlan) -> list[str]:
+    """Exactly the sentences the shared speech path will send to the voice, in order."""
+    from tubeforge.media import speech, speech_text
+
+    limit = speech.configured_chunk_chars()
+    return [chunk for scene in plan.scenes for chunk in speech_text.chunks(speech_text.prepare(scene.narration, plan.language), limit)]
+
+
+def google_voice(args, plan: schema.DocuPlan):
+    """Chirp 3 HD narration. Refuses to start when uncached characters exceed --max-chars (the Settings cap still applies)."""
+    from tubeforge.media import voice as shared_voice
+    from tubeforge.providers.voice import google_tts as g
+
+    client = g.GoogleTtsClient(g.default_root())
+    code = plan.voice.split("-Chirp3")[0] if "-Chirp3" in plan.voice else g.CHIRP_LANGUAGE
+    lines, chars, bad = shared_voice.chirp_uncached(client, spoken_chunks(plan), plan.voice, language_code=code)
+    print(f"Chirp voice {plan.voice}: {lines} sentences, {chars} uncached characters would be billed; Settings cap leaves {client.usage()['remaining']}", flush=True)
+    if bad:
+        raise SystemExit(f"{len(bad)} sentences carry more than one pronunciation entry; reword: {bad[0][:60]}")
+    if chars > args.max_chars:
+        raise SystemExit(f"Refusing: {chars} uncached characters exceed --max-chars {args.max_chars}.")
+    return shared_voice.chirp_tts(client, language_code=code)
+
+
+def cmd_voice_check(args) -> int:
+    from tubeforge.media import voice as shared_voice
+    from tubeforge.providers.voice import google_tts as g
+
+    plan = load_plan(args.plan)
+    client = g.GoogleTtsClient(g.default_root())
+    code = plan.voice.split("-Chirp3")[0] if "-Chirp3" in plan.voice else g.CHIRP_LANGUAGE
+    texts = spoken_chunks(plan)
+    lines, chars, bad = shared_voice.chirp_uncached(client, texts, plan.voice, language_code=code)
+    print(f"{lines} sentences, {sum(len(t) for t in texts)} characters in all, {chars} uncached (billable), usage {client.usage()}")
+    print(f"{len(bad)} sentences with more than one pronunciation entry", *[b[:70] for b in bad[:5]], sep="\n  ")
+    return 1 if bad else 0
+
+
 def cmd_render(args) -> int:
     import numpy as np
 
@@ -127,7 +165,10 @@ def cmd_render(args) -> int:
             return (0.2 * np.sin(2 * np.pi * 170 * t)).astype(np.float32), rate
     else:
         from tubeforge.media import voice as shared_voice
-        tts = shared_voice.kokoro_tts(args.kokoro_model, args.voices, speed=args.speed, lang=args.lang)
+        if args.tts == "google":
+            tts = google_voice(args, plan)
+        else:
+            tts = shared_voice.kokoro_tts(args.kokoro_model, args.voices, speed=args.speed, lang=args.lang)
 
     aligner = None
     if not args.no_whisper and not args.no_captions:
@@ -176,11 +217,13 @@ def main() -> int:
     p = sub.add_parser("prompt", parents=[common]); p.add_argument("--topic", required=True); p.add_argument("--minutes", type=float, default=10.0); p.add_argument("--notes", type=Path); p.set_defaults(fn=cmd_prompt)
     p = sub.add_parser("plan", parents=[common]); p.add_argument("--strict-schema", action="store_true", help="pass --output-schema (Codex may reject a Pydantic schema)"); p.set_defaults(fn=cmd_plan)
     p = sub.add_parser("check"); p.add_argument("--plan", type=Path, required=True); p.set_defaults(fn=cmd_check)
+    p = sub.add_parser("voice-check", help="count the Chirp characters a render would bill (no call)"); p.add_argument("--plan", type=Path, required=True); p.set_defaults(fn=cmd_voice_check)
     for name, fn in (("images", cmd_images), ("render", cmd_render)):
         p = sub.add_parser(name, parents=[common]); p.add_argument("--plan", type=Path, required=True)
         p.add_argument("--provider", choices=("folder", "codex", "codex-sheet", "placeholder"), default="folder"); p.add_argument("--max-images", type=int, default=12); p.add_argument("--workers", type=int, default=2); p.add_argument("--portrait", action="store_true", help="9:16 1080x1920 (a reel) instead of 16:9")
         p.set_defaults(fn=fn)
         if name == "render":
+            p.add_argument("--tts", choices=("kokoro", "google"), default="kokoro", help="google = Chirp 3 HD with plan.voice as the Chirp voice name (billed per uncached character)"); p.add_argument("--max-chars", type=int, default=0, help="most uncached Chirp characters this run may bill (0 = none)")
             p.add_argument("--fake-voice", action="store_true"); p.add_argument("--no-whisper", action="store_true"); p.add_argument("--allow-short", action="store_true"); p.add_argument("--draft", action="store_true", help="substitute the nearest existing picture for any missing image; the report marks the film a draft")
             p.add_argument("--kokoro-model", type=Path, default=REPO / "models/kokoro-v1.0.int8.onnx"); p.add_argument("--voices", type=Path, default=REPO / "models/voices-v1.0.bin")
             p.add_argument("--speed", type=float, default=1.0); p.add_argument("--lang", default=None, help="Kokoro language code (default: hi for hm_/hf_ voices, en-gb for b*, else en-us)")

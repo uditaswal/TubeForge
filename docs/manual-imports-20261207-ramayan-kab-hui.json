@@ -1,0 +1,11 @@
+{
+ "videos": [
+  {
+   "path": "data/docu/ramayan-kab-hui/final.mp4",
+   "title": "रामायण सच में कब हुई थी? त्रेता, राम सेतु और अंगूठी का रहस्य",
+   "language": "hi",
+   "description_file": "data/docu/ramayan-kab-hui/description.txt",
+   "notes": "Long-form documentary pipeline, 7 Dec 2026, branch feat/hindi-longform-ramayan. 18.5 min 1920x1080. Script: config/longform/ramayan-kab-hui/script.txt (research docs/epics-history/hindi-ramayan). Chirp 3 HD Hindi voice hi-IN-Chirp3-HD-Enceladus (16,009 characters), 51 Codex-drawn stills (codex-sheet), Ken Burns shots, generated quiet music bed, no captions. Mastered about -14.5 LUFS, true peak -2.0 dBTP. Contact sheet viewed; nobody has listened or watched in full. Unpublished review copy."
+  }
+ ]
+}
