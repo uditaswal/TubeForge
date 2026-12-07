@@ -151,3 +151,4 @@ PYTHONPATH=src .venv-benchmark/bin/python -m scripts.series.make_audio_music2 da
 ### Episodes 7-9 (7 Dec 2026)
 - New episodes (`config/series/mahabharata/ep07..09.json`, Ganguli Adi Parva CI-CIII): Chirp 3 HD voice, Codex stills (append "tall vertical 9:16 portrait composition" to a still prompt if it comes back the wrong shape; 941x1672 expected), parallax video, then `make_audio_music2 EP --mux EP/work/video.mp4` writes `epNN_music2/final_new.mp4`, which is copied to `epNN/final.mp4`. Ambient editing is no longer used.
 - Technical QA PASS for all three (-14.2..-14.5 LUFS, TP <= -1.8; caption drift SKIPPED, no Whisper model supplied). Contact sheets inspected for 8 and 9. Nobody has listened to or watched the full videos. Imported to Generations as read-only entries via `docs/manual-imports-20261207-mahabharata-eps7-9.json`.
+- Step-by-step runbook with the helper scripts: `series-new-episode-runbook.md`.

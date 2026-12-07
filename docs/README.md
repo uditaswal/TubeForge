@@ -45,3 +45,4 @@ Start with the [project README](../readme.md). Current operational guides are li
 
 - [Series production (work in progress)](series-production.md)
 - [Tech Short from a long video](tech-short.md) — Chirp 3 HD voice (Cloud TTS, not Gemini), Codex accent art, Chromium scenes, Generations import
+- [New series episode runbook](series-new-episode-runbook.md)
