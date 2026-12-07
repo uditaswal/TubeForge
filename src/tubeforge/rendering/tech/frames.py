@@ -36,26 +36,34 @@ def _browser(playwright, profile: Path, width: int, height: int, executable: str
         str(profile), executable_path=executable, args=["--no-sandbox", "--disable-gpu"], viewport={"width": width, "height": height})
 
 
-def render_frames(page: Path, timeline: dict, out_mp4: Path, *, ffmpeg: str = "ffmpeg", executable: str = CHROMIUM, cancelled=lambda: False) -> int:
-    """Draw every frame of the timeline and encode them (silent H.264, crf 17). Returns the frame count."""
+def render_frames(page: Path, timeline: dict, out_mp4: Path, *, ffmpeg: str = "ffmpeg", executable: str = CHROMIUM, cancelled=lambda: False,
+                  width: int = WIDTH, height: int = HEIGHT, crf: int = 17, start: float = 0.0, end: float | None = None, log=None) -> int:
+    """Draw every frame of the timeline (or of ``start``..``end``) and encode them (silent H.264). Returns the frame count.
+
+    ``width``/``height`` default to the 9:16 Short; the long-form kit passes 1920x1080 (native landscape, never a stretched portrait)."""
     from playwright.sync_api import sync_playwright
-    count = int(timeline["total"] * FPS)
+    first = int(start * FPS)
+    count = int((timeline["total"] if end is None else end) * FPS) - first
     profile = out_mp4.parent / "chrome-techshort-profile"
     encoder = subprocess.Popen([ffmpeg, "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(FPS), "-c:v", "mjpeg", "-i", "-",
-                                "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-r", str(FPS), str(out_mp4)], stdin=subprocess.PIPE)
+                                "-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p", "-r", str(FPS), str(out_mp4)], stdin=subprocess.PIPE)
     try:
         with sync_playwright() as p:
-            browser = _browser(p, profile, WIDTH, HEIGHT, executable)
+            browser = _browser(p, profile, width, height, executable)
             try:
                 tab = browser.new_page()
                 tab.goto(page.resolve().as_uri())
                 tab.evaluate("document.fonts.ready")
                 tab.evaluate(f"window.TL={json.dumps(timeline)}")
-                for frame in range(count):
+                if tab.evaluate("typeof window.ready") == "function":
+                    tab.evaluate("window.ready()")
+                for frame in range(first, first + count):
                     if cancelled():
                         raise RuntimeError("render cancelled")
                     tab.evaluate(f"setT({frame / FPS})")
-                    encoder.stdin.write(tab.screenshot(type="jpeg", quality=92))
+                    encoder.stdin.write(tab.screenshot(type="jpeg", quality=93))
+                    if log and frame % (FPS * 60) == 0:
+                        log(f"frame {frame} ({frame / FPS / 60:.1f} min)")
             finally:
                 browser.close()
     finally:
@@ -67,23 +75,27 @@ def render_frames(page: Path, timeline: dict, out_mp4: Path, *, ffmpeg: str = "f
     return count
 
 
-def render_stills(page: Path, timeline: dict, folder: Path, *, offset: float = 5.0, executable: str = CHROMIUM) -> list[Path]:
-    """One picture per scene at ``offset`` seconds into it (the cheap check before the long render)."""
+def render_stills(page: Path, timeline: dict, folder: Path, *, offset: float | None = 5.0, executable: str = CHROMIUM,
+                  width: int = WIDTH, height: int = HEIGHT) -> list[Path]:
+    """One picture per scene at ``offset`` seconds into it, or at 85% of it when ``offset`` is None (the cheap check before the long render)."""
     from playwright.sync_api import sync_playwright
     folder.mkdir(parents=True, exist_ok=True)
     profile = folder / "chrome-techshort-stills-profile"
     paths = []
     try:
         with sync_playwright() as p:
-            browser = _browser(p, profile, WIDTH, HEIGHT, executable)
+            browser = _browser(p, profile, width, height, executable)
             try:
                 tab = browser.new_page()
                 tab.goto(page.resolve().as_uri())
                 tab.evaluate("document.fonts.ready")
                 tab.evaluate(f"window.TL={json.dumps(timeline)}")
+                if tab.evaluate("typeof window.ready") == "function":
+                    tab.evaluate("window.ready()")
                 for index, scene in enumerate(timeline["scenes"], 1):
-                    tab.evaluate(f"setT({min(scene['b'] - 0.2, scene['a'] + offset)})")
-                    path = folder / f"s{index:02d}.png"
+                    at = scene["a"] + 0.85 * (scene["b"] - scene["a"]) if offset is None else min(scene["b"] - 0.2, scene["a"] + offset)
+                    tab.evaluate(f"setT({at})")
+                    path = folder / f"s{index:03d}.png"
                     tab.screenshot(path=str(path))
                     paths.append(path)
             finally:
@@ -119,8 +131,8 @@ def render_thumbnails(page: Path, out_dir: Path, *, executable: str = CHROMIUM) 
     return out_dir / "thumbnail.png", out_dir / "thumbnail_16x9.png"
 
 
-def contact_sheet(stills: list[Path], target: Path, *, ffmpeg: str = "ffmpeg", columns: int = 5) -> Path:
+def contact_sheet(stills: list[Path], target: Path, *, ffmpeg: str = "ffmpeg", columns: int = 5, width: int = 360) -> Path:
     rows = -(-len(stills) // columns)
     subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-pattern_type", "glob", "-i", str(stills[0].parent / "s*.png"),
-                    "-vf", f"scale=360:-1,tile={columns}x{rows}", str(target)], check=True)
+                    "-vf", f"scale={width}:-1,tile={columns}x{rows}", str(target)], check=True)
     return target

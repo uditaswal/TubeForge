@@ -1,33 +1,78 @@
-# Long-form tech videos (ProtoTech, 16:9) — plan
+# Long-form tech videos (ProtoTech, 16:9)
 
-Status: **NOT STARTED** (engine). Script **DRAFT** awaiting operator review: `config/longform-tech/payment-observability/script.md`.
-Branch/worktree: `feat/longform-tech-observability` at `../tubeforge-longtech` (from `dev` 6ad19076).
-Operator request 7 Dec 2026: a 15+ minute English explainer on observability for ProtoTech, made by extending the tech-Short animation engine
-to native 16:9, with Codex pictures, sound effects, Google Chirp 3 HD narration. This reopens "landscape" (frozen in HANDOFF) for this pipeline only.
+Status: engine **IMPLEMENTED**. First video `observability-from-zero`: script written (99 beats, about 34 min estimated).
+The first-5-minutes preview (c00+c01) is being made for operator approval **before** the rest is voiced or rendered.
+Branch/worktree: `feat/longform-tech-observability` at `../tubeforge-longtech`.
+Operator request (7 Dec 2026): English explainers for ProtoTech made by extending the tech-Short engine to native 16:9, with these parts:
+- Codex whiteboard art;
+- real logos, plus labelled mock UIs for products;
+- modest sound effects;
+- Google Chirp 3 HD narration;
+- a black background with audio-reactive visuals.
 
-## Lessons carried in (from Kahani/series/long-form reviews)
-- No padding: every beat serves the title question; shorten rather than pad (`feedback-no-padding`).
-- Modest, caused SFX; no whoosh on every cut. Two meaningful motifs only.
-- Real word alignment, not character-proportional estimates (the tech Short's captions drift).
-- Sharp pictures: single-image Codex calls for hero art, no 836×470 sheet panels upscaled; encode at a bitrate that holds text (≥ 8 Mbps at 1080p).
-- Native landscape composition; never stretch a portrait canvas.
-- No `[whisper]`-style voice effects. Nobody claims creative acceptance without a full watch and listen.
-- Deliver with a hosted review link + tunnel command and an `scp` path for the full-res file.
+This reopens "landscape" (frozen in HANDOFF) for this pipeline only.
 
-## Tasks
-| # | Task | Owner hint | Depends | Acceptance / evidence |
-|---|---|---|---|---|
-| T1 | Operator reviews and approves the script (or asks for edits) | operator | — | exact script hash approved |
-| T2 | `rendering/tech/frames.py`: canvas size from spec (`1920x1080`), chapter-by-chapter render with cache (a voice edit re-renders only its chapter) | Claude | — | unit tests; 10 s landscape stub renders; memory/time measured |
-| T3 | Long-form scene kit (HTML/GSAP-free declarative, same `data-in` model): service map, waterfall, header anatomy, bar breakdown, buckets, fan-in/out, dual timeline, code/JSON card, dashboard tiles, chapter card | Claude (+ Codex for coding help) | T2 | stills contact sheet of every kit scene at 1920×1080, viewed |
-| T4 | Chirp voice per beat with pause markup check + per-chapter speaking rate; real alignment via `media/word_timing` | Claude | T1 | voice-check bill shown first; alignment covers every word |
-| T5 | Codex art: ~8–10 single-image calls (phone hero, three investigator cards, ledger, hairball, thumbnail base) through the catalogue | Codex | T1 | contact sheet viewed; no lettering/logos |
-| T6 | SFX cue list from `script.md` → `real-sfx`/earshot takes placed on measured cue times; music bed (licensed) carved/ducked by the spine | Claude | T3, T4 | `earshot timeline` + `critique` report; loudness −14 LUFS, TP ≤ −1.5 |
-| T7 | Assemble, mux, chapter markers, thumbnails (16:9), description with chapters from measured times | Claude | T3–T6 | full decode, contact sheet, `check_final`-style measured gates |
-| T8 | Host for review (port + tunnel), import to Generations read-only | Claude | T7 | operator watches/listens; nothing published |
+## Files
+| Path | What |
+|---|---|
+| `config/longform-tech/<video>/script.lf` | The script, the single source of truth (format below) |
+| `config/longform-tech/<video>/spec.json` | Slug, voice, music, SFX dir, Codex art prompts, description credits |
+| `src/tubeforge/pipeline/longform_tech.py` | Parse → Chirp per chunk → assemble → whisper align → cues → timeline → mix → QA |
+| `src/tubeforge/rendering/tech/longform_kit.html` | 1920×1080 scene kit (all `K.*` builders), audio-reactive bars and glow |
+| `src/tubeforge/rendering/tech/frames.py` | Shared with Shorts: Chromium screenshots → ffmpeg (size/start/end aware) |
+| `scripts/longform_tech/make.py` | Stage runner (the repeatable recipe, no hand-coding per video) |
+| `scripts/longform_tech/dry_run.py` | Free preview: estimated timing → one still per beat + contact sheet |
+| `assets/longform-tech/logos/*.svg` | Simple Icons 16.40.0 (CC0 data; trademarks belong to owners), `LICENSE.json` |
+| `assets/longform-tech/shots/` | Real screenshots that are free to reuse (CC0 Grafana, Wikimedia Commons), credited on screen |
+| `data/longform-tech/sfx/*.wav` | 16 earshot-made SFX (git-ignored data): tap error sms whoosh thud low click key tick rise tear shred alert crack fizz soft |
+| `tests/test_longform_tech.py` | Parser/chunker/cue tests; every script SFX cue must be a known sound |
 
-## Cost before spend (needs a go-ahead)
-- Chirp 3 HD: ~14,300 characters ≈ US$0.43 at US$30 per million (before any free allowance). This month's films used ~37–38k of the 60,000-character cap,
-  so this fits with ~8k to spare; re-synthesis after edits is only the changed beats (cache).
-- Codex images: about 8–10 single calls on the operator's Codex plan (no per-call charge known; rate limited, ~1 min each).
-- vidIQ research used 15 credits (two searches, one transcript).
+## Recipe (run from the worktree)
+```bash
+export TMPDIR=$HOME/tmp; PY="PYTHONPATH=src .venv-benchmark/bin/python"
+# 1. free: check every scene looks right (fix kit/script, repeat)
+$PY scripts/longform_tech/dry_run.py config/longform-tech/observability data/longform-tech/dry --art data/longform-tech/observability/art
+# 2. art (Codex, one image per call, catalogued; skips names that already exist)
+$PY scripts/longform_tech/make.py config/longform-tech/observability data/longform-tech/observability --stages art
+# 3. paid voice + align + render + mix + mux for chosen chapters (Chirp is cached per chunk: edits re-bill only changed chunks)
+$PY scripts/longform_tech/make.py config/longform-tech/observability data/longform-tech/observability --chapters c00,c01 \
+    --stages check,voice,align,frames,audio,mux
+```
+Outputs in the work dir: `voice.wav`, `timeline.json`, `captions.srt` (upload to YouTube; captions are not burned in),
+`chapters.txt` (paste into the description), `final.mp4`, `qa.json`.
+
+## Script format (`script.lf`)
+```
+## c02 | Logs from zero              ← chapter id | title (chapter banner + YouTube chapter)
+@code {"title":"logger.js","lang":"js","code":"...","hl":[{"line":4,"at":"error"}],"sfx":{"error":"error"}}
+Narration until a blank line. [pause short] [pause] [pause long] become 0.35/0.7/1.2 s silences.
+```
+- `"at":"word"` anywhere in the params: the reveal happens when that word is spoken. Python resolves it to `_t` (or `_ts` for lists) in seconds from the scene start.
+  Never name a param `_t`. `t` is free for text.
+- `"sfx":{"word":"cue"}` plays a cue on that word; `"^"` means the scene start. The cue must be one of the 16 sounds (the test enforces this).
+- Chirp rejects bracketed notes; only the three pause markers are allowed. Chunks are cut at sentence ends to ≤ 55 words (Whisper clips ≤ 30 s).
+
+Scene kinds: title, stat, bullets, compare, code, term, table, image (whiteboard art with yellow labels, `pos:[x%,y%]`),
+shot (scrolling real screenshot with credit), phone, noise, span, waterfall, anatomy, logos (grid/rows/big/strike), flow (presets `payment`, `otel`;
+options reveal/path/pulse/q/token/broken/async), pct (p50/p95/p99/avg), explode, redact, mockui (tiles/suite/workflow, always labelled
+"illustrative mock · not the real product UI"), timeline2.
+
+## Rules learnt (keep)
+- **Black background.** Whiteboard art sits on a white board card. Art prompts say "no text"; labels come from the kit, so they are always spelled right.
+- **Product UIs:** never fake a vendor screenshot. Use a labelled HTML mock, or a real screenshot under a free licence with credit. Show the company logo when its name is spoken.
+- **SFX:** modest and caused by something visible. At most one per scene, and the alert/sms motifs repeat only at the payoff.
+  Long takes (shred 6.5 s) are trimmed in the mixer (`SFX_MAX_SECONDS`).
+- **Music** rotates through tracks every 4 chapters with a 3 s crossfade, carved under the voice by `media/mix.narration_mix`.
+- **Spine:** voice/mix/master/finish come from `src/tubeforge/media/`; only the picture renderer is new.
+- **No padding:** 34 min of real content beats 45 min of filler (operator: shorter is fine).
+- **Always do a dry run before voicing.** The first dry run caught three things a paid render would have shipped:
+  - item text overwritten by cue times (`t` collision, now `_t`);
+  - overlapping flow boxes;
+  - flow nodes not named aloud staying hidden while the pulse crossed them.
+- Process hygiene: one heavy job at a time; Chromium profiles go under `$TMPDIR`. Check `pgrep -af 'chromium|ffmpeg'` before stopping.
+
+## Cost
+- Chirp 3 HD: the whole script is ~27.9k characters (about US$0.84 at US$30/M before the free tier). With this month's earlier use (~38k) the full
+  video exceeds the 60k `google_tts.monthly_char_cap`; the operator allowed raising it ("increase the google chirp limit as required").
+  The preview (c00+c01) is ~3.3k characters.
+- Codex: 10 single-image calls on the operator's plan (about 1–2 min each).

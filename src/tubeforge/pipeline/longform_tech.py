@@ -1,0 +1,462 @@
+"""Long-form 16:9 tech explainer producer (ProtoTech). Guide: ``docs/longform-tech.md``. Entry: ``scripts/longform_tech/make.py``.
+
+A ``script.lf`` (chapters, beats, scene kind + JSON parameters, narration with pause markers) becomes a finished 1920x1080 film.
+Reuses the shared spine: Chirp 3 HD voice (``providers.voice.google_tts``: cached, capped, ledgered), Whisper word alignment
+(``media.word_timing``), voice polish + carved/ducked bed (``media.mix``), two-pass master (``media.mastering``), mux and loudness
+(``media.finish``), Codex art through the image catalogue (``pipeline.tech_short.draw_art`` path). Only the picture is its own:
+the scene kit ``rendering/tech/longform_kit.html`` driven frame by frame by ``rendering/tech/frames.py``.
+
+Every stage writes files and skips work whose outputs exist, so a re-run after a failure repeats nothing paid.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+FPS = 30
+PAUSES = {"pause short": 0.35, "pause": 0.7, "pause long": 1.2}
+BEAT_GAP, CHAPTER_GAP, LEAD, TAIL = 0.45, 1.0, 0.6, 3.0
+MAX_CHUNK_WORDS = 55                    # keeps every request (and every alignment clip) well under 30 s
+SFX_PEAK = {"default": 0.22, "shred": 0.14, "fizz": 0.16, "whoosh": 0.18, "tick": 0.12, "key": 0.14, "click": 0.16, "sms": 0.28,
+            "alert": 0.24, "soft": 0.18}
+SFX_MAX_SECONDS = {"shred": 1.3, "whoosh": 1.6, "fizz": 2.0}
+_PAUSE = re.compile(r"\[(pause short|pause long|pause)\]")
+
+
+class LongformError(ValueError):
+    pass
+
+
+@dataclass
+class Beat:
+    index: int
+    chapter: str
+    chapter_title: str
+    kind: str
+    params: dict
+    chunks: list[tuple[str, float]] = field(default_factory=list)      # (text, silence after it in seconds)
+
+    @property
+    def text(self) -> str:
+        return " ".join(t for t, _ in self.chunks)
+
+
+def parse_script(path: Path) -> list[Beat]:
+    beats: list[Beat] = []
+    chapter, title, raw = "", "", ""
+    current: Beat | None = None
+
+    def close() -> None:
+        nonlocal raw
+        if current is not None:
+            current.chunks = split_chunks(raw)
+            if not current.chunks:
+                raise LongformError(f"beat {current.index} ({current.kind}) has no narration")
+        raw = ""
+
+    for number, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
+        if line.startswith("## "):
+            close()
+            current = None
+            chapter, _, title = (x.strip() for x in line[3:].partition("|"))
+            continue
+        if line.startswith("#"):
+            continue
+        if line.startswith("@"):
+            close()
+            kind, _, js = line[1:].partition(" ")
+            try:
+                params = json.loads(js) if js.strip() else {}
+            except json.JSONDecodeError as error:
+                raise LongformError(f"line {number}: bad JSON for @{kind}: {error}") from error
+            current = Beat(len(beats), chapter, title, kind.strip(), params)
+            beats.append(current)
+            continue
+        if line.strip() and current is not None:
+            raw += " " + line.strip()
+    close()
+    return beats
+
+
+def split_chunks(raw: str) -> list[tuple[str, float]]:
+    """Narration -> voice requests. Pause markers become silences; long stretches split at sentence ends (tiny 0.12 s seam)."""
+    out: list[tuple[str, float]] = []
+    parts = _PAUSE.split(raw)
+    for i in range(0, len(parts), 2):
+        text = " ".join(parts[i].split())
+        pause = PAUSES[parts[i + 1]] if i + 1 < len(parts) else 0.0
+        if not text:
+            if out and pause:
+                out[-1] = (out[-1][0], out[-1][1] + pause)
+            continue
+        sentences = re.split(r"(?<=[.?!])\s+", text)
+        group: list[str] = []
+        for sentence in sentences:
+            if group and len(" ".join(group + [sentence]).split()) > MAX_CHUNK_WORDS:
+                out.append((" ".join(group), 0.12))
+                group = []
+            group.append(sentence)
+        out.append((" ".join(group), pause))
+    return out
+
+
+def spoken_text(beats: list[Beat]) -> str:
+    return "\n".join(b.text for b in beats)
+
+
+# ───────────────────────────── voice ─────────────────────────────
+
+def read_wav(path: Path) -> tuple[np.ndarray, int]:
+    import soundfile as sf
+    x, rate = sf.read(str(path), dtype="float32", always_2d=True)
+    return x.mean(1), rate
+
+
+def trim(x: np.ndarray, rate: int, threshold: float = 0.008) -> np.ndarray:
+    idx = np.nonzero(np.abs(x) > threshold)[0]
+    if not len(idx):
+        return x
+    return x[max(0, idx[0] - int(0.04 * rate)): idx[-1] + int(0.10 * rate)]
+
+
+def synthesize(beats: list[Beat], spec: dict, work: Path, *, client=None, log=print) -> list[dict]:
+    """One Chirp 3 HD request per chunk; cached by text+voice+rate, so edits re-bill only the changed chunks."""
+    if client is None:
+        from tubeforge.providers.voice import google_tts as g
+        client = g.GoogleTtsClient(g.default_root())
+    folder = work / "voice"
+    folder.mkdir(parents=True, exist_ok=True)
+    records, billed = [], 0
+    for beat in beats:
+        for k, (text, pause) in enumerate(beat.chunks):
+            result = client.synthesize_chirp(text, voice=spec["voice"], language_code=spec["language"], speaking_rate=spec.get("speaking_rate", 1.0))
+            path = folder / f"b{beat.index:03d}_{k}.wav"
+            path.write_bytes(result.audio if hasattr(result, "audio") else result.wav)
+            billed += getattr(result, "characters", 0) or 0
+            records.append({"beat": beat.index, "chunk": k, "text": text, "pause": pause, "wav": path.name})
+    log(f"voice: {len(records)} chunks, {billed} characters billed this run")
+    return records
+
+
+def assemble(beats: list[Beat], records: list[dict], work: Path, rate_out: int = 48000) -> tuple[np.ndarray, list[dict]]:
+    """Join chunks with their pauses, beats with a breath, chapters with a longer one. Returns voice @48k and chunk placements."""
+    from tubeforge.media import mastering
+    parts, pos, placed = [np.zeros(int(LEAD * rate_out), np.float32)], LEAD, []
+    last_chapter = beats[0].chapter if beats else ""
+    by_beat: dict[int, list[dict]] = {}
+    for r in records:
+        by_beat.setdefault(r["beat"], []).append(r)
+    for beat in beats:
+        if beat.chapter != last_chapter:
+            gap = CHAPTER_GAP - BEAT_GAP
+            parts.append(np.zeros(int(gap * rate_out), np.float32))
+            pos += gap
+            last_chapter = beat.chapter
+        for r in by_beat[beat.index]:
+            x, rate = read_wav(work / "voice" / r["wav"])
+            x = trim(x, rate)
+            if rate != rate_out:
+                x = mastering.resample_soxr(x, rate, rate_out)
+            placed.append({**r, "start": pos, "end": pos + len(x) / rate_out})
+            parts.append(x.astype(np.float32))
+            pos += len(x) / rate_out
+            silence = r["pause"] if r is not by_beat[beat.index][-1] else max(r["pause"], BEAT_GAP)
+            parts.append(np.zeros(int(silence * rate_out), np.float32))
+            pos += silence
+    parts.append(np.zeros(int(TAIL * rate_out), np.float32))
+    return np.concatenate(parts), placed
+
+
+# ───────────────────────────── words ─────────────────────────────
+
+def align_words(voice48: np.ndarray, placed: list[dict], *, log=print) -> tuple[list[dict], dict]:
+    """Whisper forced alignment per chunk (English). A chunk that cannot be aligned falls back to a character estimate, recorded."""
+    from tubeforge.media import mastering
+    from tubeforge.media.word_timing import WhisperLineAligner, estimate_words
+    audio16 = mastering.resample_soxr(voice48, 48000, 16000)
+    try:
+        aligner = WhisperLineAligner(language="en", threads=2)
+    except Exception as error:  # noqa: BLE001
+        aligner, reason = None, f"aligner unavailable: {error}"
+        log(reason)
+    words, fallback = [], 0
+    for c in placed:
+        tokens = c["text"].split()
+        measured = None
+        if aligner is not None:
+            lo = max(0.0, c["start"] - 0.05)
+            clip = audio16[int(lo * 16000): int((c["end"] + 0.05) * 16000)]
+            try:
+                got = aligner.align(clip, c["text"])
+                if len(got) == len(tokens):
+                    measured = [(t, lo + s, lo + e) for t, (_, s, e) in zip(tokens, got)]
+            except Exception:  # noqa: BLE001
+                measured = None
+        if measured is None:
+            fallback += 1
+            measured = [(w.word, w.start, w.end) for w in estimate_words(c["text"], c["start"], c["end"])]
+        words += [{"w": t, "s": round(s, 3), "e": round(e, 3), "b": c["beat"]} for t, s, e in measured]
+    return words, {"chunks": len(placed), "estimated": fallback, "method": "faster-whisper small forced alignment, estimate fallback"}
+
+
+def _norm(word: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", word.lower())
+
+
+def find_cue(words: list[dict], cue: str, after: int) -> int | None:
+    """Index of the first spoken word (at or after ``after``) matching the first token of ``cue`` by prefix."""
+    target = _norm(cue.split()[0]) if cue.strip() else ""
+    if not target:
+        return None
+    for i in range(after, len(words)):
+        w = _norm(words[i]["w"])
+        if w and (w.startswith(target) or target.startswith(w) and len(w) >= 4):
+            return i
+    return None
+
+
+def resolve_cues(beats: list[Beat], words: list[dict], windows: list[tuple[float, float]]) -> tuple[list[dict], list[dict]]:
+    """Turn every ``"at": "word"`` into seconds from the beat start (``"_t"``; lists -> ``"_ts"``) and every sfx word into an absolute time."""
+    scenes, sfx = [], []
+    for beat, (a, b) in zip(beats, windows):
+        bw = [w for w in words if w["b"] == beat.index]
+        cursor = 0
+
+        def when(cue):
+            nonlocal cursor
+            i = find_cue(bw, cue, cursor)
+            if i is None:
+                i = find_cue(bw, cue, 0)
+            if i is None:
+                return None
+            cursor = i + 1
+            return round(bw[i]["s"] - a, 3)
+
+        def walk(node):
+            if isinstance(node, dict):
+                out = {}
+                for k, v in node.items():
+                    if k == "sfx":
+                        continue
+                    if k == "at" and isinstance(v, str):
+                        out["_t"] = when(v)
+                    elif k == "at" and isinstance(v, list) and all(isinstance(x, str) for x in v):
+                        out["_ts"] = [when(x) for x in v]
+                    else:
+                        out[k] = walk(v)
+                return out
+            if isinstance(node, list):
+                return [walk(x) for x in node]
+            return node
+
+        params = walk(beat.params)
+        for word, cue in (beat.params.get("sfx") or {}).items():
+            if cue == "none":
+                continue
+            if word == "^":
+                t = a + 0.25
+            else:
+                i = find_cue(bw, word, 0)
+                t = bw[i]["s"] if i is not None else None
+            if t is not None:
+                sfx.append({"t": round(t, 3), "cue": cue, "beat": beat.index})
+        scenes.append({"i": beat.index, "kind": beat.kind, "ch": beat.chapter, "chTitle": beat.chapter_title, "a": a, "b": b,
+                       "p": params, "vs": bw[0]["s"] if bw else a, "ve": bw[-1]["e"] if bw else b})
+    return scenes, sfx
+
+
+def envelope(voice48: np.ndarray, total: float, fps: int = FPS) -> list[float]:
+    """Voice loudness per frame (0..1, smoothed) for the audio-reactive layer."""
+    hop = 48000 // fps
+    n = int(total * fps)
+    x = np.pad(voice48, (0, max(0, n * hop - len(voice48))))[: n * hop].reshape(n, hop)
+    rms = np.sqrt((x ** 2).mean(1))
+    ref = np.percentile(rms[rms > 1e-4], 95) if (rms > 1e-4).any() else 1.0
+    env = np.clip(rms / ref, 0, 1)
+    out, s = [], 0.0
+    for v in env:
+        s = v if v > s else s * 0.82 + v * 0.18
+        out.append(round(float(s), 3))
+    return out
+
+
+def build_timeline(beats: list[Beat], voice48: np.ndarray, placed: list[dict], words: list[dict], spec: dict) -> dict:
+    total = len(voice48) / 48000
+    starts = []
+    for beat in beats:
+        first = next(c for c in placed if c["beat"] == beat.index)
+        starts.append(max(0.0, first["start"] - 0.3))
+    starts[0] = 0.0
+    windows = [(starts[i], starts[i + 1] if i + 1 < len(starts) else total) for i in range(len(starts))]
+    scenes, sfx = resolve_cues(beats, words, windows)
+    chapters, seen = [], set()
+    for s in scenes:
+        if s["ch"] not in seen:
+            seen.add(s["ch"])
+            chapters.append({"id": s["ch"], "title": s["chTitle"], "t": s["a"]})
+    return {"fps": FPS, "total": round(total, 3), "scenes": scenes, "words": words, "sfx": sfx, "chapters": chapters,
+            "env": envelope(voice48, total), "brand": spec.get("brand", "ProtoTech"), "topic": spec.get("topic", "Tech")}
+
+
+# ───────────────────────────── art ─────────────────────────────
+
+def draw_art(spec: dict, folder: Path, names: list[str] | None = None, *, max_images: int = 40, log=print) -> dict:
+    """Codex single-image calls (sharp, not sheet panels), catalogued so the same prompt is never drawn twice."""
+    from tubeforge.assets.image_catalog import ImageCatalog
+    from tubeforge.docu.images import CatalogedProvider, CodexImageProvider
+    from tubeforge.docu.storyboard import ImageRequest
+    folder.mkdir(parents=True, exist_ok=True)
+    provider = CatalogedProvider(CodexImageProvider(max_images=max_images), ImageCatalog(), topic="longform-tech", used_by=spec["slug"])
+    state = {}
+    for name, scene in spec["art"].items():
+        if names and name not in names:
+            continue
+        if (folder / f"{name}.png").is_file():
+            state[name] = "exists"
+            continue
+        prompt = f"{spec['board_style']} Scene: {scene}"
+        request = ImageRequest(name, "scene", prompt, hashlib.sha256(prompt.encode()).hexdigest(), f"{name}.png")
+        try:
+            path = provider.get(request, folder)
+        except Exception as error:  # noqa: BLE001 - one failed picture must not stop the others
+            state[name] = f"failed: {error}"[:160]
+            log(f"art {name}: {state[name]}")
+            continue
+        if path.suffix.lower() != ".png":
+            from PIL import Image
+            with Image.open(path) as image:
+                image.save(folder / f"{name}.png")
+        state[name] = "reused" if getattr(provider, "last_reused", False) else "drawn"
+        log(f"art {name}: {state[name]}")
+    return state
+
+
+# ───────────────────────────── audio ─────────────────────────────
+
+def load_sfx(path: Path, cue: str) -> np.ndarray:
+    import soundfile as sf
+    from tubeforge.media import mastering
+    x, rate = sf.read(str(path), dtype="float32", always_2d=True)
+    x = x.mean(1)
+    if rate != 48000:
+        x = mastering.resample_soxr(x, rate, 48000)
+    limit = int(SFX_MAX_SECONDS.get(cue, 1.8) * 48000)
+    if len(x) > limit:
+        x = x[:limit]
+        fade = min(len(x), int(0.25 * 48000))
+        x[-fade:] *= np.linspace(1, 0, fade, dtype=np.float32)
+    peak = float(np.abs(x).max() or 1.0)
+    return x / peak * SFX_PEAK.get(cue, SFX_PEAK["default"])
+
+
+def build_bed(spec: dict, roots: list[Path], seconds: float, chapters: list[dict], *, ffmpeg: str = "ffmpeg") -> tuple[np.ndarray, list[dict]]:
+    """Rotate the licensed tracks every few chapters (crossfaded) so a long film never sits on one loop."""
+    import time
+
+    from tubeforge.rendering.shorts.audio import load_track_bed
+    from tubeforge.pipeline.tech_short import find_music
+    n = int(seconds * 48000)
+    cuts = [c["t"] for i, c in enumerate(chapters) if i and i % 4 == 0] + [seconds]
+    bed, used, start, fade = np.zeros(n, np.float32), [], 0.0, int(3.0 * 48000)
+    for k, end in enumerate(cuts):
+        track = spec["music"][k % len(spec["music"])]
+        a, b = int(start * 48000), min(n, int(end * 48000) + fade)
+        seg = load_track_bed(find_music(track["file"], roots), b - a, ffmpeg=ffmpeg, deadline=time.monotonic() + 300, cancelled=lambda: False)
+        if a:
+            seg[:fade] *= np.linspace(0, 1, fade, dtype=np.float32)
+        bed[a:b] += seg[: b - a]
+        used.append({"from": round(start, 1), "to": round(end, 1), **track})
+        start = end
+    return bed, used
+
+
+def mix_audio(voice48: np.ndarray, timeline: dict, spec: dict, root: Path, music_roots: list[Path], work: Path, *, ffmpeg: str = "ffmpeg") -> dict:
+    import soundfile as sf
+
+    from tubeforge.media import mix
+    bed, used = build_bed(spec, music_roots, len(voice48) / 48000, timeline["chapters"], ffmpeg=ffmpeg)
+    mixed = mix.narration_mix(voice48, 48000, bed, ffmpeg=ffmpeg)
+    out = mixed.mix.copy()
+    stereo = out.ndim == 2
+    sfx_dir = root / spec["sfx_dir"]
+    placed = []
+    for cue in timeline["sfx"]:
+        path = sfx_dir / f"{cue['cue']}.wav"
+        if not path.is_file():
+            continue
+        x = load_sfx(path, cue["cue"])
+        a = int(cue["t"] * 48000)
+        b = min(a + len(x), out.shape[-1])
+        if stereo:
+            out[:, a:b] += x[: b - a]
+        else:
+            out[a:b] += x[: b - a]
+        placed.append(cue)
+    raw = work / "mix-raw.wav"
+    sf.write(str(raw), out.T if stereo else out, 48000, subtype="FLOAT")
+    report = mix.master_or_glue(raw, work / "master.wav", ffmpeg=ffmpeg, rate=48000)
+    raw.unlink(missing_ok=True)
+    return {"bed": mixed.info, "music": used, "sfx_placed": len(placed), "master": report}
+
+
+# ───────────────────────────── checks ─────────────────────────────
+
+def check_final(final: Path, *, ffmpeg: str = "ffmpeg", ffprobe: str = "ffprobe") -> dict:
+    from tubeforge.media import finish
+    out = subprocess.run([ffprobe, "-v", "error", "-show_entries", "stream=codec_type,width,height,bit_rate", "-show_entries",
+                          "format=duration,bit_rate", "-of", "json", str(final)], capture_output=True, text=True, check=True).stdout
+    info = json.loads(out)
+    video = next(s for s in info["streams"] if s["codec_type"] == "video")
+    loud = finish.encoded_loudness(final, ffmpeg=ffmpeg)
+    decode = subprocess.run([ffmpeg, "-v", "error", "-i", str(final), "-f", "null", "-"], capture_output=True, text=True)
+    mbps = int(info["format"].get("bit_rate", 0)) / 1e6
+    checks = [
+        ("size", (video["width"], video["height"]) == (1920, 1080), f"{video['width']}x{video['height']}"),
+        ("audio", any(s["codec_type"] == "audio" for s in info["streams"]), "audio stream"),
+        ("loudness", -15.0 <= float(loud["input_i"]) <= -13.0 and float(loud["input_tp"]) <= -1.0, f"{loud['input_i']} LUFS, TP {loud['input_tp']}"),
+        ("bitrate", mbps >= 3.0, f"{mbps:.1f} Mbps overall"),
+        ("decode", decode.returncode == 0 and not decode.stderr.strip(), decode.stderr.strip()[:120] or "clean"),
+    ]
+    return {"status": "PASS" if all(ok for _, ok, _ in checks) else "FAIL", "duration": float(info["format"]["duration"]),
+            "checks": [{"check": n, "status": "PASS" if ok else "FAIL", "detail": d} for n, ok, d in checks]}
+
+
+def youtube_chapters(timeline: dict) -> str:
+    lines = []
+    for c in timeline["chapters"]:
+        s = int(c["t"]) if lines else 0
+        lines.append(f"{s // 3600:d}:{s // 60 % 60:02d}:{s % 60:02d} {c['title']}" if timeline["total"] >= 3600 else f"{s // 60:d}:{s % 60:02d} {c['title']}")
+    return "\n".join(lines)
+
+
+def srt(words: list[dict], path: Path, max_words: int = 9) -> Path:
+    def stamp(t):
+        ms = int(round(t * 1000))
+        return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
+    out, group = [], []
+    for w in words + [None]:
+        if w is not None and group and (len(group) >= max_words or w["s"] - group[-1]["e"] > 0.5 or w["b"] != group[-1]["b"]):
+            out.append(group)
+            group = []
+        if w is not None:
+            group.append(w)
+    path.write_text("".join(f"{i}\n{stamp(g[0]['s'])} --> {stamp(g[-1]['e'])}\n{' '.join(x['w'] for x in g)}\n\n" for i, g in enumerate(out, 1)),
+                    encoding="utf-8")
+    return path
+
+
+def copy_assets(root: Path, spec_dir: Path, work: Path) -> None:
+    """Fonts, logos and screenshots next to the staged page so relative URLs resolve."""
+    from tubeforge.rendering.tech import frames
+    shutil.copy(frames.FONT, work / "Inter-Variable.ttf")
+    for sub in ("logos", "shots"):
+        src = root / "assets" / "longform-tech" / sub
+        if src.is_dir():
+            shutil.copytree(src, work / sub, dirs_exist_ok=True)

@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Make a ProtoTech long-form 16:9 explainer from config/longform-tech/<slug>/spec.json (docs/longform-tech.md).
+
+    PYTHONPATH=src .venv-benchmark/bin/python scripts/longform_tech/make.py config/longform-tech/observability data/longform-tech/observability \
+        --chapters c00,c01 --stages check,art,voice,align,frames,audio,mux
+
+Stages skip finished work (voice and art are cached, so nothing paid is repeated). --chapters limits a pilot to some chapters.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+
+from tubeforge.pipeline import longform_tech as lf  # noqa: E402
+from tubeforge.rendering.tech import frames  # noqa: E402
+
+ALL = ("check", "art", "voice", "align", "frames", "audio", "mux", "thumbs")
+
+
+def load_key() -> None:
+    """Read only GOOGLE_TTS_API_KEY from .env (never source the file, never print it)."""
+    if os.environ.get("GOOGLE_TTS_API_KEY"):
+        return
+    env = ROOT / ".env"
+    if env.is_file():
+        for line in env.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if line.startswith("GOOGLE_TTS_API_KEY="):
+                os.environ["GOOGLE_TTS_API_KEY"] = line.split("=", 1)[1].strip().strip('"').strip("'")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("folder", type=Path)
+    ap.add_argument("out", type=Path)
+    ap.add_argument("--chapters", default="")
+    ap.add_argument("--stages", default=",".join(ALL))
+    ap.add_argument("--art", default="", help="only these art names")
+    ap.add_argument("--music-root", action="append", type=Path, default=[])
+    ap.add_argument("--stills", action="store_true", help="one still per beat + contact sheet, then stop")
+    ap.add_argument("--from-scene", type=int, default=None)
+    ap.add_argument("--to-scene", type=int, default=None)
+    a = ap.parse_args()
+    stages = set(a.stages.split(","))
+    spec = json.loads((a.folder / "spec.json").read_text(encoding="utf-8"))
+    beats = lf.parse_script(a.folder / spec["script"])
+    if a.chapters:
+        keep = set(a.chapters.split(","))
+        beats = [b for b in beats if b.chapter in keep]
+    work = a.out.resolve()
+    work.mkdir(parents=True, exist_ok=True)
+    chars = sum(len(t) for b in beats for t, _ in b.chunks)
+    words = sum(len(b.text.split()) for b in beats)
+    print(f"{len(beats)} beats, {words} words, {chars} characters to voice (cached chunks are free)")
+    if "check" in stages:
+        kinds = sorted({b.kind for b in beats})
+        print("scene kinds:", ", ".join(kinds))
+    if "art" in stages:
+        names = [n for n in (a.art.split(",") if a.art else []) if n] or sorted({b.params.get("img") for b in beats if b.params.get("img")})
+        print("art:", lf.draw_art(spec, work / "art", names))
+    if "voice" in stages:
+        load_key()
+        records = lf.synthesize(beats, spec, work)
+        (work / "voice.json").write_text(json.dumps(records, indent=1), encoding="utf-8")
+    if "align" in stages:
+        records = json.loads((work / "voice.json").read_text(encoding="utf-8"))
+        voice, placed = lf.assemble(beats, records, work)
+        import soundfile as sf
+        sf.write(str(work / "voice.wav"), voice, 48000, subtype="PCM_16")
+        words_, report = lf.align_words(voice, placed)
+        timeline = lf.build_timeline(beats, voice, placed, words_, spec)
+        timeline["alignment"] = report
+        (work / "timeline.json").write_text(json.dumps(timeline), encoding="utf-8")
+        lf.srt(words_, work / "captions.srt")
+        (work / "chapters.txt").write_text(lf.youtube_chapters(timeline) + "\n", encoding="utf-8")
+        print(f"timeline {timeline['total']:.1f}s, alignment {report}")
+    timeline = json.loads((work / "timeline.json").read_text(encoding="utf-8")) if (work / "timeline.json").is_file() else None
+    lf.copy_assets(ROOT, a.folder, work)
+    page = frames.stage_page(ROOT / "src/tubeforge/rendering/tech/longform_kit.html", work, "kit.html",
+                             {"BRAND": spec.get("brand", "ProtoTech"), "TOPIC": spec.get("topic", "Tech")})
+    if a.stills and timeline:
+        paths = frames.render_stills(page, timeline, work / "stills", offset=None, width=1920, height=1080)
+        frames.contact_sheet(paths, work / "stills-sheet.png", columns=4, width=480)
+        print(f"stills: {len(paths)} -> {work / 'stills-sheet.png'}")
+        return 0
+    if "frames" in stages and timeline and not (work / "video.mp4").is_file():
+        n = frames.render_frames(page, timeline, work / "video.mp4", width=1920, height=1080, crf=16)
+        print(f"frames: {n}")
+    if "audio" in stages and timeline and not (work / "master.wav").is_file():
+        voice, _ = lf.read_wav(work / "voice.wav")
+        roots = a.music_root or [ROOT / "data/music"]
+        report = lf.mix_audio(voice, timeline, spec, ROOT, roots, work)
+        (work / "audio-report.json").write_text(json.dumps(report, indent=1, default=str), encoding="utf-8")
+    if "mux" in stages and (work / "video.mp4").is_file() and (work / "master.wav").is_file():
+        from tubeforge.media import finish
+        finish.mux(work / "video.mp4", work / "master.wav", work / "final.mp4")
+        qa = lf.check_final(work / "final.mp4")
+        (work / "qa.json").write_text(json.dumps(qa, indent=1), encoding="utf-8")
+        print("QA", qa["status"], "; ".join(f"{c['check']} {c['status']} ({c['detail']})" for c in qa["checks"]))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,30 @@
+{
+ "slug": "observability-from-zero",
+ "title": "Observability From Zero: Logs, Metrics, Traces and OpenTelemetry (Following One Failed Payment)",
+ "brand": "ProtoTech",
+ "topic": "Observability",
+ "script": "script.lf",
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "speaking_rate": 1.0,
+ "music": [
+  {"file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3", "licence": "Pixabay Content License (PoorArtistt), tier 1"},
+  {"file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_074bpm_0232s_04a246.mp3", "licence": "Pixabay Content License (PoorArtistt), tier 1"},
+  {"file": "pixabay_poorartistt-ambient-house-no-copyright_uplifting_high_123bpm_0240s_12c03a.mp3", "licence": "Pixabay Content License (PoorArtistt), tier 1"}
+ ],
+ "sfx_dir": "data/longform-tech/sfx",
+ "board_style": "Hand-drawn whiteboard marker illustration on a clean bright white board, confident black and deep-blue marker lines with one coral-red accent, friendly simple explainer sketch, generous empty margins on every side, landscape 3:2, crisp high-resolution lines. Absolutely no text, no letters, no numbers, no labels, no logos.",
+ "art": {
+  "doctor": "A friendly doctor checking a patient from the outside: a thermometer, a stethoscope, a small blood test tube and an X-ray film on a light box, arranged left to right.",
+  "three_friends": "Three side-by-side vignettes: an open diary notebook with a pen, a sports scoreboard on a pole, and a smartphone showing a GPS route line with three pins.",
+  "volume_knob": "A big round volume knob dial with tick marks from quiet to loud, a small speaker beside it, with a few sound waves on the loud side.",
+  "plug_adapter": "One standard plug fitting neatly into several different sockets in a row, each socket a different shape, all connected.",
+  "disk_full": "A server rack where a hard drive is overflowing with paper scrolls spilling onto the floor, a worried little robot holding its head.",
+  "salted_hash": "A kitchen-style illustration: an envelope going into a meat-grinder-like machine, a small jar of secret spice being added, and a scrambled ribbon of shapes coming out the other side.",
+  "scoreboard": "A large stadium-style scoreboard with two line graphs on it, one going steadily up, one with a small spike.",
+  "alarm_tired": "A tired engineer in bed surrounded by many ringing alarm clocks and buzzing pagers, one small important red alarm hidden among them.",
+  "parcel_tracking": "A parcel's journey: a box picked up by a courier, a warehouse hub, a delivery van, and a house door, connected by a dotted path with checkpoints.",
+  "sampling_gate": "A turnstile gate letting only one small figure through from a long queue of figures; one figure with a red cross badge is turned away at the gate."
+ },
+ "description_extra": "Sound effects made with Earshot (free to use). Logos are trademarks of their owners, shown for identification (Simple Icons, CC0 data). Grafana dashboard screenshot: VulcanSphere, CC0, Wikimedia Commons."
+}

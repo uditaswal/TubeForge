@@ -1,0 +1,336 @@
+# ProtoTech long form: "Observability, from zero" (English, 16:9).
+# Format (parsed by scripts/longform_tech/build.py):
+#   ## <chapter id> | <chapter title>          starts a chapter (shown as a chapter card and a YouTube chapter)
+#   @<kind> {json}                             starts a beat: the scene kind and its parameters
+#   following lines until a blank line         the narration for that beat
+#   [pause short] [pause] [pause long]         silences inserted between voice chunks (Chirp reads no bracket notes)
+#   "at":"word" in a scene item                reveal that item when that word is spoken (first match after the previous cue)
+#   "sfx":{"word":"cue"}                       place a sound cue on a spoken word ("^" = beat start)
+# Facts: docs/longform-tech.md "Sources". The payment company, order and timings are illustrative and labelled so on screen.
+
+## c00 | Cold open
+
+@phone {"illus":true,"sfx":{"^":"tap","failed":"error","debited":"sms"}}
+You tap pay. The spinner turns for three seconds. The app says your payment failed. [pause short] And then your phone buzzes: four thousand nine hundred and ninety-nine rupees, debited.
+
+@flow {"preset":"payment","reveal":"all","pulse":"all","sfx":{"^":"whoosh"}}
+From your side, that was one button. [pause short] Behind that button, the payment crossed half a dozen separate programs, a message queue, and a bank that the company doesn't even control. And somewhere in there, something went wrong.
+
+@noise {"sfx":{"connects":"low"}}
+Here's the strange part. [pause short] The company running this app is not short of data. It has millions of log lines and thousands of graphs. What it doesn't have is anything that connects them.
+
+@title {"kicker":"THIS VIDEO","h":"From *zero* to finding one broken payment","items":["Logs","Metrics","Traces","OpenTelemetry","Tools"],"at":["logs","metrics","tracing","OpenTelemetry","tools"]}
+In this video we start from zero. What logs are, how to read them on a real server, how to keep them safe, what metrics and percentiles mean, how tracing follows one request across many services, how OpenTelemetry ties it together, and which tools companies actually pay for, or self-host for free. [pause] And at the end, we'll use all of it to solve this payment.
+
+## c01 | What observability actually means
+
+@image {"img":"doctor","board":true,"labels":[{"t":"temperature","at":"temperature","pos":[1,84]},{"t":"blood test","at":"blood","pos":[53,80]},{"t":"X-ray","at":"X-ray","pos":[78,84]}]}
+Let's start with the simplest possible picture. When you're sick, a doctor can't open you up to look. So they look from the outside. They check your temperature, they run a blood test, maybe an X-ray. Each one is a different way of seeing inside without cutting you open.
+
+@stat {"big":"Observability","sub":"understanding a system from the *outside*, using what it tells you","sfx":{"^":"soft"}}
+Software works the same way. Observability means you can understand what's happening inside a running system, just from the information it gives out. [pause short] You don't attach a debugger to production. You don't stop the world. You read the signals.
+
+@compare {"left":{"h":"Monitoring","tone":"amb","items":["Questions you thought of *before*","CPU above 90%?","Error rate above 1%?"]},"right":{"h":"Observability","tone":"cy","items":["Questions you think of *during* the problem","Why did only this payment fail?","What changed at 2:14?"]},"at":["monitoring","observability"]}
+People often mix this up with monitoring. Monitoring answers questions you decided to ask in advance: is the CPU above ninety percent, is the error rate above one percent. [pause short] Observability is about the questions you didn't think of. Why did only this one payment fail? What changed at two fourteen? When something new breaks, monitoring tells you that it broke. Observability helps you find out why.
+
+@bullets {"h":"Telemetry: the data a system *sends out*","items":[{"t":"Logs","sub":"what happened","tone":"cy","at":"logs"},{"t":"Metrics","sub":"how much, how often","tone":"amb","at":"metrics"},{"t":"Traces","sub":"where the time went","tone":"grn","at":"traces"}]}
+The information a system gives out has a name: telemetry. And it comes in three main shapes. Logs, metrics and traces.
+
+@image {"img":"three_friends","board":true,"labels":[{"t":"Logs = diary","at":"diary","pos":[8,78]},{"t":"Metrics = scoreboard","at":"scoreboard","pos":[37,78]},{"t":"Traces = GPS route","at":"GPS","pos":[70,80]}]}
+Here's an easy way to remember them. [pause short] Logs are a diary: every time something happens, the program writes a line about it. Metrics are a scoreboard: numbers that go up and down over time, like how many orders per minute. And traces are a GPS route: the exact path one request took, and how long each stop took.
+
+@compare {"left":{"h":"Monolith","tone":"cy","items":["One program","One log file","Read it top to bottom"]},"right":{"h":"Distributed system","tone":"red","items":["Dozens of programs","Many machines","Requests hop between them"]},"at":["one","dozens"]}
+When your whole app is one program on one server, the diary is enough. You open one log file and read it. [pause short] But modern apps are split into dozens of small services, running on many machines, calling each other over the network. One click from a user can touch ten of them.
+
+@flow {"preset":"payment","reveal":"cue","path":true,"sfx":{"bank":"tick"}}
+Our payment is a good example. The checkout calls an API gateway. The gateway calls the payments service. Payments asks a fraud check service whether to continue, then calls a bank connector, which talks to the actual bank over the internet. After that, a ledger service records the money, and a message goes onto a queue so a receipts worker can email the customer.
+
+@bullets {"h":"One click, many ways to fail","items":[{"t":"A slow network hop","at":"slow"},{"t":"One crashed copy of a service","at":"crashed"},{"t":"A bank that answers late","at":"late"},{"t":"A message nobody picked up","at":"picked"}],"sfx":{"picked":"low"}}
+Each of those is a separate program. Each can run as several copies. And each can fail in its own way: a slow network hop, one crashed copy, a bank that answers late, a message that nobody picked up. [pause] So the question this whole video answers is: when one click fails, how do you find which piece broke, and why?
+
+@title {"kicker":"THE PLAN","h":"Start with the *diary*","sub":"logs first, then numbers, then the route"}
+We'll build the answer one layer at a time. And we start with the oldest and simplest signal of all: the log.
+
+## c02 | Logs from zero
+
+@code {"lang":"text","title":"app.log","code":"2026-12-07 14:02:11 Server started on port 3000\n2026-12-07 14:02:15 User 42 logged in\n2026-12-07 14:02:19 Payment created for order A-1042\n2026-12-07 14:02:22 Bank did not answer in time","hl":[[4,"time"]]}
+A log is just a line of text that a program writes when something happens. Server started. User logged in. Payment created. Bank did not answer in time. [pause short] Each line has a time, and a message. That's all a log is at its heart: a timestamped diary entry.
+
+@bullets {"h":"Log levels: how *loud* is this line?","items":[{"t":"TRACE","sub":"every tiny step","tone":"mut","at":"trace"},{"t":"DEBUG","sub":"details for developers","tone":"cy","at":"debug"},{"t":"INFO","sub":"normal events worth keeping","tone":"grn","at":"info"},{"t":"WARN","sub":"odd, but we coped","tone":"amb","at":"warn"},{"t":"ERROR","sub":"this request failed","tone":"red","at":"error"},{"t":"FATAL","sub":"the program cannot continue","tone":"red","at":"fatal"}],"cols":2}
+But not every line matters equally. So every log line gets a level, which says how loud it is. Trace, for every tiny step. Debug, for details only developers care about. Info, for normal events you want to keep. Warn, when something odd happened but the program coped. Error, when a request actually failed. And fatal, when the program can't continue at all.
+
+@image {"img":"volume_knob","board":true,"labels":[{"t":"production: INFO","at":"production"},{"t":"debugging: DEBUG","at":"debugging"}]}
+Think of the level as a volume knob. In production you usually keep it at info, so you get normal events, warnings and errors, but not the chatter. [pause short] When you're chasing a bug, you turn it up to debug for a while, and turn it back down when you're done. Leaving debug on everywhere fills your disks and your bills with noise.
+
+@bullets {"h":"Which level?","items":[{"t":"Card declined by bank","sub":"INFO · the system worked","tone":"grn","at":"declined"},{"t":"Retrying bank call (1 of 3)","sub":"WARN · odd but handled","tone":"amb","at":"retrying"},{"t":"Bank response could not be parsed","sub":"ERROR · our code failed","tone":"red","at":"parsed"},{"t":"Database password missing at startup","sub":"FATAL · cannot run","tone":"red","at":"startup"}]}
+Choosing the level is a judgement, so here's a quick test. A card declined by the bank? That's info. Nothing is broken; the system did its job. A retry of a bank call? Warn. A bank response your code couldn't parse? That's an error, because your code failed. And a database password missing at startup? Fatal. The program can't run.
+
+@code {"lang":"js","title":"logger.js  ·  Node.js with pino","code":"import pino from 'pino'\n\nexport const log = pino({\n  level: process.env.LOG_LEVEL ?? 'info',\n})\n\nlog.debug({ orderId }, 'fraud score computed')\nlog.info({ orderId }, 'payment created')\nlog.error({ orderId, err }, 'bank call failed')","hl":[[4,"environment"],[9,"error"]],"logo":"nodedotjs"}
+Here's what that looks like in Node, using pino, a popular fast logger. You create one logger, and you read the level from an environment variable, with info as the default. Then in your code, you call debug, info or error. [pause short] To turn debugging on, you don't change code. You restart with log level set to debug.
+
+@code {"lang":"python","title":"log.py  ·  Python standard library","code":"import logging, os\n\nlogging.basicConfig(\n    level=os.getenv(\"LOG_LEVEL\", \"INFO\"),\n    format=\"%(asctime)s %(levelname)s %(name)s %(message)s\",\n)\nlog = logging.getLogger(\"payments\")\n\nlog.debug(\"fraud score computed order=%s\", order_id)\nlog.error(\"bank call failed order=%s\", order_id, exc_info=True)","hl":[[4,"same"],[10,"exception"]],"logo":"python"}
+Python has logging built in. Same idea: set the level from an environment variable, give each module a named logger, and log at the right level. Passing exc info equals true on an error attaches the full exception, so you see exactly which line blew up.
+
+@bullets {"h":"Two more kinds of log you'll meet","items":[{"t":"Access logs","sub":"one line per HTTP request: who, what, status, time taken","tone":"cy","at":"access"},{"t":"Audit logs","sub":"who changed what, kept for compliance, never deleted early","tone":"amb","at":"audit"}]}
+Two other kinds of log are worth knowing. Access logs: one line for every HTTP request, with the path, the status code and how long it took. Your web server or gateway usually writes these for you. [pause short] And audit logs: a record of who changed what, like who issued a refund. Those are kept for compliance, and they follow stricter rules than your debug logs.
+
+## c03 | Logs that any tool can read
+
+@code {"lang":"text","title":"three services, three styles","code":"[payments] Payment A-1042 failed: bank timeout\n14:02:22 WARN fraud-check score=0.12 order=A-1042\n{\"t\":\"2026-12-07T14:02:22Z\",\"msg\":\"callback\",\"orderId\":\"A-1042\"}","hl":[[1,"sentence"],[2,"another"],[3,"third"]]}
+Now imagine three services, written by three teams. One writes plain sentences. Another writes its own key equals value style. A third writes JSON with different names. [pause short] Searching across all three for one order is miserable. Every query needs three different patterns.
+
+@code {"lang":"json","title":"one structured log line","code":"{\n  \"timestamp\": \"2026-12-07T14:02:22.481Z\",\n  \"severity\": \"ERROR\",\n  \"service\": \"bank-connector\",\n  \"message\": \"bank authorization timed out\",\n  \"order_id\": \"A-1042\",\n  \"trace_id\": \"4bf92f3577b34da6a3ce929d0e0e4736\",\n  \"span_id\": \"00f067aa0ba902b7\",\n  \"duration_ms\": 2500\n}","hl":[[2,"timestamp"],[3,"severity"],[6,"order"],[7,"trace"]]}
+The fix is structured logging. Every line is a JSON object with named fields. A timestamp. A severity. The service name. A short message. And then the details as their own fields: the order ID, how long it took, and a trace ID, which we'll come back to. [pause short] Now every field is something you can search and filter on directly.
+
+@bullets {"h":"Rules for logs that move to *any* tool","items":[{"t":"Timestamps in UTC, ISO 8601","sub":"2026-12-07T14:02:22.481Z","at":"UTC"},{"t":"One JSON object per line","sub":"no multi-line text","at":"line"},{"t":"Standard field names","sub":"OpenTelemetry log model or Elastic Common Schema","at":"standard"},{"t":"snake_case, everywhere, forever","sub":"order_id, never orderId in one place and order_id in another","at":"same"},{"t":"Include trace_id and span_id","sub":"the link to traces","at":"trace"}]}
+If you want your logs to work in any tool, today or five years from now, follow a few rules. Write timestamps in UTC, in ISO eight six oh one format. Write exactly one JSON object per line. Use a standard set of field names, such as the OpenTelemetry log data model, or the Elastic Common Schema, instead of inventing your own. Pick one naming style and use the same names in every service. And include the trace ID and span ID on every line.
+
+@image {"img":"plug_adapter","board":true,"labels":[{"t":"your logs","at":"your"},{"t":"any backend","at":"any"}]}
+Why does this matter so much? Because tools change. The company that uses one vendor today may move to another next year, or to something open source. Logs in a standard shape just plug in. Logs in a home-made format need a translation layer, written and maintained forever.
+
+## c04 | Reading logs on a real server
+
+@title {"kicker":"NO FANCY TOOLS?","h":"Learn these *seven* commands","sub":"every server already has them"}
+Now, maybe you don't have any observability platform yet. Maybe you just have a Linux server and a log file. Good news: you can debug a surprising amount with seven commands that are already installed everywhere.
+
+@term {"title":"head & tail","lines":[{"cmd":"head -n 5 app.log","at":"head"},{"out":"14:00:01 INFO server started on :3000"},{"cmd":"tail -n 50 app.log","at":"last"},{"cmd":"tail -f app.log","at":"follow"},{"out":"14:02:19 INFO payment created order=A-1042"},{"out":"14:02:22 ERROR bank timeout order=A-1042","tone":"red"}],"sfx":{"follow":"key"}}
+Head shows the first lines of a file. Tail shows the last lines, which is usually what you want, because new lines are added at the bottom. [pause short] And tail dash f means follow. It keeps the file open and prints new lines as they're written. Run it, reproduce the bug, and watch the error appear live.
+
+@term {"title":"grep: find the lines","lines":[{"cmd":"grep ERROR app.log","at":"grep"},{"out":"14:02:22 ERROR bank timeout order=A-1042","tone":"red"},{"out":"14:05:40 ERROR bank timeout order=A-1077","tone":"red"},{"cmd":"grep -i 'timeout' app.log | wc -l","at":"count"},{"out":"38"},{"cmd":"grep -C 3 'A-1042' app.log","at":"context"}]}
+Grep searches for text. Grep ERROR app dot log prints only the lines that contain ERROR. Add dash i to ignore upper and lower case. Pipe it into w c dash l to count how many there were. [pause short] And dash capital C three shows three lines of context before and after every match, which is often where the real cause is hiding.
+
+@term {"title":"less: read big files","lines":[{"cmd":"less +F app.log","at":"less"},{"out":"/ERROR      search forward"},{"out":"n          next match"},{"out":"Ctrl-C, F  stop / resume following"}]}
+Less opens a file of any size without loading all of it into memory. Type slash and a word to search, n to jump to the next match. Start it with plus F, and it follows the file like tail, but you can pause and scroll back.
+
+@term {"title":"awk: pick columns","lines":[{"cmd":"awk '{print $3}' access.log | sort | uniq -c | sort -rn","at":"awk"},{"out":"  9120 200"},{"out":"   411 404"},{"out":"   102 502","tone":"red"},{"out":"    37 504","tone":"red"}],"sfx":{"502":"low"}}
+Awk splits each line into columns and lets you pick the ones you want. Here we print the third column of an access log, which is the status code. Then sort, then uniq dash c to count each value, then sort again by count. [pause short] In one line you can see that you're returning a hundred and two bad gateway errors. That's a pattern, not a fluke.
+
+@term {"title":"sed: slice a time window","lines":[{"cmd":"sed -n '/14:00:00/,/14:10:00/p' app.log > incident.log","at":"between"},{"cmd":"sed 's/card=[0-9]*/card=REDACTED/g' incident.log","at":"replace"}]}
+Sed edits text as it streams past. Here it prints everything between two timestamps into a new file, so you can share just the incident window. And sed can replace text: here, any card number gets swapped for the word redacted before you paste the file anywhere.
+
+@term {"title":"structured logs? use jq","lines":[{"cmd":"jq 'select(.severity==\"ERROR\") | {order_id, message}' app.json","at":"jq"},{"out":"{ \"order_id\": \"A-1042\", \"message\": \"bank authorization timed out\" }","tone":"red"},{"cmd":"journalctl -u payments --since '10 min ago' -p err","at":"journalctl"}]}
+If your logs are JSON, use jq. It filters by field instead of by text: show me only the lines where severity is error, and print just the order ID and the message. [pause short] And on servers that run services with systemd, journalctl reads their logs. This shows only errors from the payments service in the last ten minutes.
+
+@term {"title":"a real hunt, start to finish","lines":[{"cmd":"grep 'A-1042' app.log","at":"order"},{"out":"14:02:19 INFO payment created order=A-1042 req=7f3a"},{"out":"14:02:22 ERROR bank timeout order=A-1042 req=7f3a","tone":"red"},{"cmd":"grep 'req=7f3a' *.log","at":"request"},{"out":"gateway.log:14:02:19 POST /pay 504 3012ms","tone":"red"},{"out":"bank.log:14:02:22 timeout after 2500ms","tone":"red"}],"sfx":{"request":"click"}}
+Put them together and you have a workflow. Grep for the order. Find its request ID. Then grep for that request ID across every log file on the box. [pause short] This works well on one server. On fifty servers, it doesn't. And that's exactly the gap the rest of this video fills.
+
+## c05 | What the status codes are telling you
+
+@table {"h":"HTTP status codes: the *first digit* tells the story","rows":[["2xx","Success","it worked"],["3xx","Redirect","go somewhere else"],["4xx","Client error","the request was wrong"],["5xx","Server error","we failed"]],"tones":["grn","cy","amb","red"]}
+Every HTTP response carries a status code, and it's one of the fastest clues you have. The first digit tells the story. Two hundreds mean success. Three hundreds mean go somewhere else. Four hundreds mean the request was wrong. And five hundreds mean the server failed.
+
+@table {"h":"4xx: look at the *caller*","rows":[["400","Bad Request","malformed body or missing field"],["401","Unauthorized","no valid login or token"],["403","Forbidden","logged in, but not allowed"],["404","Not Found","wrong path or missing record"],["409","Conflict","e.g. a duplicate payment request"],["422","Unprocessable","valid JSON, invalid values"],["429","Too Many Requests","rate limited: slow down"]],"tones":["amb","amb","amb","amb","amb","amb","amb"]}
+Four hundreds point at the caller. Four hundred: the body was malformed. Four oh one: not logged in, or the token expired. Four oh three: logged in, but not allowed. Four oh four: wrong path, or the record doesn't exist. Four oh nine: a conflict, like the same payment submitted twice. Four twenty-two: the JSON was valid, but the values weren't. And four twenty-nine: you're being rate limited.
+
+@table {"h":"5xx: look at *us*, or whoever we called","rows":[["500","Internal Server Error","our code threw"],["502","Bad Gateway","the service behind us sent garbage or died"],["503","Service Unavailable","overloaded or down for maintenance"],["504","Gateway Timeout","the service behind us was too slow"]],"tones":["red","red","red","red"]}
+Five hundreds point at the server, or at something it depends on. Five hundred: our own code threw an exception. Five oh two: the gateway asked the service behind it and got garbage or a dropped connection. Five oh three: overloaded or down. Five oh four: the service behind the gateway took too long.
+
+@bullets {"h":"A quick reading of a spike","items":[{"t":"Lots of 401s after a deploy","sub":"auth config or a key changed","tone":"amb","at":"deploy"},{"t":"Lots of 429s","sub":"a client is hammering you, or your limits are too tight","tone":"amb","at":"hammering"},{"t":"504s from one route","sub":"a slow dependency behind it","tone":"red","at":"route"}]}
+So a spike tells you where to look. Lots of four oh ones right after a deploy? Probably an auth configuration change. Lots of four twenty-nines? A client is hammering you, or your limits are too tight. Five oh fours on one route? Something behind that route is slow. [pause short] Remember that one. Our payment returned a five oh four.
+
+## c06 | Logs that don't kill the server
+
+@image {"img":"disk_full","board":true,"labels":[{"t":"/var/log  100%","at":"full"}],"sfx":{"full":"low"}}
+Here's a failure that has nothing to do with your code. Logs grow forever. A busy service can write gigabytes a day. And when the disk fills up, the database can't write, uploads fail, and sometimes the whole server stops responding. [pause short] The logs that were supposed to help you debug became the outage.
+
+@stat {"big":"Rotate","sub":"close the file, rename it, compress it, delete the oldest"}
+The fix is called log rotation. Every so often, close the current file, rename it, compress the old one, and delete anything older than you need.
+
+@code {"lang":"text","title":"/etc/logrotate.d/payments","code":"/var/log/payments/*.log {\n    daily\n    rotate 14\n    maxsize 500M\n    compress\n    delaycompress\n    missingok\n    notifempty\n    copytruncate\n}","hl":[[2,"daily"],[3,"fourteen"],[4,"size"],[5,"compress"]]}
+On Linux, the standard tool is logrotate. This config says: rotate daily, keep fourteen old files, rotate early if a file passes five hundred megabytes, and compress the old ones. Copy truncate lets the app keep writing to the same file without a restart.
+
+@compare {"left":{"h":"A cron one-liner","tone":"amb","items":["find /var/log/app -name '*.log' -mtime +14 -delete","Quick to add","Deletes; doesn't rotate the file in use"]},"right":{"h":"logrotate / journald","tone":"grn","items":["Rotates, compresses, keeps N copies","Size *and* age limits","Survives restarts cleanly"]},"at":["cron","logrotate"]}
+You'll also see people use a simple cron job that deletes files older than fourteen days. That's better than nothing, but it doesn't rotate the file that's still being written, so one busy day can still fill the disk. Logrotate, or journald's own size limits, handle both size and age.
+
+@code {"lang":"yaml","title":"docker-compose.yml","code":"services:\n  payments:\n    image: payments:1.8\n    logging:\n      driver: json-file\n      options:\n        max-size: \"50m\"\n        max-file: \"5\"","hl":[[7,"fifty"],[8,"five"]],"logo":"docker"}
+And if you run containers, Docker keeps their output in its own log files, with no limit by default. Set a max size and a max number of files on the logging driver, so a chatty container can't eat the disk.
+
+## c07 | Never log a secret
+
+@code {"lang":"json","title":"what NOT to see in a log","code":"{\n  \"path\": \"/login\",\n  \"body\": {\n    \"email\": \"riya@example.com\",\n    \"password\": \"Sunflower@2024\",\n    \"card\": \"4111 1111 1111 1111\",\n    \"cvv\": \"123\"\n  }\n}","hl":[[5,"password"],[6,"card"],[7,"CVV"]],"tone":"red"}
+Now the most important rule in this video. [pause short] Logs are read by lots of people and kept for weeks. If your code logs a whole request body, you may be writing passwords, card numbers and personal details into plain text files that half the company can read.
+
+@bullets {"h":"Never in logs, traces or metrics","items":[{"t":"Passwords, API keys, tokens","tone":"red","at":"passwords"},{"t":"Card numbers and CVV","sub":"PCI DSS forbids storing CVV after authorization","tone":"red","at":"CVV"},{"t":"Full bank account numbers","tone":"red","at":"account"},{"t":"Raw request bodies from partners","tone":"red","at":"raw"}],"sfx":{"^":"shred"}}
+Some things must never appear in telemetry. Passwords, API keys and tokens. Card numbers and CVV codes. For card payments, the PCI DSS standard doesn't allow the CVV to be stored at all after authorization, and a log file counts as storage. Full bank account numbers. And raw request bodies from partners, because you don't know what's inside.
+
+@code {"lang":"js","title":"redact.js  ·  a logging middleware","code":"const SECRET_KEYS = /^(pass(word)?|pwd|token|secret|api[_-]?key|authorization|cookie|card|cvv|pan)$/i\n\nfunction redact(value) {\n  if (Array.isArray(value)) return value.map(redact)\n  if (value && typeof value === 'object') {\n    return Object.fromEntries(Object.entries(value).map(\n      ([k, v]) => [k, SECRET_KEYS.test(k) ? '[REDACTED]' : redact(v)]))\n  }\n  return typeof value === 'string' ? scrubText(value) : value\n}","hl":[[1,"keys"],[7,"replaced"],[9,"text"]],"logo":"nodedotjs"}
+The safe pattern is a redaction step that every log goes through, in one place, not in each handler. It walks the object, and any field whose name looks like password, token, API key, authorization, card or CVV is replaced with the word redacted. Then every remaining string goes through a text scrubber, which matters for the next problem.
+
+@redact {"text":"Hi, my card 4111-1111-1111-1111 was charged twice. Call me on +91 98765 43210 or mail riya.sharma@example.com. PAN ABCDE1234F.","marks":[["4111-1111-1111-1111","card","card"],["+91 98765 43210","phone","phone"],["riya.sharma@example.com","email","mail"],["ABCDE1234F","PAN","PAN"]]}
+Because customers type personal details into free text. A support ticket says: my card four one one one, and so on, was charged twice. Call me on this number, or mail me here. Field names can't catch that. The secret is inside an innocent field called description. [pause short] If you log tickets, chat messages or notes, you need to scan the text itself.
+
+@code {"lang":"js","title":"scrubText  ·  strong patterns","code":"const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g\nconst PHONE = /(?:\\+?\\d{1,3}[\\s-]?)?(?:\\d[\\s-]?){9,11}\\d/g\nconst CARD  = /\\b(?:\\d[ -]?){12,18}\\d\\b/g   // then check Luhn\nconst PAN   = /\\b[A-Z]{5}\\d{4}[A-Z]\\b/g\nconst JWT   = /\\beyJ[\\w-]+\\.[\\w-]+\\.[\\w-]+/g\n\nfunction scrubText(s) {\n  return s.replace(CARD, m => luhnOk(m) ? '[CARD]' : m)\n          .replace(JWT, '[TOKEN]').replace(EMAIL, '[EMAIL]')\n          .replace(PHONE, '[PHONE]').replace(PAN, '[PAN]')\n}","hl":[[1,"email"],[2,"phone"],[3,"Luhn"],[4,"PAN"],[5,"token"]]}
+Here's a strong set of patterns. Emails. Phone numbers, with an optional country code and spaces or dashes in between. Card numbers: thirteen to nineteen digits with optional separators, and then a Luhn check, the checksum every real card number passes, so you don't redact every long order ID by mistake. Indian PAN numbers. And JWT tokens, which always start with e y J. [pause short] Run cards first, because a card number would also look like a phone number.
+
+@image {"img":"salted_hash","board":true,"labels":[{"t":"riya@example.com","at":"email"},{"t":"+ secret salt","at":"salt"},{"t":"a91f…c07e","at":"same"}]}
+Sometimes you still need to connect events from the same customer, without storing who they are. For that, hash the value with a secret salt. [pause short] Think of a salt as a secret spice only your company has. The same email plus the same spice always gives the same scrambled result, so you can still count and group by it. But without the spice, nobody can rebuild the email by guessing common addresses.
+
+@code {"lang":"python","title":"pseudonymize.py","code":"import hmac, hashlib, os\n\nPII_KEY = os.environ[\"PII_HASH_KEY\"].encode()   # from a secret store\n\ndef pseudonymize(value: str) -> str:\n    normalized = value.strip().lower()\n    return hmac.new(PII_KEY, normalized.encode(),\n                    hashlib.sha256).hexdigest()[:16]\n\nlog.info(\"ticket opened\", extra={\"customer\": pseudonymize(email)})","hl":[[3,"secret store"],[6,"lowercase"],[7,"HMAC"]],"logo":"python"}
+In code, that's an HMAC with SHA two fifty-six. The key comes from your secret store, never from the code. Normalize first, trimming spaces and lower-casing, so the same email always produces the same value. [pause short] And remember: a hash with a known salt can be guessed for short values like phone numbers. Keep the key secret and rotate it if it leaks.
+
+## c08 | Metrics: the scoreboard
+
+@image {"img":"scoreboard","board":true,"labels":[{"t":"orders / min","at":"orders"},{"t":"failed / min","at":"failed"}]}
+Logs are great when you know which event you're looking for. But if you want to know how many payments failed in the last five minutes, counting log lines across fifty servers is slow and expensive. That's what metrics are for. A metric is a number, measured over and over, and kept as a line on a graph.
+
+@bullets {"h":"Three kinds of metric","items":[{"t":"Counter","sub":"only goes up · payments_total","tone":"cy","at":"counter"},{"t":"Gauge","sub":"goes up and down · queue_depth","tone":"amb","at":"gauge"},{"t":"Histogram","sub":"buckets of durations · request_seconds","tone":"grn","at":"histogram"}]}
+There are three kinds you'll use. A counter only goes up, like a car's odometer: total payments since the service started. You graph how fast it's climbing. A gauge goes up and down, like a fuel gauge: how many messages are waiting in a queue right now. And a histogram sorts measurements into buckets, like how many requests took under a hundred milliseconds, under three hundred, under a second. Histograms are what give us percentiles.
+
+@pct {"stage":"line"}
+And percentiles are where most people's eyes glaze over, so let's make them easy. [pause short] Imagine a hundred customers paying, one after another. Most are quick. A few are slow. Now line them all up, from the fastest on the left to the slowest on the right.
+
+@pct {"stage":"p50","marks":[{"p":50,"at":"fiftieth"}]}
+Walk to the person standing in the middle, number fifty. Their time is the p fifty, also called the median. Half the customers were faster than this, half were slower. It's the normal experience.
+
+@pct {"stage":"p95","marks":[{"p":50},{"p":95,"at":"ninety-fifth"}]}
+Now walk almost to the end, to the ninety-fifth person. That's the p ninety-five. Ninety-five out of a hundred customers were faster than this. Five were slower. This is what your unlucky regular customers feel.
+
+@pct {"stage":"p99","marks":[{"p":50},{"p":95},{"p":99,"at":"ninety-ninth"}]}
+And the ninety-ninth person is the p ninety-nine. Only one in a hundred had it worse. At a million payments a day, that one percent is ten thousand people.
+
+@pct {"stage":"avg","marks":[{"p":50},{"p":95},{"p":99}],"avg":true,"sfx":{"hides":"low"}}
+So why not just use the average? Because the average hides the tail. Ninety-eight fast payments and two that take thirty seconds can still average out to something that looks fine. The average says everything is okay, while two customers stared at a spinner for half a minute. [pause short] That's why dashboards show p fifty, p ninety-five and p ninety-nine, and why alerts usually watch the p ninety-five or p ninety-nine.
+
+## c09 | What to measure, and when to wake someone
+
+@bullets {"h":"The four golden signals","items":[{"t":"Latency","sub":"how long requests take","tone":"cy","at":"latency"},{"t":"Traffic","sub":"how many requests","tone":"cy","at":"traffic"},{"t":"Errors","sub":"how many fail","tone":"red","at":"errors"},{"t":"Saturation","sub":"how full the system is","tone":"amb","at":"saturation"}]}
+With endless numbers to choose from, where do you start? Google's site reliability engineers suggest four golden signals for any service that serves users. Latency: how long requests take. Traffic: how many requests. Errors: how many fail. And saturation: how close to full the system is, like CPU, memory, or a queue.
+
+@compare {"left":{"h":"RED · for every service","tone":"cy","items":["Rate","Errors","Duration"]},"right":{"h":"USE · for every resource","tone":"amb","items":["Utilization","Saturation","Errors"]},"at":["RED","USE"]}
+Two short recipes make this practical. RED, for every service: rate, errors, duration. And USE, for every resource like a disk or a CPU: utilization, saturation, errors. Put RED on every service, USE on every machine, and you have a solid baseline.
+
+@mockui {"kind":"tiles","tiles":[["CPU","normal","grn"],["Memory","normal","grn"],["HTTP 5xx","normal","grn"],["Payments succeeding","falling","red"]],"illus":true,"sfx":{"falling":"thud"}}
+But for a business, machine metrics aren't enough. Picture this dashboard. CPU, normal. Memory, normal. Server errors, normal. [pause] Successful payments: falling off a cliff. The servers are perfectly healthy. They're just healthily telling every customer no.
+
+@bullets {"h":"Business metrics for payments","items":[{"t":"Payment success rate, per bank","at":"success"},{"t":"Latency per bank (p95, p99)","at":"latency"},{"t":"Fraud-check rejection rate","at":"fraud"},{"t":"Ledger write failures","at":"ledger"},{"t":"Messages waiting in the queue","at":"waiting"}]}
+So you also measure the product. Payment success rate, split by bank. Latency per bank. How often the fraud check rejects. Ledger write failures. And how many messages are waiting in the queue, because if the receipts worker stops, payments still succeed, but nobody gets a receipt.
+
+@code {"lang":"text","title":"labels slice a metric","code":"payments_total{status=\"failed\", bank=\"bank_a\", currency=\"INR\"}   ✓\n\npayments_total{order_id=\"A-1042\", user_id=\"91822\"}               ✗","hl":[[1,"bounded"],[3,"never"]]}
+Metrics can be sliced with labels, like status, bank and currency. But here's a trap that takes systems down. [pause short] Every unique combination of label values becomes its own separate line in the database. Status has a handful of values. Bank has a few. But order ID or user ID has millions, and every new one creates a brand new series.
+
+@explode {"sfx":{"^":"fizz","falls":"crack"}}
+Add order ID as a label and one tidy line becomes a million lines. Memory fills, queries crawl, the bill explodes, and eventually the metrics system falls over. [pause short] The rule: if a value can keep growing without a limit, it never goes on a metric label. IDs belong in logs and traces.
+
+@image {"img":"alarm_tired","board":true,"labels":[{"t":"CPU 81%","at":"CPU"},{"t":"disk 70%","at":"disk"},{"t":"customers failing","at":"customers"}]}
+Now, alerts. The fastest way to make a team ignore alerts is to page them for everything. CPU at eighty-one percent. Disk at seventy. [pause short] Alert on symptoms customers feel, like payments failing or checkout getting slow, and use CPU and disk to investigate once you're awake.
+
+@bullets {"h":"SLO and error budget","items":[{"t":"SLI","sub":"what you measure · % of payments that succeed","at":"measure"},{"t":"SLO","sub":"your target · 99.9% over 30 days","at":"target"},{"t":"Error budget","sub":"what's left to fail · 0.1%","at":"budget"}]}
+Teams make that precise with an SLO, a service level objective. You pick what to measure, say the percentage of payments that succeed, and a target, like ninety-nine point nine percent over thirty days. The other zero point one percent is your error budget: how much failure you can afford. Alert when you're burning that budget fast, not when one number twitches.
+
+## c10 | Traces: following one request
+
+@title {"kicker":"THE MISSING THREAD","h":"Logs say *what*. Metrics say *how much*.","sub":"Neither says *where* the time went."}
+Logs tell you what happened. Metrics tell you how much and how often. But in a system of many services, neither one tells you where the time went for one particular request. That's the job of tracing.
+
+@image {"img":"parcel_tracking","board":true,"labels":[{"t":"picked up","at":"picked"},{"t":"hub","at":"hub"},{"t":"delivered","at":"delivered"}]}
+Think of parcel tracking. One tracking number, and every stop scans it: picked up, at the hub, out for delivery, delivered. If the parcel is late, you can see exactly which stop held it up. A trace is parcel tracking for a request.
+
+@span {"name":"bank.authorize","at":["name","start","end","labels","succeeded"]}
+Each stop records a span. A span is one piece of work: it has a name, a start time, an end time, some labels like the order ID, and a status saying whether it succeeded.
+
+@waterfall {"rows":[["API gateway",0,2510],["payments",8,2496],["fraud check",14,62],["bank connector",80,2500],["ledger",0,0]],"reveal":"cue","at":["gateway","payments","fraud","bank"],"hot":3,"unit":"ms"}
+Spans nest inside each other. The gateway's span contains the payments span, which contains the fraud check and the bank call. Draw them on a timeline and you get a waterfall. One glance, and the problem is obvious: the bank connector bar runs almost the whole length of the request.
+
+@flow {"preset":"payment","reveal":"all","q":true}
+But here's the puzzle. These spans are created by different programs, on different machines, maybe in different languages. How does the bank connector know that its span belongs to the same payment that the gateway started?
+
+@anatomy {"parts":[["00","version"],["4bf92f3577b34da6a3ce929d0e0e4736","trace ID"],["00f067aa0ba902b7","parent span ID"],["01","flags"]],"title":"traceparent","sfx":{"version":"click","trace":"click","parent":"click","flags":"click"}}
+It's told, in a header. Every call to the next service carries a header called traceparent, defined by the W3C Trace Context standard. It's four parts joined by dashes: a version, a thirty-two character trace ID that stays the same for the whole journey, the ID of the span that made this call, and flags, including whether this trace is being recorded.
+
+@flow {"preset":"payment","reveal":"all","token":true}
+The receiving service reads the header, starts its own span as a child, and passes the header along with its own span as the new parent. Same trace ID at every hop. That's how dozens of separate programs end up drawing one picture.
+
+@flow {"preset":"payment","reveal":"all","broken":"bank","sfx":{"snaps":"tear"}}
+And if one service forgets to pass the header on? The trace snaps in two. Everything after that point becomes an orphan: real spans, with no parent, that nobody will ever find alongside the rest of the payment.
+
+@flow {"preset":"payment","reveal":"all","async":true}
+There's one hop that catches teams out: the queue. After the ledger write, the payments service drops a message on the queue and finishes. The receipts worker picks it up later, maybe minutes later. If that work isn't connected, receipts could fail for an hour while every trace looks perfect.
+
+@compare {"left":{"h":"Publish","tone":"cy","items":["Read the current trace context","Put it in the message headers","Send"]},"right":{"h":"Consume","tone":"grn","items":["Take the context out of the headers","Start a span linked to the producer","Process"]},"at":["publish","consume"],"sfx":{"linked":"rise"}}
+The fix is the same idea through a different pipe. When you publish, put the trace context into the message headers. When you consume, take it out, and start a span that links back to the one that sent it. Now one trace runs from the click to the receipt in the customer's inbox.
+
+## c11 | OpenTelemetry: one standard for all of it
+
+@logos {"h":"Before: every vendor, its own agent","items":[["dynatrace","Dynatrace"],["datadog","Datadog"],["newrelic","New Relic"],["splunk","Splunk"]],"strike":true}
+So who writes all these spans, headers and metrics? For years, each vendor had its own agent and its own format. Switching tools meant re-instrumenting everything.
+
+@logos {"h":"OpenTelemetry","items":[["opentelemetry","OpenTelemetry"]],"big":true,"sub":"vendor-neutral · CNCF · traces, metrics, logs","sfx":{"^":"rise"}}
+OpenTelemetry fixed that. It's an open standard and a set of libraries, created in twenty nineteen by merging two earlier projects, OpenTracing and OpenCensus, under the Cloud Native Computing Foundation. You instrument your code once, and send the data to almost any tool.
+
+@flow {"preset":"otel","reveal":"cue"}
+It has a few parts. The API is what your code calls. The SDK is the engine that actually records and batches the data. O T L P is the wire format it's sent in. And the Collector is an optional service in the middle that receives it, cleans it up, and forwards it to wherever you store it.
+
+@logos {"h":"Popular packages, by language","items":[["nodedotjs","@opentelemetry/sdk-node · auto-instrumentations-node"],["python","opentelemetry-distro · opentelemetry-instrument"],["openjdk","opentelemetry-javaagent.jar"],["go","go.opentelemetry.io/otel · otelhttp"],["rust","opentelemetry · opentelemetry-otlp · tracing-opentelemetry"],["dotnet","OpenTelemetry.Extensions.Hosting"]],"rows":true}
+And it exists for almost every language. In Node, the s d k node package plus the auto instrumentations package. In Python, the O T E L distro, and a command called opentelemetry instrument. In Java, a single agent jar you attach when the app starts. Go has the otel module and an H T T P wrapper. Rust has the opentelemetry crates, often used through the tracing library. And dot net has a hosting extension.
+
+@code {"lang":"js","title":"tracing.js  ·  Node.js","code":"import { NodeSDK } from '@opentelemetry/sdk-node'\nimport { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node'\nimport { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http'\n\nnew NodeSDK({\n  serviceName: 'payments',\n  traceExporter: new OTLPTraceExporter(),\n  instrumentations: [getNodeAutoInstrumentations()],\n}).start()","hl":[[6,"name"],[8,"automatically"]],"logo":"nodedotjs"}
+Here's a Node setup. You create the SDK, give your service a name, point the exporter at your collector, and turn on auto instrumentation. Load this file before the rest of your app, and incoming and outgoing HTTP calls, database queries and more get spans automatically, headers included.
+
+@term {"title":"Python, zero code changes","lines":[{"cmd":"pip install opentelemetry-distro opentelemetry-exporter-otlp","at":"install"},{"cmd":"opentelemetry-bootstrap -a install","at":"bootstrap"},{"cmd":"OTEL_SERVICE_NAME=payments opentelemetry-instrument python app.py","at":"run"}],"logo":"python"}
+In Python you can start without touching code. Install the distro and the exporter, run bootstrap to add instrumentation for the libraries you use, and then start your app through opentelemetry instrument, with the service name in an environment variable.
+
+@code {"lang":"python","title":"manual span for business logic","code":"from opentelemetry import trace\ntracer = trace.get_tracer(\"payments\")\n\nwith tracer.start_as_current_span(\"bank.authorize\") as span:\n    span.set_attribute(\"payment.bank\", \"bank_a\")\n    span.set_attribute(\"payment.amount\", 4999)\n    result = bank.authorize(order)","hl":[[4,"business"],[5,"attributes"]],"logo":"python"}
+Auto instrumentation sees HTTP and databases, but it doesn't know what your business does. So you add a few spans by hand around important steps, with attributes like the bank and the amount. Never the card number. Those labels follow agreed names called semantic conventions, so every tool understands them.
+
+@image {"img":"sampling_gate","board":true,"labels":[{"t":"keep 1 in 100","at":"hundred"},{"t":"the trace you needed","at":"needed"}],"sfx":{"needed":"low"}}
+One last idea: sampling. At scale, keeping every trace costs too much, so you keep some. The simple way decides at the start: keep one in a hundred. But a failed payment is rare, so there's a good chance you threw away exactly the trace you needed.
+
+@bullets {"h":"Tail-based sampling in the Collector","items":[{"t":"Keep every error","tone":"red","at":"error"},{"t":"Keep every slow request","tone":"amb","at":"slow"},{"t":"Keep a small share of healthy ones","tone":"grn","at":"healthy"}]}
+Tail-based sampling waits until a trace is finished, then decides: keep every error, keep every slow one, and keep a small share of the healthy ones. It needs more memory in the collector, but for payments it's usually worth it. And the collector is also a good place for a last redaction pass, before data leaves your network.
+
+## c12 | The tools: buy it or run it yourself
+
+@title {"kicker":"WHERE DOES IT ALL GO?","h":"Buy a platform, or *run your own*","sub":"same signals, different trade-offs"}
+OpenTelemetry produces the data. Something else has to store it, search it, draw it and alert on it. And here you have two roads: buy an enterprise platform, or run open source tools yourself.
+
+@logos {"h":"Enterprise platforms","items":[["dynatrace","Dynatrace"],["splunk","Splunk"],["datadog","Datadog"],["newrelic","New Relic"]],"at":["Dynatrace","Splunk","Datadog","New"]}
+On the enterprise side, the names you'll hear most are Dynatrace, Splunk, Datadog and New Relic. They're all-in-one: you send data in, and you get search, dashboards, alerting and analysis out, run by someone else.
+
+@mockui {"kind":"suite","brand":"dynatrace","panels":["Logs","Dashboards","Notebooks","Alerts","Workflows"],"illus":true}
+Dynatrace is a good example of how complete these get. Application logs, metrics and traces land in one place. You can build dashboards from them, explore data in notebooks, a bit like a Jupyter notebook for your production system, and set alerts on problems it detects.
+
+@mockui {"kind":"workflow","brand":"dynatrace","steps":["Problem: CPU spike on payments","Check: is it still high after 5 min?","Action: restart the service","Notify: post in the on-call channel"],"illus":true,"sfx":{"restart":"click"}}
+And it has workflows, which can take action on their own. For example: when an alert says the payments service is stuck at high CPU, wait five minutes, check it's still high, then trigger your automation to restart the service, and post a note to the on-call channel. The fix happens before a human even opens a laptop.
+
+@stat {"big":"₹₹₹","sub":"priced by hosts, data ingested and data queried, so bills grow with your traffic","sfx":{"^":"low"}}
+The catch is cost. These platforms are priced by things like the number of hosts, how much data you send, and how much you query. As traffic grows, so does the bill, and at scale it can be one of the bigger lines in an engineering budget.
+
+@logos {"h":"Open source, self-hosted","items":[["grafana","Grafana"],["prometheus","Prometheus"],["elasticsearch","Elasticsearch"],["kibana","Kibana"],["opensearch","OpenSearch"],["jaeger","Jaeger"]],"at":["Grafana","Prometheus","Elasticsearch","Kibana","OpenSearch","Jaeger"]}
+On the other road: open source. Grafana for dashboards. Prometheus for metrics. Elasticsearch with Kibana, or the OpenSearch fork, for searching logs. Jaeger for traces. Grafana Labs also makes Loki for logs and Tempo for traces, which pair with Grafana and Prometheus.
+
+@shot {"src":"grafana-musicbrainz.webp","credit":"Grafana dashboard, MusicBrainz server · screenshot by VulcanSphere · CC0 (Wikimedia Commons)","label":"a real Grafana dashboard"}
+This is a real Grafana dashboard, from the MusicBrainz project's servers. Graphs of load, memory and network, all from open source tools. The software is free to use. You run it on your own servers.
+
+@compare {"left":{"h":"Self-hosted open source","tone":"grn","items":["No licence bill","Data stays on your servers","You run upgrades, storage, scaling, backups","Fewer built-in extras"]},"right":{"h":"Enterprise platform","tone":"cy","items":["Pay per host / data","Data goes to the vendor's cloud (often)","They run it for you","AI root cause, auto-remediation, support"]},"at":["self","enterprise"]}
+So the trade is clear. Self-hosting means no licence bill, and your data never leaves your servers, which matters for privacy and some regulations. In exchange, you run upgrades, storage, scaling and backups, and you give up some enterprise extras: automatic root cause analysis, built-in remediation workflows, and a support team to call at three in the morning.
+
+@bullets {"h":"How to choose","items":[{"t":"Small team, small budget","sub":"Grafana + Prometheus + Loki, or a managed free tier","at":"small"},{"t":"Strict data rules","sub":"self-host, or a vendor region you control","at":"strict"},{"t":"Large estate, little ops time","sub":"an enterprise platform pays for itself","at":"large"},{"t":"Either way","sub":"instrument with OpenTelemetry, so you can switch later","tone":"cy","at":"either"}]}
+How do you choose? A small team on a budget usually starts with Grafana, Prometheus and Loki. If you have strict data rules, self-host, or pick a vendor region you control. If you run a huge estate with few people to operate tools, an enterprise platform can pay for itself. [pause short] And either way, instrument with OpenTelemetry, so switching later is a configuration change, not a rewrite.
+
+## c13 | Solving the payment
+
+@mockui {"kind":"tiles","tiles":[["bank_a success","falling","red"],["bank_b success","normal","grn"],["our services","normal","grn"]],"illus":true,"sfx":{"^":"alert"}}
+Now let's go back to that payment, with everything in place. An alert fires: the payment success rate is burning through its error budget. The dashboard shows it's only one bank. Every other bank is fine, and our own services look healthy.
+
+@waterfall {"rows":[["API gateway",0,2510],["payments",8,2496],["fraud check",14,62],["bank connector",80,2500],["ledger",0,0]],"reveal":"all","hot":3,"unit":"ms","timeout":2580}
+We open one failed trace. Gateway, fine. Payments, fine. Fraud check, approved. Bank connector: two and a half seconds, then a timeout. The payments service marked the order as failed. Nothing was written to the ledger. And the gateway returned a five oh four.
+
+@term {"title":"logs where trace_id = 4bf92f35…","lines":[{"out":"14:02:19.902 INFO  payments  payment created order=A-1042"},{"out":"14:02:22.481 ERROR bank-conn bank authorization timed out after 2500ms","tone":"red"},{"out":"14:02:22.874 INFO  bank-conn callback: authorization APPROVED order=A-1042","tone":"grn","at":"approved"}]}
+Then we search the logs by that trace ID. Every line from every service that touched this payment comes back, in order. And at the bottom there's a line from the bank connector's callback, four hundred milliseconds after the timeout. [pause short] The bank approved it.
+
+@timeline2 {"ours":2.5,"bank":2.9,"sfx":{"yes":"sms"}}
+That's the whole mystery. [pause short] The bank said yes. It just said yes after we'd stopped listening. Our connector gave up at two and a half seconds, we told the customer it failed, and the bank took the money.
+
+@bullets {"h":"A timeout means *unknown*, not failed","items":[{"t":"Idempotency key on every bank request","sub":"a retry can never charge twice","at":"idempotency"},{"t":"A pending state","sub":"never show failed when the answer is unknown","at":"pending"},{"t":"Reconciliation","sub":"match our ledger to the bank's records, then complete or refund","at":"reconciliation"}]}
+A timeout doesn't mean failed. It means unknown. Observability found the bug, but the fix is payment engineering: an idempotency key on every bank request, so a retry can never charge twice; a pending state instead of failed when the answer is unknown; and reconciliation, which matches our ledger against the bank's records and either completes the order or refunds the money.
+
+@stat {"big":"One sentence","sub":"our timeout is shorter than bank A's response time, and we treat unknown as failed"}
+Without the telemetry, this incident is just, payments are flaky with one bank. With it, it's one clear sentence an engineer can fix in a day.
+
+## c14 | What to keep
+
+@bullets {"h":"The checklist","items":[{"t":"Log levels, set from an environment variable","at":"levels"},{"t":"Structured JSON logs with standard fields","at":"structured"},{"t":"Rotation and size limits on every log","at":"rotation"},{"t":"Redaction middleware, plus salted hashes for PII","at":"redaction"},{"t":"Percentiles, not averages; alerts on symptoms","at":"percentiles"},{"t":"Trace context through HTTP and queues","at":"context"},{"t":"OpenTelemetry, whatever tool you pick","at":"OpenTelemetry"}]}
+Let's recap. Log levels, set from an environment variable. Structured JSON logs with standard field names. Rotation and size limits on every log. Redaction in one middleware, and salted hashes for anything personal. Percentiles instead of averages, and alerts on what customers feel. Trace context carried through every HTTP call and every queue. And OpenTelemetry, whichever tool you end up choosing.
+
+@title {"kicker":"PROTOTECH","h":"Next: break this payment *on purpose*","sub":"retries, double charges and idempotency keys"}
+Observability won't make your system correct. But it shrinks the time between something is wrong, and we know exactly what and where. [pause short] If this helped, subscribe to ProtoTech. Next, we'll take this same payment and break it on purpose: retries, double charges, and how idempotency keys actually work.

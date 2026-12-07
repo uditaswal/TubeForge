@@ -1,0 +1,131 @@
+{
+ "source": "Simple Icons 16.40.0 (CC0 1.0 icon data); logos are trademarks of their owners, shown for identification only",
+ "icons": {
+  "dynatrace": {
+   "title": "Dynatrace",
+   "hex": "#1496FF",
+   "fill": "#1496FF",
+   "source": "https://www.dynatrace.com/company/press-kit/"
+  },
+  "splunk": {
+   "title": "Splunk",
+   "hex": "#000000",
+   "fill": "#E8EDF9",
+   "source": "https://www.splunk.com"
+  },
+  "datadog": {
+   "title": "Datadog",
+   "hex": "#632CA6",
+   "fill": "#E8EDF9",
+   "source": "https://www.datadoghq.com/about/resources"
+  },
+  "newrelic": {
+   "title": "New Relic",
+   "hex": "#1CE783",
+   "fill": "#1CE783",
+   "source": "https://newrelic.com/about/media-assets"
+  },
+  "grafana": {
+   "title": "Grafana",
+   "hex": "#F46800",
+   "fill": "#F46800",
+   "source": "https://grafana.com"
+  },
+  "prometheus": {
+   "title": "Prometheus",
+   "hex": "#E6522C",
+   "fill": "#E6522C",
+   "source": "https://prometheus.io"
+  },
+  "elasticsearch": {
+   "title": "Elasticsearch",
+   "hex": "#005571",
+   "fill": "#E8EDF9",
+   "source": "https://www.elastic.co/brand"
+  },
+  "kibana": {
+   "title": "Kibana",
+   "hex": "#005571",
+   "fill": "#E8EDF9",
+   "source": "https://www.elastic.co/brand"
+  },
+  "opensearch": {
+   "title": "OpenSearch",
+   "hex": "#005EB8",
+   "fill": "#005EB8",
+   "source": "https://opensearch.org/trademark-brand-policy.html"
+  },
+  "opentelemetry": {
+   "title": "OpenTelemetry",
+   "hex": "#000000",
+   "fill": "#E8EDF9",
+   "source": "https://cncf-branding.netlify.app/projects/opentelemetry/"
+  },
+  "jaeger": {
+   "title": "Jaeger",
+   "hex": "#66CFE3",
+   "fill": "#66CFE3",
+   "source": "https://github.com/cncf/artwork/blob/e7e09686c20db6ddac06e482cf3338b0c8b2e22d/projects/jaeger/icon/black/jaeger-icon-black.svg"
+  },
+  "nodedotjs": {
+   "title": "Node.js",
+   "hex": "#5FA04E",
+   "fill": "#5FA04E",
+   "source": "https://nodejs.org/en/about/branding"
+  },
+  "python": {
+   "title": "Python",
+   "hex": "#3776AB",
+   "fill": "#3776AB",
+   "source": "https://www.python.org/community/logos/"
+  },
+  "openjdk": {
+   "title": "OpenJDK",
+   "hex": "#000000",
+   "fill": "#E8EDF9",
+   "source": "https://hg.openjdk.java.net/duke/duke/file/ca00f100dafc/vector/Agent.svg"
+  },
+  "rust": {
+   "title": "Rust",
+   "hex": "#000000",
+   "fill": "#E8EDF9",
+   "source": "https://www.rust-lang.org"
+  },
+  "go": {
+   "title": "Go",
+   "hex": "#00ADD8",
+   "fill": "#00ADD8",
+   "source": "https://blog.golang.org/go-brand"
+  },
+  "dotnet": {
+   "title": ".NET",
+   "hex": "#512BD4",
+   "fill": "#E8EDF9",
+   "source": "https://github.com/dotnet/brand/blob/c7d0f51b8ec59531332d05fb27a5b758a7a3d689/logo/dotnet-logo.svg"
+  },
+  "docker": {
+   "title": "Docker",
+   "hex": "#6172FF",
+   "fill": "#6172FF",
+   "source": "https://www.docker.com/company/newsroom/media-resources/"
+  },
+  "linux": {
+   "title": "Linux",
+   "hex": "#FCC624",
+   "fill": "#FCC624",
+   "source": "https://www.linuxfoundation.org/the-linux-mark/"
+  },
+  "kubernetes": {
+   "title": "Kubernetes",
+   "hex": "#326CE5",
+   "fill": "#326CE5",
+   "source": "https://github.com/kubernetes/kubernetes/tree/cac53883f4714452f3084a22e4be20d042a9df33/logo"
+  },
+  "pagerduty": {
+   "title": "PagerDuty",
+   "hex": "#06AC38",
+   "fill": "#06AC38",
+   "source": "https://www.pagerduty.com/brand/"
+  }
+ }
+}
