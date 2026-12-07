@@ -6,10 +6,11 @@ from __future__ import annotations
 
 import hashlib
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
-from .timeline import FPS, HEIGHT, WIDTH, Shot, kenburns_filter
+from .fx import Effect, filter_graph
+from .timeline import FPS, HEIGHT, WIDTH, ZOOM, Shot, kenburns_filter
 
 Size = tuple[int, int]
 
@@ -22,27 +23,46 @@ def run_ffmpeg(command: list[str], *, timeout: float = 1800.0) -> None:
         raise RuntimeError(f"ffmpeg failed ({result.returncode}): {result.stderr[-600:]}")
 
 
-def shot_command(image: Path, shot: Shot, out: Path, *, ffmpeg: str = "ffmpeg", threads: int = 2, size: Size = (WIDTH, HEIGHT)) -> list[str]:
+def shot_command(image: Path, shot: Shot, out: Path, *, ffmpeg: str = "ffmpeg", threads: int = 2,
+                 size: Size = (WIDTH, HEIGHT), effects: Sequence[Effect] = ()) -> list[str]:
     frames = max(2, round(shot.duration * FPS))
-    return [ffmpeg, "-y", "-v", "error", "-i", str(image), "-vf", kenburns_filter(shot.motion, shot.duration, width=size[0], height=size[1]),
-            "-frames:v", str(frames), "-r", str(FPS), "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+    base = kenburns_filter(shot.motion, shot.duration, width=size[0], height=size[1], zoom=shot.zoom)
+    command = [ffmpeg, "-y", "-v", "error", "-i", str(image)]
+    if effects:
+        for effect in effects:
+            command.extend(["-stream_loop", "-1", "-i", str(effect.path)])
+        graph = filter_graph(base, effects, width=size[0], height=size[1], fps=FPS, frames=frames)
+        command.extend(["-filter_complex_threads", str(threads), "-filter_complex", graph, "-map", "[outv]"])
+    else:
+        command.extend(["-vf", base])
+    return command + ["-frames:v", str(frames), "-r", str(FPS), "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
             "-threads", str(threads), "-pix_fmt", "yuv420p", str(out)]
 
 
 def render_shots(shots: tuple[Shot, ...], images: dict[str, Path], folder: Path, *, runner: Runner = run_ffmpeg,
                  ffmpeg: str = "ffmpeg", progress: Callable[[int, int], None] = lambda done, total: None,
-                 cancelled: Callable[[], bool] = lambda: False, size: Size = (WIDTH, HEIGHT)) -> list[Path]:
+                 cancelled: Callable[[], bool] = lambda: False, size: Size = (WIDTH, HEIGHT),
+                 effects_by_scene: Mapping[str, Sequence[Effect]] | None = None) -> list[Path]:
     """Render every shot not already on disk (a restart resumes). A shot file is written under a temp name and renamed."""
     folder.mkdir(parents=True, exist_ok=True)
     clips: list[Path] = []
     for shot in shots:
         if cancelled():
             raise RuntimeError("render cancelled")
-        stamp = hashlib.sha1(f"{size}|{shot.image}|{shot.motion}|{images[shot.image].stat().st_mtime_ns if images[shot.image].exists() else 0}".encode()).hexdigest()[:8]
+        effects = effects_by_scene.get(shot.scene, ()) if effects_by_scene else ()
+        image = images[shot.image]
+        identity = f"{size}|{shot.image}|{shot.motion}|{image.stat().st_mtime_ns if image.exists() else 0}"
+        if shot.zoom != ZOOM and shot.motion != "hold":
+            identity += f"|zoom={shot.zoom}"
+        if effects:
+            effect_identity = [(str(effect.path), effect.mode, effect.opacity, effect.path.stat().st_mtime_ns)
+                               for effect in effects]
+            identity += f"|fx={effect_identity!r}"
+        stamp = hashlib.sha1(identity.encode()).hexdigest()[:8]
         target = folder / f"shot_{shot.index:04d}_{int(shot.duration * 1000)}ms_{stamp}.mp4"
         if not (target.exists() and target.stat().st_size > 2048):
             pending = target.with_suffix(".part.mp4")
-            runner(shot_command(images[shot.image], shot, pending, ffmpeg=ffmpeg, size=size))
+            runner(shot_command(image, shot, pending, ffmpeg=ffmpeg, size=size, effects=effects))
             pending.replace(target)
         clips.append(target)
         progress(len(clips), len(shots))
@@ -64,7 +84,12 @@ def final_command(silent: Path, audio: Path, subtitles: Path | None, out: Path, 
         return [ffmpeg, "-y", "-v", "error", "-i", str(silent), "-i", str(audio), "-map", "0:v", "-map", "1:a", "-c:v", "copy",
                 "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest", "-movflags", "+faststart", str(out)]
     sub = str(subtitles).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
-    filter_ = f"subtitles='{sub}'" + (f":fontsdir='{fonts_dir}'" if fonts_dir else "")
+    filter_ = f"subtitles='{sub}'"
+    if fonts_dir:
+        # Escape the option value before quoting it for the filtergraph parser.
+        fonts = str(fonts_dir).replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
+        quoted_fonts = fonts.replace("'", r"'\''")
+        filter_ += f":fontsdir='{quoted_fonts}'"
     return [ffmpeg, "-y", "-v", "error", "-i", str(silent), "-i", str(audio), "-vf", filter_, "-map", "0:v", "-map", "1:a",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-threads", str(threads), "-pix_fmt", "yuv420p",
             "-r", str(FPS), "-s", f"{size[0]}x{size[1]}", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest",

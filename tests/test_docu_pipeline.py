@@ -313,15 +313,22 @@ def test_reel_mode_is_portrait_captionless_and_copies_the_video(tmp_path):
     assert "Narration is an AI voice" in out.description.read_text()
 
 
-def test_a_supplied_music_track_becomes_a_bed_of_the_exact_length(tmp_path):
+def test_a_supplied_music_track_becomes_a_bed_of_the_exact_length(tmp_path, monkeypatch):
     import importlib.util
-    import subprocess
+
+    import soundfile as sf
 
     spec = importlib.util.spec_from_file_location("docu_make", Path(__file__).resolve().parents[1] / "scripts" / "docu_make.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     track = tmp_path / "bed.wav"
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=220:duration=6", "-ar", "44100", str(track)], check=True)
+    def decode(command, **kwargs):
+        assert command[command.index("-i") + 1] == str(track)
+        assert command[command.index("-ar") + 1] == "48000"
+        samples = 0.125 * np.sin(np.arange(48_000 * 6) * (2 * np.pi * 220 / 48_000))
+        sf.write(command[-1], np.repeat(samples[:, None], 2, axis=1), 48_000)
+
+    monkeypatch.setattr(module.subprocess, "run", decode)
     samples = 48_000 * 17                                   # longer than the track: it must loop
     bed = module.load_music(track, samples, 48_000)
     assert bed.shape == (2, samples)

@@ -15,18 +15,14 @@ import numpy as np
 import soundfile as sf
 
 from . import images as images_mod
-from . import render, storyboard, timeline
-from .schema import DocuPlan, length_problems
+from . import fx, overlays, render, storyboard, timeline
+from .schema import DocuError, DocuPlan, length_problems
 from .timeline import HEIGHT, WIDTH
 
 SR = 48_000
 LINE_GAP_S = 0.22
 Tts = Callable[[str, str], tuple[np.ndarray, int]]          # (sentence, voice id) -> (mono samples, sample rate)
 Resample = Callable[[np.ndarray, int, int], np.ndarray]
-
-
-class DocuError(ValueError):
-    pass
 
 
 @dataclass(frozen=True)
@@ -108,11 +104,13 @@ def clock(seconds: float) -> str:
     return f"{seconds // 60}:{seconds % 60:02d}"
 
 
-def description_text(plan: DocuPlan, tl: timeline.Timeline, credits: str = "") -> str:
+def description_text(plan: DocuPlan, tl: timeline.Timeline, credits: str = "", fx_credits: tuple[str, ...] = ()) -> str:
     chapters = "\n".join(f"{clock(0 if i == 0 else start)} {title}" for i, (title, start) in enumerate(chapter_stamps(plan, tl)))
     sources = "\n".join(f"- {s.title}{' ' + s.url if s.url else ''}" for s in plan.sources)
     return (f"{plan.hook_question}\n\n{plan.title}\n\nChapters\n{chapters}\n\nSources\n{sources}\n\n"
-            "Narration is an AI voice and the pictures are AI-generated illustrations.\n" + (f"\nMusic: {credits}\n" if credits else ""))
+            "Narration is an AI voice and the pictures are AI-generated illustrations.\n"
+            + (f"\nMusic: {credits}\n" if credits else "")
+            + "".join(f"\nVisual effects: {credit}\n" for credit in fx_credits))
 
 
 def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts: Tts, resample: Resample,
@@ -120,10 +118,11 @@ def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts
         aligner=None, allow_short: bool = False, allow_placeholders: bool = False, draft_substitute: bool = False, size: tuple[int, int] = (WIDTH, HEIGHT), captions: bool = True, watermark=None,
         minimum: float = 570.0, maximum: float = 840.0, credits: str = "", runner: render.Runner = render.run_ffmpeg,
         ffmpeg: str = "ffmpeg", fonts_dir: Path | None = None, log: Callable[[str], None] = lambda message: None,
-        cancelled: Callable[[], bool] = lambda: False) -> DocuOutputs:
+        cancelled: Callable[[], bool] = lambda: False, fx_dir: Path | None = None) -> DocuOutputs:
     from tubeforge.media import word_timing as alignment   # imported here so importing this package stays light
 
     started = time.monotonic()
+    effects, fx_credits = fx.resolve(plan, fx_dir)
     folder.mkdir(parents=True, exist_ok=True)
     problems = length_problems(plan, minimum=minimum, maximum=maximum)
     if problems and not allow_short:
@@ -155,13 +154,19 @@ def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts
     voice_wav = folder / "voice.wav"
     sf.write(str(voice_wav), track, SR, subtype="PCM_24")
     ass: Path | None = None
+    words = []
     if captions:
         result = alignment.align_lines(voice_wav, scene_lines(plan, voices, tl, alignment), aligner=aligner, model_name=getattr(aligner, "model", None), log=log)
         words = [(w.word, w.start, w.end) for w in result.words]
-        ass = folder / "captions.ass"
-        ass.write_text(timeline.ass_document(timeline.chunk_words(words), chapter_stamps(plan, tl), width=size[0], height=size[1]), encoding="utf-8")
     else:
         result = alignment.AlignmentResult((), "none (no captions)", None, (), 0.0)
+    if captions or any(scene.overlays for scene in plan.scenes):
+        overlay_lines, overlay_styles = overlays.build(plan, tl, seconds, width=size[0], height=size[1])
+        ass = folder / "captions.ass"
+        ass.write_text(timeline.ass_document(
+            timeline.chunk_words(words), chapter_stamps(plan, tl) if captions else [], width=size[0], height=size[1],
+            overlay_lines=overlay_lines, overlay_styles=overlay_styles,
+        ), encoding="utf-8")
 
     raw = folder / "mix-raw.wav"
     polished = polish(track, SR)          # the mix, or (mix, voice stem): the stem is what clarity metrics compare the mix against
@@ -171,7 +176,7 @@ def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts
     mastered = folder / "mix.wav"
     audio_report = master(raw, mastered)
 
-    clips = render.render_shots(tl.shots, got, folder / "shots", runner=runner, ffmpeg=ffmpeg, cancelled=cancelled, size=size,
+    clips = render.render_shots(tl.shots, got, folder / "shots", runner=runner, ffmpeg=ffmpeg, cancelled=cancelled, size=size, effects_by_scene=effects,
                                 progress=lambda done, total: log(f"shot {done}/{total}") if done % 10 == 0 or done == total else None)
     silent = render.concat(clips, folder / "silent.mp4", runner=runner, ffmpeg=ffmpeg)
     if watermark is not None:   # a tubeforge.media.watermark.Watermark; one extra video pass
@@ -184,7 +189,7 @@ def run(plan: DocuPlan, folder: Path, *, provider: images_mod.ImageProvider, tts
     silent.unlink(missing_ok=True)
 
     description = folder / "description.txt"
-    description.write_text(description_text(plan, tl, credits), encoding="utf-8")
+    description.write_text(description_text(plan, tl, credits, fx_credits), encoding="utf-8")
     tl_path = folder / "timeline.json"
     tl_path.write_text(json.dumps({"duration": tl.duration, "scene_starts": tl.scene_starts,
                                    "shots": [s.__dict__ for s in tl.shots]}, indent=2), encoding="utf-8")

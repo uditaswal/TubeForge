@@ -154,10 +154,14 @@ def cmd_voice_check(args) -> int:
 def cmd_render(args) -> int:
     import numpy as np
 
-    from tubeforge.docu import run
+    from tubeforge.docu import fx, run
     from tubeforge.media import mastering, mix as narration
 
     plan = load_plan(args.plan)
+    try:
+        fx.resolve(plan, args.fx_dir)
+    except run.DocuError as error:
+        raise SystemExit(str(error)) from error
     if args.fake_voice:
         def tts(text: str, voice: str):
             rate = 24000
@@ -202,7 +206,8 @@ def cmd_render(args) -> int:
                       polish=polish, aligner=aligner, allow_short=args.allow_short, draft_substitute=args.draft,
                       size=(1080, 1920) if args.portrait else (1920, 1080), captions=not args.no_captions,
                       minimum=args.min_seconds, maximum=args.max_seconds, credits=args.music_credit, watermark=mark,
-                      allow_placeholders=args.provider == "placeholder", log=lambda m: print(m, flush=True))
+                      allow_placeholders=args.provider == "placeholder", log=lambda m: print(m, flush=True),
+                      fx_dir=args.fx_dir, fonts_dir=args.fonts_dir)
     print(json.dumps(outputs.report, indent=2, default=str))
     print(f"final: {outputs.final}")
     return 0
@@ -223,6 +228,8 @@ def main() -> int:
         p.add_argument("--provider", choices=("folder", "codex", "codex-sheet", "placeholder"), default="folder"); p.add_argument("--max-images", type=int, default=12); p.add_argument("--workers", type=int, default=2); p.add_argument("--portrait", action="store_true", help="9:16 1080x1920 (a reel) instead of 16:9")
         p.set_defaults(fn=fn)
         if name == "render":
+            p.add_argument("--fx-dir", type=Path, help="local effect clips and manifest.json")
+            p.add_argument("--fonts-dir", type=Path, help="additional fonts for libass captions and overlays")
             p.add_argument("--tts", choices=("kokoro", "google"), default="kokoro", help="google = Chirp 3 HD with plan.voice as the Chirp voice name (billed per uncached character)"); p.add_argument("--max-chars", type=int, default=0, help="most uncached Chirp characters this run may bill (0 = none)")
             p.add_argument("--fake-voice", action="store_true"); p.add_argument("--no-whisper", action="store_true"); p.add_argument("--allow-short", action="store_true"); p.add_argument("--draft", action="store_true", help="substitute the nearest existing picture for any missing image; the report marks the film a draft")
             p.add_argument("--kokoro-model", type=Path, default=REPO / "models/kokoro-v1.0.int8.onnx"); p.add_argument("--voices", type=Path, default=REPO / "models/voices-v1.0.bin")
