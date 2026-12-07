@@ -92,3 +92,6 @@ because `dev` tracks a newer copy; secret and large-file checks passed). Codex's
   a first master outside the contract now gets up to three measured gain passes into a true-peak limiter aiming at −2.0 dBTP
   (`corrections` in the report). Result −14.90 LUFS / −2.25 dBTP, after AAC −14.92 / −2.26. Masters that already pass are unchanged.
 - Focused tests after the T6 edits: 137 passed.
+
+## Tech Shorts (7 Dec 2026)
+The `tech` registry entry reuses the spine (`media.mix`, `media.mastering`, `media.finish`) and draws its own picture in `rendering/tech/`. Guide: `docs/tech-short.md`.

@@ -69,6 +69,12 @@ PIPELINES: tuple[PipelineSpec, ...] = (
         "An additional look for story Shorts (Mahabharat, Ramayan, history). Audio comes from a named preset in config/audio-presets.json; "
         "the standard preset is the plain spine mix. Runs as a dashboard Batch short (profile illustrated) through pipeline/illustrated_local.py.", "illustrated"),
     PipelineSpec(
+        "tech", "Tech Short (spec to Short)", "short", "9:16", ("en",), "rendering/tech (HTML scenes drawn frame by frame in Chromium)",
+        "pipeline/tech_short.py (CLI scripts/tech_short/make_short.py); the finished Short is imported into Generations as a read-only review entry",
+        "a reviewed spec in config/tech-shorts/", "cli only", False,
+        (VOICE, MIX, MASTER, FINISH, QA, REVIEW), ("Chirp 3 HD line voice (Cloud Text-to-Speech)", "Codex accent pictures", "declarative scene page", "estimated word timing"),
+        "Turns a long tech video's main idea into a 60-90 s Short. Not a dashboard job yet: it needs a writer prompt and a Batch profile first. docs/tech-short.md."),
+    PipelineSpec(
         "docu", "Docu (long form)", "long", "16:9 or 9:16", ("en", "hi"), "docu/ (image shots, Ken Burns, ASS captions)",
         "scripts/docu_make.py (not yet a dashboard job)", "command line only", "cli only", False,
         (VOICE, WORD_TIMING, MIX, MASTER), ("image collection", "shot timeline", "chapter stamps", "mux with burned captions"),

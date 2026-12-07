@@ -1,0 +1,119 @@
+"""Chromium frame renderer for tech Shorts (the picture only; voice, mix, master and mux come from ``tubeforge.media``).
+
+A scenes page exposes ``window.setT(seconds)`` and reads ``window.TL`` (the timeline). One browser at a time, with a unique profile
+folder that is removed afterwards (AGENTS.md, process hygiene).
+"""
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+FPS, WIDTH, HEIGHT = 30, 1080, 1920
+FONT = Path(__file__).resolve().parents[1] / "shorts" / "fonts" / "Inter-Variable.ttf"
+CHROMIUM = "/usr/bin/chromium"
+
+
+def stage_page(page: Path, work: Path, name: str) -> Path:
+    """Copy a page and the font next to the generated art, so relative ``art/..`` and font URLs resolve."""
+    work.mkdir(parents=True, exist_ok=True)
+    shutil.copy(FONT, work / "Inter-Variable.ttf")
+    target = work / name
+    shutil.copy(page, target)
+    return target
+
+
+def _browser(playwright, profile: Path, width: int, height: int, executable: str):
+    return playwright.chromium.launch_persistent_context(
+        str(profile), executable_path=executable, args=["--no-sandbox", "--disable-gpu"], viewport={"width": width, "height": height})
+
+
+def render_frames(page: Path, timeline: dict, out_mp4: Path, *, ffmpeg: str = "ffmpeg", executable: str = CHROMIUM, cancelled=lambda: False) -> int:
+    """Draw every frame of the timeline and encode them (silent H.264, crf 17). Returns the frame count."""
+    from playwright.sync_api import sync_playwright
+    count = int(timeline["total"] * FPS)
+    profile = out_mp4.parent / "chrome-techshort-profile"
+    encoder = subprocess.Popen([ffmpeg, "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(FPS), "-c:v", "mjpeg", "-i", "-",
+                                "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-r", str(FPS), str(out_mp4)], stdin=subprocess.PIPE)
+    try:
+        with sync_playwright() as p:
+            browser = _browser(p, profile, WIDTH, HEIGHT, executable)
+            try:
+                tab = browser.new_page()
+                tab.goto(page.resolve().as_uri())
+                tab.evaluate("document.fonts.ready")
+                tab.evaluate(f"window.TL={json.dumps(timeline)}")
+                for frame in range(count):
+                    if cancelled():
+                        raise RuntimeError("render cancelled")
+                    tab.evaluate(f"setT({frame / FPS})")
+                    encoder.stdin.write(tab.screenshot(type="jpeg", quality=92))
+            finally:
+                browser.close()
+    finally:
+        encoder.stdin.close()
+        encoder.wait()
+        shutil.rmtree(profile, ignore_errors=True)
+    if encoder.returncode:
+        raise RuntimeError("ffmpeg could not encode the frames")
+    return count
+
+
+def render_stills(page: Path, timeline: dict, folder: Path, *, offset: float = 5.0, executable: str = CHROMIUM) -> list[Path]:
+    """One picture per scene at ``offset`` seconds into it (the cheap check before the long render)."""
+    from playwright.sync_api import sync_playwright
+    folder.mkdir(parents=True, exist_ok=True)
+    profile = folder / "chrome-techshort-stills-profile"
+    paths = []
+    try:
+        with sync_playwright() as p:
+            browser = _browser(p, profile, WIDTH, HEIGHT, executable)
+            try:
+                tab = browser.new_page()
+                tab.goto(page.resolve().as_uri())
+                tab.evaluate("document.fonts.ready")
+                tab.evaluate(f"window.TL={json.dumps(timeline)}")
+                for index, scene in enumerate(timeline["scenes"], 1):
+                    tab.evaluate(f"setT({min(scene['b'] - 0.2, scene['a'] + offset)})")
+                    path = folder / f"s{index:02d}.png"
+                    tab.screenshot(path=str(path))
+                    paths.append(path)
+            finally:
+                browser.close()
+    finally:
+        shutil.rmtree(profile, ignore_errors=True)
+    return paths
+
+
+def render_thumbnails(page: Path, out_dir: Path, *, executable: str = CHROMIUM) -> tuple[Path, Path]:
+    """``thumbnail.png`` (1080x1920) and ``thumbnail_16x9.png`` (1280x720; the page switches layout on ``#land``)."""
+    from playwright.sync_api import sync_playwright
+    profile = out_dir / "chrome-techshort-thumb-profile"
+    try:
+        with sync_playwright() as p:
+            browser = _browser(p, profile, WIDTH, HEIGHT, executable)
+            try:
+                tab = browser.new_page()
+                tab.goto(page.resolve().as_uri())
+                tab.evaluate("document.fonts.ready")
+                tab.wait_for_timeout(300)
+                tab.screenshot(path=str(out_dir / "thumbnail.png"))
+                tab.set_viewport_size({"width": 1280, "height": 720})
+                tab.goto(page.resolve().as_uri() + "#land")
+                tab.reload()
+                tab.evaluate("document.fonts.ready")
+                tab.wait_for_timeout(300)
+                tab.screenshot(path=str(out_dir / "thumbnail_16x9.png"))
+            finally:
+                browser.close()
+    finally:
+        shutil.rmtree(profile, ignore_errors=True)
+    return out_dir / "thumbnail.png", out_dir / "thumbnail_16x9.png"
+
+
+def contact_sheet(stills: list[Path], target: Path, *, ffmpeg: str = "ffmpeg", columns: int = 5) -> Path:
+    rows = -(-len(stills) // columns)
+    subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-pattern_type", "glob", "-i", str(stills[0].parent / "s*.png"),
+                    "-vf", f"scale=360:-1,tile={columns}x{rows}", str(target)], check=True)
+    return target

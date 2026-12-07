@@ -1,0 +1,37 @@
+{
+ "slug": "jwt-localstorage",
+ "title": "Stop Storing JWTs in localStorage",
+ "source": {
+  "url": "https://youtu.be/7Nn7q5G11jk",
+  "title": "Stop Storing JWTs in localStorage (Do This Instead)",
+  "channel": "Time To Program",
+  "evidence": "operator-pasted transcript, 7 Dec 2026"
+ },
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "lines": [
+  "Your login token is probably sitting in the easiest place on the page to steal.",
+  "Most MERN tutorials save the JWT in localStorage. It works, it survives a refresh, and it's one line of code.",
+  "But localStorage isn't private to your code. It's private to your website. Every npm package, analytics script and chat widget can read it.",
+  "In September twenty twenty-five, attackers hijacked popular npm packages like Chalk and Debug, and ran their code inside users' browsers.",
+  "And a JWT isn't stored on the server. So a stolen copy keeps working for days. Logging out only deletes your copy, not theirs.",
+  "The fix starts with an HttpOnly cookie. JavaScript can't read it at all. Add Secure for HTTPS, and SameSite to block forged requests.",
+  "Then split the token in two. A fifteen minute access token, kept in memory. And a seven day refresh token, locked inside that cookie.",
+  "Rotate the refresh token on every use. If an old one ever comes back, someone stole it, so end every session.",
+  "Same site app? One HttpOnly cookie is enough. Mobile clients too? Use two tokens. localStorage is only fine for a throwaway prototype.",
+  "The question isn't whether your token works. It's who else can pick it up. So, where does yours live?"
+ ],
+ "scenes": "scenes.html",
+ "thumb": "thumb.html",
+ "music": {
+  "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3",
+  "licence": "Pixabay Content License (PoorArtistt), tier 1 in docs/music-library.md"
+ },
+ "art": {
+  "hook": "A glowing coral-red digital key card (a JWT login token) floating out of an open laptop browser window, being pulled away by thin red data threads toward a dark shadowy hooded silhouette in the distance.",
+  "vault": "A sealed teal-lit steel vault door shaped like a cookie, with a glowing padlock, protecting a small glowing key card inside; faint red scripts bounce off the door and cannot reach the key.",
+  "close": "A single glowing key card resting on a desk next to a laptop at night, with many faint ghostly hands and code fragments reaching toward it from the dark edges of the frame."
+ },
+ "description": "Stop storing JWTs in localStorage. Store the token where scripts can't read it.\n\nIdea source: \"Stop Storing JWTs in localStorage (Do This Instead)\" by Time To Program, https://youtu.be/7Nn7q5G11jk. This Short is an original summary, not a re-upload.\n\nSynthetic narration: Google Cloud Text-to-Speech Chirp 3 HD. Some pictures were AI-generated. Music: Pixabay (PoorArtistt), Pixabay Content License.\n",
+ "thumbnail_alt": "STOP USING localStorage"
+}
