@@ -32,7 +32,7 @@
   "vault": "A sealed teal-lit steel vault door shaped like a cookie, with a glowing padlock, protecting a small glowing key card inside; faint red scripts bounce off the door and cannot reach the key.",
   "close": "A single glowing key card resting on a desk next to a laptop at night, with many faint ghostly hands and code fragments reaching toward it from the dark edges of the frame."
  },
- "description": "Stop storing JWTs in localStorage. Store the token where scripts can't read it.\n\nIdea source: \"Stop Storing JWTs in localStorage (Do This Instead)\" by Time To Program, https://youtu.be/7Nn7q5G11jk. This Short is an original summary, not a re-upload.\n\nSynthetic narration: Google Cloud Text-to-Speech Chirp 3 HD. Some pictures were AI-generated. Music: Pixabay (PoorArtistt), Pixabay Content License.\n",
+ "description": "Stop storing JWTs in localStorage. Store the token where scripts can't read it.\n\nSynthetic narration: Google Cloud Text-to-Speech Chirp 3 HD. Some pictures were AI-generated. Music: Pixabay (PoorArtistt), Pixabay Content License.\n",
  "thumbnail_alt": "STOP USING localStorage",
  "brand": "ProtoTech",
  "topic": "Web Security"

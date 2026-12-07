@@ -61,4 +61,5 @@ Short. The spec carries the file name and licence text; they are copied into the
 ## Header label and idea source (operator decision, 7 Dec 2026)
 - The top-left tag is `{{BRAND}} · {{TOPIC}}`, filled from the spec: `brand` (default **ProtoTech**, max 24 characters) and `topic` (default "Tech", max 32; e.g. "Web Security", "System Design", "Tech News"). Both are editable per Short in `spec.json`; pages use the `{{BRAND}}` / `{{TOPIC}}` placeholders (`frames.stage_page` escapes them).
 - The on-screen "Idea source: …" footer is removed: the video never names the source. The attribution line remains only in the spec `description` (YouTube text) and bundle metadata; remove it from the description too if the operator does not want it there.
-- Not done: a Studio/Settings field for the brand (spec edit only).
+- Done: Settings field `tech_short.brand` (default for every Short); `topic` is inferred from the Short's title and lines when the spec omits it (Web Security, System Design, AI & ML, DevOps, Dev Tools, Tech News, else Tech).
+- Idea-source credit is also stripped from the description and bundle notes (`strip_credit`).

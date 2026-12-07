@@ -141,3 +141,19 @@ def test_brand_and_topic_are_validated(tmp_path):
     (folder / "spec.json").write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(ts.TechShortError):
         ts.load_spec(folder / "spec.json")
+
+
+def test_topic_is_inferred_and_credit_is_stripped():
+    assert ts.infer_topic("Stop Storing JWTs in localStorage", ["attackers steal the token"]) == "Web Security"
+    assert ts.infer_topic("How a load balancer scales", ["cache and shard the database"]) == "System Design"
+    assert ts.infer_topic("Hello", ["nothing relevant"]) == "Tech"
+    text = ts.strip_credit('Great tip.\n\nIdea source: "X" by Someone, https://youtu.be/x. Original summary.\n\nMusic: Pixabay.\n')
+    assert "Idea source" not in text and "Music: Pixabay." in text
+
+
+def test_brand_setting_is_a_validated_text_setting():
+    from tubeforge.core import runtime_settings as rs
+    definition = rs.BY_KEY["tech_short.brand"]
+    assert rs._coerce(definition, "  ProtoTech  ") == "ProtoTech"
+    with pytest.raises(rs.SettingError):
+        rs._coerce(definition, "x" * 25)

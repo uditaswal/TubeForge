@@ -55,6 +55,37 @@ class Spec:
         return self.data["lines"]
 
 
+# Topic label for the header, chosen from the Short's own words (first topic whose keywords score highest; ties keep list order).
+TOPIC_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Web Security", ("security", "jwt", "xss", "csrf", "cookie", "token", "vulnerab", "attack", "hack", "encrypt", "password", "auth", "malware", "phishing")),
+    ("System Design", ("system design", "scalab", "load balanc", "cache", "caching", "database", "shard", "latency", "microservice", "queue", "architecture", "throughput", "cdn")),
+    ("AI & ML", ("ai ", "llm", "model", "machine learning", "neural", "gpt", "claude", "prompt", "agent", "training data")),
+    ("DevOps", ("docker", "kubernetes", "deploy", "ci/cd", "pipeline", "terraform", "server", "container", "cloud")),
+    ("Dev Tools", ("plugin", "editor", "vscode", "obsidian", "terminal", "git ", "extension", "cli ", "shortcut", "workflow")),
+    ("Tech News", ("announced", "launch", "released", "acquire", "breaking", "report says", "this week", "news")),
+)
+
+
+def infer_topic(title: str, lines: list[str]) -> str:
+    text = " " + (title + " " + " ".join(lines)).lower() + " "
+    scores = [(sum(text.count(k) for k in words), -i, name) for i, (name, words) in enumerate(TOPIC_KEYWORDS)]
+    best = max(scores)
+    return best[2] if best[0] > 0 else "Tech"
+
+
+def default_brand() -> str:
+    from tubeforge.core import runtime_settings
+    return str(runtime_settings.shared().value("tech_short.brand", DEFAULT_BRAND))
+
+
+_CREDIT = re.compile(r"(?im)^\s*idea source:.*(?:\n|$)|^\s*idea from .*(?:\n|$)")
+
+
+def strip_credit(text: str) -> str:
+    """The idea source is never named on screen or in the description (operator decision, 7 Dec 2026)."""
+    return re.sub(r"\n{3,}", "\n\n", _CREDIT.sub("", text)).strip() + "\n"
+
+
 def _tokens(spec: "Spec") -> dict[str, str]:
     return {"BRAND": spec.data["brand"], "TOPIC": spec.data["topic"]}
 
@@ -62,7 +93,7 @@ def _tokens(spec: "Spec") -> dict[str, str]:
 def load_spec(path: Path) -> Spec:
     path = Path(path).resolve()
     data = json.loads(path.read_text(encoding="utf-8"))
-    for key in ("slug", "title", "voice", "language", "lines", "scenes", "thumb", "music", "art", "description", "source"):
+    for key in ("slug", "title", "voice", "language", "lines", "scenes", "thumb", "music", "art", "description"):
         if key not in data:
             raise TechShortError(f"spec is missing '{key}'")
     if not _VOICE.match(data["voice"]):
@@ -71,8 +102,13 @@ def load_spec(path: Path) -> Spec:
         raise TechShortError("lines: 4-20 non-empty strings of at most 400 characters")
     if len(data["art"]) > MAX_IMAGES:
         raise TechShortError(f"at most {MAX_IMAGES} art prompts per Short")
+    data["description"] = strip_credit(data["description"])
+    if "topic" not in data:
+        data["topic"] = infer_topic(data["title"], data["lines"])
+    if "brand" not in data:
+        data["brand"] = default_brand()
     for key, limit in (("brand", 24), ("topic", 32)):   # on-screen header "BRAND · TOPIC"; both editable per Short
-        value = data.setdefault(key, DEFAULT_BRAND if key == "brand" else "Tech")
+        value = data[key]
         if not isinstance(value, str) or not value.strip() or len(value) > limit:
             raise TechShortError(f"{key}: a non-empty string of at most {limit} characters")
     for key in ("scenes", "thumb"):
@@ -251,7 +287,7 @@ def write_bundle(spec: Spec, work: Path, stills_sheet: Path | None = None) -> Pa
     d = spec.data
     script = {"title": d["title"], "language": d["language"], "narration": spec.lines,
               "voice": {"provider": "google-cloud-text-to-speech", "model": "chirp3-hd", "voice": d["voice"]},
-              "source": d["source"], "art": "Codex-generated accent pictures; other scenes are rendered cards",
+              "art": "Codex-generated accent pictures; other scenes are rendered cards",
               "music": d["music"], "producer": "pipeline/tech_short.py (docs/tech-short.md)",
               "status": "Technical checks only; not listened to or approved by a person."}
     (bundle / "script.json").write_text(json.dumps(script, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -262,11 +298,11 @@ def write_bundle(spec: Spec, work: Path, stills_sheet: Path | None = None) -> Pa
 
 def write_manifest(spec: Spec, work: Path, qa: dict) -> Path:
     d = spec.data
-    (work / "description.txt").write_text(d["description"], encoding="utf-8")
+    (work / "description.txt").write_text(strip_credit(d["description"]), encoding="utf-8")
     loud = qa["loudness"]
     manifest = {"videos": [{"path": str((work / "bundle").resolve()), "title": f"Tech Short: {d['title']} ({d['voice'].split('-Chirp3-HD-')[1]} voice)",
                             "language": d["language"].split("-")[0], "description_file": str((work / "description.txt").resolve()),
-                            "notes": (f"Tech Short, pipeline/tech_short.py. Idea from {d['source'].get('channel', '')}'s video (supplied transcript). Google Cloud TTS Chirp 3 HD "
+                            "notes": (f"Tech Short, pipeline/tech_short.py. Google Cloud TTS Chirp 3 HD "
                                       f"{d['voice']}, Codex accent pictures, quiet bed ({d['music']['licence']}), {loud['input_i']} LUFS / TP {loud['input_tp']}, "
                                       f"{qa['video']['duration']:.1f} s 1080x1920. QA {qa['status']} (measured checks only); nobody has listened or reviewed. "
                                       "Unpublished review copy.")}]}

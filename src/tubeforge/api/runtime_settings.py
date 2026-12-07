@@ -48,12 +48,13 @@ function row(s){
   const state=el('div','','state');state.setAttribute('role','status');state.setAttribute('aria-live','polite');
   let input;const row=el('div',undefined,'setting-row');
   if(s.kind==='bool'){const label=el('label',undefined,'checkbox');input=el('input');input.type='checkbox';input.checked=!!s.value;label.append(input,document.createTextNode(' On'));row.append(label)}
+  else if(s.kind==='text'){input=el('input');input.type='text';input.value=s.value;input.maxLength=s.maximum;input.setAttribute('aria-label',s.label);row.append(input)}
   else{input=el('input');input.type='number';input.value=s.value;input.min=s.minimum;input.max=s.maximum;input.step=1;input.setAttribute('aria-label',s.label);row.append(input)}
   const save=el('button','Save');save.type='button';const reset=el('button','Reset to default','secondary');reset.type='button';reset.disabled=!s.overridden;
-  row.append(save,reset,el('span',`Default ${shown(s.default)}`+(s.kind==='int'?` · allowed ${s.minimum} to ${s.maximum}`:''),'default'));
+  row.append(save,reset,el('span',`Default ${shown(s.default)}`+(s.kind==='int'?` · allowed ${s.minimum} to ${s.maximum}`:s.kind==='text'?` · up to ${s.maximum} characters`:''),'default'));
   const busy=on=>{save.disabled=on;reset.disabled=on||!s.overridden;input.disabled=on};
   const finish=(next,message)=>{Object.assign(s,next);badge.textContent=s.overridden?'Changed from default':'Default';badge.className='badge '+(s.overridden?'pending':'ready');if(s.kind==='bool')input.checked=!!s.value;else input.value=s.value;state.className='state good';state.textContent=message;reset.disabled=!s.overridden;loadAudit()};
-  save.onclick=async()=>{busy(true);state.className='state';state.textContent='Saving…';try{const value=s.kind==='bool'?input.checked:Number(input.value);if(s.kind==='int'&&!Number.isInteger(value))throw Error('Enter a whole number');finish(await call('PUT','/api/runtime-settings/'+encodeURIComponent(s.key),{value}),'Saved. Applies to the next job.')}catch(e){state.className='state bad';state.textContent=e.message}finally{busy(false)}};
+  save.onclick=async()=>{busy(true);state.className='state';state.textContent='Saving…';try{const value=s.kind==='bool'?input.checked:s.kind==='text'?input.value:Number(input.value);if(s.kind==='int'&&!Number.isInteger(value))throw Error('Enter a whole number');finish(await call('PUT','/api/runtime-settings/'+encodeURIComponent(s.key),{value}),'Saved. Applies to the next job.')}catch(e){state.className='state bad';state.textContent=e.message}finally{busy(false)}};
   reset.onclick=async()=>{busy(true);state.className='state';state.textContent='Resetting…';try{finish(await call('DELETE','/api/runtime-settings/'+encodeURIComponent(s.key)),'Back to the default.')}catch(e){state.className='state bad';state.textContent=e.message}finally{busy(false)}};
   box.append(head,el('p',s.help,'help'),row,state);return box}
 async function loadAudit(){try{renderAudit((await call('GET','/api/runtime-settings')).audit)}catch(_){}}

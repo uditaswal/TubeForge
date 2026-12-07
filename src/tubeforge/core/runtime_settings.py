@@ -26,7 +26,7 @@ class Definition:
     group: str
     label: str
     help: str
-    kind: str                       # "int" | "bool"
+    kind: str                       # "int" | "bool" | "text" (minimum/maximum bound its length)
     default: Callable[[Any], Any]   # config default, from the loaded Settings
     minimum: int | None = None
     maximum: int | None = None
@@ -291,6 +291,14 @@ DEFINITIONS: tuple[Definition, ...] = (
                "Upper limit on image-generation calls for one Illustrated Cuts Short (one picture per scene). Pictures already in "
                "data/illustrated-stills/<job id>/ are reused and not counted. A plan with more scenes than this stops with a clear "
                "message instead of drawing without a limit. Applies to the next Short.", "int", lambda s: 10, 1, 30),
+    Definition("tech_short.brand", "Tech Shorts", "Channel name shown at the top of tech Shorts",
+               "The label before the topic in the top-left tag, for example PROTOTECH · WEB SECURITY. A spec's own `brand` wins over this. Applies to the next tech Short render.",
+               "text", lambda s: "ProtoTech", 1, 24),
+    Definition("dashboard.host_data_path", "Dashboard", "Folder of the data directory on the server",
+               "Used to show the full server path of a video (and an scp command) in the video window, because the dashboard runs in a container that sees the data folder as /app/data. "
+               "Set it to the host path of this checkout's data folder.", "text", lambda s: "/home/uditaswal/docker/tubeforge/tubeforge-dev/data", 1, 300),
+    Definition("dashboard.ssh_target", "Dashboard", "SSH login shown in the scp command",
+               "The part before the colon in the scp command shown under a video, for example user@server or an SSH config alias.", "text", lambda s: "ua", 1, 120),
     Definition("google_tts.enabled", "Google voice (paid, optional)", "Use the Google voice for kahani Shorts",
                "Off (default): narration uses the local Kokoro voice, which is free. On: a kahani Short asks Google Cloud Text-to-Speech first, sentence by sentence, "
                "and falls back to Kokoro (with a note) when the key is missing, Google fails or the monthly limit below is reached. Needs GOOGLE_TTS_API_KEY in .env. Applies to the next Short.",
@@ -326,6 +334,10 @@ def _coerce(definition: Definition, value: Any) -> Any:
         if isinstance(value, bool):
             return value
         raise SettingError(f"{definition.label} must be true or false")
+    if definition.kind == "text":
+        if not isinstance(value, str) or not definition.minimum <= len(value.strip()) <= definition.maximum or any(ord(c) < 32 for c in value):
+            raise SettingError(f"{definition.label} must be {definition.minimum} to {definition.maximum} characters of plain text")
+        return value.strip()
     if isinstance(value, bool) or not isinstance(value, int):
         raise SettingError(f"{definition.label} must be a whole number")
     if definition.minimum is not None and value < definition.minimum or definition.maximum is not None and value > definition.maximum:

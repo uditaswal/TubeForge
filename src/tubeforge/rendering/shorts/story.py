@@ -508,7 +508,10 @@ def build_story(timeline, out: Path, *, plates_directory: Path | None, manifest:
             anim = (f'tl.set("#{sid}fig",{{opacity:1}},{reveal[-1]:.3f});var o={{v:{scene.before}}};tl.to(o,{{v:{scene.after},duration:.8,ease:"power3.out",onUpdate:function(){{document.querySelector("#{sid}v").textContent=o.v.toFixed({fmt})}}}},{reveal[-1]:.3f});'
                     f'pop("#{sid}l",{reveal[-1] + .3:.3f});')
         else:  # cta or anything new: heading plus its chips, never a crash
-            heading = getattr(scene, "heading", None) or " ".join(getattr(scene, "headline", ())) or scene.caption
+            headline = getattr(scene, "headline", ())
+            if isinstance(headline, str):   # the CTA scene's headline is one string: joining it would put a space between every letter
+                headline = (headline,)
+            heading = getattr(scene, "heading", None) or " ".join(headline) or scene.caption
             body = _heading(heading, accent)
             for k, chip in enumerate(getattr(scene, "chips", ())):
                 body += f'<div class="pill" id="{sid}c{k}" style="left:60px;top:{600 + k * 100}px;background:#1b2036;border:2px solid #333a58;color:{INK};font-size:{_pill_font(chip, 36, .6)}px">{html.escape(chip)}</div>'
