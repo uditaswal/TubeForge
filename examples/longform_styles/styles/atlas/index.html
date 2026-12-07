@@ -1,0 +1,89 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Inter;src:url(../../vendor/Inter-Variable.ttf);font-weight:100 900}
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#0b1822}svg{display:block}
+.s{font-family:'DejaVu Serif',Georgia,serif}.m{font-family:'DejaVu Sans Mono',monospace}text{font-family:Inter,sans-serif}
+</style></head><body>
+<svg id="s" width="1280" height="720" viewBox="0 0 1280 720"></svg>
+<script src="../../vendor/gsap.min.js"></script><script src="../../engine/common.js"></script>
+<script>
+const svg=document.getElementById('s'),PAPER='#e9dab0',INK='#2b2a22',GOLD='#ffcb74',TEAL='#5fd0c4',SEA='#123a47';
+const BP={water:'#124a66',waterDeep:'#0a2f45',concrete:'#0f2c40',concreteDark:'#0b2233',gate:GOLD,line:'#8fe3ff',lw:2.4,flow:'#8fe3ff',foam:'#bff3ff',hull:'#16475f',stripe:GOLD,box1:'#1d6a86',box2:'#2a8aa8',box3:'#16475f',cabin:'#16475f',window:'#8fe3ff'};
+const defs=el('defs',{},svg);
+const hat=el('pattern',{id:'hatch',width:9,height:9,patternUnits:'userSpaceOnUse',patternTransform:'rotate(35)'},defs);el('line',{x1:0,y1:0,x2:0,y2:9,stroke:INK,'stroke-width':1,opacity:.13},hat);
+const vg=el('radialGradient',{id:'vg',cx:.5,cy:.5,r:.75},defs);el('stop',{offset:.55,'stop-color':'#000','stop-opacity':0},vg);el('stop',{offset:1,'stop-color':'#000','stop-opacity':.55},vg);
+const seaG=el('linearGradient',{id:'seag',x1:0,y1:0,x2:0,y2:1},defs);el('stop',{offset:0,'stop-color':'#0f4b5c'},seaG);el('stop',{offset:1,'stop-color':'#0a2c3a'},seaG);
+function txt(p,s,x,y,size,fill,cls='s',anchor='middle',w=700,ls=0){const t=el('text',{x,y,'font-size':size,fill,'text-anchor':anchor,'font-weight':w,class:cls,'letter-spacing':ls},p);t.appendChild(document.createTextNode(s));return t}
+function smooth(pts,close=true){let d=`M${pts[0][0]} ${pts[0][1]}`;const n=pts.length;for(let i=0;i<(close?n:n-1);i++){const p0=pts[(i-1+n)%n],p1=pts[i],p2=pts[(i+1)%n],p3=pts[(i+2)%n];d+=` C${p1[0]+(p2[0]-p0[0])/6} ${p1[1]+(p2[1]-p0[1])/6} ${p2[0]-(p3[0]-p1[0])/6} ${p2[1]-(p3[1]-p1[1])/6} ${p2[0]} ${p2[1]}`}return d+(close?'Z':'')}
+const cam=el('g',{},svg);
+const map=el('g',{opacity:0},cam),plate=el('g',{opacity:0},svg),prof=el('g',{opacity:0},svg),end=el('g',{opacity:0},svg),qn=el('g',{opacity:0},svg);
+// ───── map: sea, land, hatch, contours, lake, route, labels
+el('rect',{x:-400,y:-300,width:2080,height:1300,fill:'url(#seag)'},map);
+for(let i=0;i<14;i++)el('path',{d:smooth([[-300,40+i*60],[200,60+i*60+(i%3)*8],[700,30+i*60],[1200,56+i*60],[1600,36+i*60]],false),fill:'none',stroke:'#7fd8e8','stroke-width':1,opacity:.08},map);
+const land=[[-300,330],[150,345],[380,318],[560,340],[700,372],[900,420],[1150,410],[1600,370],[1600,600],[1150,600],[920,566],[720,520],[560,530],[380,566],[150,530],[-300,545]];
+const ld=smooth(land);el('path',{d:ld,fill:PAPER},map);el('path',{d:ld,fill:'url(#hatch)'},map);el('path',{d:ld,fill:'none',stroke:INK,'stroke-width':3,opacity:.75},map);
+const cont=el('g',{opacity:0},map);
+[[1,.92],[1.5,.7],[2.1,.52]].forEach(([k,op],i)=>{const pts=[];for(let a=0;a<12;a++){const th=a/12*6.283;pts.push([700+Math.cos(th)*(110+k*70+Math.sin(a*2.3+i)*18),455+Math.sin(th)*(40+k*26+Math.cos(a*1.7+i)*8)])}el('path',{d:smooth(pts),fill:'none',stroke:'#8a6a3c','stroke-width':1.6,opacity:op*.7},cont)});
+const lake=el('path',{d:smooth([[590,455],[640,430],[720,428],[790,448],[760,478],[680,484]]),fill:'#2fa6b4',stroke:INK,'stroke-width':2.5,opacity:0},map);
+const route=el('path',{d:'M700 80 L700 372 L700 428 L700 484 L720 520 L720 640',fill:'none',stroke:GOLD,'stroke-width':5,'stroke-dasharray':'2 12','stroke-linecap':'round'},map);
+const routeGlow=el('path',{d:route.getAttribute('d'),fill:'none',stroke:GOLD,'stroke-width':14,opacity:.18,'stroke-linecap':'round'},map);
+const pLen=route.getTotalLength();
+txt(map,'CARIBBEAN SEA',360,150,28,'#9fdde8','s','middle',400,8);txt(map,'PACIFIC OCEAN',380,660,28,'#9fdde8','s','middle',400,8);
+const pan=txt(map,'P A N A M A',1000,470,60,INK,'s','middle',700,6);pan.setAttribute('opacity',.8);
+const gl=txt(map,'GATUN LAKE',700,462,20,'#0a2c3a','s','middle',700,2);gl.setAttribute('opacity',0);
+const gatunLocks=el('g',{opacity:0},map),pm=el('g',{opacity:0},map);[[700,380],[716,508]].forEach(([x,y],i)=>{const g=i?pm:gatunLocks;el('rect',{x:x-16,y:y-6,width:32,height:12,rx:3,fill:GOLD,stroke:INK,'stroke-width':2},g)});
+const compass=el('g',{transform:'translate(1120 150)',opacity:.9},map);el('circle',{r:46,fill:'none',stroke:'#9fdde8','stroke-width':1.5},compass);el('path',{d:'M0 -40 L9 0 L0 40 L-9 0Z',fill:GOLD},compass);el('path',{d:'M-40 0 L0 -7 L40 0 L0 7Z',fill:'#9fdde8',opacity:.6},compass);txt(compass,'N',0,-54,16,'#9fdde8','s');
+const ship=el('g',{},map);const sh=el('g',{transform:'scale(.38)'},ship);shipShape(sh,{hull:'#ef7f5f',stripe:GOLD,box1:'#5fd0c4',box2:GOLD,box3:'#8ecae6',cabin:'#fff',window:'#0a2c3a',line:INK,lw:5});
+const ring=el('circle',{r:20,fill:'none',stroke:GOLD,'stroke-width':3},ship);
+const lvl=el('g',{opacity:0},map);const tagSea=el('g',{opacity:0},map);
+const chip=(p,s,x,y)=>{const g=el('g',{transform:`translate(${x} ${y})`},p);const w=s.length*11+30;el('rect',{x:-w/2,y:-18,width:w,height:34,rx:17,fill:'#0b1822',stroke:GOLD,'stroke-width':2},g);txt(g,s,0,6,16,GOLD,'m','middle',700);return g};
+const c0=chip(tagSea,'0 m · SEA LEVEL',855,100);const c1=chip(lvl,'+26 m',860,404);
+// ───── question card
+el('rect',{width:1280,height:720,fill:'#0b1822',opacity:.78},qn);const qa=txt(qn,'How do you lift',640,300,76,PAPER,'s','middle',400);qa.style.fontStyle='italic';const qb=txt(qn,'a ship that big?',640,410,98,GOLD,'s','middle',700);
+// ───── engraved plate: blueprint lock
+el('rect',{width:1280,height:720,fill:'#07141f'},plate);for(let x=0;x<1280;x+=40)el('line',{x1:x,x2:x,y1:0,y2:720,stroke:'#8fe3ff',opacity:.07},plate);for(let y=0;y<720;y+=40)el('line',{x1:0,x2:1280,y1:y,y2:y,stroke:'#8fe3ff',opacity:.07},plate);
+const pg=el('g',{},plate);const lock=buildLock(pg,BP);const lship=el('g',{},lock.shipG);shipShape(lship,BP);
+el('rect',{x:24,y:24,width:1232,height:672,fill:'none',stroke:'#8fe3ff','stroke-width':2,opacity:.6},plate);
+txt(plate,'FIG. 1 — ONE LOCK CHAMBER',60,78,26,'#bff3ff','m','start',700,3);const steps=['A  ship enters','B  gate closes','C  water flows in below','D  levels meet','E  gate opens'].map((s,i)=>txt(plate,s,60,118+i*0,18,'#8fe3ff','m','start',500));
+steps.forEach((s,i)=>s.setAttribute('y',122+i*28));
+const callouts=[['upper level',990,300,'M990 306 V330'],['culvert',560,640,'M560 630 V612'],['gate',470,270,'M470 280 V330']].map(([s,x,y,d])=>{const g=el('g',{opacity:0},plate);txt(g,s,x,y,20,GOLD,'m','middle',700);el('path',{d,stroke:GOLD,'stroke-width':2,fill:'none'},g);return g});
+// ───── elevation profile chart
+el('rect',{width:1280,height:720,fill:'#0b1822'},prof);const axis=el('g',{},prof);
+el('line',{x1:120,x2:1180,y1:560,y2:560,stroke:'#9fdde8','stroke-width':2},axis);el('line',{x1:120,x2:120,y1:120,y2:560,stroke:'#9fdde8','stroke-width':2},axis);
+[0,26].forEach(m=>{const y=560-m*(440/26)*.74;txt(axis,m+' m',100,y+6,20,'#9fdde8','m','end',700);el('line',{x1:120,x2:1180,y1:y,y2:y,stroke:'#9fdde8',opacity:.2,'stroke-dasharray':'4 8'},axis)});
+const yy=m=>560-m*(440/26)*.74;const pts=[[120,yy(0)],[240,yy(0)],[300,yy(9)],[380,yy(9)],[440,yy(17)],[520,yy(17)],[580,yy(26)],[800,yy(26)],[860,yy(26)],[920,yy(17)],[980,yy(17)],[1040,yy(9)],[1100,yy(0)],[1180,yy(0)]];
+const line=el('path',{d:'M'+pts.map(p=>p.join(' ')).join(' L'),fill:'none',stroke:GOLD,'stroke-width':6,'stroke-linejoin':'round'},prof);const fillp=el('path',{d:'M'+pts.map(p=>p.join(' ')).join(' L')+' V560 H120Z',fill:'#2fa6b4',opacity:.28},prof);
+const ln=line.getTotalLength();txt(prof,'GATUN LAKE',690,yy(26)-70,40,PAPER,'s','middle',700,5);txt(prof,'locks up',330,yy(9)-22,20,'#9fdde8','s','middle',400);txt(prof,'locks down',1010,yy(9)-22,20,'#9fdde8','s','middle',400);
+txt(prof,'sea',150,596,20,'#9fdde8','s','start',400);txt(prof,'other ocean',1180,596,20,'#9fdde8','s','end',400);txt(prof,'SCHEMATIC PROFILE (not to scale)',60,70,22,'#bff3ff','m','start',700,3);
+const dot=el('g',{},prof);const dsh=el('g',{transform:'scale(.3)'},dot);shipShape(dsh,{hull:'#ef7f5f',stripe:GOLD,box1:'#5fd0c4',box2:GOLD,box3:'#8ecae6',cabin:'#fff',window:'#0a2c3a'});
+// ───── closing
+el('rect',{width:1280,height:720,fill:'#0b1822'},end);const rip=[0,1,2,3].map(i=>el('circle',{cx:640,cy:420,fill:'none',stroke:'#5fd0c4','stroke-width':3},end));
+const e1=txt(end,'The canal works because',640,260,40,'#9fdde8','s','middle',400);e1.style.fontStyle='italic';const e2=txt(end,'it lets water',640,350,76,PAPER,'s','middle',700),e3=txt(end,'do the lifting.',640,450,96,GOLD,'s','middle',700);
+// ───── timeline
+const S={z:.9,cx:640,cy:300,L:470,shipX:380,gl:0,gr:1,flow:0,pr:0,pg:0,mp:0};const tl=gsap.timeline({paused:true});
+const setO=(n,v,t)=>tl.set(n,{opacity:v},t),fade=(n,a,b,d=.5)=>{tl.to(n,{opacity:1,duration:d},Math.max(0,a-.3));tl.to(n,{opacity:0,duration:.35},b-.35)};
+fade(map,0,CUTS.s2+.3,.6);fade(qn,CUTS.s2,CUTS.s3,.4);fade(plate,CUTS.s3,CUTS.s4,.5);fade(prof,CUTS.s4,CUTS.s5,.5);tl.to(end,{opacity:1,duration:.7},CUTS.s5);
+tl.fromTo(S,{z:.8},{z:.9,duration:4.3,ease:'sine.inOut'},0).to(S,{z:2.2,cx:700,cy:420,duration:2.6,ease:'power2.inOut'},4.2).to(S,{z:2.6,duration:3,ease:'none'},6.8);
+tl.from(route,{strokeDashoffset:-300,duration:.01},0);S.mp=0;tl.to(S,{mp:.56,duration:2.2,ease:'power2.inOut'},1.2);
+tl.to(pan,{opacity:0,duration:.8},4.2).to(cont,{opacity:1,duration:1},4.4).to(lake,{opacity:1,duration:.8},4.9).to(gl,{opacity:1,duration:.5},5.4).to(lvl,{opacity:1,duration:.5},5.5).to(tagSea,{opacity:1,duration:.5},1.2).to(tagSea,{opacity:0,duration:.4},4.2);
+tl.to([gatunLocks,pm],{opacity:1,duration:.5},6.6);
+tl.from(qa,{y:30,opacity:0,duration:.5},CUTS.s2+.1).from(qb,{y:30,opacity:0,duration:.6,ease:'back.out(1.6)'},CUTS.s2+.8);
+tl.to(S,{shipX:640,duration:2.6,ease:'power2.inOut'},9.8).to(S,{gl:1,duration:.7,ease:'power2.out'},12.6).to(S,{flow:1,duration:.5},13.8).to(S,{L:330,duration:6.6,ease:'sine.inOut'},15.4)
+  .to(S,{flow:0,duration:.6},22).to(S,{gr:0,duration:.8,ease:'power2.inOut'},22.3).to(S,{shipX:1090,duration:1.9,ease:'power2.in'},23.2);
+callouts.forEach((c,i)=>tl.to(c,{opacity:1,duration:.5},[10.4,13.9,12.8][i]));
+tl.to(S,{pg:1,duration:4.2,ease:'sine.inOut'},24.2);
+window.setT=function(t){tl.time(t,false);
+ cam.setAttribute('transform',`translate(640 360) scale(${S.z}) translate(${-S.cx} ${-S.cy})`);map.setAttribute('opacity',map.getAttribute('opacity'));
+ const m=S.mp*pLen,p=route.getPointAtLength(Math.min(m,pLen-1));ship.setAttribute('transform',`translate(${p.x} ${p.y-10+Math.sin(t*2)*2})`);ring.setAttribute('r',20+((t*14)%20));ring.setAttribute('opacity',1-(((t*14)%20)/20));
+ route.setAttribute('stroke-dashoffset',-t*8);
+ lock.setLevel(S.L);lock.gateL.style.transform=`scaleY(${Math.max(.02,S.gl)})`;lock.gateR.style.transform=`scaleY(${Math.max(.02,S.gr)})`;
+ const blend=x=>x<430?LOCK.low:x<470?lerp(LOCK.low,S.L,(x-430)/40):x<810?S.L:x<850?lerp(S.L,LOCK.up,(x-810)/40):LOCK.up;
+ lship.setAttribute('transform',`translate(${S.shipX} ${blend(S.shipX)-4+Math.sin(t*2)*2}) scale(.95)`);
+ lock.flow.setAttribute('opacity',S.flow);lock.flow.setAttribute('stroke-dashoffset',-t*60);
+ lock.bubbles.forEach((b,i)=>{const px=[560,640,720][i%3],ph=((t*1.2+i*.37)%1);b.setAttribute('cx',px+Math.sin(ph*9+i)*8);b.setAttribute('cy',556-ph*(560-S.L-4));b.setAttribute('opacity',S.flow*(1-ph))});
+ const cur=t<12.5?0:t<13.8?1:t<21.8?2:t<22.3?3:4;steps.forEach((s,i)=>{s.setAttribute('fill',i==cur?GOLD:'#5f93a8');s.setAttribute('opacity',t<9.9?0:1);s.setAttribute('font-weight',i==cur?800:500)});
+ line.setAttribute('stroke-dasharray',ln);line.setAttribute('stroke-dashoffset',ln*(1-clamp(S.pg*1.15)));fillp.setAttribute('opacity',.28*clamp(S.pg*1.5));
+ const q=line.getPointAtLength(ln*clamp(S.pg*1.15));dot.setAttribute('transform',`translate(${q.x} ${q.y-8})`);
+ rip.forEach((r,i)=>{const k=((t-CUTS.s5)*.5+i*.25)%1;r.setAttribute('r',20+k*420);r.setAttribute('opacity',(1-k)*.45*(t>CUTS.s5?1:0))});
+ [e1,e2,e3].forEach((e,j)=>{const a=clamp((t-CUTS.s5-.2-j*.5)/.6);e.setAttribute('opacity',a);e.setAttribute('transform',`translate(0 ${(1-a)*24})`)});
+};
+</script></body></html>

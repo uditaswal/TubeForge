@@ -1,0 +1,96 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Anton;src:url(../../vendor/Anton-Regular.ttf)}
+@font-face{font-family:Inter;src:url(../../vendor/Inter-Variable.ttf);font-weight:100 900}
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#0d1230}
+svg{display:block}text{font-family:Inter,sans-serif}.a{font-family:Anton,Impact,sans-serif;letter-spacing:.02em}
+</style></head><body>
+<svg id="s" width="1280" height="720" viewBox="0 0 1280 720"></svg>
+<script src="../../vendor/gsap.min.js"></script><script src="../../engine/common.js"></script>
+<script>
+const P={water:'#2fa8ff',waterDeep:'#14477f',concrete:'#5a6aa8',concreteDark:'#3a4680',gate:'#ffd166',line:null,flow:'#bfe6ff',foam:'#e8f6ff',
+ hull:'#ef476f',stripe:'#ffd166',box1:'#06d6a0',box2:'#ffd166',box3:'#8ecae6',cabin:'#f1f5ff',window:'#14477f'};
+const svg=document.getElementById('s'),ACC='#ffd166',PINK='#ef476f',CY='#06d6a0',INK='#e8ecff';
+// background: vertical gradient, soft sun, drifting clouds
+const defs=el('defs',{},svg);const gr=el('linearGradient',{id:'bg',x1:0,y1:0,x2:0,y2:1},defs);
+[['0','#10173f'],['.6','#1f2f7a'],['1','#2e6bb5']].forEach(([o,c])=>el('stop',{offset:o,'stop-color':c},gr));
+el('rect',{width:1280,height:720,fill:'url(#bg)'},svg);
+const stars=el('g',{opacity:.7},svg);for(let i=0;i<46;i++){const r=Math.sin(i*91.7)*.5+.5,q=Math.cos(i*47.3)*.5+.5;el('circle',{cx:r*1280,cy:q*330,r:1+((i*7)%3)*.5,fill:'#fff',opacity:.3+q*.5},stars)}
+const clouds=[0,1,2].map(i=>{const g=el('g',{opacity:.07},svg);[[0,0,60],[50,-14,46],[98,2,56]].forEach(([x,y,r])=>el('circle',{cx:x,cy:y,r,fill:'#fff'},g));return g});
+const sc=[...Array(6)].map((_,i)=>el('g',{id:'c'+i,opacity:0},svg));
+function txt(p,s,x,y,size,fill,cls='a',anchor='start',w=800){return el('text',{x,y,'font-size':size,fill,'text-anchor':anchor,'font-weight':w,class:cls},p).appendChild(document.createTextNode(s)).parentNode}
+function pill(p,s,x,y,fill,col='#10173f'){const g=el('g',{transform:`translate(${x} ${y})`},p);const w=s.length*13+34;el('rect',{x:-w/2,y:-20,width:w,height:40,rx:20,fill},g);txt(g,s,0,7,18,col,'','middle',800);return g}
+function wave(p,y0,amp,fill,op=1){const n=el('path',{fill,opacity:op},p);n.upd=(t,ph)=>{let d=`M-40 760 V${y0}`;for(let x=-40;x<=1320;x+=40)d+=` L${x} ${y0+Math.sin(x*.012+t*1.6+ph)*amp}`;n.setAttribute('d',d+' V760Z')};return n}
+// ───── c0 ship at sea level
+const c0=sc[0];const sun=el('circle',{cx:980,cy:250,r:90,fill:'#ffd166',opacity:.9},c0);el('circle',{cx:980,cy:250,r:140,fill:'#ffd166',opacity:.16},c0);
+const w0=wave(c0,470,5,'#2fa8ff'),w0b=wave(c0,500,7,'#1f7fd6');const ship0=el('g',{},c0);shipShape(ship0,P);ship0.setAttribute('transform','translate(560 458) scale(1.5)');
+const t0=el('g',{},c0);txt(t0,'THE PANAMA CANAL',70,150,84,INK);txt(t0,'why do ships climb?',74,196,30,ACC,'','start',700);
+const ruler=el('g',{},c0);el('line',{x1:70,x2:1210,y1:470,y2:470,stroke:'#fff','stroke-width':2,'stroke-dasharray':'8 8',opacity:.7},ruler);const chip0=pill(c0,'SEA LEVEL · 0 m',210,452,ACC);
+const w0c=wave(c0,560,9,'#14477f');
+// ───── c1 lake 26 m higher
+const c1=sc[1];const mount=el('path',{d:'M0 720 V520 L180 470 L330 500 L520 360 L700 330 H1280 V720Z',fill:'#3a4680'},c1);el('path',{d:'M700 330 H1280 V420 H700Z',fill:'#2fa8ff'},c1);
+const lakeShip=el('g',{transform:'translate(990 332) scale(.55)'},c1);shipShape(lakeShip,P);
+const sea1=el('rect',{x:0,y:600,width:1280,height:120,fill:'#1f7fd6'},c1);const seaShip=el('g',{transform:'translate(1050 596) scale(.8)'},c1);shipShape(seaShip,P);txt(c1,'sea level',1050,690,26,INK,'','middle',700);const lvl=el('g',{},c1);
+el('line',{x1:100,x2:1200,y1:600,y2:600,stroke:'#fff','stroke-width':2,'stroke-dasharray':'8 8',opacity:.7},lvl);
+const arrow=el('line',{x1:260,x2:260,y1:596,y2:600,stroke:ACC,'stroke-width':8,'stroke-linecap':'round'},lvl);
+const head=el('path',{d:'M244 346 L260 322 L276 346Z',fill:ACC,opacity:0},lvl);
+const big=txt(lvl,'26 m',300,500,150,INK);const sub=txt(lvl,'up to the lake',306,552,34,ACC,'','start',700);const tag1=pill(c1,'GATUN LAKE',990,300,ACC);
+// ───── c2 the question
+const c2=sc[2];const qs=[];['HOW','DO YOU LIFT','A SHIP','THAT BIG?'].forEach((w,i)=>{const t=txt(c2,w,640,i<1?250:(i==1?350:(i==2?450:570)),i==3?130:(i==0?150:90),i==3?ACC:INK,'a','middle');qs.push(t)});
+const shipQ=el('g',{transform:'translate(640 690) scale(.7)',opacity:.5},c2);shipShape(shipQ,P);
+// ───── c3..: lock cutaway (shared geometry)
+const c3=sc[3];const lock=buildLock(c3,P);const sg=lock.shipG;const ship=el('g',{},sg);shipShape(ship,P);
+const labels=el('g',{},c3);const steps=['1  SHIP ENTERS','2  GATE CLOSES','3  WATER FLOWS IN','4  LEVELS MEET','5  GATE OPENS'].map((s,i)=>{const g=pill(c3,s,215+i*212,86,'#2b3a86',INK);g.dim=g.firstChild;return g});
+const gauge=el('g',{transform:'translate(70 160)'},c3);el('rect',{width:26,height:210,rx:13,fill:'#10173f',opacity:.7},gauge);const gbar=el('rect',{x:3,width:20,rx:10,fill:PINK},gauge);txt(gauge,'LEVEL GAP',-4,244,16,INK,'','start',800);const gnum=txt(gauge,'',40,120,40,INK,'a');
+const fl=txt(c3,'higher water flows down through the floor',900,640,22,'#bfe6ff','','middle',700);
+// ───── c4 profile overview (steps up to the lake then down)
+const c4=sc[4];const prof='M0 560 H150 V500 H250 V440 H350 V380 H460 H820 V440 H920 V500 H1020 V560 H1280 V720 H0Z';
+const pf=el('path',{d:prof,fill:'#5a6aa8'},c4);el('path',{d:'M460 380 H820 V440 H460Z',fill:'#2fa8ff'},c4);el('path',{d:'M0 560 H150 V600 H0Z M1020 560 H1280 V600 H1020Z',fill:'#2fa8ff'},c4);
+const sh4=el('g',{},c4);shipShape(sh4,P);const trk=[[60,556],[150,556],[200,496],[300,436],[400,376],[640,376],[880,376],[870,436],[970,496],[1070,556],[1220,556]];
+txt(c4,'GATUN LAKE',640,330,56,INK,'a','middle');txt(c4,'locks up',250,420,24,ACC,'','middle',700);txt(c4,'locks down',1010,470,24,ACC,'','middle',700);
+const c4l=[txt(c4,'sea',70,640,30,INK,'a'),txt(c4,'other ocean',1210,640,30,INK,'a','end')];
+// ───── c5 closing
+const c5=sc[5];const w5=wave(c5,470,10,'#2fa8ff',.9),w5b=wave(c5,520,8,'#1f7fd6');
+const end1=txt(c5,'THE CANAL WORKS BECAUSE',640,170,48,INK,'a','middle'),end2=txt(c5,'WATER',640,390,200,ACC,'a','middle'),end3=txt(c5,'DOES THE LIFTING',640,470,64,INK,'a','middle');
+// ───── timeline
+const S={L:470,low:470,shipX:150,shipY:470,gl:1,gr:1,flow:0,bub:0,gap:1};const tl=gsap.timeline({paused:true});
+const show=(i,a,b)=>{tl.set('#c'+i,{opacity:1},a);tl.set('#c'+i,{opacity:0},b)};show(0,0,CUTS.s1);show(1,CUTS.s1,CUTS.s2);show(2,CUTS.s2,CUTS.s3);show(3,CUTS.s3,CUTS.s4);show(4,CUTS.s4,CUTS.s5);show(5,CUTS.s5,40);
+tl.from(t0,{opacity:0,y:-20,duration:.6,ease:'power3.out'},.15).from(chip0,{opacity:0,x:-30,duration:.5,ease:'back.out(2)'},1.4).from(ship0,{x:-500,duration:2.4,ease:'power2.out'},.1)
+  .to(sun,{attr:{cy:236},duration:4,ease:'sine.inOut'},0);
+tl.from(arrow,{attr:{y1:596},duration:.01},0);tl.to(arrow,{attr:{y2:330},duration:1.9,ease:'power2.inOut'},4.5).to(head,{opacity:1,duration:.3},6.2)
+  .from(big,{opacity:0,x:-40,duration:.5,ease:'back.out(1.7)'},4.7).from(sub,{opacity:0,duration:.5},5.5).from(tag1,{opacity:0,scale:.6,duration:.5,ease:'back.out(2)',transformOrigin:'50% 50%'},5.2)
+  .from(mount,{y:80,duration:.9,ease:'power3.out'},4.3).from(lakeShip,{x:260,duration:2,ease:'power2.out'},4.6);
+qs.forEach((q,i)=>tl.from(q,{opacity:0,y:60,scale:.7,transformOrigin:'50% 50%',duration:.5,ease:'back.out(2)'},7.3+i*.35));tl.from(shipQ,{y:200,duration:1,ease:'power3.out'},7.4);
+// lock sequence
+tl.set(S,{shipX:250},0).to(S,{shipX:640,duration:2.6,ease:'power2.inOut'},9.8)
+  .to(S,{gl:1,duration:.001},9.7).to(S,{gl:1,duration:.001}).fromTo(S,{gl:0},{gl:1,duration:.001,immediateRender:false},9.7);
+tl.to(S,{gl:.0,duration:.001},0);tl.to(S,{gl:1,duration:.7,ease:'power2.out'},12.6);          // 1 = gate raised/closed
+tl.to(S,{flow:1,duration:.5},13.8).to(S,{L:330,duration:6.6,ease:'sine.inOut'},15.4).to(S,{flow:0,duration:.6},22);
+tl.to(S,{gr:0,duration:.8,ease:'power2.inOut'},22.3).to(S,{shipX:1090,duration:1.9,ease:'power2.in'},23.2);
+const shipSteps=[[9.7,0],[13.6,1],[17.7,2],[21.9,3],[22.4,4]];
+// ship overview path
+tl.to(S,{ov:1,duration:4.2,ease:'sine.inOut'},24.2);S.ov=0;
+function waveAll(t){[w0,w0b,w0c,w5,w5b].forEach((w,i)=>w.upd(t,i*1.3))}
+window.setT=function(t){tl.time(t,false);waveAll(t);
+ clouds.forEach((c,i)=>c.setAttribute('transform',`translate(${((t*12*(i+1)+i*420)%1500)-110} ${70+i*70})`));
+ ship0.setAttribute('transform',`translate(${560+0} ${458+Math.sin(t*1.7)*5}) scale(1.5) rotate(${Math.sin(t*1.3)*1.2})`);
+ const L=S.L; lock.setLevel(L);
+ lock.gateL.style.transform=`scaleY(${S.gl>=1?1:Math.max(.02,S.gl)})`; lock.gateR.style.transform=`scaleY(${Math.max(.02,S.gr)})`;
+ // ship surface follows the water it floats on
+ const sx=S.shipX, surf=sx<470?LOCK.low:(sx<810?L:LOCK.up);
+ // smooth surface across thresholds
+ const blend=x=>x<430?LOCK.low:x<470?lerp(LOCK.low,L,(x-430)/40):x<810?L:x<850?lerp(L,LOCK.up,(x-810)/40):LOCK.up;
+ ship.setAttribute('transform',`translate(${sx} ${blend(sx)-4+Math.sin(t*2)*2}) scale(.95)`);
+ lock.flow.setAttribute('opacity',S.flow);lock.flow.setAttribute('stroke-dashoffset',-t*60);
+ lock.bubbles.forEach((b,i)=>{const px=[560,640,720][i%3],ph=((t*1.2+i*.37)%1);b.setAttribute('cx',px+Math.sin(ph*9+i)*8);b.setAttribute('cy',556-ph*(560-L-4));b.setAttribute('opacity',S.flow*(1-ph)*(i<3?1:.7))});
+ // steps and gauge
+ const cur=t<12.5?0:t<13.8?1:t<21.8?2:t<22.3?3:4;steps.forEach((s,i)=>{s.firstChild.setAttribute('fill',i==cur?ACC:'#2b3a86');s.lastChild.setAttribute('fill',i==cur?'#10173f':INK);s.setAttribute('opacity',t<9.9?0:1)});
+ const gap=(L-LOCK.up)/(LOCK.low-LOCK.up);gbar.setAttribute('y',210-210*gap);gbar.setAttribute('height',210*gap);gnum.textContent=gap<.02?'= 0':'';
+ fl.setAttribute('opacity',clamp((t-13.8)/.5)*clamp((22-t)/.5));
+ // overview ship
+ const f=S.ov*(trk.length-1),i=Math.min(trk.length-2,Math.floor(f)),u=f-i,p=[lerp(trk[i][0],trk[i+1][0],u),lerp(trk[i][1],trk[i+1][1],u)];
+ sh4.setAttribute('transform',`translate(${p[0]} ${p[1]-6}) scale(.62)`);
+ // closing
+ const k=clamp((t-CUTS.s5)/1.2);w5.setAttribute('transform',`translate(0 ${lerp(300,0,k)})`);w5b.setAttribute('transform',`translate(0 ${lerp(300,0,k)})`);
+ [end1,end2,end3].forEach((e,j)=>{const a=clamp((t-CUTS.s5-.2-j*.35)/.5);e.setAttribute('opacity',a);e.setAttribute('transform',`translate(0 ${(1-a)*30})`)});
+};
+</script></body></html>
