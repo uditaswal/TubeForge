@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from tubeforge.pipeline import longform_tech as lf  # noqa: E402
 from tubeforge.rendering.tech import frames  # noqa: E402
 
-ALL = ("check", "art", "voice", "align", "frames", "audio", "mux", "thumbs")
+ALL = ("check", "art", "voice", "align", "frames", "audio", "mux", "describe")
 
 
 def load_key() -> None:
@@ -102,6 +102,10 @@ def main() -> int:
         qa = lf.check_final(work / "final.mp4")
         (work / "qa.json").write_text(json.dumps(qa, indent=1), encoding="utf-8")
         print("QA", qa["status"], "; ".join(f"{c['check']} {c['status']} ({c['detail']})" for c in qa["checks"]))
+    if "describe" in stages and timeline:
+        (work / "description.txt").write_text(lf.description(spec, timeline), encoding="utf-8")
+        (work / "tags.txt").write_text(", ".join(spec.get("youtube", {}).get("tags", [])) + "\n", encoding="utf-8")
+        print(f"description -> {work / 'description.txt'}")
     return 0
 
 

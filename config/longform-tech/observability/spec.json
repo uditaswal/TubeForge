@@ -9,19 +9,9 @@
  "speaking_rate": 1.0,
  "music": [
   {
-   "file": "o2-finding-ended-pad-delcraft.mp3",
-   "licence": "CC BY 4.0",
-   "credit": "\"Finding Ended Pad\" by DelcraftDigital (freesound.org/s/405441), CC BY 4.0",
-   "note": "provisional pick, operator to confirm"
-  },
-  {
-   "file": "o3-darkest-thursday-kjartan-abel.mp3",
-   "licence": "CC BY 4.0",
-   "credit": "\"Darkest Thursday\" by kjartan_abel (freesound.org/s/558271), CC BY 4.0",
-   "chapters": [
-    "c13"
-   ],
-   "note": "provisional pick, operator to confirm"
+   "file": "snoozy-beats-city-lights.mp3",
+   "licence": "CC BY 3.0 (operator-supplied, Audio Library listing)",
+   "credit": "Music: city lights by Snoozy Beats  https://soundcloud.com/snoozybeats\nLicense: Creative Commons — Attribution 3.0 Unported — CC BY 3.0\nFree Download / Stream: https://links.al/9my\nMusic promoted by Audio Library: https://links.al/youtube"
   }
  ],
  "sfx_dir": "data/longform-tech/sfx",
@@ -41,7 +31,7 @@
   "two_roads": "A road splitting into two paths at a signpost with blank arrows: the left path leads to a big shiny shop building, the right path leads to a small home garage with an open toolbox and a server rack inside.",
   "growing_bill": "A cash-register receipt growing longer and longer, curling down from a register, while a row of server boxes behind it multiplies from small to many, with an upward arrow; one coral-red price-tag accent."
  },
- "description_extra": "Sound effects made with Earshot (free to use). Logos are trademarks of their owners, shown for identification (Simple Icons, CC0 data). Grafana dashboard screenshot: VulcanSphere, CC0, Wikimedia Commons. Music: \"Finding Ended Pad\" by DelcraftDigital (freesound.org/s/405441), CC BY 4.0; \"Darkest Thursday\" by kjartan_abel (freesound.org/s/558271), CC BY 4.0.",
+ "description_extra": "Sound effects made with Earshot (free to use). Logos are trademarks of their owners, shown for identification (Simple Icons, CC0 data). Grafana dashboard screenshot: VulcanSphere, CC0, Wikimedia Commons.",
  "thumbnail": {
   "line1": "WHY DID IT",
   "line2": "FAIL?",
@@ -77,6 +67,43 @@
     0.0,
     "blu"
    ]
+  ]
+ },
+ "youtube": {
+  "summary": "A payment fails, and nobody can say why. This video builds observability from zero: logs, metrics and traces, the Linux commands that work on any server, OpenTelemetry, and the tools companies actually use. Then we use all of it to solve that payment.",
+  "learn": [
+   "Log levels (debug, info, warn, error) with Node.js (pino) and Python (logging) setup",
+   "Structured JSON logs that any tool can import later",
+   "tail, head, grep, less, awk, sed and jq for debugging straight on a server",
+   "What HTTP status codes 2xx, 4xx and 5xx tell you",
+   "Log rotation with logrotate vs cron, and Docker log limits",
+   "Keeping passwords and PII out of logs: redaction middleware, strong regex, salted hashing",
+   "Metrics, p50 / p95 / p99 percentiles, golden signals, RED/USE, SLOs and error budgets",
+   "Distributed tracing, spans and the W3C traceparent header",
+   "OpenTelemetry packages for Node.js, Python, Java, Go, Rust and .NET",
+   "Enterprise platforms (Dynatrace, Splunk, Datadog, New Relic) vs open source (Grafana, Prometheus, Elasticsearch/Kibana, OpenSearch, Jaeger)"
+  ],
+  "notes": "Product screens shown for Dynatrace-style suites and workflows are illustrative mock-ups, not the real product UI. The payment, services and numbers in the story are an example built for this video.",
+  "hashtags": [
+   "#observability",
+   "#opentelemetry",
+   "#devops",
+   "#sre",
+   "#distributedsystems"
+  ],
+  "tags": [
+   "observability",
+   "opentelemetry",
+   "distributed tracing",
+   "logging best practices",
+   "p99 latency",
+   "dynatrace",
+   "splunk",
+   "grafana",
+   "prometheus",
+   "linux log commands",
+   "sre",
+   "devops"
   ]
  }
 }

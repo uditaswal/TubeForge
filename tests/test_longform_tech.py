@@ -65,3 +65,27 @@ def test_music_plan_assigns_listed_chapters_and_default(monkeypatch):
     _, used = lf.build_bed(spec, [], 4.0, chapters)
     assert [u["file"] for u in used] == ["main.mp3", "tense.mp3", "main.mp3"]
     assert [(u["from"], u["to"]) for u in used] == [(0.0, 2.0), (2.0, 3.0), (3.0, 4.0)]
+
+
+def test_looped_track_trims_fade_out_and_has_no_dip_at_seams(tmp_path):
+    import numpy as np
+    import soundfile as sf
+    t = np.arange(10 * 48000) / 48000
+    tone = 0.3 * np.sin(2 * np.pi * 220 * t).astype(np.float32)
+    tone[-3 * 48000:] *= np.linspace(1, 0, 3 * 48000, dtype=np.float32)  # song-style fade-out
+    sf.write(str(tmp_path / "song.wav"), tone, 48000)
+    bed = lf.looped_track(tmp_path / "song.wav", 40 * 48000)
+    w = 24000
+    level = 20 * np.log10(np.sqrt(np.mean(bed[: len(bed) // w * w].reshape(-1, w) ** 2, axis=1)) + 1e-9)
+    body = level[2:-4]  # skip the bed's own fade-in/out
+    assert len(bed) == 40 * 48000
+    assert body.max() - body.min() < 4.0
+
+
+def test_description_has_chapters_from_zero_and_music_credit():
+    spec = {"youtube": {"summary": "S", "learn": ["a"], "hashtags": ["#x"]},
+            "music": [{"credit": "Music: song by Artist"}], "description_extra": "SFX credit"}
+    timeline = {"chapters": [{"id": "c00", "title": "Open", "t": 0.0}, {"id": "c01", "title": "Next", "t": 65.2}]}
+    text = lf.description(spec, timeline)
+    assert "0:00 Open" in text and "1:05 Next" in text
+    assert "Music: song by Artist" in text and text.index("Credits") < text.index("#x")

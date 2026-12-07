@@ -357,6 +357,40 @@ def load_sfx(path: Path, cue: str) -> np.ndarray:
     return x / peak * SFX_PEAK.get(cue, SFX_PEAK["default"])
 
 
+def looped_track(path: Path, count: int, *, ffmpeg: str = "ffmpeg", crossfade: float = 4.0) -> np.ndarray:
+    """Mono 48 kHz bed of ``count`` samples; a track shorter than that repeats with an equal-power crossfade
+    at every seam (a short song tiled end-to-start clicks and restarts audibly every loop in a 30-minute film)."""
+    raw = subprocess.run([ffmpeg, "-v", "error", "-i", str(path), "-ac", "1", "-ar", "48000", "-f", "f32le", "-"],
+                         capture_output=True, check=True, timeout=300).stdout
+    x = np.frombuffer(raw, np.float32).copy()
+    loud = np.flatnonzero(np.abs(x) > 0.003)
+    if loud.size:
+        x = x[loud[0]: loud[-1] + 1]  # drop edge silence so the loop does not breathe
+    if len(x) < count:
+        # a song that fades out would dip at every seam: cut at the last half-second still near its normal level
+        w = 24000
+        level = 20 * np.log10(np.sqrt(np.mean(x[: len(x) // w * w].reshape(-1, w) ** 2, axis=1)) + 1e-9)
+        keep = np.flatnonzero(level >= np.median(level) - 4)
+        if keep.size:
+            x = x[: (keep[-1] + 1) * w]
+    xf = min(int(crossfade * 48000), len(x) // 4)
+    if len(x) >= count or xf <= 0:
+        out = np.resize(x, count)
+    else:
+        ramp = np.linspace(0, np.pi / 2, xf, dtype=np.float32)
+        fade_in, fade_out = np.sin(ramp), np.cos(ramp)
+        out = x.copy()
+        while len(out) < count:
+            tail = out[-xf:] * fade_out + x[:xf] * fade_in
+            out = np.concatenate([out[:-xf], tail, x[xf:]])
+        out = out[:count]
+    f = min(len(out), int(0.4 * 48000))
+    out[:f] *= np.linspace(0, 1, f, dtype=np.float32)
+    f = min(len(out), int(1.5 * 48000))
+    out[-f:] *= np.linspace(1, 0, f, dtype=np.float32)
+    return out.astype(np.float32)
+
+
 def build_bed(spec: dict, roots: list[Path], seconds: float, chapters: list[dict], *, ffmpeg: str = "ffmpeg") -> tuple[np.ndarray, list[dict]]:
     """Rotate the licensed tracks every few chapters (crossfaded) so a long film never sits on one loop."""
     import time
@@ -381,7 +415,9 @@ def build_bed(spec: dict, roots: list[Path], seconds: float, chapters: list[dict
     for k, end in enumerate(cuts):
         track = plan[k]
         a, b = int(start * 48000), min(n, int(end * 48000) + fade)
-        seg = load_track_bed(find_music(track["file"], roots), b - a, ffmpeg=ffmpeg, deadline=time.monotonic() + 300, cancelled=lambda: False)
+        path = find_music(track["file"], roots)
+        seg = looped_track(path, b - a, ffmpeg=ffmpeg) if isinstance(path, Path) else \
+            load_track_bed(path, b - a, ffmpeg=ffmpeg, deadline=time.monotonic() + 300, cancelled=lambda: False)
         if a:
             f = min(fade, b - a)
             seg[:f] *= np.linspace(0, 1, f, dtype=np.float32)
@@ -457,6 +493,28 @@ def youtube_chapters(timeline: dict) -> str:
         s = int(c["t"]) if lines else 0
         lines.append(f"{s // 3600:d}:{s // 60 % 60:02d}:{s % 60:02d} {c['title']}" if timeline["total"] >= 3600 else f"{s // 60:d}:{s % 60:02d} {c['title']}")
     return "\n".join(lines)
+
+
+def description(spec: dict, timeline: dict) -> str:
+    """Ready-to-paste YouTube description: summary, what you'll learn, chapters from measured times, notes, credits, hashtags."""
+    yt = spec.get("youtube", {})
+    parts = [yt.get("summary", "").strip()]
+    if yt.get("learn"):
+        parts.append("In this video:\n" + "\n".join(f"• {x}" for x in yt["learn"]))
+    parts.append("Chapters\n" + youtube_chapters(timeline))
+    if yt.get("notes"):
+        parts.append(yt["notes"])
+    credits = [t["credit"] for t in spec.get("music", []) if t.get("credit")]
+    if spec.get("description_extra"):
+        credits.append(spec["description_extra"])
+    if credits:
+        parts.append("Credits\n" + "\n\n".join(credits))
+    if yt.get("hashtags"):
+        parts.append(" ".join(yt["hashtags"]))
+    text = "\n\n".join(p for p in parts if p)
+    if len(text) > 5000:
+        raise LongformError(f"description is {len(text)} characters; YouTube allows 5000")
+    return text + "\n"
 
 
 def srt(words: list[dict], path: Path, max_words: int = 9) -> Path:
