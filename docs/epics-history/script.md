@@ -1,141 +1,125 @@
-# Can We Date the Ramayana and Mahabharata?
+# In the Age of Rama and Krishna
 
-English narration for an AI presenter. Read the prose only. Bracketed lines are original 16:9 visual directions with research IDs. Chapter headings are editorial markers. Final timestamps depend on recorded narration.
+English narration for an AI presenter. Read the prose only. Bracketed lines are 16:9 visual directions with [research IDs](research.md). Chapter headings are editorial markers.
 
-## 1. The date carved in stone
+## 1. How far back is Treta Yuga?
 
-[ON SCREEN: Open on an illustrated stone surface. Reveal “3,735 years since the Bharata war” and “Shaka 556” as separate inscriptions, then show the two epic titles. E10.]
+[ON SCREEN: Dawn on a schematic map of the Pamban–Mannar crossing. Reveal the names Rama and Krishna over two coastlines. E2, E12, E15.]
 
-How far back can you date the Ramayana and Mahabharata before the evidence runs out?
+If Rama lived in Treta Yuga, how far back are we really talking?
 
-Start at a Jain temple in Aihole, in present-day Karnataka. On the wall is an inscription by the poet Ravikirti. It says that three thousand seven hundred and thirty-five years have passed since the Bharata war. It also gives the year in a second system, the Shaka era. That puts the inscription in six thirty-four or six thirty-five CE. Work backwards through the chronology it records and you reach the traditional epoch around thirty-one oh-two BCE.
+Open the traditional reckoning of the four ages and the answer is startling. Even the end of Treta is nearly eight hundred and seventy thousand years behind us. The Mahabharata brings us to the other end of the next age, close to the beginning of Kali Yuga, roughly five thousand one hundred years ago in a familiar Hindu chronology. Between those two horizons lie nearly nine hundred thousand years. Yet when people tell these stories, Rama and Krishna can feel as close as members of the family.
 
-There's our first candidate. It's ancient, it's written down, and it sounds precise. Now the question that decides the entire case. Are we dating the war, or dating the moment when someone used the war to mark time?
+Today we'll follow that distance in both directions. First we'll put the yugas alongside a timeline of the Earth and see what those enormous numbers mean. Then we'll go to two places where the stories touch the water. At Ram Setu, a line in the sea calls to mind the road to Sita. At Dwarka, the sea is where the story says Krishna's city disappeared.
 
-[ON SCREEN: Pin “634–635 CE” to the stone. Slide “c. 3102 BCE” to a separate card labelled “Traditional reckoning”. E10.]
+[ON SCREEN: A ring lies in an open hand. Lower it out of frame as a circle replaces the straight timeline. E14.]
 
-Both dates tell us something. The seventh-century date tells us when the inscription was made. The much earlier date tells us where the war sits in the reckoning Ravikirti records. To turn that earlier date into a confirmed event, we would need evidence connecting it to the war itself across that enormous gap. The stone doesn't supply that chain.
+And somewhere between those two shores, Hanuman is going to lose sight of a ring. What he finds when he goes looking for it may change how you hear the word “when.”
 
-[ON SCREEN: Set the inscription beside an illustrated pottery fragment and a manuscript witness. Use one separate card for each object. E4, E6, E10.]
+## 2. The four ages and the age of the Earth
 
-Let's see what other witnesses can tell us. For the Mahabharata, we can compare the inscription with archaeology at Hastinapura and early references to the Kuru realm. For the Ramayana, we'll ask how the traditional age of Rama relates to the age of the poem that tells his story. By the end we'll be able to give an answer for each epic, with a date where the evidence supports one and a clear boundary where it doesn't.
+[ON SCREEN: Show a four-part cycle, then place the durations alongside their labels in sequence. E11.]
 
-## 2. Which events are we trying to date?
+The version of the calendar we're using is the long Puranic reckoning. The Vishnu Purana gives the ages in divine years. In the traditional conversion, each divine year represents three hundred and sixty human years. Count the transitions at the beginning and end of each age and the four numbers come out like this.
 
-[ON SCREEN: One palace doorway. A crown moves toward Rama, stops, and cuts to a forest road. Use restrained cutouts. E3.]
+Satya Yuga, also called Krita, lasts one million seven hundred and twenty-eight thousand years. Treta lasts one million two hundred and ninety-six thousand. Dvapara lasts eight hundred and sixty-four thousand. And Kali lasts four hundred and thirty-two thousand. Put them together and a full cycle lasts four million three hundred and twenty thousand years.
 
-The Ramayana's first great crisis is a succession that should be simple. Rama is about to be installed as heir in Ayodhya. Then Kaikeyi calls in promises King Dasharatha made her. She asks that her son Bharata receive the throne and that Rama spend fourteen years in exile. Suddenly the most important thing in the palace is a promise the king made before this crisis began.
+You can hear a rhythm even before you're shown the arithmetic. Four parts, three, two, one. It's a religious account of time, with the ages following one another as dharma declines. For somebody hearing the story in that tradition, saying Rama belongs to Treta evokes a different moral age as well as a distant moment.
 
-Rama goes. Sita insists on going with him, and Lakshmana joins them. In the forest, Ravana abducts Sita. Rama's search brings him allies, including Hanuman, and the story eventually takes us to Lanka. That is the big journey. But notice how it starts. What's a king supposed to do when keeping his word harms the people he loves? And what does loyalty mean when the person you're loyal to has already made up his mind?
+[ON SCREEN: Anchor Kali at about 3102 BCE. Count back the whole of Dvapara first, then Treta. Keep “boundary of the age” beside both endpoints. E2, E10, E11.]
 
-[ON SCREEN: Change the scene from departure to a family tree. Colour the Pandavas and Kauravas without putting modern flags or borders on the map. E1, E3.]
+Now let's put those numbers on a straight line just long enough to see their scale. Take the conventional beginning of Kali Yuga, about thirty-one oh-two BCE. Step backwards by all eight hundred and sixty-four thousand years of Dvapara. You arrive at the end of Treta, roughly eight hundred and sixty-seven thousand BCE. Go backwards through Treta's full duration and you reach its beginning, around two million one hundred and sixty-three thousand BCE.
 
-In the Mahabharata, the crown is also at the centre, but the family can't resolve who should rule. The Pandavas and the Kauravas are rival branches of the same ruling family. The conflict ends up at Kurukshetra. And before the fighting, the epic gives us a remarkably intimate moment. Arjuna looks across the field and recognises the people he is expected to fight. His body reacts before he can talk himself through it. His mouth goes dry. His limbs weaken. He turns to Krishna.
+From today, that puts Treta roughly two point one seven million to zero point eight seven million years ago. In this reckoning, saying “Rama lived in Treta” places his story inside that enormous span. It leaves open where inside the age the story belongs. Picking the boundary as Rama's birth year would give us a number the calculation never supplied.
 
-That opening conversation is the doorway into the Bhagavad Gita. Picture how strange the timing is. We're at the point where a war story would normally speed up. Instead the epic slows down and makes us sit with a question. What do you do when the demands of duty and the obligations of kinship pull in opposite directions?
+[ON SCREEN: Add a separate Earth-history strip. Show the dinosaur extinction far to the left on an inset, then zoom to the Pleistocene, early humans, and Homo sapiens. E16.]
 
-[ON SCREEN: Hold on Rama at the gate and Arjuna on the chariot. Show one prop per character before the narration returns to the timeline. E3.]
+Now look at what Earth's record shows over those same numbered years. Were dinosaurs still around? The non-bird dinosaurs were already gone. Their extinction was around sixty-six million years ago, far beyond this scale. The whole calculated Treta window sits inside the Pleistocene, an epoch of repeated glacial cycles. That means Ice Age in the broad sense. It does not mean that there was ice on the shores of India in every one of those years.
 
-We can compare these scenes without pretending they offer identical answers. Rama acts on a duty he recognises and bears the consequences. Arjuna has to figure out what duty requires of him in the first place. Even the people around Rama disagree about what loyalty demands. Sita's choice makes that clear. If you read the two works only as stories about which side wins, you'll miss the argument taking place inside each one.
+Early humans were alive during parts of that window. Homo erectus is known from around one point nine million years ago onward. Our species, Homo sapiens, appears in the fossil record much later, around three hundred thousand years ago. So the long yuga calculation places Treta before the earliest known members of our own species. Take that in for a moment. If we're asking for the date of a human kingdom in the archaeological record, the two timelines have just taken us into very different worlds.
 
-In Hindu tradition the epics are often called itihasa. They are also sacred and devotional for many people. Traditional cosmology places Rama's story in the Treta Yuga and the Bharata war near the transition from the Dvapara Yuga to the Kali Yuga. That is a meaningful order in the tradition. To turn that order into a historical date for a particular event, you would need a different piece of evidence. Where should we look first?
+Dvapara itself runs from roughly eight hundred and sixty-nine thousand years ago to just over five thousand years ago, if you place it on the same ruler. But tradition places the Mahabharata near its closing horizon. By that end of the scale, around the conventional Kali epoch, we're in the Holocene, the time of farming communities in South Asia. For perspective, the earliest occupation at the Harappan site of Dholavira goes back to roughly three thousand BCE. The comparison gives you a sense of the era. It doesn't make a Harappan city a scene from the Mahabharata.
 
-## 3. Does Hastinapura date the war?
+## 3. Ram Setu and the road to Sita
 
-[ON SCREEN: South Asia with present-day coastlines only. Zoom from Dholavira to the upper Gangetic plain. Mark geographic anchors individually. E4, E5.]
+[ON SCREEN: Describe geography with today's shoreline. Dissolve to a labelled devotional illustration of Rama, Nala and the vanaras. E12.]
 
-Let's start somewhere with a clear physical record. At Dholavira, in present-day Gujarat, you can look at the surviving layout of a Harappan city, including its reservoirs. The site is evidence of urban life in the Bronze Age, in the third and second millennia before the Common Era. People built those structures, maintained them and inhabited the city. We can learn things about how they managed water even when we cannot name the person who ordered a reservoir dug.
+Rama is at the edge of the ocean. Sita is on the other side, held by Ravana in Lanka. He can see the water in front of him. He cannot simply walk to the person he has come to bring home.
 
-Now move east and forward through time. Archaeologists studying the upper Gangetic plain have identified settlements with a type of pottery called Painted Grey Ware. Think grey vessels with dark painted designs. At some sites there is also evidence of iron use in the associated levels. Excavations at Hastinapura are part of this discussion. That name will ring a bell because Hastinapura is a centre of power in the Mahabharata.
+In the Valmiki Ramayana, the crossing becomes a collective act. Nala takes charge of the bridge. The vanaras bring trees and great rocks, including masses described as coming from hills and mountain tops. They lay a way across the sea. In the epic, what makes the scene moving is how many hands it takes to carry someone else's hope.
 
-[ON SCREEN: Cross-section with a single dated occupation layer. Put the pottery in the settlement lane and a Hastinapura name card in the story lane. E4.]
+Now look at a map. Between Pamban Island and Mannar lies a chain of shallow ridges and shoals. You can see why the image lands with such force. The story speaks of a passage over this stretch of sea in the traditional identification of Lanka, and there is a physical line between the two shores. People call it Ram Setu. For a devotee standing near Rameswaram, that correspondence can make a story heard since childhood feel present in the landscape.
 
-Here's the tempting leap. The epic names Hastinapura. There is an ancient settlement at Hastinapura. The pot came from that settlement. Therefore, the pot has dated the war.
+[ON SCREEN: Split the image into “Epic crossing” and “Surveyed shoals”. Show the sea-floor shape as a clean elevation graphic. E12, E13.]
 
-Take those steps one at a time. An excavation can say there was occupation at a place during a particular period. Pottery can help connect that layer to other excavated sites. The name in the epic tells us the place matters in the story. Now try to get from there to a particular battle between two particular families. What observation makes that final connection? A style of pottery can exist at multiple sites, across generations. It cannot by itself identify which king was alive when a particular vessel broke.
+There is a stronger claim people make about that line. They say that some of the material looks out of place, that the rocks must have been brought there, and sometimes that the place they came from can be identified. The epic gives us a powerful reason to ask that question. To answer it historically, we'd need to trace sampled stones to a specific source, show how and when they were placed, and rule out ways the sea can move and rearrange material. I haven't found a published quarry match that establishes that chain for Nala's bridge.
 
-There is a stronger case for historical background than for a single dated event. Vedic texts independently give historians material for reconstructing a Kuru realm. Combined with settlements in the region, that makes it reasonable to ask whether the Mahabharata preserves memories of early northern polities. A political setting can be recognisable even when we can't identify the conflict that inspired the story.
+The published measurements are fascinating on their own. Researchers using satellite laser data mapped the submerged ridge in detail. Studies of drilling and coastal geology describe sand and coral-bearing layers. Currents can accumulate sand along ridges, waves can shift material, and reefs grow and break down. A rock or coral fragment sitting on sand can look unexpected. A picture alone leaves open how it got there. The epic also gives dimensions in yojanas, a traditional unit. The broad resemblance is a sea crossing between shores, and the map does not give a secure match to every detail in the verse.
 
-Think about what it would take to narrow the search. Say two generations of a community both used the same kind of vessel, but only one generation saw the event you're looking for. If you find the vessel, both generations still fit. Now suppose you find a second object in the same undisturbed layer. If that object can be dated much more narrowly, you may have a better estimate for the layer. Even then, there is one more step. The estimate is about the objects and their context. To turn the result into a date for the war, something has to connect that context to the war itself.
+[ON SCREEN: Show a coral sample on a separate card, with “Sample age” attached to the specimen rather than the entire ridge. E13.]
 
-That might sound like moving the goalposts, but imagine trying the same logic in reverse. If a different ancient town also has that pottery, we wouldn't say the epic battle happened there too. We know the pottery is doing useful work because it tells us about occupation and links between sites. We also know why we'd need a different clue to tell us who was fighting, or whether people at that site saw the battle at all.
+And what about the claim that carbon dating found younger rocks? A coastal study lists radiocarbon results of about four thousand and five thousand four hundred radiocarbon years for particular coral samples near Rameswaram. One is from a raised coral reef at Pamban and the other is from Ariyankundu. That puts the sampled material far closer to us than the Treta window we just calculated. Coral contains carbon. Dating it tells you about that specimen, not the birth of every stone around it or the day a crossing was built. Drawing the line from the specimen to the event is the piece of work the date cannot do by itself.
 
-The same discipline applies if somebody shows you Ayodhya on a map. A city can have a long history of occupation and a deep association with a sacred story. Those are important things to learn. To identify a specific person or an episode of exile, you still need evidence that singles out that person or event. You wouldn't try to read it from a city name alone.
+The ages raise one more question. If the material we can date is young, could an older crossing have been covered and reshaped by the sea? In principle a coastline can preserve later layers over older ones. But which layers are older, and what they represent, has to be worked out where they are found. We can't use the possibility of older material as if we had already recovered it. It's worth leaving that question open, especially here, where people care so deeply about the answer.
 
-[ON SCREEN: Compare three short labels with their objects. Settlement, named place, named event. Leave the event field open. E4, E5.]
+There is still something worth sitting with when we return to the shore. You hear the waves. You look across the distance to the next piece of land. The epic asks you to imagine the moment when returning to Sita was possible only if other people helped Rama cross. That's what the line in the sea can call to mind, whatever remains to learn about its geology.
 
-An inscription can sometimes take us further. Ashoka's edicts are a useful comparison. They are physical records of messages issued under a ruler in the third century before the Common Era. Historians can study the inscriptions, where they were set up, and the languages used. They can also ask what the royal voice wanted people to think. A ruler's message has its own bias. It gives us a different kind of anchor from an epic passage that describes a king in a much older setting.
+## 4. Hanuman and the rings
 
-So our archaeological timeline can carry Dholavira, excavated layers in the Gangetic plain, and dated evidence from Mauryan India. We don't have to stick either epic between two of those cards and pretend its story happened in the gap. We can ask a better question. When were people putting these stories into the forms that survived?
+[ON SCREEN: Original silhouettes. Follow a ring through a crack before opening on a still platter of similar rings. Label “Folk telling”. E14.]
 
-## 4. Dating the Mahabharata text
+Now let the ring fall. In a folk telling recorded by the scholar A. K. Ramanujan, Rama's ring drops into a crack. Hanuman follows it down. It's a small request from the person he loves. You can imagine him thinking only about getting it back into Rama's hand.
 
-[ON SCREEN: Compose the text lane as overlapping bands. Mark proposed formation spans with feathered edges and no exact event marker. E1, E2.]
+Below, he is shown a platter full of rings. They look alike. He can see the shape he was looking for over and over. Which one is Rama's? In the telling, the lord of that realm explains that each belonged to a Rama. There have been many Ramas, and as each was coming to the end of his life, a ring fell.
 
-One frequently used working range for the development of the Sanskrit Mahabharata is roughly four hundred BCE to four hundred CE. The important word is development. It describes centuries during which the epic took shape. Scholars debate when its earliest recoverable material emerged and how much was composed or organised in different periods. You could move a proposed boundary without moving the date of a battle by a single day, because the boundary is about the text.
+Imagine this from Hanuman's point of view. A moment ago, there was only a task. Now the task has become an encounter with the end of an age. He can no longer tell the one ring from the many. To him the person who sent him is still singular. The possibility that this has happened before doesn't make the trip down any less personal.
 
-[ON SCREEN: Use three simple cards. Possible older telling. Layer of composition. Surviving copy. Keep the dates attached to the relevant cards. E1, E2, E6.]
+[ON SCREEN: The rings slowly align into repeating cycles. Hold one in the foreground. E11, E14.]
 
-Why can't scholars just open the book and check the publication date? Because a manuscript is a copy. A scribe can copy a text centuries after its composition. A copy might preserve an older reading. It might also preserve a local variation or a passage that a different manuscript leaves out. You'll often get further with a set of manuscripts than with the oldest-looking page you can find.
+You could call that a multiverse image in today's vocabulary. That's an analogy for the feeling of meeting many versions of a story. The telling invites another reading just as naturally. The ages recur, life comes and goes, and a devotee's love is immediate every time. In Ramanujan's essay this episode is a folk telling, and its place matters. It introduces a world with many tellings of Rama, alongside the Sanskrit epic we've been discussing.
 
-An actual example comes from Pune. At the Bhandarkar Oriental Research Institute, scholars compared manuscript witnesses for the Critical Edition of the Mahabharata, completed in nineteen sixty-six. Imagine one line written in several columns. You can see where copies agree, where they diverge and what a modern editor did with the difference. The result gives researchers a working text and a record of variants. The date on that edition is the date of the research project. It says nothing about how old the Pandavas were.
+As each ring comes into the light, imagine the same gesture at a doorway, the same figure going into exile, the same journey back. And then we come back to this Hanuman, with the ring still beyond reach. This is his Rama. The story makes room for a universe larger than his experience without taking anything away from the experience itself.
 
-[ON SCREEN: Three invented witness rows using neutral symbols, not fake Sanskrit. Align the common pattern, then highlight a difference. E6.]
+That is where the giant numbers from the beginning begin to feel different. A straight line makes us want to locate Rama at one point. The rings ask what a story can mean in a world where time returns. When we turn to Krishna and the end of Dvapara, we'll come back to that same feeling. Something loved is about to disappear, and the world after it will have a different name.
 
-Now imagine trying to recover the history of a conversation from notes taken by different people. Some notes could descend from the same earlier set of notes, so agreement is informative only if you understand how the copies are related. And even if you establish what was written in an earlier version, you're still reading someone's account. That's roughly the kind of distinction to hold in mind. Textual criticism can get you closer to an earlier form of the story. Historical corroboration has to do a separate job.
+## 5. Krishna, Arjuna and the end of Dvapara
 
-Here is a twist. There is a telling of Rama's story inside the Mahabharata. It is often called the Ramopakhyana. You might think that settles the question of which epic came first. It raises a more interesting problem. Did one version draw on an already circulating Ramayana? Did both draw on earlier telling traditions? What can we establish about that passage as opposed to the entire work? The relationship between two stories can be older or younger than the relationship between two surviving texts.
+[ON SCREEN: Chariot at rest. Place Kurukshetra toward the end of the traditional Dvapara band. Introduce the Aihole inscription only after the scene. E3, E10, E15.]
 
-## 5. Can we date Rama’s exile?
+At Kurukshetra, Arjuna looks across the field and recognises people he loves. In the Bhagavad Gita he tells Krishna that his mouth is going dry and his limbs are weakening. If someone first told you the Mahabharata was about a fight for a throne, this might surprise you. At the moment the action should rush forward, the epic stops so a friend can say he doesn't know what to do.
 
-[ON SCREEN: Set “Treta Yuga” on the tradition lane. Below it place a dated-range band labelled “Proposed early Sanskrit composition”. Use no arrow equating the two. E2, E3.]
+Traditional accounts place that struggle near the end of Dvapara. One Puranic reckoning marks the arrival of Kali with Krishna's departure from earth. There is a difference between the war and that departure, even though both belong to the story of an age ending.
 
-Now take the other case. If you want to date Rama's exile, there's no equivalent to simply reading off Ravikirti's count for the Bharata war. The starting point we have been using is the traditional placement of Rama in the Treta Yuga. That's a claim about the era in which the story takes place. The first historical estimate we can put beside it is about the poem, and even that estimate depends on which part of the poem we're talking about.
+A seventh-century inscription at Aihole counts three thousand seven hundred and thirty-five years since the Bharata war and also gives the Shaka year. Its reckoning points back toward the traditional epoch around thirty-one oh-two BCE. The stone is evidence that the Bharata war served as a marker of sacred time by the seventh century. To settle the year of the ancient battle independently, we would need a way to trace that count back to the event. Early references to the Kuru realm and pottery from a settlement at Hastinapura help us see why people look for a historical background. A pottery layer can establish occupation without identifying the people on Arjuna's battlefield.
 
-For the Sanskrit Ramayana associated with Valmiki, the estimates also vary according to what scholars are trying to date. An early narrative core may be placed in the middle centuries of the first millennium BCE, with some scholars arguing for earlier beginnings and other material developing later. Dating the oldest recoverable portion and dating the shape of a larger poem are different undertakings. And an older oral story could stand behind a passage without leaving us a recording of its first performance.
+[ON SCREEN: The chariot disappears. Stay with Arjuna as he reaches the coast. Illustrate the evacuation from the Mausala Parva. E15.]
 
-[ON SCREEN: Put a palace gate on an illustrated Ayodhya location card. Pull back to show the card beside, and apart from, a manuscript. E2, E3, E4.]
+Near the end of the Mahabharata, the same Arjuna has to say a different sort of goodbye. Krishna has departed. Arjuna takes the survivors out of Dwarka. The epic tells us that the ocean takes the ground behind them as they leave. Imagine looking back at the place where your friend lived and seeing water where there had been a street. You don't need the image to stay on the distant skyline. Let it stay with the people who are trying to get out.
 
-What about Ayodhya? Say you have strong evidence that people lived at a site associated with the epic at a particular time. That's a historical claim about the site. The next step is more demanding. Can you connect that level of occupation to the prince named in the story? Can you show that the exile belongs there? A place can endure while its rulers change, and the same place can be remembered in stories told much later. The match of a place name gives us a place to investigate. It doesn't identify an episode.
+## 6. What the divers found at Dwarka
 
-Now suppose somebody gives you an exact date calculated from a passage about the sky. An astronomical calculation can tell you when a sky configuration is possible. Before that dates an event, you still have to show that the relevant passage describes a real observation made at the event, that you're reading the right version of the text, and that the description identifies the intended configuration. Change those assumptions and an exact-looking answer can lose its foundation. The precision of a calculation and the certainty of its starting point are two different things.
+[ON SCREEN: Clearly distinguish Dwarka on the mainland coast from Bet Dwarka island. Then show a stone anchor in a labelled illustration. E17.]
 
-[ON SCREEN: Three labelled steps. “Text describes a sky”. “Sky model gives a candidate”. “Independent link to the event?” Hold the last step open. E2, E6.]
+Off the Gujarat coast, divers really have found objects that speak to a maritime past. Marine researchers documented stone anchors and submerged stone features. At nearby Bet Dwarka, excavations found pottery and other material from multiple periods. The discovery is remarkable even at the scale of one object. Hold a stone anchor in your imagination. Someone shaped it so a boat could stop here and trust the coast enough to stay.
 
-So the Ramayana has a traditional setting in the Treta Yuga and a textual history scholars can investigate. The evidence we've examined doesn't give us a defensible calendar year for Rama's exile. It can tell us when particular versions were being made, circulated or performed. Here's where the trail becomes remarkably concrete.
+Early reports by S. R. Rao interpreted some submerged features as remains of fortifications or associated port works. Later researchers offered a harbour interpretation for features off Dwarka and raised questions about the date and identification of the structures. The stone anchors, underwater remains and excavated pottery all belong in the account. Combining them into one city from one year takes more evidence. A date from a sample at Bet Dwarka cannot automatically be assigned to a wall off the mainland, any more than the age of coral at Pamban can be assigned to all of Ram Setu.
 
-## 6. The epic dates we can verify
+[ON SCREEN: Show two cards, “Documented maritime finds” and “Identification with Krishna’s city”. Return to a respectful view of the holy shore. E15, E17.]
 
-[ON SCREEN: Move from manuscript sewing to a Persian folio. Show a labelled museum or archive object only after asset rights review. E7.]
+So if someone says the city was found, there's a real discovery behind the excitement, and a proposed identification that remains open. The sea off Dwarka does hold evidence of people using that coast. The epic holds a memory of a city falling away behind its own survivors. Neither part is a trivial thing to find. And for people who come to Dwarka to remember Krishna, this has always also been a living place. The person they have come to see is the friend and guide from the chariot, as much as the lord of the city on the coast.
 
-Look at a Persian manuscript of the Mahabharata. In the late sixteenth century, the Mughal emperor Akbar commissioned a translation from Sanskrit into Persian. It became known as the Razmnama, the Book of Wars. Leaves dated to around fifteen ninety-eight in the British Library are documents of the world that produced copies of that translation. A text about rival heirs to an epic kingdom had found a place in the literary and artistic workshops of a different empire.
+## 7. What stays with us
 
-Stop for a moment on what changes in that room. The epic has another language. Its readers are looking at painted pages in a Mughal manuscript tradition. Someone has to choose which scene deserves an illustration and what will make it legible to a new audience. We can document the commission and surviving copies. If we want to know the motives of each person involved in the translation, that's a further historical question with its own evidence.
+[ON SCREEN: Crosscut two shores, one facing toward a crossing and the other facing back toward a city. Keep the ring in the foreground. E12, E14, E15.]
 
-[ON SCREEN: Cut from a page turning to a torch lighting a performance space. Label Tulsidas, Ramcharitmanas and Ramlila as distinct steps. E8.]
+There is a temptation, with a subject like this, to end on the most startling number or the most dramatic image from a dive. But think about what sends us looking in the first place. Often it's a particular scene that refused to leave us. It might be the young man leaving a palace when the doors ought to have been opening for him. It might be the friend who takes the reins and waits for Arjuna to say what's in his heart. When you carry those scenes with you, a place on a map starts to feel like somewhere you could go.
 
-At roughly the same historical distance from us, Tulsidas composed the Ramcharitmanas in a form of Hindi. UNESCO's documentation describes how northern Indian Ramlila performances draw on it. A community may stage the story across several nights, with song, dialogue, recitation and participation from spectators. To understand the historical significance of the Ramayana here, you need to look at who makes the costumes, who plays the roles and who comes back night after night.
+Think of the two shores together. Rama stands before the water because the person he loves is somewhere beyond it. Arjuna stands before the water after the person he loves has gone. At one shore there is work to do, and hands ready to do it. At the other there are people who have to be walked to safety. Those are very human distances inside stories that stretch across ages.
 
-This is a very different relationship with a text from consulting an edition in a library. A scene can be familiar long before a spectator ever reads the whole work. The story is learned through voices and movement and a date on the festival calendar. It belongs in a history of performance as well as a history of books.
+If you came for the dates, here's what they amount to. In the traditional long count, Rama's Treta lies about two point one seven million to zero point eight seven million years ago. That's a window for an age. The Mahabharata belongs near the end of Dvapara in tradition, with the familiar Kali epoch about fifty-one centuries behind us. The evidence we've looked at gives us dates for inscriptions, settlements and particular samples. An independently established year for the events of either epic remains beyond what those pieces can tell us.
 
-[ON SCREEN: Bright stage becomes a Khmer shadow screen. Enlarge the silhouette and label Reamker and Sbek Thom separately. E9.]
+[ON SCREEN: Lift the ring, then fade to water at dusk. No numerical countdown.]
 
-Now follow the Rama story to Cambodia. The Khmer Reamker is a version of the Ramayana. In Sbek Thom, performers use large leather shadow figures to stage episodes from it. Picture a broad white screen at night and the figure coming into view in silhouette. The shape of the performance changes what an audience sees first. The story is now being made present through the craft of Khmer performers.
+Now look back at Hanuman for one last moment. There are more rings on that platter than he expected. The story could let him spend all his time deciding which one came first. What makes us stay with him is that he went down there for someone. After a journey through millions of years, that is still a distance we can understand.
 
-Put those three things side by side. A Persian page. A northern Indian festival stage. A Cambodian shadow screen. None needs to have been a witness to an ancient war or an exile to be an important piece of evidence. Each shows what a real community did with an inherited story. This is where the epics become much easier to place on a historical timeline, and where their reach becomes impossible to miss.
-
-## 7. The dating verdict
-
-[ON SCREEN: Return to the stone and sherd, then give each epic its own row. Label the columns “Traditional setting”, “Historical context” and “Textual evidence”. E1–E6, E10.]
-
-Let's put the two cases next to each other. For the Mahabharata, we have a traditional reckoning that points to around thirty-one oh-two BCE. We have a real seventh-century inscription that records the count, archaeological evidence of ancient settlement at Hastinapura, and Vedic texts that help us place an early Kuru realm. Those three discoveries make it possible to say far more than “we have a story.” None establishes that the war between the families took place in that year, or identifies a particular excavated layer as the aftermath of that war.
-
-For the Ramayana, we have the Treta Yuga placement in tradition, and scholars can propose periods for early layers of the Sanskrit poem. That's a way to discuss the history of the story on a calendar. When it comes to Rama's exile, the sources we've looked at supply no independently verified year. A later performance or an early textual layer can be dated on its own terms and still leave the event open.
-
-[ON SCREEN: Reprise story time, text history and documented retellings. Move the dated Aihole stone and the Persian folio to the documented-history lane. E1–E10.]
-
-So where do the Ramayana and the Mahabharata fit in Indian history? Their stories inhabit sacred and remembered worlds whose exact event dates remain unverified. Their Sanskrit texts belong to centuries of composition and transmission, and they give us ways to study how people thought about power, loyalty and duty. Their later lives belong to the history of manuscript workshops, languages, devotional communities, artists and performance traditions across and beyond India.
-
-That answer is bigger than a date. It lets you see an ancient settlement without asking it to speak words it can't say. It lets you read an epic closely enough to hear its arguments. And it lets you follow the material evidence of what people did with the stories, well after the first tellers were gone.
-
-The next time someone gives you a date for one of these epics, ask a single question. What exactly are we dating?
+Which of these stories first made you feel that the past was close enough to touch?
