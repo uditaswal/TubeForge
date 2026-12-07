@@ -35,4 +35,4 @@ Pillow/FFmpeg suffices for atlas drawing, masks, cutouts, stepped diagrams and d
 - The 12-frame contact sheet showed the route marker, bridge insert, gate closure, rising water and crossing profile in order. No title or label clipping was seen in the sampled frames. Animation is timed to paragraph durations and approximate intra-paragraph cues.
 - Encoded loudness −14.93 LUFS and true peak −2.38 dBTP. The video QA script gave six passes and one warning for the missing publishing thumbnail. Full listening review and caption timing were not performed.
 - Three Chirp requests synthesized 543 characters. At US$30 per million characters that is about $0.0163 before any free allowance. Billing was not queried.
-- Final SHA-256 `6f70ebf0aee27ada5338627fbb7c9cf946a6ba5f692f9a40cec`. Generated files are in the ignored `artifacts/longform-animation/` directory of the dev checkout.
+- Final SHA-256 `6f70ebf0aee27ada5338627fbb7c9cf946a6ba5f692f9a40cec`. The original local export and WAV inputs were removed with the experiment worktree. Reproduction needs new WAV inputs. The render command above writes new artifacts under the ignored directory.

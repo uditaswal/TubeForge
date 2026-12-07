@@ -43,7 +43,7 @@ Operator drops a link or brief → AI Short / clip / long script → local rende
 ## Frozen (do not work on until the operator reopens)
 Instagram publishing (16 Nov) · Docker runner qualification · landscape/LF3 · provider auto-fallback · thumbnail `safe_region`.
 ## Next command
-Animation and editorial review: open `artifacts/longform-animation/final.mp4` and `docs/epics-history/script.md` on dev before selecting a pilot.
+English epics editorial review: open `docs/epics-history/script.md` and `research.md` before selecting a pilot. Reproduction and original sample measurements are in `examples/longform_animation/README.md`.
 Series ambient: when authorized, compare one shot with `python -m scripts.series.make_ambient_preview EP_DIR --shot 1 --seconds 3 --out PATH_PREFIX`.
 Series music: listen at http://127.0.0.1:62070/story-audio-compare.html (tunnel `ssh -L 62070:127.0.0.1:62070 <server>`) and `music-six.html`; ask which version to apply. Importer paths fixed (repo-relative).
 Series: reconcile voice paths and caption timeline, then test integration; no provider calls or heavy jobs without operator authorization.
