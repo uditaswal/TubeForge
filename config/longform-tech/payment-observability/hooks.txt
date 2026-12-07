@@ -1,0 +1,12 @@
+Your bank says you paid. The app says your payment failed. And both of them are telling the truth.
+Every dashboard was green, CPU was fine, and customers still could not pay. Here is how you find a failure nobody is graphing.
+One payment touches eight services before you see the word failed, and you have no idea which one broke it.
+Most engineers debug a failed payment by reading logs from eight services and guessing. Stop doing that.
+You tap pay, the spinner runs for four seconds, the money leaves your account, and the app says failed. Where did it go?
+You paid 4,999 rupees, the app said failed, and eight services each swear they did nothing wrong. Here is how you find the one that is lying.
+Your money left your account, the app said payment failed, and you lose a customer every time nobody can explain why. Here is how you trace it.
+One payment touched 8 services in 4 seconds and failed in one of them. By the end of this video you will find which one in under a minute.
+Every dashboard was green while payments failed for 20 minutes, because nobody could see one request crossing 8 services. Here is how you stop that.
+Why can a bank take your money while the app says your payment failed? Because 8 services touched it and none of them knew about the others.
+Your money left your account, the app said payment failed, and 8 services touched it in 4 seconds. You lose the customer unless you can say which one broke it.
+Your money left your account, but the app said payment failed. Eight services touched that payment in four seconds, and one of them is hiding why.
