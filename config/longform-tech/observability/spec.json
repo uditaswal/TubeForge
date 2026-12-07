@@ -33,7 +33,10 @@
   "scoreboard": "A large stadium-style scoreboard with two line graphs on it, one going steadily up, one with a small spike.",
   "alarm_tired": "A tired engineer in bed surrounded by many ringing alarm clocks and buzzing pagers, one small important red alarm hidden among them.",
   "parcel_tracking": "A parcel's journey: a box picked up by a courier, a warehouse hub, a delivery van, and a house door, connected by a dotted path with checkpoints.",
-  "sampling_gate": "A turnstile gate letting only one small figure through from a long queue of figures; one figure with a red cross badge is turned away at the gate."
+  "sampling_gate": "A turnstile gate letting only one small figure through from a long queue of figures; one figure with a red cross badge is turned away at the gate.",
+  "lone_server": "A single small server box on a desk at night lit by a desk lamp, a very long paper log scroll spilling out of it across the floor, and a person with a magnifying glass reading the scroll.",
+  "two_roads": "A road splitting into two paths at a signpost with blank arrows: the left path leads to a big shiny shop building, the right path leads to a small home garage with an open toolbox and a server rack inside.",
+  "growing_bill": "A cash-register receipt growing longer and longer, curling down from a register, while a row of server boxes behind it multiplies from small to many, with an upward arrow; one coral-red price-tag accent."
  },
  "description_extra": "Sound effects made with Earshot (free to use). Logos are trademarks of their owners, shown for identification (Simple Icons, CC0 data). Grafana dashboard screenshot: VulcanSphere, CC0, Wikimedia Commons.",
  "thumbnail": {

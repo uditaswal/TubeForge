@@ -81,7 +81,7 @@ class CodexImageProvider:
         work = folder / f".codex-{request.id}"
         work.mkdir(exist_ok=True)
         result = self._run([self.codex, "exec", "--skip-git-repo-check", "-s", "read-only", "--ephemeral", "-C", str(work.resolve()),
-                            self.prompt_for(request)], capture_output=True, text=True, timeout=self.timeout, check=False)
+                            self.prompt_for(request)], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=self.timeout, check=False)
         shutil.rmtree(work, ignore_errors=True)
         header = f"{result.stdout or ''}\n{result.stderr or ''}"[:4000]
         match = self._SESSION.search(header)
@@ -160,7 +160,7 @@ class SheetImageProvider(CodexImageProvider):
         work.mkdir(exist_ok=True)
         try:
             result = self._run([self.codex, "exec", "--skip-git-repo-check", "-s", "read-only", "--ephemeral", "-C", str(work.resolve()),
-                                self.sheet_prompt(group)], capture_output=True, text=True, timeout=self.timeout, check=False)
+                                self.sheet_prompt(group)], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=self.timeout, check=False)
             header = f"{result.stdout or ''}\n{result.stderr or ''}"[:4000]
             match = self._SESSION.search(header)
             pictures = sorted((self.store / match.group(1)).glob("*.png"), key=lambda p: p.stat().st_mtime) if match else []

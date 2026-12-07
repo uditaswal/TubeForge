@@ -326,7 +326,8 @@ def draw_art(spec: dict, folder: Path, names: list[str] | None = None, *, max_im
         try:
             path = provider.get(request, folder)
         except Exception as error:  # noqa: BLE001 - one failed picture must not stop the others
-            state[name] = f"failed: {error}"[:160]
+            detail = " ".join(str(getattr(error, "stderr", "") or getattr(error, "output", "") or error).split())
+            state[name] = f"failed: {type(error).__name__}: {detail[-300:]}"  # the tail holds the reason (quota, auth, timeout)
             log(f"art {name}: {state[name]}")
             continue
         if path.suffix.lower() != ".png":

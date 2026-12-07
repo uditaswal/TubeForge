@@ -90,7 +90,7 @@ Why does this matter so much? Because tools change. The company that uses one ve
 
 ## c04 | Reading logs on a real server
 
-@title {"kicker":"NO FANCY TOOLS?","h":"Learn these *seven* commands","sub":"every server already has them"}
+@image {"img":"lone_server","board":true,"labels":[{"t":"one Linux server","at":"Linux","pos":[3,52]},{"t":"one log file","at":"file","pos":[30,86]},{"t":"7 commands","at":"seven","pos":[66,72]}]}
 Now, maybe you don't have any observability platform yet. Maybe you just have a Linux server and a log file. Good news: you can debug a surprising amount with seven commands that are already installed everywhere.
 
 @term {"title":"head & tail","lines":[{"cmd":"head -n 5 app.log","at":"head"},{"out":"14:00:01 INFO server started on :3000"},{"cmd":"tail -n 50 app.log","at":"last"},{"cmd":"tail -f app.log","at":"follow"},{"out":"14:02:19 INFO payment created order=A-1042"},{"out":"14:02:22 ERROR bank timeout order=A-1042","tone":"red"}],"sfx":{"follow":"key"}}
@@ -280,7 +280,7 @@ Tail-based sampling waits until a trace is finished, then decides: keep every er
 
 ## c12 | The tools: buy it or run it yourself
 
-@title {"kicker":"WHERE DOES IT ALL GO?","h":"Buy a platform, or *run your own*","sub":"same signals, different trade-offs"}
+@image {"img":"two_roads","board":true,"labels":[{"t":"buy a platform","at":"buy","pos":[6,84]},{"t":"run open source","at":"run","pos":[66,84]}]}
 OpenTelemetry produces the data. Something else has to store it, search it, draw it and alert on it. And here you have two roads: buy an enterprise platform, or run open source tools yourself.
 
 @logos {"h":"Enterprise platforms","items":[["dynatrace","Dynatrace"],["splunk","Splunk"],["datadog","Datadog"],["newrelic","New Relic"]],"at":["Dynatrace","Splunk","Datadog","New"]}
@@ -292,7 +292,7 @@ Dynatrace is a good example of how complete these get. Application logs, metrics
 @mockui {"kind":"workflow","brand":"dynatrace","steps":["Problem: CPU spike on payments","Check: is it still high after 5 min?","Action: restart the service","Notify: post in the on-call channel"],"illus":true,"sfx":{"restart":"click"}}
 And it has workflows, which can take action on their own. For example: when an alert says the payments service is stuck at high CPU, wait five minutes, check it's still high, then trigger your automation to restart the service, and post a note to the on-call channel. The fix happens before a human even opens a laptop.
 
-@stat {"big":"₹₹₹","sub":"priced by hosts, data ingested and data queried, so bills grow with your traffic","sfx":{"^":"low"}}
+@image {"img":"growing_bill","board":true,"labels":[{"t":"hosts","at":"hosts","pos":[80,36]},{"t":"data sent","at":"data","pos":[8,60]},{"t":"queries","at":"query","pos":[76,70]}],"sfx":{"^":"low"}}
 The catch is cost. These platforms are priced by things like the number of hosts, how much data you send, and how much you query. As traffic grows, so does the bill, and at scale it can be one of the bigger lines in an engineering budget.
 
 @logos {"h":"Open source, self-hosted","items":[["grafana","Grafana"],["prometheus","Prometheus"],["elasticsearch","Elasticsearch"],["kibana","Kibana"],["opensearch","OpenSearch"],["jaeger","Jaeger"]],"at":["Grafana","Prometheus","Elasticsearch","Kibana","OpenSearch","Jaeger"]}
