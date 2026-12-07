@@ -24,3 +24,8 @@ Tuning after the first smoke test: glyph-width estimate was too conservative (te
 
 ## Next-story ideas (not repeating Ramayan or Mahabharat)
 Bhagavad Gita 18 chapters with a different visual grammar; Chanakya and the Mauryas; Krishna-to-Kali timeline as a map-led video; the Saraswati river.
+
+## Flaws to fix in the next film (operator review, 7 Dec 2026)
+1. **Show the real thing.** When the narration names a modern person or scientist (Lal, Achar, Rao), a real place (Bhishma Kund, Jyotisar's marble chariot where people read the Gita) or a real object, show a picture of it, not only a generic painting. Use a licensed stock/Openverse photo with credit, or an AI image of the specific place, as a framed inset (not full screen). Label AI likenesses of living people as illustrations.
+2. **Image sharpness on a laptop.** codex-sheet panels are about 836x470 and are upscaled to 1920x1080, so stills look soft; the video bitrate is also modest (2.8 Mbps). Next time use single-image calls for hero scenes and raise the encode quality.
+3. **Delivery.** Full-resolution file: `data/docu/<name>/final.mp4` in the checkout; hand the operator an `scp` command.
