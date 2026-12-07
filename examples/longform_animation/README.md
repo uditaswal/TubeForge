@@ -12,10 +12,10 @@ Historically's [The Gulf Wars](https://www.youtube.com/watch?v=W-ESFApYxvA) alte
 
 ## Reproduce
 
-Use the project Python environment with Pillow, NumPy and SoundFile, FFmpeg with libx264, and the Debian DejaVu fonts. Put the three corresponding mono 16-bit WAV recordings from [narration.txt](narration.txt) in the output directory as `voice-1.wav`, `voice-2.wav` and `voice-3.wav`.
+Activate a project Python environment with Pillow, NumPy and SoundFile, FFmpeg with libx264, and the Debian DejaVu fonts. Put the three corresponding mono 16-bit WAV recordings from [narration.txt](narration.txt) in the output directory as `voice-1.wav`, `voice-2.wav` and `voice-3.wav`.
 
 ```bash
-PYTHONPATH=src scripts/with_disk_tmp.sh ../../.venv-benchmark/bin/python \
+PYTHONPATH=src scripts/with_disk_tmp.sh python \
   examples/longform_animation/render.py artifacts/longform-animation
 ```
 
@@ -35,4 +35,4 @@ Pillow/FFmpeg suffices for atlas drawing, masks, cutouts, stepped diagrams and d
 - The 12-frame contact sheet showed the route marker, bridge insert, gate closure, rising water and crossing profile in order. No title or label clipping was seen in the sampled frames. Animation is timed to paragraph durations and approximate intra-paragraph cues.
 - Encoded loudness −14.93 LUFS and true peak −2.38 dBTP. The video QA script gave six passes and one warning for the missing publishing thumbnail. Full listening review and caption timing were not performed.
 - Three Chirp requests synthesized 543 characters. At US$30 per million characters that is about $0.0163 before any free allowance. Billing was not queried.
-- Final SHA-256 `6f70ebf0aee27ada5338627fbb7c9cf946a6ba5f692f9a40cec`. Generated files are in the ignored `artifacts/longform-animation/` directory of this worktree.
+- Final SHA-256 `6f70ebf0aee27ada5338627fbb7c9cf946a6ba5f692f9a40cec`. Generated files are in the ignored `artifacts/longform-animation/` directory of the dev checkout.
