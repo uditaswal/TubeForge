@@ -29,7 +29,7 @@ em{font-style:normal;color:var(--cy)}
 .card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:28px 34px}
 .mono{font-family:'DejaVu Sans Mono',monospace}
 .chip{display:inline-flex;align-items:center;gap:12px;border:2px solid var(--line);background:#0a0d14;border-radius:14px;padding:12px 22px;font:700 28px 'DejaVu Sans Mono',monospace}
-.illus{position:absolute;right:0;bottom:-6px;font:600 17px Inter;color:#5d6580;letter-spacing:.08em;text-transform:uppercase}
+.illus{position:absolute;right:4px;bottom:-44px;z-index:5;font:600 18px Inter;color:#6b7390;letter-spacing:.08em;text-transform:uppercase}
 .logo{display:inline-block;width:56px;height:56px;background-size:contain;background-repeat:no-repeat;background-position:center;flex:none}
 /* code + terminal */
 .win{background:#07090e;border:2px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 30px 80px #000}
@@ -83,7 +83,7 @@ td:nth-child(2){font-weight:700;width:520px}
 /* flow */
 svg text{font-family:Inter}
 /* logos */
-.lgrid{display:flex;flex-wrap:wrap;gap:30px;justify-content:center;margin-top:60px}
+.lgrid{position:absolute;left:0;right:0;top:100px;bottom:20px;display:flex;flex-wrap:wrap;gap:30px;justify-content:center;align-content:center}
 .lg{display:flex;flex-direction:column;align-items:center;gap:20px;width:330px;background:var(--card);border:2px solid var(--line);border-radius:24px;padding:40px 20px}
 .lg .logo{width:120px;height:120px}
 .lg .nm{font-weight:750;font-size:34px;text-align:center}
@@ -349,7 +349,7 @@ K.pct=(p,S)=>{const d=el('div','scene');const titles={line:'100 payments, fastes
   const bars=v.map((x,i)=>{const b=el('div','bar');b.style.left=(i*16.6)+'px';const hh=Math.min(1,x/top)*520;b.style.height=hh+'px';if(x>top){b.style.background='var(--red)';b.style.height='540px'}box.append(b);return b});
   const fmt=s=>s>=10?s.toFixed(0)+' s':(s*1000).toFixed(0)+' ms';
   const marks=(p.marks||[]).map((m,j)=>{const i=m.p-1;const mk=el('div','mk');const x=i*16.6+5;mk.style.left=x+'px';const hh=Math.min(540,Math.min(1,v[i]/top)*520+70);mk.style.height=hh+'px';
-    const c=m.p===50?'var(--grn)':m.p===95?'var(--amb)':'var(--red)';mk.style.background=c;const lb=el('div','ml',`p${m.p} · ${fmt(v[i])}`);lb.style.left=Math.min(1560,Math.max(140,x))+'px';lb.style.bottom=(hh+12+(m.p===99?50:0))+'px';lb.style.color=c;box.append(mk,lb);
+    const c=m.p===50?'var(--grn)':m.p===95?'var(--amb)':'var(--red)';mk.style.background=c;const lb=el('div','ml',`p${m.p} · ${fmt(v[i])}`);lb.style.left=Math.min(1560,Math.max(140,x))+'px';if(x>1200){lb.style.left=(x-14)+'px';lb.style.transform='translateX(-100%)'}/* tail labels sit left of their marker, clear of the tall bars */lb.style.bottom=(hh+12+(m.p===99?50:0))+'px';lb.style.color=c;box.append(mk,lb);
     const last=j===(p.marks.length-1);return [mk,lb,typeof m._t==='number'?m._t:(last?1.5:0),i]});
   let avg=null;if(p.avg){const mean=v.reduce((a,b)=>a+b,0)/v.length;avg=el('div');avg.style.cssText=`position:absolute;left:0;right:0;bottom:${Math.min(1,mean/top)*520}px;border-top:4px dashed var(--cy)`;
     avg.innerHTML=`<div style="position:absolute;left:10px;top:-52px;font:800 32px 'DejaVu Sans Mono',monospace;color:var(--cy)">average ${fmt(mean)} · "looks fine"</div><div style="position:absolute;right:-6px;top:-310px;font:800 30px Inter;color:var(--red);text-align:right">2 customers · 30 s each ↑</div>`;box.append(avg)}
@@ -399,7 +399,9 @@ function mockView(name){const line=(c,o)=>`<svg width="100%" height="260" viewBo
   if(name==='Dashboards')return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">${['Payment success %','p95 latency by bank','Errors / min','Queue depth'].map((t,i)=>`<div class="tile" style="padding:16px 20px"><div class="k">${t}</div>${line(['#4ade80','#fbbf24','#ff5b6e','#6aa8ff'][i],30+i*8)}</div>`).join('')}</div>`;
   if(name==='Notebooks')return `<div class="tile" style="font:600 24px 'DejaVu Sans Mono',monospace;color:#aeb7cc;line-height:1.7"><div style="color:var(--cy)">▸ query</div>fetch logs | filter severity == "ERROR" and service == "bank-conn" | summarize count(), by: bin(timestamp, 1m)</div><div class="tile" style="margin-top:20px">${line('#ff5b6e',50)}</div><div class="tile" style="margin-top:20px;font:600 24px Inter;color:#aeb7cc">Note: errors start 14:02, only bank_a. Check connector timeout.</div>`;
   if(name==='Alerts')return ['Payment success rate below SLO · payments','p95 latency high · bank-connector','Disk 92% · log-volume-2'].map((t,i)=>`<div class="tile" style="margin-bottom:18px;display:flex;align-items:center;gap:20px"><span style="width:18px;height:18px;border-radius:50%;background:${['var(--red)','var(--amb)','var(--amb)'][i]}"></span><span style="font:700 30px Inter">${t}</span></div>`).join('');
-  if(name==='Workflows')return `<div class="tile" style="font:700 30px Inter">On problem → wait 5 min → still high? → restart service → notify on-call</div>`;
+  if(name==='Workflows'){const st=[['Trigger','CPU > 90% · payments','var(--red)'],['Wait','5 minutes','var(--amb)'],['Check','still high?','var(--amb)'],['Action','restart service','var(--cy)'],['Notify','on-call channel','var(--grn)']];
+    return `<div style="display:flex;align-items:center;gap:14px;margin-top:10px">${st.map(([a,b,c],i)=>`${i?'<span style="color:#3a4258;font:700 30px Inter">→</span>':''}<div class="tile" style="flex:1;padding:18px 18px;border-color:${c}"><div style="font:700 20px DejaVu Sans Mono,monospace;color:${c}">${a}</div><div style="font:650 24px Inter;margin-top:8px">${b}</div></div>`).join('')}</div>
+    <div style="margin-top:44px;font:600 22px Inter;color:#5d6580">Run history</div>${[['14:07','CPU 96% · restarted payments-7f · CPU back to 41%','var(--grn)','✓'],['Tue 03:12','CPU 93% · recovered by itself in 3 min · no action','#aeb7cc','–'],['Mon 22:40','CPU 98% · restarted payments-2c · ticket opened','var(--grn)','✓']].map(([t,x,c,m])=>`<div style="display:flex;gap:24px;padding:16px 6px;border-bottom:1px solid #1c2333;font:600 24px Inter;color:#aeb7cc"><span style="width:170px;white-space:nowrap;font-family:DejaVu Sans Mono,monospace;color:#5d6580">${t}</span><span style="color:${c};width:24px">${m}</span><span>${x}</span></div>`).join('')}`}
   return ''}
 
 /* ── two timelines (the reveal) ── */

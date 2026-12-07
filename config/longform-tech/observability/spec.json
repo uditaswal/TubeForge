@@ -8,9 +8,18 @@
  "language": "en-US",
  "speaking_rate": 1.0,
  "music": [
-  {"file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3", "licence": "Pixabay Content License (PoorArtistt), tier 1"},
-  {"file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_074bpm_0232s_04a246.mp3", "licence": "Pixabay Content License (PoorArtistt), tier 1"},
-  {"file": "pixabay_poorartistt-ambient-house-no-copyright_uplifting_high_123bpm_0240s_12c03a.mp3", "licence": "Pixabay Content License (PoorArtistt), tier 1"}
+  {
+   "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3",
+   "licence": "Pixabay Content License (PoorArtistt), tier 1"
+  },
+  {
+   "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_074bpm_0232s_04a246.mp3",
+   "licence": "Pixabay Content License (PoorArtistt), tier 1"
+  },
+  {
+   "file": "pixabay_poorartistt-ambient-house-no-copyright_uplifting_high_123bpm_0240s_12c03a.mp3",
+   "licence": "Pixabay Content License (PoorArtistt), tier 1"
+  }
  ],
  "sfx_dir": "data/longform-tech/sfx",
  "board_style": "Hand-drawn whiteboard marker illustration on a clean bright white board, confident black and deep-blue marker lines with one coral-red accent, friendly simple explainer sketch, generous empty margins on every side, landscape 3:2, crisp high-resolution lines. Absolutely no text, no letters, no numbers, no labels, no logos.",
@@ -26,5 +35,42 @@
   "parcel_tracking": "A parcel's journey: a box picked up by a courier, a warehouse hub, a delivery van, and a house door, connected by a dotted path with checkpoints.",
   "sampling_gate": "A turnstile gate letting only one small figure through from a long queue of figures; one figure with a red cross badge is turned away at the gate."
  },
- "description_extra": "Sound effects made with Earshot (free to use). Logos are trademarks of their owners, shown for identification (Simple Icons, CC0 data). Grafana dashboard screenshot: VulcanSphere, CC0, Wikimedia Commons."
+ "description_extra": "Sound effects made with Earshot (free to use). Logos are trademarks of their owners, shown for identification (Simple Icons, CC0 data). Grafana dashboard screenshot: VulcanSphere, CC0, Wikimedia Commons.",
+ "thumbnail": {
+  "line1": "WHY DID IT",
+  "line2": "FAIL?",
+  "amount": "₹4,999",
+  "spans": [
+   [
+    "gateway",
+    0.0,
+    0.98,
+    "blu"
+   ],
+   [
+    "payments",
+    0.04,
+    0.92,
+    "blu"
+   ],
+   [
+    "fraud",
+    0.08,
+    0.06,
+    "grn"
+   ],
+   [
+    "bank-conn",
+    0.16,
+    0.82,
+    "red"
+   ],
+   [
+    "ledger",
+    0.0,
+    0.0,
+    "blu"
+   ]
+  ]
+ }
 }

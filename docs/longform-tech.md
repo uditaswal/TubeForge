@@ -21,6 +21,7 @@ This reopens "landscape" (frozen in HANDOFF) for this pipeline only.
 | `src/tubeforge/rendering/tech/longform_kit.html` | 1920×1080 scene kit (all `K.*` builders), audio-reactive bars and glow |
 | `src/tubeforge/rendering/tech/frames.py` | Shared with Shorts: Chromium screenshots → ffmpeg (size/start/end aware) |
 | `scripts/longform_tech/make.py` | Stage runner (the repeatable recipe, no hand-coding per video) |
+| `scripts/longform_tech/thumbnail.py` | 1280×720 thumbnail from spec `thumbnail` (headline, amount, waterfall spans); no paid calls |
 | `scripts/longform_tech/dry_run.py` | Free preview: estimated timing → one still per beat + contact sheet |
 | `assets/longform-tech/logos/*.svg` | Simple Icons 16.40.0 (CC0 data; trademarks belong to owners), `LICENSE.json` |
 | `assets/longform-tech/shots/` | Real screenshots that are free to reuse (CC0 Grafana, Wikimedia Commons), credited on screen |
@@ -44,7 +45,7 @@ Outputs in the work dir: `voice.wav`, `timeline.json`, `captions.srt` (upload to
 ## Script format (`script.lf`)
 ```
 ## c02 | Logs from zero              ← chapter id | title (chapter banner + YouTube chapter)
-@code {"title":"logger.js","lang":"js","code":"...","hl":[{"line":4,"at":"error"}],"sfx":{"error":"error"}}
+@code {"title":"logger.js","lang":"js","code":"...","hl":[[4,"error"]],"sfx":{"error":"error"}}   ← hl: [line, spoken word]
 Narration until a blank line. [pause short] [pause] [pause long] become 0.35/0.7/1.2 s silences.
 ```
 - `"at":"word"` anywhere in the params: the reveal happens when that word is spoken. Python resolves it to `_t` (or `_ts` for lists) in seconds from the scene start.
@@ -68,7 +69,11 @@ options reveal/path/pulse/q/token/broken/async), pct (p50/p95/p99/avg), explode,
 - **Always do a dry run before voicing.** The first dry run caught three things a paid render would have shipped:
   - item text overwritten by cue times (`t` collision, now `_t`);
   - overlapping flow boxes;
-  - flow nodes not named aloud staying hidden while the pulse crossed them.
+  - flow nodes not named aloud staying hidden while the pulse crossed them (the pulse now travels as each node is named);
+  - images captured before they decoded (`ready()` now preloads every art/shot/logo file);
+  - thin mock panels, colliding tail percentile labels and top-heavy logo grids (fixed in the kit).
+- The quality gate reads the x264 CRF from the stream: mostly-black explainer frames encode at 2–3 Mbps at CRF 16, which is fine.
+- earshot's listening models (torch) are not installed on this host; measure the mix instead and ask the operator to listen.
 - Process hygiene: one heavy job at a time; Chromium profiles go under `$TMPDIR`. Check `pgrep -af 'chromium|ffmpeg'` before stopping.
 
 ## Cost
