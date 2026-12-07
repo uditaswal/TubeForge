@@ -1,0 +1,25 @@
+{
+ "videos": [
+  {
+   "path": "data/series/mahabharata/ep07/final.mp4",
+   "title": "महाभारत कथा भाग 7: भीष्म के बाद कुरु राजगद्दी पर कौन बैठा?",
+   "language": "hi",
+   "description_file": "data/series/mahabharata/ep07_music2/credits.txt",
+   "notes": "Series pipeline, 7 Dec 2026: new episode 7. Source: K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections CI (101). Chirp 3 HD Hindi voice, Codex-drawn stills, depth-parallax video, licensed music mix (Nu Flute, Big Drumming, Curtain Rises etc.). Technical QA PASS; caption-drift check skipped; nobody has listened/reviewed yet. Unpublished review copy."
+  },
+  {
+   "path": "data/series/mahabharata/ep08/final.mp4",
+   "title": "महाभारत कथा भाग 8: भीष्म काशी के स्वयंवर से तीन राजकुमारियों को क्यों ले गए?",
+   "language": "hi",
+   "description_file": "data/series/mahabharata/ep08_music2/credits.txt",
+   "notes": "Series pipeline, 7 Dec 2026: new episode 8. Source: K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections CII (102). Chirp 3 HD Hindi voice, Codex-drawn stills, depth-parallax video, licensed music mix (Nu Flute, Big Drumming, Curtain Rises etc.). Technical QA PASS; caption-drift check skipped; nobody has listened/reviewed yet. Unpublished review copy."
+  },
+  {
+   "path": "data/series/mahabharata/ep09/final.mp4",
+   "title": "महाभारत कथा भाग 9: अंबा ने भीष्म से क्या कहा, और सत्यवती ने क्या माँगा?",
+   "language": "hi",
+   "description_file": "data/series/mahabharata/ep09_music2/credits.txt",
+   "notes": "Series pipeline, 7 Dec 2026: new episode 9. Source: K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections CII-CIII (102-103). Chirp 3 HD Hindi voice, Codex-drawn stills, depth-parallax video, licensed music mix (Nu Flute, Big Drumming, Curtain Rises etc.). Technical QA PASS; caption-drift check skipped; nobody has listened/reviewed yet. Unpublished review copy."
+  }
+ ]
+}

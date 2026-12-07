@@ -1,4 +1,8 @@
 """Focused tests for the second music pass: plan structure, anchors, the Discovery Hit loop and the fades (synthetic signals, no media files)."""
+import json
+import shutil
+import subprocess
+
 import numpy as np
 import pytest
 
@@ -93,3 +97,18 @@ def test_credits_text_contains_only_cc_by_blocks(monkeypatch):
     assert text.startswith('"A" Kevin MacLeod') and 'Pixabay' not in text and text.endswith('\n')
     assert m.credits_text(['b']) == ''
 
+
+
+@pytest.mark.skipif(shutil.which('ffmpeg') is None or shutil.which('ffprobe') is None, reason='ffmpeg/ffprobe missing')
+def test_mux_fit(tmp_path):
+    video, wav, dst = (tmp_path / name for name in ('source.mp4', 'source.wav', 'final.mp4'))
+    subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=size=64x64:rate=25:duration=1',
+                    '-f', 'lavfi', '-i', 'sine=frequency=440:duration=1', '-c:v', 'mpeg4', '-c:a', 'aac',
+                    '-shortest', str(video)], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-i', str(video), '-vn', str(wav)], check=True)
+    m.mux_fit(video, wav, dst, tmp_path)
+    streams = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_streams', '-of', 'json', str(dst)],
+                                        check=True, capture_output=True, text=True).stdout)['streams']
+    assert sorted(s['codec_type'] for s in streams) == ['audio', 'video']
+    with pytest.raises(FileExistsError):
+        m.mux_fit(video, wav, dst, tmp_path)

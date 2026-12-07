@@ -1,0 +1,141 @@
+{
+ "series": "mahabharata",
+ "episode": 7,
+ "title": "भीष्म के बाद कुरु राजगद्दी पर कौन बैठा?",
+ "source": "K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections CI (101)",
+ "thumbnail": {
+  "headline_devanagari": "कुरु राजगद्दी",
+  "headline_roman": "Kuru rajgaddi",
+  "still_id": "s5"
+ },
+ "lines": [
+  "भीष्म ने सिंहासन छोड़ा, तो कुरु वंश का भविष्य सत्यवती के दो पुत्रों पर आ टिका।",
+  "शंतनु और सत्यवती के पहले पुत्र हुए चित्रांगद, और फिर विचित्रवीर्य।",
+  "विचित्रवीर्य के बड़े होने से पहले ही राजा शंतनु स्वर्ग सिधार गए।",
+  "सत्यवती की आज्ञा से भीष्म ने चित्रांगद को राजा बनाया। उसने सब राजाओं को हरा दिया, और किसी को अपने बराबर नहीं माना।",
+  "तब उसी नाम के गंधर्वराज ने उसे युद्ध के लिए ललकारा।",
+  "सरस्वती के किनारे कुरुक्षेत्र में तीन वर्ष तक युद्ध चला, और गंधर्व ने चित्रांगद का वध कर दिया।",
+  "भीष्म ने भाई का अंतिम संस्कार किया, और छोटे विचित्रवीर्य को राजगद्दी पर बिठाया।",
+  "जब विचित्रवीर्य बड़े हुए, तो भीष्म को उनके विवाह की चिंता हुई। नेक्स्ट पार्ट में देखें।"
+ ],
+ "captions": [
+  [
+   "Bhishm ne sinhasan|chhoda, tab Kuru vansh",
+   "ka bhavishya Satyavati|ke do putron par aa",
+   "tika."
+  ],
+  [
+   "Shantanu aur Satyavati|ke pehle putra hue",
+   "Chitrangad, aur phir|Vichitravirya."
+  ],
+  [
+   "Vichitravirya ke bade|hone se pehle hi raja",
+   "Shantanu swarg sidhar|gaye."
+  ],
+  [
+   "Satyavati ki agya se|Bhishm ne Chitrangad ko",
+   "raja banaya. Usne sab|rajaon ko hara diya, aur",
+   "kisi ko apne barabar|nahi maana."
+  ],
+  [
+   "Tab usi naam ke|gandharvaraj ne usse",
+   "yuddh ke liye lalkara."
+  ],
+  [
+   "Saraswati ke kinare|Kurukshetra mein teen",
+   "varsh tak yuddh chala,|aur gandharv ne",
+   "Chitrangad ka vadh kar|diya."
+  ],
+  [
+   "Bhishm ne bhai ka antim|sanskar kiya, aur chhote",
+   "Vichitravirya ko|rajgaddi par bithaya."
+  ],
+  [
+   "Jab Vichitravirya bade|hue, Bhishm ko unke",
+   "vivah ki chinta hui.|Next part mein dekhe."
+  ]
+ ],
+ "stills": [
+  {
+   "id": "s1",
+   "lines": [
+    0,
+    1
+   ],
+   "prompt": "{shantanu} and {satyavati} seated together in a Hastinapura palace chamber holding two infant sons, golden lamplight, tender and hopeful, a richly carved cradle nearby"
+  },
+  {
+   "id": "s2",
+   "lines": [
+    2
+   ],
+   "prompt": "aged {shantanu} lying on a royal bed at dusk, {satyavati} and {bhishma} beside him with bowed heads, an oil lamp burning, quiet sorrow"
+  },
+  {
+   "id": "s3",
+   "lines": [
+    3
+   ],
+   "prompt": "{bhishma} placing the gold crown on the head of young {chitrangada} in the Hastinapura court, priests chanting, ministers bowing, proud ceremonial light"
+  },
+  {
+   "id": "s4",
+   "lines": [
+    4
+   ],
+   "prompt": "a radiant gandharva king descending from the sky on a chariot of light to challenge {chitrangada} on an open plain, warriors watching in awe, dramatic sky"
+  },
+  {
+   "id": "s5",
+   "lines": [
+    5
+   ],
+   "prompt": "{chitrangada} and the gandharva king locked in a fierce duel with bows on the banks of the Saraswati river, arrows filling the sky, dust and fire, dramatic wide shot"
+  },
+  {
+   "id": "s6",
+   "lines": [
+    6
+   ],
+   "prompt": "{bhishma} lifting the boy {vichitravirya} onto the Kuru throne, ministers bowing, {satyavati} watching with grief and resolve, solemn palace hall"
+  },
+  {
+   "id": "s7",
+   "lines": [
+    7
+   ],
+   "prompt": "{bhishma} standing at a palace window at dawn looking toward distant temple spires of Varanasi, a messenger kneeling, a grown young {vichitravirya} in the background"
+  }
+ ],
+ "music": {
+  "bed": {
+   "licensed": "nu-flute"
+  },
+  "climax": {
+   "licensed": "big-drumming"
+  },
+  "end_theme": {
+   "licensed": "the-curtain-rises"
+  }
+ },
+ "cues": [
+  {
+   "line": 2,
+   "kind": "silence"
+  },
+  {
+   "line": 4,
+   "kind": "riser"
+  },
+  {
+   "line": 5,
+   "kind": "impact"
+  },
+  {
+   "line": 6,
+   "kind": "bell"
+  }
+ ],
+ "voice": "hi-IN-Chirp3-HD-Enceladus",
+ "words": 121
+}

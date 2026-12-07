@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -185,6 +186,31 @@ def fit_encoded(mastered, mp3, tmp):
     return ma.measure_encoded(mp3)
 
 
+def mux_fit(video, wav, dst, tmp):
+    """Mux and measure AAC, applying up to three measured corrections."""
+    dst = Path(dst)
+    if dst.exists():
+        raise FileExistsError(f'refusing to overwrite {dst}')
+    current = Path(wav)
+    candidate = Path(tmp) / 'mux_candidate.mp4'
+    for attempt in range(4):
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(video), '-i', str(current),
+                        '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac',
+                        '-b:a', '192k', '-shortest', str(candidate)], check=True)
+        lufs, peak = ma.measure_encoded(candidate)
+        if (-15 <= lufs <= -13.2 and peak <= -1.6) or attempt == 3:
+            break
+        fitted = Path(tmp) / f'mux_fitted_{attempt}.wav'
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(current), '-af',
+                        f'volume={-14.5 - lufs:.2f}dB,alimiter=limit=0.75:attack=5:release=60:level=disabled',
+                        '-c:a', 'pcm_s24le', str(fitted)], check=True)
+        current = fitted
+    with dst.open('xb') as out, candidate.open('rb') as src:
+        shutil.copyfileobj(src, out)
+    print(f'mp4: {lufs:.1f} LUFS / {peak:.2f} dBTP', flush=True)
+    return lufs, peak
+
+
 def credits_text(used):
     blocks = []
     for track_id in used:
@@ -199,6 +225,7 @@ def main(argv=None):
     p.add_argument('episode', type=Path)
     p.add_argument('--out-dir', type=Path)
     p.add_argument('--dry-run', action='store_true')
+    p.add_argument('--mux', type=Path, metavar='VIDEO_PATH')
     a = p.parse_args(argv)
     ep = load_episode(a.episode)
     n_ep = int(ep.data['episode'])
@@ -227,7 +254,7 @@ def main(argv=None):
     result = result + stems
     out_dir.mkdir(parents=True, exist_ok=True)
     targets = [out_dir / n for n in ('final_new.wav', 'final_new.mp3', 'music_plan.json', 'credits.txt')]
-    if any(t.exists() for t in targets):
+    if any(t.exists() for t in targets) or (a.mux and (out_dir / 'final_new.mp4').exists()):
         raise FileExistsError(f'refusing to overwrite outputs in {out_dir}')
     with tempfile.TemporaryDirectory(prefix='music2-') as tmp:
         raw, mastered, mp3 = (Path(tmp) / n for n in ('raw.wav', 'mastered.wav', 'new.mp3'))
@@ -244,6 +271,9 @@ def main(argv=None):
         for source, target in ((mastered, targets[0]), (mp3, targets[1])):
             with target.open('xb') as dst, source.open('rb') as src:
                 dst.write(src.read())
+        if a.mux:
+            mp4_lufs, mp4_peak = mux_fit(a.mux, targets[0], out_dir / 'final_new.mp4', tmp)
+            document['measured'].update(mp4_lufs=mp4_lufs, mp4_true_peak_dbtp=mp4_peak)
         targets[2].open('x', encoding='utf-8').write(json.dumps(document, indent=1, ensure_ascii=False, default=str))
         targets[3].open('x', encoding='utf-8').write(credits_text(used))
     print(json.dumps({'episode': n_ep, 'mp3_lufs': lufs, 'mp3_tp': peak, 'wav_lufs': wav_lufs, 'wav_tp': wav_peak, 'tracks': used}))
