@@ -6,6 +6,7 @@ folder that is removed afterwards (AGENTS.md, process hygiene).
 from __future__ import annotations
 
 import json
+import html
 import shutil
 import subprocess
 from pathlib import Path
@@ -15,12 +16,18 @@ FONT = Path(__file__).resolve().parents[1] / "shorts" / "fonts" / "Inter-Variabl
 CHROMIUM = "/usr/bin/chromium"
 
 
-def stage_page(page: Path, work: Path, name: str) -> Path:
-    """Copy a page and the font next to the generated art, so relative ``art/..`` and font URLs resolve."""
+def stage_page(page: Path, work: Path, name: str, tokens: dict[str, str] | None = None) -> Path:
+    """Copy a page and the font next to the generated art, so relative ``art/..`` and font URLs resolve.
+
+    ``tokens`` fills ``{{NAME}}`` placeholders (the channel brand and topic label); values are HTML-escaped.
+    """
     work.mkdir(parents=True, exist_ok=True)
     shutil.copy(FONT, work / "Inter-Variable.ttf")
     target = work / name
-    shutil.copy(page, target)
+    text = page.read_text(encoding="utf-8")
+    for key, value in (tokens or {}).items():
+        text = text.replace("{{" + key + "}}", html.escape(value, quote=True))
+    target.write_text(text, encoding="utf-8")
     return target
 
 

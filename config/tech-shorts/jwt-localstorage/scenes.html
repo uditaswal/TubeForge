@@ -5,7 +5,7 @@
 html,body{width:1080px;height:1920px;background:var(--bg);overflow:hidden;font-family:Inter,sans-serif;color:var(--tx)}
 #bg{position:absolute;inset:0;background:radial-gradient(900px 700px at 80% 10%,#16264d55,transparent),radial-gradient(900px 800px at 10% 80%,#0f3b4a44,transparent)}
 #grid{position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:60px 60px}
-#tag{position:absolute;left:64px;top:96px;font:600 30px 'DejaVu Sans Mono',monospace;color:var(--cy);letter-spacing:.12em}
+#tag{text-transform:uppercase;position:absolute;left:64px;top:96px;font:600 30px 'DejaVu Sans Mono',monospace;color:var(--cy);letter-spacing:.12em}
 #prog{position:absolute;left:0;top:0;height:8px;background:var(--cy);width:0}
 .scene{position:absolute;zoom:1.32;left:calc(60px/1.32);right:calc(60px/1.32);top:calc(190px/1.32);height:calc(1140px/1.32);display:flex;flex-direction:column;justify-content:center;opacity:0}
 .in{opacity:0;transform:translateY(28px)}
@@ -28,7 +28,7 @@ img.art.small{left:150px;top:30px;width:780px;height:1160px;-webkit-mask-image:r
 #cap span.now{color:var(--cy)}#cap span.done{color:#fff}
 #foot{position:absolute;left:64px;bottom:330px;font:500 28px Inter;color:var(--mut)}
 </style></head><body>
-<div id="bg"></div><div id="grid"></div><div id="prog"></div><div id="tag">TUBEFORGE · WEB SECURITY</div>
+<div id="bg"></div><div id="grid"></div><div id="prog"></div><div id="tag">{{BRAND}} · {{TOPIC}}</div>
 
 <img class="art" data-scene="0" data-o0="1" data-o1="1" src="art/hook.png"><img class="art small" data-scene="5" data-o0=".95" data-o1=".32" data-at="3.2" src="art/vault.png"><img class="art" data-scene="9" data-o0=".8" data-o1=".8" style="top:-300px;height:1500px" src="art/close.png">
 <!-- 1 hook -->
@@ -142,7 +142,6 @@ img.art.small{left:150px;top:30px;width:780px;height:1160px;-webkit-mask-image:r
   <span class="chip in" data-in="1.4">localStorage</span><span class="chip in" data-in="1.9">cookie</span><span class="chip in" data-in="2.4">memory</span></div>
  <div class="h2 in mut" data-in="3.0" style="margin-top:50px">Where does your token live?</div>
 </div>
-<div id="foot">Idea source: “Stop Storing JWTs in localStorage” · Time To Program</div>
 <div id="cap"></div>
 <script>
 const ease=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
@@ -169,6 +168,5 @@ window.setT=function(t){
  const g=w[i].g; if(cap.dataset.g!=g){cap.dataset.g=g;cap.innerHTML=w.filter(x=>x.g===g).map((x,j)=>`<span data-i="${w.indexOf(x)}">${x.w}</span>`).join('')}
  cap.querySelectorAll('span').forEach(s=>{const n=+s.dataset.i;s.className=n<i?'done':(n===i&&t>=w[0].s?'now':'')});
  cap.style.opacity=(t>w[0].s-0.2&&t<TL.voice_end+0.3)?1:0;
- document.getElementById('foot').style.opacity=(k===SC.length-1?1:0);
 };
 </script></body></html>

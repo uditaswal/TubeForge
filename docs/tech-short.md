@@ -57,3 +57,8 @@ Short. The spec carries the file name and licence text; they are copied into the
 - Make it a dashboard job: a writer prompt profile + Batch `profile` (see how `illustrated` is wired: `pipeline/illustrated_local.py`, `batch_plans.py`), then flip `selectable` in the registry.
 - Real word alignment (`media/word_timing`) to replace the estimate; operator listening review of voice and music; compare two or three voices.
 - Publishing is untouched: imported entries are read-only and the publisher refuses reference jobs.
+
+## Header label and idea source (operator decision, 7 Dec 2026)
+- The top-left tag is `{{BRAND}} · {{TOPIC}}`, filled from the spec: `brand` (default **ProtoTech**, max 24 characters) and `topic` (default "Tech", max 32; e.g. "Web Security", "System Design", "Tech News"). Both are editable per Short in `spec.json`; pages use the `{{BRAND}}` / `{{TOPIC}}` placeholders (`frames.stage_page` escapes them).
+- The on-screen "Idea source: …" footer is removed: the video never names the source. The attribution line remains only in the spec `description` (YouTube text) and bundle metadata; remove it from the description too if the operator does not want it there.
+- Not done: a Studio/Settings field for the brand (spec edit only).

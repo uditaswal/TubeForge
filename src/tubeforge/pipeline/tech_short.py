@@ -34,6 +34,9 @@ ART_STYLE = ("Premium dark-mode tech illustration, deep navy background, crisp n
              "No text, no letters, no logos, no watermarks.")
 
 
+DEFAULT_BRAND = "ProtoTech"
+
+
 class TechShortError(ValueError):
     pass
 
@@ -52,6 +55,10 @@ class Spec:
         return self.data["lines"]
 
 
+def _tokens(spec: "Spec") -> dict[str, str]:
+    return {"BRAND": spec.data["brand"], "TOPIC": spec.data["topic"]}
+
+
 def load_spec(path: Path) -> Spec:
     path = Path(path).resolve()
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -64,6 +71,10 @@ def load_spec(path: Path) -> Spec:
         raise TechShortError("lines: 4-20 non-empty strings of at most 400 characters")
     if len(data["art"]) > MAX_IMAGES:
         raise TechShortError(f"at most {MAX_IMAGES} art prompts per Short")
+    for key, limit in (("brand", 24), ("topic", 32)):   # on-screen header "BRAND · TOPIC"; both editable per Short
+        value = data.setdefault(key, DEFAULT_BRAND if key == "brand" else "Tech")
+        if not isinstance(value, str) or not value.strip() or len(value) > limit:
+            raise TechShortError(f"{key}: a non-empty string of at most {limit} characters")
     for key in ("scenes", "thumb"):
         if not (path.parent / data[key]).is_file():
             raise TechShortError(f"{key} page {data[key]} is missing next to the spec")
@@ -290,7 +301,7 @@ def run(spec_path: Path, out: Path, *, music_roots: list[Path], stages: tuple[st
     timeline = json.loads((work / "timeline.json").read_text(encoding="utf-8"))
     if "art" in stages:
         log(f"art: {draw_art(spec, work / 'art', max_images=max_images)}")
-    page = frames.stage_page(spec.folder / spec.data["scenes"], work, "scenes.html")
+    page = frames.stage_page(spec.folder / spec.data["scenes"], work, "scenes.html", _tokens(spec))
     if "frames" in stages and not (work / "video.mp4").is_file():
         log(f"frames: {frames.render_frames(page, timeline, work / 'video.mp4', ffmpeg=ffmpeg)}")
     if "mux" in stages:
@@ -299,7 +310,7 @@ def run(spec_path: Path, out: Path, *, music_roots: list[Path], stages: tuple[st
         finish.mux(work / "video.mp4", work / "master.wav", work / "final.mp4", ffmpeg=ffmpeg)
         (work / "audio-report.json").write_text(json.dumps(report, indent=1, default=str), encoding="utf-8")
     if "thumbs" in stages:
-        frames.render_thumbnails(frames.stage_page(spec.folder / spec.data["thumb"], work, "thumb.html"), work)
+        frames.render_thumbnails(frames.stage_page(spec.folder / spec.data["thumb"], work, "thumb.html", _tokens(spec)), work)
     qa = {}
     if (work / "final.mp4").is_file():
         qa = check_final(work / "final.mp4", spec, timeline, ffmpeg=ffmpeg)

@@ -121,3 +121,23 @@ def test_registry_lists_it_as_a_cli_pipeline_on_the_shared_spine():
     assert tech.status == "cli only" and not tech.selectable and tech.batch_profile is None
     assert {"voice", "mix", "master", "finish"} <= set(tech.shared_stages)
     assert "tech" not in registry.batch_profiles()
+
+
+def test_header_brand_and_topic_are_editable_and_no_idea_source_on_screen(tmp_path):
+    from tubeforge.rendering.tech import frames
+    spec = ts.load_spec(Path("config/tech-shorts/jwt-localstorage/spec.json"))
+    assert (spec.data["brand"], spec.data["topic"]) == ("ProtoTech", "Web Security")
+    page = frames.stage_page(spec.folder / spec.data["scenes"], tmp_path, "scenes.html", {"BRAND": "ProtoTech", "TOPIC": "System <Design>"})
+    text = page.read_text(encoding="utf-8")
+    assert "ProtoTech · System &lt;Design&gt;" in text
+    assert "{{" not in text and "TUBEFORGE" not in text and "Idea source" not in text
+
+
+def test_brand_and_topic_are_validated(tmp_path):
+    data = json.loads(Path("config/tech-shorts/jwt-localstorage/spec.json").read_text(encoding="utf-8"))
+    data["topic"] = "x" * 40
+    folder = tmp_path / "s"
+    shutil.copytree("config/tech-shorts/jwt-localstorage", folder)
+    (folder / "spec.json").write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ts.TechShortError):
+        ts.load_spec(folder / "spec.json")
