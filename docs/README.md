@@ -44,3 +44,4 @@ Start with the [project README](../readme.md). Current operational guides are li
 - [Video direction review](video-direction-review.md) — advisory scene/channel context and local benchmark evidence
 
 - [Series production (work in progress)](series-production.md)
+- [Tech Short from a long video](tech-short.md) — Chirp 3 HD voice (Cloud TTS, not Gemini), Codex accent art, Chromium scenes, Generations import

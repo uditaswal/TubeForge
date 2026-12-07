@@ -1,7 +1,7 @@
 # Narration connectors: Google Chirp 3 HD and ElevenLabs
 
-Both are paid, optional and off unless a script or the app calls them. Code: `src/tubeforge/providers/voice/google_tts.py` (Gemini for Kahani,
-Chirp 3 HD via `synthesize_chirp`) and `src/tubeforge/providers/voice/elevenlabs_tts.py`. Nothing here has generated audio yet: the tests use
+**Chirp 3 HD on Cloud Text-to-Speech is the chosen Google voice (verified 7 Dec 2026, en-US and hi-IN); Gemini/Vertex is not used.** Both are paid, optional and off unless a script or the app calls them. Code: `src/tubeforge/providers/voice/google_tts.py` (Gemini for Kahani,
+Chirp 3 HD via `synthesize_chirp`) and `src/tubeforge/providers/voice/elevenlabs_tts.py`. Chirp 3 HD has generated real audio (7 Dec 2026, `tech-short.md`); the automated tests use
 stand-ins for both services.
 
 ## Environment variables (in `.env`, never printed)

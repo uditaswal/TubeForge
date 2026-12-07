@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Inter;src:url(Inter-Variable.ttf);font-weight:100 900}
+*{box-sizing:border-box;margin:0}
+:root{--bg:#0a0f1e;--red:#ff5d73;--cy:#5eead4}
+html,body{width:var(--w,1080px);height:var(--h,1920px);overflow:hidden}
+body{background:var(--bg);font-family:Inter,sans-serif;color:#fff;position:relative}
+body.land{--w:1280px;--h:720px}
+img{position:absolute;object-fit:cover;object-position:top;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}
+.p img{left:0;top:-40px;width:1080px;height:1500px}
+.land img{left:420px;top:-30px;width:860px;height:800px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 30%);mask-image:linear-gradient(90deg,transparent,#000 30%)}
+.t{position:absolute;display:flex;flex-direction:column;gap:30px}
+.p .t{left:64px;right:64px;top:1120px}
+.land .t{left:56px;top:150px;width:700px}
+.k{font:700 36px 'DejaVu Sans Mono',monospace;color:var(--cy);letter-spacing:.14em}
+h1{font-weight:900;line-height:.95;letter-spacing:-.035em;text-shadow:0 6px 30px #000}
+.p h1{font-size:146px}.land h1{font-size:118px}
+h1 em{font-style:normal;color:var(--red)}
+.ok{align-self:flex-start;background:#0e2a1c;border:3px solid #4ade80;color:#4ade80;border-radius:22px;padding:16px 30px;font:800 46px Inter}
+.land .ok{font-size:40px}
+</style></head><body class="p"><img src="art/hook.png"><div class="t"><div class="k">JWT · MERN SECURITY</div><h1>STOP USING <em>localStorage</em></h1><div class="ok">✓ use an HttpOnly cookie</div></div>
+<script>if(location.hash==='#land'){document.body.className='land'}</script></body></html>

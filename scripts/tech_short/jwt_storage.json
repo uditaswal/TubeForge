@@ -1,0 +1,19 @@
+{
+ "slug": "jwt-localstorage",
+ "title": "Stop Storing JWTs in localStorage",
+ "source": {"url": "https://youtu.be/7Nn7q5G11jk", "title": "Stop Storing JWTs in localStorage (Do This Instead)", "channel": "Time To Program", "evidence": "operator-pasted transcript, 7 Dec 2026"},
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "lines": [
+  "Your login token is probably sitting in the easiest place on the page to steal.",
+  "Most MERN tutorials save the JWT in localStorage. It works, it survives a refresh, and it's one line of code.",
+  "But localStorage isn't private to your code. It's private to your website. Every npm package, analytics script and chat widget can read it.",
+  "In September twenty twenty-five, attackers hijacked popular npm packages like Chalk and Debug, and ran their code inside users' browsers.",
+  "And a JWT isn't stored on the server. So a stolen copy keeps working for days. Logging out only deletes your copy, not theirs.",
+  "The fix starts with an HttpOnly cookie. JavaScript can't read it at all. Add Secure for HTTPS, and SameSite to block forged requests.",
+  "Then split the token in two. A fifteen minute access token, kept in memory. And a seven day refresh token, locked inside that cookie.",
+  "Rotate the refresh token on every use. If an old one ever comes back, someone stole it, so end every session.",
+  "Same site app? One HttpOnly cookie is enough. Mobile clients too? Use two tokens. localStorage is only fine for a throwaway prototype.",
+  "The question isn't whether your token works. It's who else can pick it up. So, where does yours live?"
+ ]
+}

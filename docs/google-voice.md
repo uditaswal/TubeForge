@@ -1,5 +1,7 @@
 # Google voice (connector and choice), 4 Dec 2026
 
+> **Read first (7 Dec 2026):** the operator's voice is **Google Cloud Text-to-Speech Chirp 3 HD** (`texttospeech.googleapis.com`), not the Gemini/Vertex path described below. The key works against it (voices listed, English and Hindi audio synthesized). The Gemini sections below are history; the 403 about `aiplatform.googleapis.com` does not apply to Chirp. See `tech-short.md` and `tts-connectors.md`.
+
 Optional, paid, off by default. The free local Kokoro voice stays the default until you choose otherwise. **Nothing here has been run against Google yet**: the project's key is not set and the
 Text-to-Speech API is not enabled (plan T12). Every behaviour below is covered by tests against stand-ins for Google, not by a live call.
 

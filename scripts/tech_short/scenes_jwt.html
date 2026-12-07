@@ -1,0 +1,174 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Inter;src:url(Inter-Variable.ttf);font-weight:100 900}
+:root{--bg:#0a0f1e;--card:#121a30;--line:#24304f;--tx:#e8edf9;--mut:#8b97b8;--cy:#5eead4;--red:#ff5d73;--grn:#4ade80;--amb:#fbbf24}
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1920px;background:var(--bg);overflow:hidden;font-family:Inter,sans-serif;color:var(--tx)}
+#bg{position:absolute;inset:0;background:radial-gradient(900px 700px at 80% 10%,#16264d55,transparent),radial-gradient(900px 800px at 10% 80%,#0f3b4a44,transparent)}
+#grid{position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:60px 60px}
+#tag{position:absolute;left:64px;top:96px;font:600 30px 'DejaVu Sans Mono',monospace;color:var(--cy);letter-spacing:.12em}
+#prog{position:absolute;left:0;top:0;height:8px;background:var(--cy);width:0}
+.scene{position:absolute;zoom:1.32;left:calc(60px/1.32);right:calc(60px/1.32);top:calc(190px/1.32);height:calc(1140px/1.32);display:flex;flex-direction:column;justify-content:center;opacity:0}
+.in{opacity:0;transform:translateY(28px)}
+.h1{font-weight:800;font-size:92px;line-height:1.02;letter-spacing:-.02em}
+.h2{font-weight:700;font-size:58px;line-height:1.1}
+.mut{color:var(--mut)}.cy{color:var(--cy)}.red{color:var(--red)}.grn{color:var(--grn)}.amb{color:var(--amb)}
+.card{background:var(--card);border:2px solid var(--line);border-radius:28px;padding:36px}
+.mono{font-family:'DejaVu Sans Mono',monospace}
+.code{font:600 44px/1.45 'DejaVu Sans Mono',monospace;white-space:pre}
+.chip{display:inline-block;border:2px solid var(--line);background:#0e1730;border-radius:18px;padding:18px 26px;font:700 36px 'DejaVu Sans Mono',monospace;transition:none}
+.chip.on{border-color:var(--red);color:var(--red);background:#2a1020}
+.chip.ok.on{border-color:var(--grn);color:var(--grn);background:#0e2a1c}
+.bar{height:34px;border-radius:17px;background:#1a2542;overflow:hidden}.bar>i{display:block;height:100%;width:0}
+img.art{position:absolute;left:0;top:0;width:1080px;height:1380px;object-fit:cover;object-position:top;opacity:0;transform-origin:50% 0;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+img.art.small{left:150px;top:30px;width:780px;height:1160px;-webkit-mask-image:radial-gradient(closest-side,#000 60%,transparent);mask-image:radial-gradient(closest-side,#000 60%,transparent)}
+.h1{text-shadow:0 4px 24px #000}
+.scene.low{justify-content:flex-end}
+#cap{position:absolute;left:56px;right:56px;top:1368px;height:210px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:6px 16px;font-weight:800;font-size:68px;line-height:1.12;text-align:center}
+#cap span{color:#c9d3ee;text-shadow:0 4px 18px #000}
+#cap span.now{color:var(--cy)}#cap span.done{color:#fff}
+#foot{position:absolute;left:64px;bottom:330px;font:500 28px Inter;color:var(--mut)}
+</style></head><body>
+<div id="bg"></div><div id="grid"></div><div id="prog"></div><div id="tag">TUBEFORGE · WEB SECURITY</div>
+
+<img class="art" data-scene="0" data-o0="1" data-o1="1" src="art/hook.png"><img class="art small" data-scene="5" data-o0=".95" data-o1=".32" data-at="3.2" src="art/vault.png"><img class="art" data-scene="9" data-o0=".8" data-o1=".8" style="top:-300px;height:1500px" src="art/close.png">
+<!-- 1 hook -->
+<div class="scene low" id="s1">
+ <div class="h1 in" data-in=".15" style="font-size:92px">Your login token is <span class="red">easy to steal.</span></div>
+ <div class="chip in on" data-in="2.2" style="margin-top:44px;font-size:34px;align-self:flex-start">⚠ any script on the page can read it</div>
+</div>
+<!-- 2 setItem -->
+<div class="scene" id="s2">
+ <div class="h2 in" data-in=".1">The tutorial way</div>
+ <div class="card in" data-in=".4" style="margin-top:40px"><div class="code" data-type="0.9:26">localStorage.setItem(
+  "token", jwt)</div></div>
+ <div style="margin-top:56px;display:flex;flex-direction:column;gap:26px">
+  <div class="h2 in grn" data-in="3.4">✓ one line of code</div>
+  <div class="h2 in grn" data-in="4.6">✓ survives a refresh</div>
+  <div class="h2 in grn" data-in="5.8">✓ it just works</div>
+ </div>
+</div>
+<!-- 3 who can read -->
+<div class="scene" id="s3">
+ <div class="h2 in" data-in=".1">Private to your <span class="cy">website</span>, not your code</div>
+ <div class="card in" data-in=".5" style="margin-top:40px;padding:30px">
+  <div class="mono mut" style="font-size:28px">scripts running on your page</div>
+  <div style="display:flex;flex-wrap:wrap;gap:18px;margin-top:22px">
+   <span class="chip ok in on" data-in=".9" style="">your code</span>
+   <span class="chip in" data-in="2.4" data-flip="3.4">npm packages</span>
+   <span class="chip in" data-in="3.0" data-flip="4.4">analytics</span>
+   <span class="chip in" data-in="3.6" data-flip="5.4">chat widget</span>
+  </div>
+  <div class="code in" data-in="6.2" style="margin-top:34px;font-size:34px;color:var(--red)">localStorage.getItem("token")</div>
+ </div>
+ <div class="h2 in mut" data-in="7.4" style="margin-top:44px">No prompt. No warning.</div>
+</div>
+<!-- 4 npm -->
+<div class="scene" id="s4">
+ <div class="h2 in" data-in=".1">Sept 2025: <span class="red">npm hijack</span></div>
+ <div class="card in" data-in=".5" style="margin-top:44px">
+  <div class="code" style="font-size:40px"><span class="mut">$</span> npm install</div>
+  <div class="code in" data-in="1.6" style="font-size:40px;margin-top:10px">+ chalk&nbsp;&nbsp;&nbsp;<span class="mut">billions / week</span></div>
+  <div class="code in" data-in="2.6" style="font-size:40px">+ debug&nbsp;&nbsp;&nbsp;<span class="mut">billions / week</span></div>
+ </div>
+ <div class="card in" data-in="4.6" style="margin-top:34px;border-color:var(--red);background:#2a1020">
+  <div class="h2 red">Malicious code ran inside users' browsers</div>
+ </div>
+ <div class="h2 in" data-in="7.0" style="margin-top:44px">You wrote <span class="cy">zero</span> bad lines.</div>
+</div>
+<!-- 5 stolen copy -->
+<div class="scene" id="s5">
+ <div class="h2 in" data-in=".1">A JWT is a hotel key card</div>
+ <div class="card in" data-in=".6" style="margin-top:40px">
+  <div class="mono mut" style="font-size:30px">token lifetime: 7 days</div>
+  <div class="bar" style="margin-top:20px"><i data-grow="1.2,2.4" style="background:var(--cy)"></i></div>
+  <div class="mono" style="margin-top:44px;font-size:34px">your copy</div>
+  <div class="bar" style="margin-top:12px"><i data-grow="2.6,4" style="background:var(--mut)"></i></div>
+  <div class="mono red in" data-in="4.4" style="font-size:32px;margin-top:10px">logout → deleted</div>
+  <div class="mono" style="margin-top:34px;font-size:34px">attacker's copy</div>
+  <div class="bar" style="margin-top:12px"><i data-grow="2.6,6.2" style="background:var(--red)"></i></div>
+  <div class="mono red in" data-in="6.4" style="font-size:32px;margin-top:10px">still valid for days</div>
+ </div>
+</div>
+<!-- 6 cookie flags -->
+<div class="scene low" id="s6">
+ <div class="h2 in" data-in=".1">The fix: <span class="cy">HttpOnly</span> cookie</div>
+ <div class="card in" data-in=".5" style="margin-top:36px"><div class="code" style="font-size:38px">document.cookie
+<span class="grn in" data-in="1.8">→ ""  (invisible to JS)</span></div></div>
+ <div style="margin-top:40px;display:flex;flex-direction:column;gap:22px">
+  <div class="card in" data-in="3.4" style="padding:26px 34px"><span class="chip ok on" style="margin-right:18px">HttpOnly</span><span class="h2" style="font-size:46px">JS can't read it</span></div>
+  <div class="card in" data-in="5.0" style="padding:26px 34px"><span class="chip ok on" style="margin-right:18px">Secure</span><span class="h2" style="font-size:46px">HTTPS only</span></div>
+  <div class="card in" data-in="6.6" style="padding:26px 34px"><span class="chip ok on" style="margin-right:18px">SameSite</span><span class="h2" style="font-size:40px">blocks forgery</span></div>
+ </div>
+</div>
+<!-- 7 two tokens -->
+<div class="scene" id="s7">
+ <div class="h2 in" data-in=".1">Split it in <span class="cy">two</span></div>
+ <div style="display:flex;gap:28px;margin-top:44px">
+  <div class="card in" data-in=".6" style="flex:1"><div class="mono cy" style="font-size:32px">ACCESS TOKEN</div>
+   <div class="h1" style="font-size:120px;margin-top:20px">15<span style="font-size:50px"> min</span></div>
+   <div class="bar" style="margin-top:20px"><i data-grow="1.2,6" style="background:var(--cy)"></i></div>
+   <div class="chip in" data-in="2.2" style="margin-top:30px;font-size:30px">in memory</div></div>
+  <div class="card in" data-in="1.4" style="flex:1"><div class="mono amb" style="font-size:32px">REFRESH TOKEN</div>
+   <div class="h1" style="font-size:120px;margin-top:20px">7<span style="font-size:50px"> days</span></div>
+   <div class="bar" style="margin-top:20px"><i data-grow="1.8,6" style="background:var(--amb);width:0"></i></div>
+   <div class="chip ok on in" data-in="4.2" style="margin-top:30px;font-size:30px">🔒 HttpOnly cookie</div></div>
+ </div>
+</div>
+<!-- 8 rotation -->
+<div class="scene" id="s8">
+ <div class="h2 in" data-in=".1">Rotate on <span class="cy">every use</span></div>
+ <div class="card in" data-in=".5" style="margin-top:44px">
+  <div style="display:flex;flex-direction:column;gap:20px">
+   <div class="code in" data-in="1.0" style="font-size:40px">refresh_1 <span class="mut">→ used</span></div>
+   <div class="code in" data-in="1.8" style="font-size:40px">refresh_2 <span class="mut">→ used</span></div>
+   <div class="code in" data-in="2.6" style="font-size:40px">refresh_3 <span class="grn">→ active</span></div>
+   <div class="code in red" data-in="3.8" style="font-size:40px">refresh_1 <span>→ reused!</span></div>
+  </div></div>
+ <div class="card in" data-in="4.8" style="margin-top:30px;border-color:var(--red);background:#2a1020"><div class="h2 red">Stolen. End every session.</div></div>
+</div>
+<!-- 9 decision -->
+<div class="scene" id="s9">
+ <div class="h2 in" data-in=".1">Which setup?</div>
+ <div style="margin-top:40px;display:flex;flex-direction:column;gap:26px">
+  <div class="card in" data-in=".8"><div class="mono mut" style="font-size:30px">SAME-SITE APP</div><div class="h2 grn" style="margin-top:10px">One HttpOnly cookie</div></div>
+  <div class="card in" data-in="3.2"><div class="mono mut" style="font-size:30px">ALSO MOBILE CLIENTS</div><div class="h2 cy" style="margin-top:10px">Access + refresh tokens</div></div>
+  <div class="card in" data-in="6.0"><div class="mono mut" style="font-size:30px">THROWAWAY PROTOTYPE</div><div class="h2 amb" style="margin-top:10px">localStorage is fine</div></div>
+ </div>
+</div>
+<!-- 10 close -->
+<div class="scene low" id="s10">
+ <div class="h1 in" data-in=".1">Who else can <span class="red">pick it up?</span></div>
+ <div style="margin-top:60px;display:flex;flex-wrap:wrap;gap:20px">
+  <span class="chip in" data-in="1.4">localStorage</span><span class="chip in" data-in="1.9">cookie</span><span class="chip in" data-in="2.4">memory</span></div>
+ <div class="h2 in mut" data-in="3.0" style="margin-top:50px">Where does your token live?</div>
+</div>
+<div id="foot">Idea source: “Stop Storing JWTs in localStorage” · Time To Program</div>
+<div id="cap"></div>
+<script>
+const ease=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
+const SC=[...document.querySelectorAll('.scene')];
+// prepare typed text
+document.querySelectorAll('[data-type]').forEach(e=>{e._full=e.textContent});
+window.setT=function(t){
+ const TL=window.TL; let k=TL.scenes.findIndex(s=>t>=s.a&&t<s.b); if(k<0)k=t<TL.scenes[0].a?0:TL.scenes.length-1;
+ const S=TL.scenes[k];
+ SC.forEach((el,i)=>{ if(i!==k){el.style.opacity=0;el.style.visibility='hidden';return}
+  el.style.visibility='visible'; const u=t-S.a, fi=ease(u/.35), fo=ease((S.b-t)/.3);
+  el.style.opacity=Math.min(fi,k===SC.length-1?1:fo);
+  el.querySelectorAll('.in').forEach(n=>{const d=parseFloat(n.dataset.in||0);const p=ease((u-d)/.5);n.style.opacity=p;n.style.transform=`translateY(${(1-p)*28}px)`});
+  el.querySelectorAll('[data-flip]').forEach(n=>n.classList.toggle('on',u>=parseFloat(n.dataset.flip)));
+  el.querySelectorAll('[data-grow]').forEach(n=>{const [a,b]=n.dataset.grow.split(',').map(Number);n.style.width=(ease((u-a)/(b-a))*100)+'%'});
+  el.querySelectorAll('[data-type]').forEach(n=>{const [a,c]=n.dataset.type.split(':').map(Number);const m=Math.max(0,Math.floor((u-a)*c));n.textContent=n._full.slice(0,m)+(m<n._full.length?'▌':'')});
+ });
+ document.querySelectorAll('img.art').forEach(im=>{const si=+im.dataset.scene;if(si!==k){im.style.opacity=0;return}
+  const u=t-S.a,fi=ease(u/.35),fo=si===SC.length-1?1:ease((S.b-t)/.3);const o0=+im.dataset.o0,o1=+im.dataset.o1,at=+(im.dataset.at||0);
+  const o=at?o0+(o1-o0)*ease((u-at)/.9):o0; im.style.opacity=Math.min(fi,fo)*o; im.style.transform=`scale(${1+0.07*u/(S.b-S.a)})`});
+ document.getElementById('prog').style.width=(100*t/TL.total)+'%';
+ // captions
+ const cap=document.getElementById('cap'); const w=TL.words; let i=w.findIndex(x=>t<x.e); if(i<0)i=w.length-1; if(t<w[0].s) i=0;
+ const g=w[i].g; if(cap.dataset.g!=g){cap.dataset.g=g;cap.innerHTML=w.filter(x=>x.g===g).map((x,j)=>`<span data-i="${w.indexOf(x)}">${x.w}</span>`).join('')}
+ cap.querySelectorAll('span').forEach(s=>{const n=+s.dataset.i;s.className=n<i?'done':(n===i&&t>=w[0].s?'now':'')});
+ cap.style.opacity=(t>w[0].s-0.2&&t<TL.voice_end+0.3)?1:0;
+ document.getElementById('foot').style.opacity=(k===SC.length-1?1:0);
+};
+</script></body></html>
