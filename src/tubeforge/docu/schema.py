@@ -6,7 +6,7 @@ The plan is the contract between the writer (Codex CLI or Claude), the image ste
 from __future__ import annotations
 
 import re
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -18,6 +18,11 @@ MIN_SHOT_SECONDS = 3.0
 Motion = Literal["zoom_in", "zoom_out", "pan_left", "pan_right", "pan_up", "pan_down", "hold"]
 ImageKind = Literal["scene", "map", "portrait", "object", "diagram"]
 _ID = re.compile(r"^[a-z][a-z0-9_]{1,40}$")
+FX_ID = re.compile(r"^[a-z][a-z0-9_]{1,30}$")
+
+
+class DocuError(ValueError):
+    pass
 
 
 class Source(BaseModel):
@@ -60,12 +65,35 @@ class ImageSpec(BaseModel):
         return value
 
 
+class Overlay(BaseModel):
+    kind: Literal["place", "calc", "list", "stat"]
+    lines: list[Annotated[str, Field(min_length=1, max_length=90)]] = Field(min_length=1, max_length=8)
+    at: float = Field(default=0.12, ge=0, le=0.9)
+    hold: float = Field(default=2.5, ge=0, allow_inf_nan=False)
+
+    @field_validator("lines")
+    @classmethod
+    def _visible_lines(cls, lines: list[str]) -> list[str]:
+        if any(not line.strip() for line in lines):
+            raise ValueError("overlay lines must contain visible text")
+        return lines
+
+
 class Scene(BaseModel):
     id: str
     narration: str
     images: list[str] = Field(min_length=1, max_length=4)
     motion: Motion = "zoom_in"
     claim_ids: list[str] = Field(default_factory=list)
+    overlays: list[Overlay] = Field(default_factory=list)
+    fx: list[str] = Field(default_factory=list)
+
+    @field_validator("fx")
+    @classmethod
+    def _fx_ids(cls, ids: list[str]) -> list[str]:
+        if any(not FX_ID.fullmatch(item) for item in ids):
+            raise ValueError("fx ids must be lower_snake_case (2–31 characters)")
+        return ids
 
     @field_validator("id")
     @classmethod
@@ -106,6 +134,8 @@ class DocuPlan(BaseModel):
     images: list[ImageSpec] = Field(min_length=1)
     chapters: list[Chapter] = Field(min_length=1)
     target_seconds: float = 600.0
+    zoom: float | None = Field(default=None, ge=0, le=0.2)
+    fx_notes: str = ""
 
     @model_validator(mode="after")
     def _consistent(self) -> "DocuPlan":

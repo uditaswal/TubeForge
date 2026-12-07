@@ -27,6 +27,13 @@ Run from a worktree with `data/`, `models/` and `.venv-benchmark` symlinked. Use
 9. **QA:** `.agents/skills/om-video-quality/qa_check.py <run dir>`, then a contact sheet of the final and look at it.
 10. **Import to Generations:** `scripts/import_videos.py` with a manifest (reference-only, unpublished). See `docs/series-new-episode-runbook.md` step 8.
 
+## Optional documentary overlays and effects
+
+- Set `"zoom": 0.07` at the top level for gentler camera movement. Omitted zoom uses 0.14.
+- Add scene `overlays` with a `kind` of `place`, `calc`, `list`, or `stat` and one to eight lines of text. `at` is a fraction of measured scene narration and defaults to 0.12. `hold` sets the time after the final calculation or list line and defaults to 2.5 seconds. The renderer keeps cards within the narration window and staggers them when needed.
+- Add scene `fx` as an ordered list of effect IDs. Pass `--fx-dir PATH` containing the clips and a `manifest.json`, for example `{"embers":{"file":"embers.mp4","mode":"screen","opacity":0.55,"credit":"Artist / licence"}}`. Supported modes are `screen`, `overlay`, and `normal`. The description credits each used effect.
+- Overlays render with `--no-captions`. Use `--fonts-dir PATH` to supply local fonts for libass. The overlay font names are Yatra One, Teko, Rozha One, and Hind SemiBold.
+
 ## Gotchas hit
 - Sourcing `.env` fails on one malformed line and echoes part of a value in the error. Read only the key you need.
 - `sanskritdocuments.org` sometimes returns nothing; `valmikiramayan.net` works. The source list in `images.json` was link-checked on 7 Dec 2026: the original Vishnu Purana PDF link was dead (404) and Britannica returned 403 to scripts, so they were replaced by a working Wisdomlib page (Wilson translation, which also shows that 3,600 divine years for Treta includes 300 years of twilight each side) and Wikipedia.

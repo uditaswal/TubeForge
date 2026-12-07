@@ -1,0 +1,38 @@
+{
+  "ass": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 0\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Caption,DejaVu Sans,54,&H00FFFFFF,&H000000FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,2,160,160,70,1\nStyle: Chapter,DejaVu Sans,86,&H00FFFFFF,&H000000FF,&H00101010,&H80000000,-1,0,0,0,100,100,2,0,1,5,2,5,200,200,60,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 1,0:00:00.60,0:00:04.00,Chapter,,0,0,0,,{\\fad(400,500)}Chapter 1\nDialogue: 0,0:00:00.60,0:00:02.12,Caption,,0,0,0,,At the harbour.\n",
+  "filters": {
+    "zoom_in": "scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160,zoompan=z='1+0.14*(on/149)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=150:s=1920x1080:fps=25,fade=t=in:st=0:d=0.250,fade=t=out:st=5.750:d=0.250,format=yuv420p",
+    "zoom_out": "scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160,zoompan=z='1+0.14*(1-(on/149))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=150:s=1920x1080:fps=25,fade=t=in:st=0:d=0.250,fade=t=out:st=5.750:d=0.250,format=yuv420p",
+    "pan_left": "scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160,zoompan=z='1.1400000000000001':x='(iw-iw/zoom)*(1-(on/149))':y='ih/2-(ih/zoom/2)':d=150:s=1920x1080:fps=25,fade=t=in:st=0:d=0.250,fade=t=out:st=5.750:d=0.250,format=yuv420p",
+    "pan_right": "scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160,zoompan=z='1.1400000000000001':x='(iw-iw/zoom)*(on/149)':y='ih/2-(ih/zoom/2)':d=150:s=1920x1080:fps=25,fade=t=in:st=0:d=0.250,fade=t=out:st=5.750:d=0.250,format=yuv420p",
+    "pan_up": "scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160,zoompan=z='1.1400000000000001':x='iw/2-(iw/zoom/2)':y='(ih-ih/zoom)*(1-(on/149))':d=150:s=1920x1080:fps=25,fade=t=in:st=0:d=0.250,fade=t=out:st=5.750:d=0.250,format=yuv420p",
+    "pan_down": "scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160,zoompan=z='1.1400000000000001':x='iw/2-(iw/zoom/2)':y='(ih-ih/zoom)*(on/149)':d=150:s=1920x1080:fps=25,fade=t=in:st=0:d=0.250,fade=t=out:st=5.750:d=0.250,format=yuv420p",
+    "hold": "scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160,zoompan=z='1':x='0':y='0':d=150:s=1920x1080:fps=25,fade=t=in:st=0:d=0.250,fade=t=out:st=5.750:d=0.250,format=yuv420p"
+  },
+  "command": [
+    "ffmpeg",
+    "-y",
+    "-v",
+    "error",
+    "-i",
+    "harbour.png",
+    "-vf",
+    "scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160,zoompan=z='1+0.14*(on/89)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=90:s=1920x1080:fps=25,fade=t=in:st=0:d=0.250,fade=t=out:st=3.350:d=0.250,format=yuv420p",
+    "-frames:v",
+    "90",
+    "-r",
+    "25",
+    "-an",
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    "19",
+    "-threads",
+    "2",
+    "-pix_fmt",
+    "yuv420p",
+    "shot.mp4"
+  ]
+}

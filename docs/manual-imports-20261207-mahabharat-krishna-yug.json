@@ -1,0 +1,11 @@
+{
+ "videos": [
+  {
+   "path": "data/docu/mahabharat-krishna-yug/final.mp4",
+   "title": "महाभारत सच में कब हुई थी? कुरुक्षेत्र, द्वारका और कृष्ण के युग का हिसाब",
+   "language": "hi",
+   "description_file": "data/docu/mahabharat-krishna-yug/description.txt",
+   "notes": "Long-form documentary pipeline, 7 Dec 2026, branch feat/mahabharat-longform. 23.4 min 1920x1080. Script: config/longform/mahabharat-krishna-yug/script.txt (claims ledger docs/epics-history/hindi-mahabharat/research.md). Chirp 3 HD Hindi voice (20,730 characters), 86 Codex-drawn stills, 7% Ken Burns zoom, on-screen place/calc/list/stat cards, Pixabay ember and dust loops. Mastered about -14 LUFS. Overlay frames and a contact sheet were viewed; nobody has listened or watched in full. Unpublished review copy."
+  }
+ ]
+}

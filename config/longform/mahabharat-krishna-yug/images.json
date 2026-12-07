@@ -1,0 +1,401 @@
+{
+ "title": "महाभारत सच में कब हुई थी? कुरुक्षेत्र, द्वारका और कृष्ण के युग का हिसाब",
+ "topic": "Mahabharata and the age of Krishna: the Dvapara yuga reckoning, the dates proposed for the war, Kurukshetra and Hastinapur today, Delhi as capital through the ages, Krishna's historical trail, Dwarka, and Pandava places across India, for a devotional Hindi audience",
+ "hook_question": "पिछली वीडियो में हमने राम का युग देखा। आज हम महाभारत में चलेंगे: क्या कुरुक्षेत्र का युद्ध सच में हुआ था?",
+ "voice": "hi-IN-Chirp3-HD-Enceladus",
+ "language": "hi",
+ "style": {
+  "name": "Indian devotional painting",
+  "prompt": "Traditional Indian devotional painting in the manner of classic Raja Ravi Varma oil illustrations and temple calendar art, warm saffron, deep indigo and gold palette, soft glowing light, rich painterly detail, serene dignified faces, respectful depiction of deities and sages, cinematic wide composition. FRAMING RULE: show the complete subject entirely inside the frame, seen from a comfortable distance with generous empty margin on every side, nothing cut off at any edge, no close-ups, no cropped heads. No text, no letters, no writing",
+  "palette": "saffron, indigo, gold, warm brown"
+ },
+ "sources": [
+  {
+   "id": "vishnu_purana",
+   "title": "Vishnu Purana, Wilson translation, Book 1 ch. 3 (yuga durations with sandhya)",
+   "url": "https://www.wisdomlib.org/hinduism/book/vishnu-purana-wilson/d/doc115938.html"
+  },
+  {
+   "id": "bori_critical_edition",
+   "title": "Bhandarkar Oriental Research Institute, critical edition of the Mahabharata",
+   "url": "https://www.bori.ac.in/"
+  },
+  {
+   "id": "aihole",
+   "title": "Aihole inscription of Ravikirti (Saka 556 = 634 CE), Epigraphia Indica vol. 6",
+   "url": "https://en.wikipedia.org/wiki/Aihole_inscription"
+  },
+  {
+   "id": "kuru_pgw",
+   "title": "Kuru kingdom and the Painted Grey Ware culture",
+   "url": "https://en.wikipedia.org/wiki/Kuru_Kingdom"
+  },
+  {
+   "id": "heliodorus",
+   "title": "Heliodorus pillar, Besnagar",
+   "url": "https://en.wikipedia.org/wiki/Heliodorus_pillar"
+  },
+  {
+   "id": "bairat",
+   "title": "Bairat (Viratnagar), Ashokan edicts and Buddhist chaitya",
+   "url": "https://en.wikipedia.org/wiki/Viratnagar"
+  },
+  {
+   "id": "swargarohini",
+   "title": "Swargarohini and Mana village legends",
+   "url": "https://en.wikipedia.org/wiki/Swargarohini"
+  },
+  {
+   "id": "mathura",
+   "title": "Mathura, Surasena and the art of Mathura",
+   "url": "https://en.wikipedia.org/wiki/Mathura"
+  }
+ ],
+ "images": {
+  "vyasa_narrating": [
+   "scene",
+   "Sage Vyasa seated under a banyan tree on a riverbank narrating to a circle of listeners, a palm-leaf manuscript beside him, the whole scene visible with generous space around"
+  ],
+  "kurukshetra_dusk": [
+   "scene",
+   "Wide view of the flat plains of Kurukshetra at dusk, scattered banners and an abandoned chariot far in the distance, saffron and crimson sky, vast open field"
+  ],
+  "krishna_arjuna_chariot": [
+   "scene",
+   "Krishna as charioteer and Arjuna standing in a grand chariot with four white horses between two armies, seen from a distance, the entire chariot and horses fully in frame"
+  ],
+  "delhi_fort_dawn": [
+   "scene",
+   "The old Purana Qila fort of Delhi at dawn with its red sandstone walls and gateway, a calm lake in front, wide view, whole fort in frame"
+  ],
+  "hastinapur_palace": [
+   "scene",
+   "The ancient palace city of Hastinapur with tall stone halls and towers beside the Ganga, evening light, whole city skyline in frame"
+  ],
+  "pandavas_path_himalaya": [
+   "scene",
+   "The five Pandava brothers, Draupadi and a dog walking in single file up a snowy Himalayan path toward glowing peaks, small figures, wide landscape"
+  ],
+  "dwarka_underwater": [
+   "scene",
+   "Glowing ruins of the golden city of Dwarka beneath a calm sea, stone walls and towers seen through blue-green water, wide view"
+  ],
+  "yuga_wheel_gold": [
+   "diagram",
+   "A vast luminous wheel of the four yugas glowing in a starry sky, four arcs in gold, silver, copper and iron, a cosmic mandala, whole wheel centred with dark margins, no letters"
+  ],
+  "palm_leaf_numbers": [
+   "scene",
+   "A sage's desk with a stack of palm-leaf manuscripts, a brass oil lamp and a wooden abacus, the whole desk and sage visible from a distance in warm lamp light, no text"
+  ],
+  "krishna_departure_sea": [
+   "scene",
+   "Dusk on the western seashore, a serene Krishna seated under a peepal tree far in the distance, the sea glowing orange, wide landscape"
+  ],
+  "time_wheel_two_epics": [
+   "diagram",
+   "Two glowing scrolls, one old and faded and one newer, hanging above a vast river of stars representing time, centred and symmetrical, no letters"
+  ],
+  "ayodhya_to_dwarka_scroll": [
+   "scene",
+   "A long unrolled palm-leaf scroll stretching across a landscape from a northern city of spires to a sea-side golden city, wide view, no letters"
+  ],
+  "ancient_world_panorama": [
+   "scene",
+   "A panoramic view of the ancient world about five thousand years ago: a small Indus-style brick city, a Mesopotamian ziggurat and a Nile river village, sunrise, wide view"
+  ],
+  "pyramids_giza_dawn": [
+   "scene",
+   "The Giza pyramids at dawn under construction with ramps and workers, the whole site visible from far away"
+  ],
+  "dinosaur_contrast_sky": [
+   "scene",
+   "Giant dinosaurs grazing in a lush prehistoric valley under an enormous sky with a glowing comet, wide view, painterly"
+  ],
+  "early_human_fire": [
+   "scene",
+   "Early humans gathered around a fire at the mouth of a cave at night, whole group and cave in frame, warm light"
+  ],
+  "bronze_age_village": [
+   "scene",
+   "A Bronze Age Indian village with mud-brick houses, potters at work, cattle and a pond, golden morning light, wide view"
+  ],
+  "krishna_childhood_gokul": [
+   "scene",
+   "Young Krishna playing the flute among cows and cowherds on the Yamuna bank at Gokul, wide village landscape, whole scene in frame"
+  ],
+  "ganesha_scribe": [
+   "scene",
+   "Lord Ganesha writing on palm leaf with his broken tusk while sage Vyasa dictates, in a Himalayan cave lit by lamps, both figures fully in frame"
+  ],
+  "scroll_scholars_pune": [
+   "scene",
+   "A group of scholars in a library hall of Pune with many open old manuscripts on long tables, the whole hall in frame, warm light"
+  ],
+  "manuscript_library": [
+   "scene",
+   "A vast old Indian manuscript library with wooden shelves of palm-leaf bundles and a scholar reading by lamplight, wide interior view"
+  ],
+  "gita_on_chariot": [
+   "scene",
+   "Krishna speaking to Arjuna who has set down his bow, in a chariot between two armies, a golden light around them, the entire chariot visible from a distance"
+  ],
+  "astronomy_sky_chart": [
+   "diagram",
+   "An ancient Indian star chart painted on cloth showing planets and the moon in a circular zodiac, centred with a dark border, no letters"
+  ],
+  "aihole_inscription_temple": [
+   "scene",
+   "The ancient stone Meguti temple at Aihole in Karnataka with an old stone inscription slab beside it, wide view of the whole temple, afternoon light"
+  ],
+  "astronomers_ujjain": [
+   "scene",
+   "Ancient Indian astronomers at an observatory of Ujjain observing the night sky with a brass armillary sphere, wide view, whole group in frame"
+  ],
+  "modern_astronomer_sky": [
+   "scene",
+   "A modern researcher at a computer screen showing a starry sky simulation, and a window with the real night sky, wide view, warm tones, no readable text"
+  ],
+  "pandavas_stars_chart": [
+   "diagram",
+   "A night sky with glowing constellations and planets drawn like a star-map over a field of Kurukshetra, whole map centred, dark margins, no letters"
+  ],
+  "archaeology_dig_painted_grey": [
+   "scene",
+   "An archaeological excavation trench in an Indian mound with workers carefully brushing pieces of grey painted pottery, wide view, whole trench visible"
+  ],
+  "iron_age_village": [
+   "scene",
+   "An early iron-age Indian village with thatched huts, a blacksmith at a forge and fields beyond, wide view, soft light"
+  ],
+  "kurukshetra_map_haryana": [
+   "map",
+   "An old-style painted map of northern India showing Kurukshetra, the Yamuna and Ganga rivers and the old Saraswati course, whole map centred with generous margins, no letters"
+  ],
+  "brahma_sarovar_dawn": [
+   "scene",
+   "The great Brahma Sarovar tank at Kurukshetra at dawn with pilgrims at its stone steps and temples around it, wide view, whole tank in frame"
+  ],
+  "pilgrims_at_ghat": [
+   "scene",
+   "Pilgrims bathing at the stone steps of a sacred tank at sunrise, wide view, whole ghat in frame, saffron light"
+  ],
+  "jyotisar_banyan_tree": [
+   "scene",
+   "A giant ancient banyan tree at Jyotisar with a white marble chariot of Krishna and Arjuna beneath it, devotees sitting around, wide view, whole tree in frame"
+  ],
+  "bhishma_kund_arrow_bed": [
+   "scene",
+   "Bhishma lying on a bed of arrows with a stream of water rising from the earth and Arjuna kneeling beside him, the whole scene in frame from a distance"
+  ],
+  "saraswati_riverbed_dry": [
+   "scene",
+   "A dry ancient riverbed running across a flat desert plain at sunset with traces of old water, seen from high above, wide landscape"
+  ],
+  "ganga_flood_ruins": [
+   "scene",
+   "The ancient city of Hastinapur being swept by the Ganga in flood, towers half under water, people moving to higher ground, wide dramatic view"
+  ],
+  "lakshagriha_barnawa_tunnel": [
+   "scene",
+   "The burning wooden-and-lac palace of Lakshagriha at night with the Pandavas escaping through a hidden tunnel, whole building in frame, wide"
+  ],
+  "pandavas_escape_night": [
+   "scene",
+   "Five brothers and their mother Kunti escaping through a dark forest at night, small figures, torch-lit trees, wide view"
+  ],
+  "sinauli_chariot_burial": [
+   "scene",
+   "Archaeologists carefully uncovering an ancient burial with copper swords and a wheeled chariot-like structure in an Indian field, wide view, whole excavation in frame"
+  ],
+  "indraprastha_khandavaprastha": [
+   "scene",
+   "Indraprastha, the glittering new capital of the Pandavas rising from a forest clearing with a crystal-floored palace hall, wide view, whole city in frame"
+  ],
+  "purana_qila_excavation": [
+   "scene",
+   "Excavation at the Purana Qila in Delhi with layered earth trenches beneath the fort walls and archaeologists at work, wide view"
+  ],
+  "indrapat_village": [
+   "scene",
+   "A small old village of mud houses with a well and cattle inside the walls of a large red sandstone fort, early twentieth century, wide view"
+  ],
+  "delhi_capital_timeline": [
+   "diagram",
+   "A glowing vertical timeline made of five successive Delhi landmarks stacked as a stairway through time: a Vedic fort, a sultanate minar, a Mughal fort, a colonial dome, a modern parliament, whole stack centred, no letters"
+  ],
+  "mughal_delhi_redfort": [
+   "scene",
+   "Shahjahanabad, the Mughal Delhi, with the Red Fort and Chandni Chowk bazaar bustling in the evening, wide view, whole fort in frame"
+  ],
+  "delhi_durbar_1911": [
+   "scene",
+   "The grand Delhi Durbar of 1911 with a huge colourful tent camp, elephants and ceremonial crowds, wide painterly view"
+  ],
+  "new_delhi_rashtrapati": [
+   "scene",
+   "Rashtrapati Bhavan and Rajpath in New Delhi at golden hour with the India Gate in the distance, wide view"
+  ],
+  "pandavas_court_indraprastha": [
+   "scene",
+   "The Pandava brothers seated in their royal court at Indraprastha with Draupadi, courtiers and a tall hall with pillars, whole court in frame"
+  ],
+  "draupadi_swayamvara": [
+   "scene",
+   "Arjuna aiming his bow at a revolving fish target while looking at its reflection in a pool, Draupadi with a garland among the assembled kings, whole hall in frame"
+  ],
+  "draupadi_sabha_dice": [
+   "scene",
+   "The royal assembly hall with Yudhishthira playing dice, the Kauravas watching and Draupadi standing with dignity, wide view, whole hall in frame"
+  ],
+  "karna_donating_kavach": [
+   "scene",
+   "Karna at the river at noon offering his golden armour to Indra in the guise of a Brahmin, wide view, both figures fully in frame"
+  ],
+  "ekalavya_thumb": [
+   "scene",
+   "Ekalavya the tribal archer offering his thumb to Guru Drona beneath a tree, a clay statue of the guru behind, whole group in frame, wide"
+  ],
+  "abhimanyu_chakravyuha": [
+   "scene",
+   "Young Abhimanyu alone in the centre of a circular chakravyuha battle formation of warriors, seen from above, the whole formation in frame"
+  ],
+  "armies_gathering_field": [
+   "scene",
+   "Two vast armies with elephants, chariots and horses arrayed on the plain of Kurukshetra, banners flying, wide aerial view, the whole field in frame"
+  ],
+  "battle_sunset_aftermath": [
+   "scene",
+   "The silent battlefield after the war at sunset with broken chariots and fallen banners and vultures in the sky, wide view"
+  ],
+  "gandhari_curse": [
+   "scene",
+   "Gandhari with a blindfold standing in grief on the battlefield raising her hand toward Krishna in curse, whole figures in frame, wide"
+  ],
+  "kunti_mourning_field": [
+   "scene",
+   "Kunti and Draupadi among the fallen on the battlefield at dusk lit by torches, wide view, whole figures in frame"
+  ],
+  "mathura_krishna_birthplace": [
+   "scene",
+   "The ancient city of Mathura on the Yamuna with ghats, temples and boats at sunrise, wide view, whole city in frame"
+  ],
+  "megasthenes_greek_envoy": [
+   "scene",
+   "The Greek envoy Megasthenes in Greek dress writing notes while watching a procession in an Indian city street, whole figures in frame, wide"
+  ],
+  "heliodorus_pillar_besnagar": [
+   "scene",
+   "The Heliodorus pillar at Besnagar, a tall stone column topped with a Garuda, with a Greek envoy in offering at its foot, wide view, whole column in frame"
+  ],
+  "ghosundi_inscription_narayana": [
+   "scene",
+   "An old stone slab inscribed in an ancient script beside a stone enclosure for worship near Chittorgarh, wide view, whole slab in frame, no readable text"
+  ],
+  "krishna_flute_yamuna": [
+   "scene",
+   "Krishna playing the flute under a kadamba tree on the bank of the Yamuna at twilight with cows around him, wide view, whole figure in frame"
+  ],
+  "dwarka_golden_city": [
+   "scene",
+   "The golden city of Dwarka on the western sea with palaces, harbour and ships, glowing at sunrise, wide view, whole city in frame"
+  ],
+  "marine_archaeology_divers": [
+   "scene",
+   "Divers underwater examining ancient stone blocks and a stone anchor on the sea floor, shafts of light from above, wide view"
+  ],
+  "dwarka_underwater_ruins": [
+   "scene",
+   "Ruined stone walls and circular structures on the sea floor with fish swimming past, blue-green light, wide view"
+  ],
+  "prabhas_patan_somnath": [
+   "scene",
+   "The Somnath temple by the sea at Prabhas Patan at dusk with the waves breaking, wide view, the whole temple in frame"
+  ],
+  "krishna_jara_arrow_forest": [
+   "scene",
+   "Krishna resting under a peepal tree in a quiet forest with the hunter Jara kneeling at a distance, serene and sad, wide view, whole figures in frame"
+  ],
+  "dwarka_submerging_wave": [
+   "scene",
+   "A great wave rising over the golden city of Dwarka as people flee along the road, dramatic light, wide view"
+  ],
+  "arjuna_weeping_yadavas": [
+   "scene",
+   "Arjuna leading Yadava women and children away from the city toward higher ground, sea behind, the whole procession visible, wide"
+  ],
+  "mana_village_bhim_pul": [
+   "scene",
+   "A giant natural rock slab bridging a rushing Himalayan river at Mana village with snowy peaks above, wide view, the whole bridge in frame"
+  ],
+  "yudhishthira_and_dog_himalaya": [
+   "scene",
+   "Yudhishthira and a loyal dog on a snowy peak with Indra's chariot descending from golden clouds, wide view, both fully in frame"
+  ],
+  "india_map_pandava_trail": [
+   "map",
+   "An old-style painted map of India with glowing marked places connected by a golden trail, whole map centred with margins, no letters"
+  ],
+  "viratnagar_bairat_hills": [
+   "scene",
+   "The rocky hills of Bairat in Rajasthan with an ancient circular Buddhist temple ruin and an edict rock, wide view, whole hill in frame"
+  ],
+  "kampilya_panchala_ganga": [
+   "scene",
+   "The old city of Kampilya on the Ganga with palace walls and temple spires at dawn, wide view, whole city in frame"
+  ],
+  "khatu_shyam_barbarik": [
+   "scene",
+   "The Khatu Shyam temple in Rajasthan with a crowd of devotees and flags in evening light, wide view, whole temple in frame"
+  ],
+  "bhimbetka_rock_shelters": [
+   "scene",
+   "The huge sandstone rock shelters of Bhimbetka with prehistoric paintings of animals and hunters on the walls, wide view"
+  ],
+  "pandavleni_caves_nashik": [
+   "scene",
+   "The Buddhist Pandavleni caves cut into a hillside near Nashik with a stairway, morning light, wide view, whole hillside in frame"
+  ],
+  "draupadi_ratha_mahabalipuram": [
+   "scene",
+   "The monolithic Pancha Rathas of Mahabalipuram carved out of rock under a clear sky with a beach beyond, wide view, whole group of rathas in frame"
+  ],
+  "hidimba_temple_manali": [
+   "scene",
+   "The wooden Hidimba Devi temple among deodar forest in Manali with snow peaks behind, wide view, the whole temple in frame"
+  ],
+  "pandu_rajar_dhibi_bengal": [
+   "scene",
+   "A broad low archaeological mound with excavated trenches by a river in Bengal and scattered pottery, wide view"
+  ],
+  "manipur_loktak_arjuna": [
+   "scene",
+   "Loktak Lake in Manipur with floating islands at sunrise and a traditional boat, wide view, serene"
+  ],
+  "jagannath_puri_rath": [
+   "scene",
+   "The huge colourful chariot of Lord Jagannath at Puri pulled by a crowd on the Grand Road, wide view, the whole chariot in frame"
+  ],
+  "pandharpur_vitthal": [
+   "scene",
+   "Devotees with flags and cymbals walking in procession toward the Vitthal temple of Pandharpur at dawn, wide view"
+  ],
+  "gandhara_kandahar_gandhari": [
+   "scene",
+   "The ancient kingdom of Gandhara with a Taxila-style city, mountains behind and a blindfolded princess in a caravan, wide view, whole scene in frame"
+  ],
+  "angkor_kurukshetra_relief": [
+   "scene",
+   "Carved stone relief walls of Angkor Wat showing a chariot battle in the style of Khmer bas-reliefs, gallery view, whole relief section in frame, warm light"
+  ],
+  "java_wayang_shadow": [
+   "scene",
+   "A Javanese wayang shadow puppet performance with a lit white screen and puppeteer, audience watching, wide view, the whole screen in frame"
+  ],
+  "lamps_on_ghat_night": [
+   "scene",
+   "Thousands of clay lamps floating on a river at night below a temple, a warm river of lights, wide view"
+  ]
+ },
+ "zoom": 0.07
+}

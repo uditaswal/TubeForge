@@ -1,7 +1,8 @@
 """Pure timing and filter maths: scene audio durations -> shots, Ken Burns filters, ASS captions. No I/O, no ffmpeg calls."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Iterable
+from dataclasses import dataclass, replace
 
 from .schema import DocuPlan, GAP_SECONDS
 
@@ -10,6 +11,7 @@ LEAD_S = 0.6
 TAIL_S = 1.2
 FADE_S = 0.25
 ZOOM = 0.14          # a zoom or pan moves across 14% of the frame over the shot
+SAFE_ZOOM = 0.07
 
 
 @dataclass(frozen=True)
@@ -22,6 +24,7 @@ class Shot:
     duration: float
     motion: str
     first_in_chapter: bool = False
+    zoom: float = ZOOM
 
 
 @dataclass(frozen=True)
@@ -36,6 +39,7 @@ def build(plan: DocuPlan, voice_seconds: dict[str, float]) -> Timeline:
     cursor = LEAD_S
     shots: list[Shot] = []
     starts: dict[str, float] = {}
+    zoom = plan.zoom if plan.zoom is not None else ZOOM
     for chapter_number, chapter in enumerate(plan.chapters):
         for scene_number, scene in enumerate(chapter.scenes):
             length = voice_seconds[scene.id]
@@ -44,24 +48,22 @@ def build(plan: DocuPlan, voice_seconds: dict[str, float]) -> Timeline:
             for position, image in enumerate(scene.images):
                 motion = scene.motion if position % 2 == 0 else _flip(scene.motion)
                 shots.append(Shot(len(shots), scene.id, chapter_number, image, round(cursor + position * each, 3), round(each, 3),
-                                  motion, first_in_chapter=scene_number == 0 and position == 0))
+                                  motion, first_in_chapter=scene_number == 0 and position == 0, zoom=zoom))
             cursor += length + GAP_SECONDS
     # the last gap would be silence on a still frame: stretch the last shot over it instead
     if shots:
         last = shots[-1]
         stretched = round(cursor - GAP_SECONDS + TAIL_S - last.start, 3)
-        shots[-1] = Shot(last.index, last.scene, last.chapter, last.image, last.start, stretched, last.motion, last.first_in_chapter)
+        shots[-1] = replace(last, duration=stretched)
         cursor = cursor - GAP_SECONDS + TAIL_S
     # shots must tile the timeline: each one runs until the next begins, so the gaps between scenes are covered
     tiled = []
     for current, following in zip(shots, shots[1:] + [None]):
         end = following.start if following else current.start + current.duration
-        tiled.append(Shot(current.index, current.scene, current.chapter, current.image, current.start,
-                          round(end - current.start, 3), current.motion, current.first_in_chapter))
+        tiled.append(replace(current, duration=round(end - current.start, 3)))
     if tiled:   # the lead-in belongs to the first shot
         first = tiled[0]
-        tiled[0] = Shot(first.index, first.scene, first.chapter, first.image, 0.0, round(first.duration + first.start, 3),
-                        first.motion, first.first_in_chapter)
+        tiled[0] = replace(first, start=0.0, duration=round(first.duration + first.start, 3))
     return Timeline(tuple(tiled), starts, round(cursor, 3))
 
 
@@ -70,16 +72,17 @@ def _flip(motion: str) -> str:
             "pan_up": "pan_down", "pan_down": "pan_up"}.get(motion, motion)
 
 
-def kenburns_filter(motion: str, duration: float, *, width: int = WIDTH, height: int = HEIGHT, fps: int = FPS) -> str:
+def kenburns_filter(motion: str, duration: float, *, width: int = WIDTH, height: int = HEIGHT, fps: int = FPS,
+                    zoom: float = ZOOM) -> str:
     """ffmpeg filter chain turning one still into ``duration`` seconds of slow movement, ending with fades at both edges."""
     frames = max(2, round(duration * fps))
     n = f"(on/{frames - 1})"
     if motion == "zoom_in":
-        z, x, y = f"1+{ZOOM}*{n}", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
+        z, x, y = f"1+{zoom}*{n}", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
     elif motion == "zoom_out":
-        z, x, y = f"1+{ZOOM}*(1-{n})", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
+        z, x, y = f"1+{zoom}*(1-{n})", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
     elif motion in ("pan_left", "pan_right", "pan_up", "pan_down"):
-        z = f"{1 + ZOOM}"
+        z = f"{1 + zoom}"
         along = n if motion in ("pan_right", "pan_down") else f"(1-{n})"
         if motion in ("pan_left", "pan_right"):
             x, y = f"(iw-iw/zoom)*{along}", "ih/2-(ih/zoom/2)"
@@ -126,7 +129,8 @@ def chunk_words(words: list[tuple[str, float, float]], *, max_words: int = 7, ma
 
 
 def ass_document(chunks: list[tuple[str, float, float]], chapter_cards: list[tuple[str, float]], *, width: int = WIDTH,
-                 height: int = HEIGHT, font: str = "DejaVu Sans") -> str:
+                 height: int = HEIGHT, font: str = "DejaVu Sans",
+                 overlay_lines: Iterable[str] = (), overlay_styles: Iterable[str] = ()) -> str:
     """Bottom captions plus a title card at each chapter start. Plain text, so the subtitles filter needs no browser."""
     head = f"""[Script Info]
 ScriptType: v4.00+
@@ -145,4 +149,10 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     lines = [f"Dialogue: 1,{_ass_time(start)},{_ass_time(start + 3.4)},Chapter,,0,0,0,,{{\\fad(400,500)}}{_escape(title)}"
              for title, start in chapter_cards]
     lines += [f"Dialogue: 0,{_ass_time(start)},{_ass_time(end + 0.12)},Caption,,0,0,0,,{_escape(text)}" for text, start, end in chunks]
+    styles = list(overlay_styles)
+    if styles:
+        head = head.replace("WrapStyle: 0", "WrapStyle: 2").replace("\n\n[Events]", "\n" + "\n".join(styles) + "\n\n[Events]")
+        # Preserve wrapping for the existing caption and chapter styles.
+        lines = [line.replace(",0,0,0,,", r",0,0,0,,{\q0}", 1) for line in lines]
+    lines.extend(overlay_lines)
     return head + "\n".join(lines) + "\n"
