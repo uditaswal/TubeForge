@@ -44,3 +44,4 @@ Start with the [project README](../readme.md). Current operational guides are li
 - [Video direction review](video-direction-review.md) — advisory scene/channel context and local benchmark evidence
 
 - [Series production (work in progress)](series-production.md)
+- [New series episode runbook](series-new-episode-runbook.md)

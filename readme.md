@@ -201,6 +201,8 @@ The application is organised under `src/tubeforge/`, with the dashboard in `api/
 
 In **Media tools**, browse the existing music catalogue, upload an audio file and preview tracks or configured narrator voices. The same selectors return to Studio with their selections retained. Series defaults are saved separately in Batch plans.
 
+To add a new Mahabharata series episode end to end (script, voice, stills, render, new-music mix, QA, Generations import) follow the [new-episode runbook](docs/series-new-episode-runbook.md); the repeated steps are scripts (`finish_episode`, `check_stills`, `make_import_manifest`).
+
 See [series profile workflow](docs/storyline-profiles.md) for Studio-connected profiles, episode editing and reviewed publishing deadlines. Integration validation is recorded in [acceptance](docs/storyline-autopilot-acceptance.md).
 
 Media tools → Voice sample pipeline → **Hindi Kahani samples** previews the canonical local Hindi voices. Batch profiles and episode editors load voices for their selected pipeline. Hindi preview needs the local Kokoro models; missing models report an error rather than use an English or paid fallback. Samples are cached by voice, language, model identity and speed.
