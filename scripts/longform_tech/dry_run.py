@@ -35,7 +35,7 @@ if art and art.exists():
     for f in art.glob('*.png'):
         target = out / 'art' / f.name
         if not target.exists(): target.symlink_to(f.resolve())
-page = frames.stage_page(root/'src/tubeforge/rendering/tech/longform_kit.html', out, 'kit.html', {'BRAND':'ProtoTech','TOPIC':'Observability'})
+page = frames.stage_page(root/'src/tubeforge/rendering/tech/longform_kit.html', out, 'kit.html', {'BRAND':spec.get('brand','ProtoTech'),'TOPIC':spec.get('topic','Tech')})
 paths = frames.render_stills(page, tl, out/'stills', offset=None, width=1920, height=1080)
 frames.contact_sheet(paths, out/'sheet.png', columns=6, width=320)
 print(len(paths), 'stills', round(tl['total']/60,1), 'min est', 'sfx', len(tl['sfx']))

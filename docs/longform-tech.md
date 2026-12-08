@@ -62,7 +62,24 @@ shot (scrolling real screenshot with credit), phone, noise, span, waterfall, ana
 options reveal/path/pulse/q/token/broken/async), pct (p50/p95/p99/avg), explode, redact, mockui (tiles/suite/workflow, always labelled
 "illustrative mock · not the real product UI"), timeline2.
 
+New in the Laravel video (Codex wrote arch/langs/bench/quote and the theme, then reviewed):
+- `arch`: a whiteboard architecture diagram that draws itself. It has nodes, edges and groups, and a pulse travelling along a path. Boxes widen to fit their text.
+- `langs`: the same task in one to four languages, side by side. It has a logo plus file bar and line-by-line typing, and the font size fits the pane.
+- `bench`: animated benchmark bars with counting values and a source line.
+- `quote`: a word-by-word quote with attribution. Mark paraphrases as such in `src`.
+- `pointer`: a list where a red hand-drawn arrow glides to each item as it is spoken. Pair it with a `tick` sfx per item.
+- `table` with `head`: any number of columns.
+- spec `"theme": "blueprint"`: a navy drifting blueprint grid, Laravel red accent, taped whiteboard cards, and Caveat/JetBrains Mono (OFL, `assets/longform-tech/fonts`). The default `black` theme is unchanged.
+- thumbnail `{"from","to","stamp"}`: logo-to-logos layout on the blueprint grid.
+
+## Laravel video (`config/longform-tech/laravel`, 8 Dec 2026)
+Script, spec, research (`research.md`, every number and quote sourced), 8 Codex boards, thumbnail and a free dry run (57 scenes, ~18 min, inspected) are done.
+**BLOCKED on the voice:** the Google monthly limit is at 79,752 of 80,000 characters, and the script needs about 16k more.
+Raising the cap is the operator's call: `/settings` → Google voice → "Most characters sent to Google per month" → 110000.
+Then run `make.py config/longform-tech/laravel data/longform-tech/laravel --stages check,voice,align,frames,audio,mux,describe`.
+
 ## Rules learnt (keep)
+- **Code panes:** JetBrains Mono ligatures turn `->` into arrows; the kit switches ligatures off for code.
 - **Black background.** Whiteboard art sits on a white board card. Art prompts say "no text"; labels come from the kit, so they are always spelled right.
 - **Product UIs:** never fake a vendor screenshot. Use a labelled HTML mock, or a real screenshot under a free licence with credit. Show the company logo when its name is spoken.
 - **SFX:** modest and caused by something visible. At most one per scene, and the alert/sms motifs repeat only at the payoff.

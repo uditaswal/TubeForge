@@ -54,6 +54,21 @@ def test_production_script_parses_and_every_sfx_cue_is_known():
             assert cue in KNOWN_SFX, (b.index, cue)
 
 
+def test_laravel_script_uses_known_kinds_cues_and_spec():
+    import json
+    folder = SCRIPT.parents[1] / "laravel"
+    spec = json.loads((folder / "spec.json").read_text(encoding="utf-8"))
+    beats = lf.parse_script(folder / spec["script"])
+    kit = (SCRIPT.parents[3] / "src/tubeforge/rendering/tech/longform_kit.html").read_text(encoding="utf-8")
+    assert spec["theme"] == "blueprint" and len(beats) > 50
+    for b in beats:
+        assert f"K.{b.kind}=" in kit, b.kind
+        for cue in (b.params.get("sfx") or {}).values():
+            assert cue in KNOWN_SFX, (b.index, cue)
+        if b.kind == "image":
+            assert b.params["img"] in spec["art"], b.params["img"]
+
+
 def test_music_plan_assigns_listed_chapters_and_default(monkeypatch):
     import numpy as np
     loaded = []

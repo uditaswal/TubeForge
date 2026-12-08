@@ -168,6 +168,22 @@ body.theme-blueprint .board::after{right:12px;transform:rotate(8deg)}
 body.theme-blueprint #banner{background:rgba(10,19,48,.85)}
 body.theme-blueprint #banner .n{font:700 64px/1 Caveat,cursive;color:var(--cy)}
 body.theme-blueprint #banner .ln{background:var(--cy)}
+
+/* pointer list + grid table */
+.langs .code,.langs .code *,.code,.term .row{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+.ptr .plist{position:absolute;left:150px;right:20px;top:110px;display:flex;flex-direction:column;gap:18px}
+.ptr .arrow{position:absolute;left:0;top:0;z-index:3}
+.pi{position:relative;display:flex;align-items:center;gap:30px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:0 34px}
+.pi .num{font:700 54px/1 Caveat,'DejaVu Sans',sans-serif;color:var(--cy);width:40px;text-align:center}
+.pi .t{font-weight:750;font-size:40px}.pi .s{font-weight:500;font-size:27px;color:var(--mut);margin-top:4px}
+.pi.on{border-color:var(--cy);box-shadow:0 0 40px rgba(255,45,32,.18)}
+.pi .ul{position:absolute;left:100px;right:40%;bottom:12px;height:5px;border-radius:3px;background:var(--cy);transform-origin:left center;transform:scaleX(0)}
+table.gt td{width:auto;font:600 32px Inter;color:#e6ebf6;border-radius:0}
+table.gt tr:first-child td{background:transparent;box-shadow:none}
+table.gt td.th{background:transparent;font:800 30px Inter;color:var(--cy);text-align:left}
+table.gt td.rk{font:700 32px Inter;color:var(--mut);border-radius:14px 0 0 14px;width:380px}
+table.gt tr td:last-child{border-radius:0 14px 14px 0}
+table.gt tr.on td{background:var(--card2);box-shadow:inset 0 2px 0 var(--line),inset 0 -2px 0 var(--line)}
 </style></head><body>
 <div id="grid"></div><div id="glow"></div><div id="stage"></div><div id="banner"><div class="n"></div><div class="t"></div><div class="ln"></div></div>
 <div id="vig"></div><div id="prog"></div><div id="tag">{{BRAND}} <b>· {{TOPIC}}</b></div><div id="chap"></div><div id="viz"></div>
@@ -254,7 +270,7 @@ K.term=(p,S)=>{const d=el('div','scene');d.style.display='flex';d.style.alignIte
     r.style.opacity=1; if(isCmd){const m=Math.floor((u-t)/.035);r.textContent=txt.slice(0,m)+(m<txt.length?'▌':'')}else{r.textContent=txt;r.style.opacity=ease((u-t)/.25)}})}]};
 
 /* ── table ── */
-K.table=(p,S)=>{const d=el('div','scene');const h=el('div','h2 in',rich(p.h));d.append(h);const tb=el('table');d.append(tb);
+K.table=(p,S)=>{if(p.head)return gridTable(p,S);const d=el('div','scene');const h=el('div','h2 in',rich(p.h));d.append(h);const tb=el('table');d.append(tb);
   const rows=p.rows.map((r,i)=>{const tr=el('tr','in');const c=TONE[(p.tones||[])[i]]||'#fff';tr.innerHTML=`<td style="color:${c}">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td>`;tb.append(tr);
     const w=cue(S,r[0].replace('xx',' ').trim().length<=3?numWord(r[0]):r[0]);return [tr,w??spread(S,p.rows.length,i,.6,.8)]});
   if(p.rows.length>5)tb.querySelectorAll('td').forEach(td=>{td.style.padding='10px 24px';td.style.fontSize='29px'});
@@ -473,7 +489,7 @@ K.arch=(p,S)=>{const d=el('div','scene arch'), BW=1700,BH=780,chalk='#f2f4f8';
   const groups=(p.groups||[]).map(g=>{const n=make(regions,'g',{transform:`translate(${g.x*BW/100} ${g.y*BH/100})`});const c=TONE[g.tone]||chalk;
     make(n,'rect',{class:'stroke',width:g.w*BW/100,height:g.h*BH/100,rx:22,stroke:c,'stroke-dasharray':'12 10'});
     make(n,'text',{class:'small',x:20,y:34,fill:c},g.t);return [n,g._t??.3]});
-  const nodes=new Map(p.nodes.map((n,i)=>{const x=n.x*BW/100,y=n.y*BH/100,w=n.w??300,h=n.sub?140:110,r=Math.min(22,w/2),t=itemT(S,n,i,p.nodes.length);
+  const nodes=new Map(p.nodes.map((n,i)=>{const x=n.x*BW/100,y=n.y*BH/100,w=Math.max(n.w??300,(n.logo?110:50)+Math.max(String(n.t).length*21,String(n.sub||'').length*13)),h=n.sub?140:110,r=Math.min(22,w/2),t=itemT(S,n,i,p.nodes.length);
     let seed=0;for(const ch of String(n.id))seed=(Math.imul(seed,31)+ch.codePointAt(0))>>>0;
     const j=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296*10-5};
     const g=make(boxes,'g',{transform:`translate(${x-w/2} ${y-h/2})`}), shape=rectPath(w,h,r,j);
@@ -525,7 +541,7 @@ K.arch=(p,S)=>{const d=el('div','scene arch'), BW=1700,BH=780,chalk='#f2f4f8';
         if(e&&n&&age>=0){const g=1-ease((pulse.loop?age%cycle:age)/.4);n.glow.style.opacity=Math.max(+n.glow.style.opacity,g)}})}}]};
 
 /* ── language comparison ── */
-K.langs=(p,S)=>{const d=el('div','scene langs'), n=p.panes.length, cols=n===3?3:2, rows=n===4?2:1;
+K.langs=(p,S)=>{const d=el('div','scene langs'), n=p.panes.length, cols=n===1?1:n===3?3:2, rows=n===4?2:1;
   const h=p.h?el('div','h2 in',rich(p.h)):null, note=p.note?el('div','note in',rich(p.note)):null;
   const top=h?88:0,bottom=note?60:0, gap=24;
   const pw=(1700-gap*(cols-1))/cols, ph=(850-top-bottom-gap*(rows-1))/rows;
@@ -536,7 +552,7 @@ K.langs=(p,S)=>{const d=el('div','scene langs'), n=p.panes.length, cols=n===3?3:
     bar.append(el('span','',esc(pane.file)));const body=el('div','code');w.append(bar,body);grid.append(w);
     const code=pane.code.replace(/\r\n/g,'\n'), raw=code.split('\n');
     const longest=Math.max(1,...raw.map(line=>[...line].reduce((n,ch)=>n+(ch==='\t'?4-n%4:1),0)));
-    body.style.fontSize=cl(Math.min((pw-52)/(.6*longest),(ph-92)/(1.5*raw.length)),18,30)+'px';
+    body.style.fontSize=cl(Math.min((pw-52)/(.6*longest),(ph-92)/(1.5*raw.length)),18,n===1?44:34)+'px';
     const lines=tokenize(code,pane.lang).split('\n').map(line=>{if(pane.lang==='php')line=line.replace(/\$[a-z_]\w*/gi,'<span class="tok-p">$&</span>');
       const ln=el('span','ln in',line||' ');body.append(ln);return ln});
     return [w,lines,new Set(pane.hl||[]),itemT(S,pane,i,n)]});
@@ -575,6 +591,26 @@ K.quote=(p,S)=>{const d=el('div','scene center quotation'), content=el('div');d.
     words.forEach((w,i)=>w.style.opacity=step?cl((u-start-i*step)/Math.min(step,.18)):(u>=start?1:0));
     rev(by,u,attribution,.4,12);if(src)rev(src,u,attribution+.2,.4,8)}]};
 
+
+/* ── generic table with a header row (any number of columns) ── */
+function gridTable(p,S){const d=el('div','scene');const h=el('div','h2 in',rich(p.h));d.append(h);const tb=el('table','gt');d.append(tb);
+  const hd=el('tr','in');hd.innerHTML='<td></td>'+p.head.map(x=>`<td class="th">${esc(x)}</td>`).join('');tb.append(hd);
+  const rows=p.rows.map((r,i)=>{const tr=el('tr','in');tr.innerHTML=r.map((c,j)=>`<td${j?'':' class="rk"'}>${esc(c)}</td>`).join('');tb.append(tr);
+    const t=(p._ts&&p._ts[i]!=null)?p._ts[i]:(cue(S,r[0])??spread(S,p.rows.length,i,.6,.8));return [tr,t]});
+  return [d,u=>{rev(h,u,.1);rev(hd,u,.35,.4,10);rows.forEach(([r,t])=>{const k=rev(r,u,t,.35,14);r.classList.toggle('on',u>=t&&rows.every(([,t2])=>t2<=t||u<t2))})}]}
+
+/* ── pointer list: a hand-drawn arrow glides to each item as it is spoken (pair with a "tick" sfx per item) ── */
+K.pointer=(p,S)=>{const d=el('div','scene ptr');const h=el('div','h2 in',rich(p.h||''));d.append(h);const L=el('div','plist');d.append(L);
+  const n=p.items.length, gap=n>5?14:20, rh=Math.min(130,(760-gap*(n-1))/n);L.style.gap=gap+'px';L.style.top=(110+Math.max(0,(760-(rh*n+gap*(n-1)))/2))+'px';
+  const its=p.items.map((it,i)=>{const r=el('div','pi in');r.style.height=rh+'px';
+    r.innerHTML=`${it.logo?`<span class="logo" style="${logoCss(it.logo)};width:52px;height:52px"></span>`:`<span class="num">${i+1}</span>`}<div><div class="t">${rich(it.t)}</div>${it.s?`<div class="s">${rich(it.s)}</div>`:''}</div>`;
+    const ul=el('div','ul');r.append(ul);L.append(r);return [r,ul,itemT(S,it,i,n)]});
+  const ar=el('div','arrow');ar.innerHTML='<svg viewBox="0 0 120 70" width="120" height="70"><path d="M6 38 C 40 30, 70 44, 98 35" fill="none" stroke="#FF2D20" stroke-width="9" stroke-linecap="round"/><path d="M78 16 L 104 35 L 80 56" fill="none" stroke="#FF2D20" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';d.append(ar);
+  return [d,u=>{rev(h,u,.1);let act=-1;its.forEach(([r,ul,t],i)=>{rev(r,u,t-.15,.4,18);if(u>=t-.15)act=i});
+    its.forEach(([r,ul,t],i)=>{const on=i===act;r.classList.toggle('on',on);r.style.opacity=u<t-.15?0:(on?1:.55);ul.style.transform=`scaleX(${i<=act?ease((u-t)/.45):0})`});
+    if(act<0){ar.style.opacity=0;return}
+    const y=k=>its[k][0].offsetTop+its[k][0].offsetHeight/2-35+L.offsetTop;const t=its[act][2];const m=easeIO((u-t+.15)/.35);
+    const y0=act>0?y(act-1):y(act)-60;ar.style.opacity=act===0?ease((u-t+.15)/.3):1;ar.style.transform=`translate(${-6*Math.sin(u*5)}px,${y0+(y(act)-y0)*m}px)`}]};
 /* ── engine ── */
 let SCENES=[],built=new Map(),ENV=[];
 window.ready=function(){const TL=window.TL;document.body.classList.add('theme-'+(TL.theme||'black'));SCENES=TL.scenes;ENV=TL.env||[];TLW={};for(const w of TL.words){(TLW[w.b]=TLW[w.b]||[]).push(w)}

@@ -1,0 +1,206 @@
+# ProtoTech long form: "Laravel didn't leave PHP: why it added Go and Rust" (English, 16:9, blueprint theme).
+# Format: see docs/longform-tech.md. Sources: config/longform-tech/laravel/research.md (every number on screen is there).
+# Rust/Go code panes are simplified sketches of the beta APIs and say so on screen; PHP, Express and Next.js panes are ordinary code.
+
+## c00 | Cold open
+
+@stat {"big": "18×", "sub": "Laravel in *Rust* vs Laravel in PHP, on Laravel's own benchmark", "sfx": {"^": "thud"}}
+Eighteen times. [pause short] That's how much more traffic the new Rust version of Laravel handled, compared with the PHP version, in Laravel's own benchmark.
+
+@logos {"h": "One week in December", "items": [["laravel", "Laravel PHP · since 2011"], ["rust", "Laravel Rust · beta, December 1"], ["go", "Laravel Go · beta, December 2"]], "at": ["PHP", "Rust", "Go"]}
+On December first, twenty twenty-six, the most popular PHP framework in the world released a version of itself written in Rust. The next day, it released another one, written in Go.
+
+@image {"img": "one_toolbox_three", "board": true, "labels": [{"t": "same tools", "at": "same", "pos": [40, 8]}, {"t": "PHP", "at": "PHP", "pos": [8, 82]}, {"t": "Rust", "at": "Rust", "pos": [44, 82]}, {"t": "Go", "at": "Go", "pos": [78, 82]}]}
+So the headlines wrote themselves: Laravel is leaving PHP. [pause short] Except it isn't. The PHP version isn't going anywhere. What actually happened is stranger, and a lot more interesting. Laravel stopped being a PHP framework, and started being a way of building web apps that now ships in three languages.
+
+@pointer {"h": "In this video", "items": [{"t": "What Laravel actually shipped", "at": "shipped"}, {"t": "Why PHP fell out of fashion, and why many stayed", "at": "stayed"}, {"t": "Laravel vs MERN vs Next.js", "at": "MERN"}, {"t": "The real reason: AI agents", "at": "agents"}, {"t": "Rust vs Go, and why not Python or Java", "at": "Java"}, {"t": "What it means for you", "at": "you"}], "sfx": {"shipped": "tick", "stayed": "tick", "MERN": "tick", "agents": "tick", "Java": "tick", "you": "tick"}}
+In this video: what Laravel actually shipped. Why so many teams walked away from PHP, and why the ones who stayed, stayed. How Laravel compares with MERN and Next.js. The real reason behind all this, which turns out to be AI agents. Rust versus Go, and why not Python or Java. And what all of it means for you.
+
+## c01 | What actually happened
+
+@term {"title": "terminal", "lines": [{"cmd": "curl -fsSL https://laravel.com/install.sh | sh", "at": "install"}, {"cmd": "laravel new example-app", "at": "new"}, {"out": "? Which language? › PHP · Rust · Go", "at": "language"}, {"cmd": "laravel new example-app --go", "at": "flag"}], "sfx": {"language": "key"}}
+Here's what changed in practice. There's a new Laravel command line tool. You install it with one script, you type laravel new, and it asks you a question it never asked before: which language? [pause short] PHP, Rust, or Go. For Go, you can skip the question with a flag.
+
+@arch {"h": "One CLI, three frameworks", "nodes": [{"id": "cli", "t": "laravel new", "x": 50, "y": 14, "w": 340, "tone": "red"}, {"id": "php", "t": "Laravel PHP", "sub": "the one you know", "logo": "php", "x": 18, "y": 70, "w": 360}, {"id": "rust", "t": "Laravel Rust", "sub": "Axum + Tokio", "logo": "rust", "x": 50, "y": 70, "w": 360}, {"id": "go", "t": "Laravel Go", "sub": "net/http + goroutines", "logo": "go", "x": 82, "y": 70, "w": 380}], "edges": [{"a": "cli", "b": "php"}, {"a": "cli", "b": "rust"}, {"a": "cli", "b": "go"}], "at": ["new", "PHP", "Rust", "Go"]}
+These are three separate frameworks. The PHP one is the Laravel you already know. The Rust one is built on Axum and Tokio, the most common Rust web stack. The Go one is built straight on Go's own standard library, with no third-party web framework underneath.
+
+@quote {"q": "If you write PHP, *nothing changes.* Laravel PHP is fully maintained and supported.", "who": "Laravel", "role": "laravel.com/go", "src": "launch page, December 2026"}
+And Laravel was blunt about the PHP side. If you write PHP, nothing changes. Laravel PHP is fully maintained and supported. Taylor Otwell, who created Laravel, has said it won't go into maintenance mode either.
+
+@compare {"left": {"h": "Same shape", "tone": "grn", "items": ["Routes and handlers", "Models and migrations", "Validation, queues, mail, auth"]}, "right": {"h": "Still beta", "tone": "amb", "items": ["Version zero point something", "Small gaps left to close", "Stable target: weeks, not years"]}, "at": ["shape", "beta"]}
+The new versions keep the same shape: routes, models, migrations, validation, queues, mail, authentication. If you know Laravel, you can read them. [pause short] But both are in beta. Their version numbers still start with zero, and Taylor has said he hopes to reach a stable release within six to eight weeks.
+
+## c02 | Why Laravel won for fifteen years
+
+@title {"kicker": "2011", "h": "One developer wanted PHP to feel *elegant*", "sub": "Taylor Otwell releases Laravel"}
+To understand why this matters, go back to twenty eleven. PHP was everywhere, but writing it was often messy. Taylor Otwell released Laravel with a simple goal: make PHP pleasant to write.
+
+@image {"img": "complete_toolbox", "board": true, "labels": [{"t": "database", "at": "database", "pos": [6, 14]}, {"t": "queues", "at": "queues", "pos": [38, 10]}, {"t": "auth", "at": "login", "pos": [70, 14]}, {"t": "one box", "at": "box", "pos": [40, 84]}]}
+And it worked, because Laravel came with everything in one box. A way to talk to the database. A way to run work in the background with queues. User login, email, file storage, scheduled jobs, testing. You didn't have to pick ten libraries from ten different authors and hope they got along.
+
+@langs {"h": "The thing people fell for", "panes": [{"lang": "php", "logo": "laravel", "file": "routes/web.php", "code": "Route::get('/posts', function () {\n    return Post::with('author')\n        ->latest()\n        ->paginate(50);\n});", "hl": [2]}], "note": "one line to load each post *with its author*, newest first, fifty to a page"}
+And the code read almost like English. Get the posts, with their authors, newest first, fifty to a page. Developers fell in love with that. Many of them still are.
+
+@pointer {"h": "Why teams kept choosing it", "items": [{"t": "Batteries included", "s": "database, queues, auth, mail, tests", "at": "batteries"}, {"t": "Cheap hosting everywhere", "s": "PHP runs on almost any server", "at": "hosting"}, {"t": "Great documentation", "s": "and Laracasts for learning", "at": "documentation"}, {"t": "A whole business ecosystem", "s": "Forge, Vapor, Nova, Herd, Cloud", "at": "ecosystem"}], "sfx": {"batteries": "tick", "hosting": "tick", "documentation": "tick", "ecosystem": "tick"}}
+So teams kept choosing it, for four reasons. Batteries included. Hosting that's cheap and available almost everywhere. Some of the best documentation in web development. And a whole ecosystem around it, from server tools like Forge to Laravel Cloud, which also means the company behind the framework has a reason to keep it alive.
+
+@stat {"big": "1 developer", "sub": "can ship a complete product: the classic *Laravel solo founder*", "sfx": {"^": "soft"}}
+That combination created a famous type of developer: the solo founder who ships a whole paid product, billing, admin panel and all, on one Laravel app and one cheap server.
+
+## c03 | Why people walked away from PHP
+
+@image {"img": "old_cover", "board": true, "labels": [{"t": "old reputation", "at": "reputation", "pos": [6, 12]}, {"t": "modern inside", "at": "modern", "pos": [62, 12]}]}
+So why did so many people leave? [pause short] Start with reputation. A lot of developers met PHP in the early two thousands, through messy scripts and insecure plugins. The language today, PHP eight, has types, enums, a just-in-time compiler. It's genuinely modern. But reputations move slower than languages.
+
+@quote {"q": "Startups want to try Laravel, but *can't use PHP*. Often it isn't even the developer's call.", "who": "Taylor Otwell", "role": "creator of Laravel", "src": "paraphrased from the Laravel Podcast, December 2026"}
+And that reputation has a real cost. Taylor has said that for years, startups have told him they'd like to try Laravel but can't use PHP. Often it isn't even the developers' decision. Somebody above them, usually a CTO, has ruled PHP out.
+
+@arch {"h": "The JavaScript pitch: one language everywhere", "nodes": [{"id": "br", "t": "Browser", "sub": "React", "logo": "react", "x": 15, "y": 30, "w": 320}, {"id": "api", "t": "API", "sub": "Node + Express", "logo": "nodedotjs", "x": 50, "y": 30, "w": 340}, {"id": "db", "t": "Database", "sub": "MongoDB, JSON", "logo": "mongodb", "x": 85, "y": 30, "w": 320}, {"id": "dev", "t": "One developer, one language", "logo": "javascript", "x": 50, "y": 80, "w": 520, "tone": "amb"}], "edges": [{"a": "br", "b": "api", "t": "JSON"}, {"a": "api", "b": "db", "t": "JSON"}, {"a": "dev", "b": "br", "dash": true}, {"a": "dev", "b": "api", "dash": true}, {"a": "dev", "b": "db", "dash": true}], "pulse": {"path": ["br", "api", "db"], "loop": true}, "at": ["browser", "server", "database", "one"]}
+The second reason was JavaScript. Node, released in two thousand nine, made it possible to run JavaScript on the server. By the mid twenty-tens, one language covered the browser, the server, and even the database, where MongoDB stored JSON-like documents. That's the MERN stack: MongoDB, Express, React and Node. One language, one hiring pool, one mental model.
+
+@pointer {"h": "Why new projects stopped picking PHP", "items": [{"t": "The reputation, fair or not", "at": "reputation"}, {"t": "Full-stack JavaScript", "at": "JavaScript"}, {"t": "Jobs and salaries moved", "at": "jobs"}, {"t": "Serverless and edge platforms", "at": "serverless"}], "sfx": {"reputation": "tick", "JavaScript": "tick", "jobs": "tick", "serverless": "tick"}}
+Add it up: the reputation, fair or not. Full-stack JavaScript. Jobs and salaries that moved with it. And newer serverless and edge platforms that were built with JavaScript first.
+
+@arch {"h": "How classic PHP serves a request", "nodes": [{"id": "r1", "t": "request", "x": 12, "y": 22, "w": 220}, {"id": "r2", "t": "request", "x": 12, "y": 50, "w": 220}, {"id": "r3", "t": "request", "x": 12, "y": 78, "w": 220}, {"id": "w1", "t": "PHP worker", "sub": "boots the app", "x": 50, "y": 22, "w": 320}, {"id": "w2", "t": "PHP worker", "sub": "boots the app", "x": 50, "y": 50, "w": 320}, {"id": "w3", "t": "PHP worker", "sub": "boots the app", "x": 50, "y": 78, "w": 320}, {"id": "db", "t": "database", "x": 86, "y": 50, "w": 260, "tone": "amb"}], "edges": [{"a": "r1", "b": "w1"}, {"a": "r2", "b": "w2"}, {"a": "r3", "b": "w3"}, {"a": "w1", "b": "db", "t": "waits"}, {"a": "w2", "b": "db"}, {"a": "w3", "b": "db"}], "at": ["request", "worker", "waits"]}
+There's also a technical reason. Classic PHP handles one request per worker. Each worker starts the app, does the work, and while it waits for the database, it just sits there, holding memory. Tools like Laravel Octane keep the app loaded to help, but you still need more workers, and more servers, as traffic grows.
+
+## c04 | Why the ones who stayed, stayed
+
+@image {"img": "working_workshop", "board": true, "labels": [{"t": "it works", "at": "works", "pos": [8, 12]}, {"t": "it pays", "at": "pays", "pos": [66, 12]}]}
+And yet millions of apps never moved. Why? [pause short] Because they work, and they pay. A business running a stable Laravel app has very little reason to rewrite it in another language just because the language is fashionable.
+
+@pointer {"h": "Why many Laravel teams never left", "items": [{"t": "Shipping speed", "s": "a feature in an afternoon", "at": "speed"}, {"t": "Boring is good", "s": "stable, well understood, cheap to run", "at": "boring"}, {"t": "Livewire and Inertia", "s": "modern UIs without a separate frontend app", "at": "Livewire"}, {"t": "Rewrites are risky", "s": "the classic way to kill a product", "at": "risky"}], "sfx": {"speed": "tick", "boring": "tick", "Livewire": "tick", "risky": "tick"}}
+Shipping speed: an experienced Laravel developer can build a feature in an afternoon. Boring technology, in the good sense: stable, well understood, and cheap to run. Livewire and Inertia, which give you modern interactive pages without a separate frontend project. And the old lesson that big rewrites are risky. Plenty of companies have died in the middle of one.
+
+## c05 | Framework fatigue
+
+@image {"img": "treadmill_dev", "board": true, "labels": [{"t": "new framework", "at": "framework", "pos": [60, 10]}, {"t": "new bundler", "at": "bundler", "pos": [66, 40]}, {"t": "new router", "at": "router", "pos": [62, 70]}]}
+Which brings us to a feeling many senior developers share: framework fatigue. [pause short] In the JavaScript world, the ground keeps moving. A new framework, a new bundler, a new router, a new way to fetch data, every year or two.
+
+@pointer {"h": "What senior devs are tired of", "items": [{"t": "Rewrites the ecosystem forces on you", "s": "class components → hooks → server components", "at": "hooks"}, {"t": "Build tools that keep changing", "s": "webpack → Vite → Turbopack", "at": "Vite"}, {"t": "Decisions every project", "s": "auth, ORM, queues, validation: pick each one", "at": "decisions"}, {"t": "Two apps where one used to do", "s": "a frontend app plus an API, kept in sync", "at": "two"}], "sfx": {"hooks": "tick", "Vite": "tick", "decisions": "tick", "two": "tick"}}
+React alone went from class components to hooks to server components. Build tools went from webpack to Vite to Turbopack. Every new project starts with a long list of decisions: which login library, which database library, which queue, which validation. And a simple website often becomes two apps, a frontend and an API, that have to be kept in sync.
+
+@compare {"left": {"h": "Assemble it yourself", "tone": "amb", "items": ["Pick every library", "Glue them together", "Maintain the glue"]}, "right": {"h": "Batteries included", "tone": "red", "items": ["Decisions already made", "Same structure in every app", "One team maintains it"]}, "at": ["assemble", "included"]}
+To be fair, that flexibility is also why JavaScript moves so fast, and frameworks like Next.js exist to bundle some of those choices. But it's why Laravel's batteries-included idea still appeals to people who've been doing this for fifteen years. Someone has already made the boring decisions, and made them the same way in every app.
+
+## c06 | Laravel vs MERN vs Next.js
+
+@langs {"h": "The same endpoint: Laravel vs Express", "panes": [{"lang": "php", "logo": "laravel", "file": "routes/api.php", "code": "Route::get('/posts', function () {\n    return Post::latest()\n        ->paginate(20);\n});"}, {"lang": "js", "logo": "express", "file": "server.js", "code": "app.get('/posts', async (req, res) => {\n  const page = Number(req.query.page) || 1;\n  const posts = await Post.find()\n    .sort({ createdAt: -1 })\n    .skip((page - 1) * 20).limit(20);\n  res.json(posts);\n});"}], "note": "Laravel with Eloquent · Express with Mongoose"}
+Here's the same small endpoint in each world: a list of posts, newest first, twenty to a page. In Laravel, pagination is built in. In Express with Mongoose, you do the page maths yourself.
+
+@langs {"h": "…and in a Next.js route handler", "panes": [{"lang": "ts", "logo": "nextdotjs", "file": "app/api/posts/route.ts", "code": "export async function GET(req: Request) {\n  const page = Number(\n    new URL(req.url).searchParams.get('page') ?? 1);\n  const posts = await db.post.findMany({\n    orderBy: { createdAt: 'desc' },\n    skip: (page - 1) * 20, take: 20 });\n  return Response.json(posts);\n}"}], "note": "TypeScript end to end, plus an ORM you chose, here *Prisma*"}
+In a Next.js route handler with TypeScript, you get types end to end, but you've also chosen an ORM, here Prisma, and a hosting model.
+
+@table {"h": "What you get out of the box", "rows": [["ORM", "Eloquent", "pick one", "pick one"], ["Auth", "starter kits", "pick one", "pick one"], ["Queues", "built in", "pick one", "pick one"], ["Types", "PHP 8 types", "optional", "TypeScript"], ["Frontend", "Blade, Livewire, Inertia", "React", "React"]], "at": ["ORM", "auth", "queues", "types", "frontend"], "head": ["Laravel", "MERN", "Next.js + TS"]}
+Put side by side, the trade-off is clear. Laravel decides the database layer, authentication starter kits and queues for you. MERN and Next.js leave those choices to you. Next.js wins on types and on React being the default. Laravel wins on everything being one coherent framework.
+
+@compare {"left": {"h": "Pick Laravel when", "tone": "red", "items": ["You want one coherent framework", "Server-rendered apps, admin panels, SaaS", "A small team shipping fast"]}, "right": {"h": "Pick Next.js + TS when", "tone": "blu", "items": ["Your product is a rich React UI", "Your team is all TypeScript", "You deploy to edge platforms"]}, "at": ["Laravel", "Next"]}
+So the honest answer to Laravel or Next.js is: it depends what you're building. Laravel shines for SaaS products, dashboards and admin-heavy apps built by small teams. Next.js shines when your product is mostly a rich React interface and your whole team already lives in TypeScript.
+
+## c07 | The real reason: AI agents
+
+@stat {"big": "Not speed", "sub": "Taylor says performance was *not* the main reason", "sfx": {"^": "low"}}
+Now, the big question: why Rust and Go? You might think it's that eighteen times number. But Taylor has been clear that speed was not the main reason.
+
+@quote {"q": "Humans will increasingly neither write nor manually read application code at scale. In that world, strong guardrails, strict compilers, and batteries-included conventions *matter more than ever.*", "who": "Taylor Otwell", "role": "Introducing Laravel Rust", "src": "laravel.com/blog, December 1, 2026"}
+Here's how he put it in the Rust launch post. Humans will increasingly neither write nor manually read application code at scale. In that world, strong guardrails, strict compilers, and batteries-included conventions matter more than ever.
+
+@arch {"h": "Who checks the code an agent writes?", "nodes": [{"id": "ag", "t": "AI agent", "sub": "writes most of the code", "logo": "claude", "x": 14, "y": 50, "w": 320}, {"id": "cc", "t": "Compiler", "sub": "types, columns, permissions", "x": 46, "y": 22, "w": 340, "tone": "red"}, {"id": "ts", "t": "Tests", "sub": "the agent can't delete", "x": 46, "y": 78, "w": 320}, {"id": "fw", "t": "Framework conventions", "sub": "thousands of decisions made", "x": 80, "y": 50, "w": 400, "tone": "amb"}], "edges": [{"a": "ag", "b": "cc", "t": "build"}, {"a": "ag", "b": "ts", "t": "run"}, {"a": "cc", "b": "fw"}, {"a": "ts", "b": "fw"}], "pulse": {"path": ["ag", "cc", "fw"], "loop": true}, "at": ["agent", "compiler", "tests", "conventions"]}
+Think about what that means. If an agent writes most of your code, and nobody reads every line, something else has to check it. In Rust and Go, the compiler catches whole classes of mistakes before the code ever runs. Tests the agent isn't allowed to change catch more. And a framework with strong conventions means the agent follows decisions that were made carefully, instead of inventing its own.
+
+@image {"img": "strict_gate", "board": true, "labels": [{"t": "compiler", "at": "compiler", "pos": [40, 8]}, {"t": "rejected", "at": "rejected", "pos": [72, 80]}]}
+PHP is flexible. It will happily run code that compares a number with a piece of text, or reads a column that doesn't exist, and you find out when a user hits it. A strict compiler is like a guard at the gate: the bad parcel gets rejected before it ever reaches your users.
+
+@quote {"q": "I don't think the wind is in the sails of mass adoption of *net-new* PHP applications.", "who": "Taylor Otwell", "role": "creator of Laravel", "src": "paraphrased from the Laravel Podcast, December 2026"}
+The second reason is about where new projects go. Taylor has said, quite openly, that he doesn't see the wind behind brand-new PHP projects. So he wants to bring Laravel's ideas to languages that do have the wind behind them.
+
+@title {"kicker": "THE SHIFT", "h": "Laravel is becoming a set of *ideas*, not a language", "sub": "routes, models, queues, conventions: in whatever language you pick"}
+Put those together, and you get the real story. Laravel is turning from a PHP framework into a set of ideas about how a web app should be built, that can live in more than one language.
+
+## c08 | How they built it
+
+@stat {"big": "~2 months", "sub": "from the first Rust commit to two framework launches", "sfx": {"^": "soft"}}
+How do you build two new frameworks? With a lot of help. The Rust repository's first commit was in early October. Both frameworks launched in the first days of December.
+
+@bench {"h": "Commits by author, Laravel Rust repo at launch", "unit": "commits", "rows": [{"n": "Amp (AI agent)", "v": 1800, "label": "~1,800", "tone": "red"}, {"n": "Taylor Otwell", "v": 553, "label": "~550"}], "src": "github.com/laravel/rust-framework, as reported around launch day", "note": "most agent commits list Taylor as *co-author*"}
+And according to the public repository around launch day, an AI coding agent called Amp authored roughly eighteen hundred of the Rust commits. Taylor authored about five hundred and fifty, and he's listed as co-author on most of the agent's commits too.
+
+@quote {"q": "I didn't run Laravel through a translator. Every API, every name, every decision I went through *by hand.*", "who": "Taylor Otwell", "role": "Laravel Rust launch video", "src": "paraphrased"}
+But he's firm that this isn't a machine translation. He says he didn't run Laravel through a translator or tell an agent to port it. Every API, every name, every decision went through him by hand, asking what the most Laravel way to do this would be in Rust.
+
+@arch {"h": "The build loop", "nodes": [{"id": "ins", "t": "inspiration folder", "sub": "Laravel PHP + docs + other frameworks", "x": 16, "y": 24, "w": 400}, {"id": "ag", "t": "agents build", "sub": "the framework", "logo": "claude", "x": 50, "y": 24, "w": 320, "tone": "red"}, {"id": "apps", "t": "100+ test apps", "sub": "built and torn down", "x": 84, "y": 24, "w": 320}, {"id": "log", "t": "friction logs", "sub": "bugs found, fixed", "x": 50, "y": 78, "w": 320, "tone": "amb"}], "edges": [{"a": "ins", "b": "ag"}, {"a": "ag", "b": "apps"}, {"a": "apps", "b": "log"}, {"a": "log", "b": "ag", "t": "fix"}], "pulse": {"path": ["ag", "apps", "log", "ag"], "loop": true}, "at": ["inspiration", "agents", "hundred", "friction"]}
+The workflow is worth copying. One workspace held an inspiration folder: Laravel PHP, its documentation, and other frameworks to compare against. Agents built the new framework. Then agents used it to build and tear down more than a hundred complete apps, often while Taylor slept, writing friction logs of everything that went wrong, which fed the next round of fixes.
+
+@stat {"big": "23 days", "sub": "Laravel Go: first commit November 9 to launch, about 86% of commits by an agent", "sfx": {"^": "soft"}}
+Go came later and faster. Its first commit was on November ninth, and it launched twenty three days later. Because both share the same shape, a fix in one can be fanned out to the others.
+
+## c09 | Laravel Rust, under the hood
+
+@langs {"h": "A model: PHP vs Rust", "panes": [{"lang": "php", "logo": "php", "file": "app/Models/Chirp.php", "code": "class Chirp extends Model\n{\n    protected $fillable = ['message'];\n\n    public function user()\n    {\n        return $this->belongsTo(User::class);\n    }\n}", "hl": [3]}, {"lang": "rust", "logo": "rust", "file": "src/models/chirp.rs", "code": "#[model]\npub struct Chirp {\n    pub id: i64,\n    pub user_id: i64,\n    pub message: String,\n    pub created_at: DateTime,\n}\n\n#[belongs_to]\nfn user(&self) -> User;", "hl": [3, 4, 5]}], "note": "Rust pane: a simplified sketch of the beta API. Read the *official docs* for exact syntax"}
+Let's look at the code. In Laravel PHP, a model is almost empty: Laravel reads the columns from the database while the app runs. In Laravel Rust, every column is written into the model with its type. That's the point: the compiler now knows the user ID is a number, so code that compares it with text simply won't build.
+
+@langs {"h": "Form input: who may fill what", "panes": [{"lang": "php", "logo": "php", "file": "PHP: a list you maintain", "code": "protected $fillable = [\n    'message',\n];\n// forget this list, and an extra\n// field like is_admin can slip in"}, {"lang": "rust", "logo": "rust", "file": "Rust: a type the compiler checks", "code": "#[laravel::input]\npub struct NewChirp {\n    #[validate(max = 255)]\n    pub message: String,\n}\n// a field not listed here\n// can never reach the database"}], "note": "Rust pane: simplified sketch"}
+Forms change too. In PHP, you keep a list of the fields a user is allowed to fill, by hand, and forgetting it is a classic security bug. In Rust, the input is a type. A field that isn't in the type, like is admin, can never make it into your database.
+
+@arch {"h": "Async: one process, many waits", "nodes": [{"id": "p", "t": "one Rust process", "logo": "rust", "x": 20, "y": 50, "w": 340, "tone": "red"}, {"id": "a", "t": "request A", "sub": "waiting on database", "x": 62, "y": 16, "w": 360}, {"id": "b", "t": "request B", "sub": "waiting on an API", "x": 62, "y": 50, "w": 360}, {"id": "c", "t": "request C", "sub": "running now", "x": 62, "y": 84, "w": 360, "tone": "grn"}], "edges": [{"a": "p", "b": "a", "t": "await", "dash": true}, {"a": "p", "b": "b", "t": "await", "dash": true}, {"a": "p", "b": "c"}], "pulse": {"path": ["p", "c"], "loop": true}, "at": ["process", "waiting", "running"]}
+The biggest difference is async. Remember the PHP worker that sits idle while the database answers? In Laravel Rust, almost everything is asynchronous. While one request waits for the database, the same process gets on with the next one. That's where most of the efficiency comes from.
+
+@pointer {"h": "Good to know before you try it", "items": [{"t": "No Blade templates", "s": "use React, Vue or Svelte through Inertia", "at": "Blade"}, {"t": "Builds are slower", "s": "Rust compiles; PHP doesn't", "at": "slower"}, {"t": "Still beta", "s": "expect changes before 1.0", "at": "beta"}], "sfx": {"Blade": "tick", "slower": "tick", "beta": "tick"}}
+A few things to know before you try it. There's no Blade, Laravel's own HTML templates, so your pages come from React, Vue or Svelte through Inertia. Builds are slower, because Rust compiles and PHP doesn't. And it's still beta.
+
+## c10 | Laravel Go, under the hood
+
+@langs {"h": "Laravel Go: plain net/http underneath", "panes": [{"lang": "go", "logo": "go", "file": "routes/web.go", "code": "func Web(r *route.Router) {\n    r.Get(\"/\", welcome.Show)\n    r.Get(\"/posts\", posts.Index)\n}\n\nfunc Index(c *http.Context) error {\n    posts := model.Query[models.Post]().\n        Where(\"published\", true).\n        Latest().Get(c)\n    return inertia.Render(c, \"Posts\", posts)\n}", "hl": [7, 8, 9]}], "note": "simplified sketch of the beta API · the app itself is a standard *http.Handler*"}
+Laravel Go takes a different path. It's built directly on Go's standard net slash http package and goroutines. The whole app is an ordinary Go http handler. Routes and handlers look familiar, and queries read much like Eloquent, with Go generics keeping them typed.
+
+@arch {"h": "Where Go shines: lots of things at once", "nodes": [{"id": "g", "t": "one Go service", "logo": "go", "x": 18, "y": 50, "w": 320, "tone": "red"}, {"id": "s1", "t": "site 1", "x": 66, "y": 12, "w": 220}, {"id": "s2", "t": "site 2", "x": 82, "y": 32, "w": 220}, {"id": "s3", "t": "site 3", "x": 66, "y": 52, "w": 220}, {"id": "s4", "t": "site 4", "x": 82, "y": 72, "w": 220}, {"id": "s5", "t": "... site 1,000", "x": 66, "y": 90, "w": 300}], "edges": [{"a": "g", "b": "s1"}, {"a": "g", "b": "s2"}, {"a": "g", "b": "s3"}, {"a": "g", "b": "s4"}, {"a": "g", "b": "s5"}], "pulse": {"path": ["g", "s3"], "loop": true}, "at": ["service", "thousand"]}
+Go's superpower is doing many things at once, cheaply. Goroutines are tiny threads managed by Go itself. In one community test, checking a thousand websites for uptime, Go wasn't dramatically faster than PHP using Laravel's own concurrent HTTP pool, but it used far less memory and CPU.
+
+@term {"title": "terminal", "lines": [{"cmd": "laravel new example-app --go", "at": "new"}, {"out": "Go 1.27+, Node LTS, Git", "at": "needs"}, {"cmd": "laravel migrate", "at": "migrate"}, {"cmd": "laravel dev", "at": "dev"}, {"out": "http://127.0.0.1:8000"}], "sfx": {"dev": "key"}}
+Trying it takes a minute. Laravel new with the go flag. It needs Go one point twenty seven or later, Node, and Git. Run laravel migrate, then laravel dev, and you're looking at the welcome page. Note that the default database is Postgres, not SQLite.
+
+## c11 | The benchmark, honestly
+
+@bench {"h": "Peak requests per second (1 CPU, read-only API)", "unit": "req/s", "rows": [{"n": "Laravel Rust", "v": 1774, "logo": "rust", "tone": "red"}, {"n": "Rocket (Rust)", "v": 1623, "logo": "rust"}, {"n": "Beego (Go)", "v": 1596, "logo": "go"}, {"n": "Laravel Go", "v": 1294, "logo": "go"}, {"n": "Rails", "v": 253, "logo": "ruby"}, {"n": "Django", "v": 183, "logo": "django"}, {"n": "Laravel PHP", "v": 97, "logo": "php"}], "src": "Sam Rose, Laravel blog, December 2026 (Laravel's own benchmark, run on Laravel Cloud)"}
+Now, the numbers. Laravel's engineer Sam Rose built the same tiny API in seven frameworks, gave each one CPU, and turned the traffic up until it broke. Laravel Rust peaked at one thousand seven hundred and seventy four requests a second. Laravel PHP peaked at ninety seven.
+
+@compare {"left": {"h": "Look closer", "tone": "amb", "items": ["Plain Rust and Go frameworks are close behind", "The gain is mostly the *language*", "A tiny app with 200 rows"]}, "right": {"h": "At normal traffic", "tone": "grn", "items": ["Latency is about the same", "CPU: *4%* vs *52%*", "Fewer servers for the same load"]}, "at": ["closer", "normal"]}
+But look closer. Rocket and Beego, ordinary Rust and Go frameworks, land within about ten percent of Laravel Rust. So most of that gain comes from switching to a compiled language, not from Laravel magic. And at a normal fifty requests a second, every framework answers in about the same time. The real difference is CPU: about four percent for Laravel Rust, against fifty two for PHP.
+
+@table {"h": "The costs nobody puts in the headline", "rows": [["Cold build on Cloud", "27 s", "1 m 4 s", "3 m 1 s"], ["Wake from sleep", "712 ms", "184 ms", "154 ms"], ["Memory (ramp test)", "481 MB", "380 MB", "179 MB"]], "at": ["build", "wake", "memory"], "head": ["Laravel PHP", "Laravel Go", "Laravel Rust"]}
+There are trade-offs too. A fresh build on Laravel Cloud took about three minutes for Rust, against twenty seven seconds for PHP. Go sits in between. On the other hand, a sleeping Rust app wakes up in about a hundred and fifty milliseconds, against about seven hundred for PHP. And remember: this is Laravel's own benchmark, on its own platform, with a deliberately simple app. Real apps will differ.
+
+## c12 | Rust or Go?
+
+@table {"h": "Laravel Rust vs Laravel Go", "rows": [["Speed", "fastest", "very fast"], ["Builds", "slow", "quick"], ["Learning", "steep", "gentle"], ["Memory", "no garbage collector", "garbage collected"], ["Best at", "raw performance, safety", "concurrency, simple services"]], "at": ["speed", "builds", "learning", "memory", "best"], "head": ["Rust", "Go"]}
+So which one should you pick? Rust is the fastest and the strictest, with memory safety and no garbage collector, but builds are slow and the language is famously hard to learn. Go is a little slower, but builds are quick, the language is small and easy to pick up, and it's brilliant at doing thousands of things at once.
+
+@image {"img": "car_vs_scooters", "board": true, "labels": [{"t": "Rust", "at": "Rust", "pos": [10, 12]}, {"t": "Go", "at": "Go", "pos": [66, 12]}]}
+Think of Rust as a race car: incredibly fast, but it takes skill to drive and time to tune. Go is a fleet of nimble scooters: each one simpler, but great at being in a thousand places at once. And with an agent writing much of the code, Rust's learning curve matters less than it used to, which is part of Taylor's bet.
+
+## c13 | Why not Python or Java?
+
+@pointer {"h": "Laravel's stated criteria for a new language", "items": [{"t": "Extremely fast", "at": "fast"}, {"t": "Type-safe", "at": "type"}, {"t": "Compiled", "at": "compiled"}, {"t": "Wind at its back", "s": "new projects are choosing it", "at": "wind"}], "sfx": {"fast": "tick", "type": "tick", "compiled": "tick", "wind": "tick"}}
+So why not Python or Java? Laravel hasn't published a direct answer, but the Go launch post gives the criteria. Rust and Go came to mind because both are extremely fast, type-safe, compiled languages. Add Taylor's point about the wind at a language's back, and the answer mostly follows.
+
+@logos {"h": "Python and Java already have their Laravel", "items": [["python", "Python · dynamic, like PHP"], ["django", "Django · Python's Laravel"], ["openjdk", "Java · Spring Boot's home"]], "at": ["Python", "Django", "Java"]}
+Python is dynamic, like PHP, so it doesn't give agents a strict compiler to lean on, and in that same benchmark Django managed a hundred and eighty three requests a second. Python also already has its own Laravel: Django. Java is fast and typed, but Spring Boot has owned the batteries-included slot there for years. This is our reading, not an official statement, but it fits everything Laravel has said.
+
+## c14 | What it means for PHP developers
+
+@pointer {"h": "If you write Laravel PHP today", "items": [{"t": "Nothing breaks", "s": "PHP stays fully supported", "at": "breaks"}, {"t": "Your knowledge transfers", "s": "routes, models, queues, validation: same ideas", "at": "transfers"}, {"t": "Don't rewrite in a panic", "s": "a working app is an asset", "at": "panic"}, {"t": "Try one small service", "s": "in Go or Rust, next to your app", "at": "small"}], "sfx": {"breaks": "tick", "transfers": "tick", "panic": "tick", "small": "tick"}}
+So, what does this mean if you write Laravel PHP today? First, nothing breaks. Second, your knowledge transfers: routes, models, queues and validation are the same ideas in all three. Third, don't rewrite anything in a panic. A working app is an asset. And fourth, try one small service in Go or Rust, next to your existing app.
+
+@arch {"h": "A sensible hybrid", "nodes": [{"id": "web", "t": "Laravel PHP", "sub": "your main app, admin, billing", "logo": "php", "x": 20, "y": 50, "w": 400}, {"id": "q", "t": "queue", "x": 50, "y": 50, "w": 220, "tone": "amb"}, {"id": "go", "t": "Go service", "sub": "thousands of concurrent jobs", "logo": "go", "x": 80, "y": 24, "w": 380}, {"id": "rs", "t": "Rust service", "sub": "the hot, CPU-heavy path", "logo": "rust", "x": 80, "y": 76, "w": 380}], "edges": [{"a": "web", "b": "q"}, {"a": "q", "b": "go"}, {"a": "q", "b": "rs"}], "pulse": {"path": ["web", "q", "go"], "loop": true}, "at": ["main", "queue", "concurrent", "heavy"]}
+A sensible pattern looks like this. Keep your main app, the admin and billing, in Laravel PHP. Put a queue in the middle. Then move just the parts that need it, like thousands of concurrent checks, or one CPU-heavy hot path, into a Go or Rust service. Same ideas, same conventions, a different engine.
+
+@compare {"left": {"h": "Career", "tone": "blu", "items": ["Go and Rust open more job doors", "Laravel concepts now travel with you", "Learn the ideas, not just the syntax"]}, "right": {"h": "Reality check", "tone": "amb", "items": ["Both new versions are beta", "Packages and tools must catch up", "PHP Laravel stays the safe default"]}, "at": ["career", "reality"]}
+For your career, this is good news. Go and Rust open doors that PHP alone might not, and the Laravel way of thinking now travels with you. But keep a reality check: both new versions are beta, the package ecosystem has to catch up, and for most apps today, Laravel PHP is still the safe choice.
+
+## c15 | The bigger picture
+
+@image {"img": "bridge_islands", "board": true, "labels": [{"t": "PHP", "at": "PHP", "pos": [6, 80]}, {"t": "Rust", "at": "Rust", "pos": [60, 20]}, {"t": "Go", "at": "Go", "pos": [80, 70]}]}
+Step back, and this is the real headline. For fifteen years, Laravel meant PHP. Now Laravel means a way of building web apps, and you can carry it from PHP to Rust or Go, like the same backpack across a bridge.
+
+@title {"kicker": "THE TAKEAWAY", "h": "Languages matter less. *Frameworks* matter more.", "sub": "especially when an agent writes the code"}
+If Taylor is right, the language you pick will matter less every year, and the framework, the conventions and the guardrails will matter more, especially when an agent is writing the code. [pause] If this helped, subscribe to ProtoTech for more deep dives like this one. Thanks for watching.

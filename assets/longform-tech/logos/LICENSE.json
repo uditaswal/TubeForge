@@ -126,6 +126,186 @@
    "hex": "#06AC38",
    "fill": "#06AC38",
    "source": "https://www.pagerduty.com/brand/"
+  },
+  "laravel": {
+   "title": "Laravel",
+   "hex": "#FF2D20",
+   "fill": "#FF2D20",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "php": {
+   "title": "PHP",
+   "hex": "#777BB4",
+   "fill": "#777BB4",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "javascript": {
+   "title": "JavaScript",
+   "hex": "#F7DF1E",
+   "fill": "#F7DF1E",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "typescript": {
+   "title": "TypeScript",
+   "hex": "#3178C6",
+   "fill": "#3178C6",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "react": {
+   "title": "React",
+   "hex": "#61DAFB",
+   "fill": "#61DAFB",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "nextdotjs": {
+   "title": "Next.js",
+   "hex": "#000000",
+   "fill": "#E8EDF9",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "mongodb": {
+   "title": "MongoDB",
+   "hex": "#47A248",
+   "fill": "#47A248",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "express": {
+   "title": "Express",
+   "hex": "#000000",
+   "fill": "#E8EDF9",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "vuedotjs": {
+   "title": "Vue.js",
+   "hex": "#4FC08D",
+   "fill": "#4FC08D",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "wordpress": {
+   "title": "WordPress",
+   "hex": "#21759B",
+   "fill": "#21759B",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "symfony": {
+   "title": "Symfony",
+   "hex": "#000000",
+   "fill": "#E8EDF9",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "django": {
+   "title": "Django",
+   "hex": "#092E20",
+   "fill": "#E8EDF9",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "ruby": {
+   "title": "Ruby",
+   "hex": "#CC342D",
+   "fill": "#CC342D",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "composer": {
+   "title": "Composer",
+   "hex": "#885630",
+   "fill": "#885630",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "mysql": {
+   "title": "MySQL",
+   "hex": "#4479A1",
+   "fill": "#4479A1",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "postgresql": {
+   "title": "PostgreSQL",
+   "hex": "#4169E1",
+   "fill": "#4169E1",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "vite": {
+   "title": "Vite",
+   "hex": "#646CFF",
+   "fill": "#646CFF",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "tailwindcss": {
+   "title": "Tailwind CSS",
+   "hex": "#06B6D4",
+   "fill": "#06B6D4",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "vercel": {
+   "title": "Vercel",
+   "hex": "#000000",
+   "fill": "#E8EDF9",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "kotlin": {
+   "title": "Kotlin",
+   "hex": "#7F52FF",
+   "fill": "#7F52FF",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "elixir": {
+   "title": "Elixir",
+   "hex": "#4B275F",
+   "fill": "#E8EDF9",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "claude": {
+   "title": "Claude",
+   "hex": "#D97757",
+   "fill": "#D97757",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "openai": {
+   "title": "OpenAI",
+   "hex": "#412991",
+   "fill": "#412991",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "amazonwebservices": {
+   "title": "Amazon Web Services",
+   "hex": "#232F3E",
+   "fill": "#E8EDF9",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "redis": {
+   "title": "Redis",
+   "hex": "#FF4438",
+   "fill": "#FF4438",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "svelte": {
+   "title": "Svelte",
+   "hex": "#FF3E00",
+   "fill": "#FF3E00",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "angular": {
+   "title": "Angular",
+   "hex": "#0F0F11",
+   "fill": "#E8EDF9",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "bun": {
+   "title": "Bun",
+   "hex": "#000000",
+   "fill": "#E8EDF9",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "webassembly": {
+   "title": "WebAssembly",
+   "hex": "#654FF0",
+   "fill": "#654FF0",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
+  },
+  "github": {
+   "title": "GitHub",
+   "hex": "#181717",
+   "fill": "#E8EDF9",
+   "source": "simple-icons 13.21.0 (vendored in src/tubeforge/assets/logos)"
   }
  }
 }

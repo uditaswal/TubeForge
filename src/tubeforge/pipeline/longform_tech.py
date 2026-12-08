@@ -302,7 +302,8 @@ def build_timeline(beats: list[Beat], voice48: np.ndarray, placed: list[dict], w
             seen.add(s["ch"])
             chapters.append({"id": s["ch"], "title": s["chTitle"], "t": s["a"]})
     return {"fps": FPS, "total": round(total, 3), "scenes": scenes, "words": words, "sfx": sfx, "chapters": chapters,
-            "env": envelope(voice48, total), "brand": spec.get("brand", "ProtoTech"), "topic": spec.get("topic", "Tech")}
+            "env": envelope(voice48, total), "brand": spec.get("brand", "ProtoTech"), "topic": spec.get("topic", "Tech"),
+            "theme": spec.get("theme", "black")}
 
 
 # ───────────────────────────── art ─────────────────────────────
@@ -540,7 +541,7 @@ def copy_assets(root: Path, spec_dir: Path, work: Path) -> None:
     """Fonts, logos and screenshots next to the staged page so relative URLs resolve."""
     from tubeforge.rendering.tech import frames
     shutil.copy(frames.FONT, work / "Inter-Variable.ttf")
-    for sub in ("logos", "shots"):
+    for sub in ("logos", "shots", "fonts"):
         src = root / "assets" / "longform-tech" / sub
         if src.is_dir():
             shutil.copytree(src, work / sub, dirs_exist_ok=True)

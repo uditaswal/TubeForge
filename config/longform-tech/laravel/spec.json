@@ -1,0 +1,80 @@
+{
+ "slug": "laravel-go-rust",
+ "title": "Laravel Didn't Leave PHP: Why It Added Go and Rust (and What It Means for You)",
+ "brand": "ProtoTech",
+ "topic": "Laravel · PHP · Go · Rust",
+ "theme": "blueprint",
+ "script": "script.lf",
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "speaking_rate": 1.0,
+ "music": [
+  {
+   "file": "snoozy-beats-city-lights.mp3",
+   "licence": "CC BY 3.0 (operator-supplied, Audio Library listing)",
+   "credit": "Music: city lights by Snoozy Beats  https://soundcloud.com/snoozybeats\nLicense: Creative Commons — Attribution 3.0 Unported — CC BY 3.0\nFree Download / Stream: https://links.al/9my\nMusic promoted by Audio Library: https://links.al/youtube"
+  }
+ ],
+ "sfx_dir": "data/longform-tech/sfx",
+ "board_style": "Hand-drawn whiteboard marker illustration on a clean bright white board, confident black and deep-navy marker lines with one bright red (#FF2D20) accent, friendly simple explainer sketch, generous empty margins on every side, landscape 3:2, crisp high-resolution lines. Absolutely no text, no letters, no numbers, no labels, no logos.",
+ "art": {
+  "one_toolbox_three": "One open toolbox in the top centre with a set of tools (hammer, wrench, screwdriver, saw); three arrows lead down to three toolboxes of clearly different shapes and materials (a wooden one on the left, a steel one in the middle, a light plastic one on the right) each holding the very same set of tools.",
+  "complete_toolbox": "A large neat toolbox with every compartment filled and each tool in its place: a small database cylinder, a stack of envelopes, a key on a ring, a clock, a gear, a checklist clipboard, a little conveyor belt; everything tidy and fitted.",
+  "old_cover": "A person frowning at a book with a torn, dusty, old-fashioned cover, while the book is opened beside them showing clean, modern, well-organised pages with neat diagrams.",
+  "working_workshop": "A cosy small workshop with a happy owner sitting at a workbench, a well-used machine humming along producing finished boxes on a conveyor, a small cash box with coins beside it; warm and calm.",
+  "treadmill_dev": "A tired developer running on a treadmill with a laptop, while from the right side a stream of new parcel boxes of different shapes keeps flying towards them and piling up.",
+  "strict_gate": "A security gate with a strict guard checking parcels carried by small friendly robots in a queue; one parcel with a red cross mark is being rejected and set aside, the others pass through.",
+  "car_vs_scooters": "On the left a sleek low racing car with a mechanic tuning its engine with a wrench; on the right a fleet of many small delivery scooters zipping in different directions to many little houses.",
+  "bridge_islands": "A developer with a backpack walking across a long rope bridge from a familiar island with a small house on the left, towards two new islands on the right, one with a sturdy metal workshop and one with a busy little harbour."
+ },
+ "description_extra": "Sound effects made with Earshot (free to use). Logos are trademarks of their owners, shown for identification (Simple Icons, CC0 icon data). Fonts: Inter, Caveat and JetBrains Mono (SIL Open Font License). Benchmark figures: Sam Rose, \"Laravel Rust benchmark\", laravel.com/blog (Laravel's own benchmark, run on Laravel Cloud). Quotes: Taylor Otwell, \"Introducing Laravel Rust\", laravel.com/blog; laravel.com/go; quotes marked paraphrased are condensed from the Laravel Podcast and the launch video. Laravel Rust and Go code shown on screen are simplified sketches of beta APIs; check the official docs.",
+ "thumbnail": {
+  "line1": "LARAVEL",
+  "line2": "LEFT PHP?",
+  "from": "laravel",
+  "to": [
+   "go",
+   "rust"
+  ],
+  "stamp": "18×"
+ },
+ "youtube": {
+  "summary": "In one week of December 2026, Laravel shipped a Rust version and a Go version of itself. Laravel didn't leave PHP, so why do this? We go through what actually shipped, why PHP fell out of fashion and why so many teams stayed, how Laravel compares with MERN and Next.js, the real reason (AI agents and strict compilers), what Laravel's own benchmark really shows, Rust vs Go, why not Python or Java, and what it all means for PHP developers.",
+  "learn": [
+   "What Laravel Rust and Laravel Go are, and what stays the same for Laravel PHP",
+   "Why Laravel was so popular for fifteen years, and why many teams left PHP",
+   "Framework fatigue: why senior developers are tired of JavaScript churn",
+   "Laravel vs MERN vs Next.js + TypeScript, with the same endpoint in each",
+   "Why AI agents make strict compilers and conventions matter more",
+   "How the two frameworks were built in about two months",
+   "The benchmark: 1,774 vs 97 requests per second, and what it does not show",
+   "Laravel Rust vs Laravel Go, and why not Python or Java",
+   "What PHP developers should do next"
+  ],
+  "notes": "Laravel Rust and Laravel Go were in beta when this video was made. Benchmark numbers come from Laravel's own post and setup; real apps will differ. Code panes for Rust and Go are simplified sketches. Commit counts are as reported around launch day.",
+  "hashtags": [
+   "#laravel",
+   "#php",
+   "#golang",
+   "#rust",
+   "#webdevelopment"
+  ],
+  "tags": [
+   "laravel",
+   "laravel rust",
+   "laravel go",
+   "php",
+   "golang",
+   "rust",
+   "laravel vs nextjs",
+   "mern stack",
+   "framework fatigue",
+   "taylor otwell",
+   "web development",
+   "ai agents",
+   "backend frameworks",
+   "php developers",
+   "laravel 2026"
+  ]
+ }
+}
