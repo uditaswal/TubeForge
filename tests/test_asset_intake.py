@@ -66,3 +66,15 @@ def test_index_records_tags_and_skips_quarantine(tmp_path):
     rec = next(f for f in files if f["path"].endswith("whoosh_fast.wav"))
     assert rec["kind"] == "audio" and "whoosh" in rec["tags"] and "fast" in rec["tags"]
     assert (dest / "INDEX.md").exists()
+
+
+def test_sniff_tree_quarantines_disguised_and_executable_files(tmp_path):
+    lib = tmp_path / "lib"
+    (lib / "Pack/SFX").mkdir(parents=True)
+    (lib / "Pack/SFX/ok.wav").write_bytes(b"RIFF0000WAVE")
+    (lib / "Pack/SFX/fake.mp3").write_bytes(b"\x7fELF" + b"\0" * 12)
+    (lib / "Pack/run.bat").write_bytes(b"echo hi")
+    (lib / "Pack/SFX/ok.wav").chmod(0o755)
+    _run(ROOT / "scripts/assets/sniff_tree.py", lib, tmp_path / "s.json")
+    assert (lib / "_quarantine/Pack/SFX/fake.mp3").exists() and (lib / "_quarantine/Pack/run.bat").exists()
+    assert (lib / "Pack/SFX/ok.wav").stat().st_mode & 0o111 == 0
