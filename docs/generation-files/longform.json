@@ -48,6 +48,23 @@
     "style_notes": "data/docu/mahabharat-krishna-yug/package/style_notes.md",
     "style_frames": "data/style-ledger/mahabharat-krishna-yug/frames.jpg"
    }
+  },
+  {
+   "job_id": "9436c12fc8fc4258995661850c50fe39",
+   "files": {
+    "description": "data/longform-tech/laravel/description.txt",
+    "credits": "data/longform-tech/laravel/package/credits.txt",
+    "captions": "data/longform-tech/laravel/captions.srt",
+    "chapters": "data/longform-tech/laravel/chapters.txt",
+    "transcript": "/home/uditaswal/docker/tubeforge/tubeforge-longtech/config/longform-tech/laravel/script.lf",
+    "research": "data/longform-tech/laravel/package/research.md",
+    "storyboard_ai": "data/longform-tech/laravel/package/storyboard_ai.jpg",
+    "audio_mix": "data/longform-tech/laravel/package/audio_mix.mp3",
+    "audio_voice": "data/longform-tech/laravel/voice.wav",
+    "thumbnail": "data/longform-tech/laravel/thumbnail.png",
+    "style_notes": "data/longform-tech/laravel/package/style_notes.md",
+    "style_frames": "data/style-ledger/laravel-go-rust/frames.jpg"
+   }
   }
  ]
 }

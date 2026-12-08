@@ -1,0 +1,21 @@
+{
+ "title": "Laravel Didn't Leave PHP: Go and Rust (ProtoTech long-form)",
+ "template": "Long-form tech explainer (scripts/longform_tech/make.py, longform_kit.html), 16:9, blueprint theme",
+ "recipe": "config/longform-tech/laravel/script.lf + spec.json (branch feat/longform-tech-laravel); docs/longform-tech.md",
+ "traits": [
+  "Blueprint theme: navy with a drifting grid, red Laravel accent, Caveat hand-lettered labels, JetBrains Mono code",
+  "Hand-drawn whiteboard architecture diagrams that draw on (jittered boxes, arrows, travelling pulse)",
+  "Side-by-side multi-language code panes (PHP, Express, Next.js, Go, Rust), simplified sketches labelled as such",
+  "Red animated pointer arrow gliding down word-cued lists, with tick SFX; upcoming items ghosted, never an empty stage",
+  "Language/framework logo grids, benchmark bars with counters, comparison tables, quotes typed word by word",
+  "8 Codex whiteboard illustrations on taped paper cards"
+ ],
+ "palette": "Navy blueprint (#0b1638), Laravel red (#FF2D20), white chalk strokes, amber and green accents",
+ "audio": "English Chirp 3 HD (Charon), City Lights by Snoozy Beats (CC BY 3.0) looped, modest kit SFX (tick, whoosh, tap)",
+ "avoid_next": [
+  "Do not reuse the blueprint grid + red pointer arrow look for the next tech video: try a light paper theme or a split-screen presenter layout",
+  "Vary the list device (cards that flip, a timeline, a map) instead of the pointer list",
+  "City Lights has now carried two long-forms: pick a new bed next time"
+ ],
+ "signature": "blueprint grid, red pointer lists, hand-drawn architecture, multi-language code panes, City Lights"
+}
