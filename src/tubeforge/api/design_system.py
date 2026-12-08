@@ -45,6 +45,14 @@ def register_design_assets(app) -> None:
     app.mount(STATIC_PREFIX, StaticFiles(directory=str(UI_DIR)), name="design-ui")
 
 
+def _version(name: str) -> int:
+    """File modification time as a cache-busting query, so browsers fetch a changed stylesheet without a hard refresh."""
+    try:
+        return int((UI_DIR / name).stat().st_mtime)
+    except OSError:
+        return 0
+
+
 def design_head() -> str:
     """Stylesheets and script for a page, in load order. Place in the body: stylesheets there apply in order too.
 
@@ -53,11 +61,11 @@ def design_head() -> str:
     """
     return (
         '<script>try{document.documentElement.dataset.theme=localStorage.getItem("tubeforge-theme")==="navy"?"navy":"black"}catch(e){document.documentElement.dataset.theme="black"}</script>'
-        f'<link rel="stylesheet" href="{STATIC_PREFIX}/fonts.css">'
-        f'<link rel="stylesheet" href="{STATIC_PREFIX}/tokens.css">'
-        f'<link rel="stylesheet" href="{STATIC_PREFIX}/tubeforge.css">'
-        f'<link rel="stylesheet" href="{STATIC_PREFIX}/overhaul.css">'
-        f'<script src="{STATIC_PREFIX}/tubeforge-ui.js" defer></script>'
+        f'<link rel="stylesheet" href="{STATIC_PREFIX}/fonts.css?v={_version("fonts.css")}">'
+        f'<link rel="stylesheet" href="{STATIC_PREFIX}/tokens.css?v={_version("tokens.css")}">'
+        f'<link rel="stylesheet" href="{STATIC_PREFIX}/tubeforge.css?v={_version("tubeforge.css")}">'
+        f'<link rel="stylesheet" href="{STATIC_PREFIX}/overhaul.css?v={_version("overhaul.css")}">'
+        f'<script src="{STATIC_PREFIX}/tubeforge-ui.js?v={_version("tubeforge-ui.js")}" defer></script>'
     )
 
 

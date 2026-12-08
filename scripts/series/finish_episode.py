@@ -3,7 +3,7 @@
     PYTHONPATH=src python -m scripts.series.finish_episode data/series/mahabharata/ep09 [--skip-qa]
 
 Needs ``EP/work/video.mp4`` (from ``make_video``). Runs ``make_audio_music2 --mux``, copies ``epNN_music2/final_new.mp4`` to ``EP/final.mp4`` and
-``final_new.wav`` to ``EP/work/final.wav`` (an existing file is renamed ``.old-<timestamp>``, never deleted), then runs ``qa_episode`` (an existing
+``final_new.wav`` to ``EP/work/final.wav`` (an existing file is renamed ``.old-<timestamp>``, never deleted), writes the publishing package (``package_episode``), then runs ``qa_episode`` (an existing
 qa/report.json and contact.png are set aside first, because qa_episode refuses to overwrite). Prints the QA gate statuses. Never publishes.
 """
 from __future__ import annotations
@@ -36,6 +36,9 @@ def finish(ep: Path, skip_qa: bool = False) -> dict:
             raise SystemExit(f'{src} was not produced')
         set_aside(dst, stamp)
         shutil.copy2(src, dst)
+    # Publishing package (Hinglish description, credits, SRT, research, storyboard, audio, style notes) for the
+    # Generations "Description & files" panel; attach it after import with scripts/attach_generation_files.py.
+    subprocess.run([PY, '-m', 'scripts.series.package_episode', str(ep)], check=True)
     if skip_qa:
         return {}
     for name in ('report.json', 'contact.png'):

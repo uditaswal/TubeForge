@@ -23,7 +23,7 @@ def build(series: Path, numbers: list[int], date: str) -> dict:
         spec = json.loads((ep / 'episode.json').read_text())
         videos.append({
             'path': str(ep / 'final.mp4'), 'title': f'महाभारत कथा भाग {n}: {spec["title"]}', 'language': 'hi',
-            'description_file': str(credits),
+            'description_file': str(ep / 'package/description.txt' if (ep / 'package/description.txt').is_file() else credits),
             'notes': f'Series pipeline, {date}: episode {n}. Source: {spec.get("source", "")}. Unpublished review copy; QA gates are technical only, not a listening review.'})
     return {'videos': videos}
 

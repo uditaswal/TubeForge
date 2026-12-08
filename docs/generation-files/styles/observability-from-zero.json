@@ -1,0 +1,20 @@
+{
+ "title": "Observability From Zero (ProtoTech long-form)",
+ "template": "Long-form tech explainer (scripts/longform_tech/make.py, longform_kit.html), 16:9",
+ "recipe": "config/longform-tech/observability/script.lf + spec.json; docs/longform-tech.md",
+ "traits": [
+  "Black background, kit scenes: terminals, code cards, compare cards, flow diagrams with a travelling pulse, trace waterfalls",
+  "13 Codex whiteboard illustrations on white board cards",
+  "Real logos (Simple Icons) when a company is named; labelled mock UIs; one CC0 Grafana screenshot",
+  "Word-cued reveals, list items animate in on the spoken word",
+  "Audio-reactive bars at the bottom, chapter banner top-right, progress bar"
+ ],
+ "palette": "Pure black, teal/cyan accents, white whiteboard cards, red for errors",
+ "audio": "English Chirp 3 HD (Charon), City Lights by Snoozy Beats (CC BY 3.0) looped with crossfades, 16 modest earshot SFX",
+ "avoid_next": [
+  "Do not reuse the same terminal + compare-card rhythm in every chapter of the next tech video: add whiteboard architecture drawings that draw on, code diffs side by side, and a different accent colour",
+  "Change the bottom audio-reactive bars to another visualiser (e.g. waveform ring)",
+  "New music bed (operator asked to keep City Lights for the Laravel video, so vary the SFX kit and visuals instead)"
+ ],
+ "signature": "black kit scenes, word-cued lists, logos, whiteboard cards, City Lights"
+}

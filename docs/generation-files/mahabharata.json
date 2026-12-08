@@ -1,0 +1,139 @@
+{
+ "jobs": [
+  {
+   "job_id": "01e1d0b11568",
+   "files": {
+    "description": "data/series/mahabharata/ep01/package/description.txt",
+    "credits": "data/series/mahabharata/ep01/package/credits.txt",
+    "captions": "data/series/mahabharata/ep01/package/captions.srt",
+    "research": "data/series/mahabharata/ep01/package/research.md",
+    "storyboard_ai": "data/series/mahabharata/ep01/package/storyboard_ai.jpg",
+    "audio_mix": "data/series/mahabharata/ep01/package/audio_mix.mp3",
+    "style_notes": "data/series/mahabharata/ep01/package/style_notes.md",
+    "style_frames": "data/style-ledger/mahabharata-ep01/frames.jpg",
+    "thumbnail": "data/series/mahabharata/ep01/thumb_1080x1920.jpg",
+    "audio_voice": "data/series/mahabharata/ep01/work/voice.wav"
+   }
+  },
+  {
+   "job_id": "8144b7f10674",
+   "files": {
+    "description": "data/series/mahabharata/ep02/package/description.txt",
+    "credits": "data/series/mahabharata/ep02/package/credits.txt",
+    "captions": "data/series/mahabharata/ep02/package/captions.srt",
+    "research": "data/series/mahabharata/ep02/package/research.md",
+    "storyboard_ai": "data/series/mahabharata/ep02/package/storyboard_ai.jpg",
+    "audio_mix": "data/series/mahabharata/ep02/package/audio_mix.mp3",
+    "style_notes": "data/series/mahabharata/ep02/package/style_notes.md",
+    "style_frames": "data/style-ledger/mahabharata-ep02/frames.jpg",
+    "thumbnail": "data/series/mahabharata/ep02/thumb_1080x1920.jpg",
+    "audio_voice": "data/series/mahabharata/ep02/work/voice.wav"
+   }
+  },
+  {
+   "job_id": "c6cfeaae9b59",
+   "files": {
+    "description": "data/series/mahabharata/ep03/package/description.txt",
+    "credits": "data/series/mahabharata/ep03/package/credits.txt",
+    "captions": "data/series/mahabharata/ep03/package/captions.srt",
+    "research": "data/series/mahabharata/ep03/package/research.md",
+    "storyboard_ai": "data/series/mahabharata/ep03/package/storyboard_ai.jpg",
+    "audio_mix": "data/series/mahabharata/ep03/package/audio_mix.mp3",
+    "style_notes": "data/series/mahabharata/ep03/package/style_notes.md",
+    "style_frames": "data/style-ledger/mahabharata-ep03/frames.jpg",
+    "thumbnail": "data/series/mahabharata/ep03/thumb_1080x1920.jpg",
+    "audio_voice": "data/series/mahabharata/ep03/work/voice.wav"
+   }
+  },
+  {
+   "job_id": "40daeb5d9d89",
+   "files": {
+    "description": "data/series/mahabharata/ep04/package/description.txt",
+    "credits": "data/series/mahabharata/ep04/package/credits.txt",
+    "captions": "data/series/mahabharata/ep04/package/captions.srt",
+    "research": "data/series/mahabharata/ep04/package/research.md",
+    "storyboard_ai": "data/series/mahabharata/ep04/package/storyboard_ai.jpg",
+    "audio_mix": "data/series/mahabharata/ep04/package/audio_mix.mp3",
+    "style_notes": "data/series/mahabharata/ep04/package/style_notes.md",
+    "style_frames": "data/style-ledger/mahabharata-ep04/frames.jpg",
+    "thumbnail": "data/series/mahabharata/ep04/thumb_1080x1920.jpg",
+    "audio_voice": "data/series/mahabharata/ep04/work/voice.wav"
+   }
+  },
+  {
+   "job_id": "cdb00d1f412f",
+   "files": {
+    "description": "data/series/mahabharata/ep07/package/description.txt",
+    "credits": "data/series/mahabharata/ep07/package/credits.txt",
+    "captions": "data/series/mahabharata/ep07/package/captions.srt",
+    "research": "data/series/mahabharata/ep07/package/research.md",
+    "storyboard_ai": "data/series/mahabharata/ep07/package/storyboard_ai.jpg",
+    "audio_mix": "data/series/mahabharata/ep07/package/audio_mix.mp3",
+    "style_notes": "data/series/mahabharata/ep07/package/style_notes.md",
+    "style_frames": "data/style-ledger/mahabharata-ep07/frames.jpg",
+    "thumbnail": "data/series/mahabharata/ep07/thumb_1080x1920.jpg",
+    "audio_voice": "data/series/mahabharata/ep07/work/voice.wav"
+   }
+  },
+  {
+   "job_id": "e199dd3d745f",
+   "files": {
+    "description": "data/series/mahabharata/ep08/package/description.txt",
+    "credits": "data/series/mahabharata/ep08/package/credits.txt",
+    "captions": "data/series/mahabharata/ep08/package/captions.srt",
+    "research": "data/series/mahabharata/ep08/package/research.md",
+    "storyboard_ai": "data/series/mahabharata/ep08/package/storyboard_ai.jpg",
+    "audio_mix": "data/series/mahabharata/ep08/package/audio_mix.mp3",
+    "style_notes": "data/series/mahabharata/ep08/package/style_notes.md",
+    "style_frames": "data/style-ledger/mahabharata-ep08/frames.jpg",
+    "thumbnail": "data/series/mahabharata/ep08/thumb_1080x1920.jpg",
+    "audio_voice": "data/series/mahabharata/ep08/work/voice.wav"
+   }
+  },
+  {
+   "job_id": "a504a2b47b00",
+   "files": {
+    "description": "data/series/mahabharata/ep09/package/description.txt",
+    "credits": "data/series/mahabharata/ep09/package/credits.txt",
+    "captions": "data/series/mahabharata/ep09/package/captions.srt",
+    "research": "data/series/mahabharata/ep09/package/research.md",
+    "storyboard_ai": "data/series/mahabharata/ep09/package/storyboard_ai.jpg",
+    "audio_mix": "data/series/mahabharata/ep09/package/audio_mix.mp3",
+    "style_notes": "data/series/mahabharata/ep09/package/style_notes.md",
+    "style_frames": "data/style-ledger/mahabharata-ep09/frames.jpg",
+    "thumbnail": "data/series/mahabharata/ep09/thumb_1080x1920.jpg",
+    "audio_voice": "data/series/mahabharata/ep09/work/voice.wav"
+   }
+  },
+  {
+   "job_id": "fa83801a51ec",
+   "files": {
+    "description": "data/series/mahabharata/ep05/package/description.txt",
+    "credits": "data/series/mahabharata/ep05/package/credits.txt",
+    "captions": "data/series/mahabharata/ep05/package/captions.srt",
+    "research": "data/series/mahabharata/ep05/package/research.md",
+    "storyboard_ai": "data/series/mahabharata/ep05/package/storyboard_ai.jpg",
+    "audio_mix": "data/series/mahabharata/ep05/package/audio_mix.mp3",
+    "style_notes": "data/series/mahabharata/ep05/package/style_notes.md",
+    "style_frames": "data/style-ledger/mahabharata-ep05/frames.jpg",
+    "thumbnail": "data/series/mahabharata/ep05/thumb_1080x1920.jpg",
+    "audio_voice": "data/series/mahabharata/ep05/work/voice.wav"
+   }
+  },
+  {
+   "job_id": "d45238a87123",
+   "files": {
+    "description": "data/series/mahabharata/ep06/package/description.txt",
+    "credits": "data/series/mahabharata/ep06/package/credits.txt",
+    "captions": "data/series/mahabharata/ep06/package/captions.srt",
+    "research": "data/series/mahabharata/ep06/package/research.md",
+    "storyboard_ai": "data/series/mahabharata/ep06/package/storyboard_ai.jpg",
+    "audio_mix": "data/series/mahabharata/ep06/package/audio_mix.mp3",
+    "style_notes": "data/series/mahabharata/ep06/package/style_notes.md",
+    "style_frames": "data/style-ledger/mahabharata-ep06/frames.jpg",
+    "thumbnail": "data/series/mahabharata/ep06/thumb_1080x1920.jpg",
+    "audio_voice": "data/series/mahabharata/ep06/work/voice.wav"
+   }
+  }
+ ]
+}

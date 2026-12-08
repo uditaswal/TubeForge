@@ -1,0 +1,18 @@
+{
+ "template": "Long-form documentary (scripts/docu_make.py), 16:9",
+ "palette": "Ravi Varma-style devotional paintings (Codex): saffron, indigo, gold",
+ "audio": "Hindi Chirp 3 HD narration, synthesized original music bed ducked under voice, Pixabay ember/dust loops",
+ "title": "रामायण सच में कब हुई थी? (documentary)",
+ "recipe": "docs/epics-history/hindi-ramayan/script-hi.md; research.md; video-learnings.md",
+ "traits": [
+  "53 painted stills with zoom-in/pan motion",
+  "Chapter structure with YouTube chapters",
+  "Calendar-art palette across all scenes",
+  "No burned-in captions"
+ ],
+ "avoid_next": [
+  "Same painted-still format as the Mahabharat documentary: vary the next one (maps, real site photos, diagrams)",
+  "Add captions (SRT) for reach"
+ ],
+ "signature": "painted stills + zoom, chapters, no captions"
+}
