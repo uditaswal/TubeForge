@@ -22,6 +22,13 @@ from tubeforge.db.models import Base
 from tubeforge.db.session import create_database
 from tubeforge.providers.voice import google_tts as g
 
+
+@pytest.fixture(autouse=True)
+def _local_fallback_on(monkeypatch):
+    """These tests describe the fallback path; the default (off) is tested on its own."""
+    monkeypatch.setattr(g, "local_fallback_allowed", lambda: True)
+
+
 KEY = "AIzaSyFAKE-test-key-0123456789abcdef"
 
 
@@ -221,7 +228,8 @@ def app(tmp_path, monkeypatch):
     db.dispose()
 
 
-def test_routes_status_config_and_preview_without_a_key(app):
+def test_routes_status_config_and_preview_without_a_key(app, tmp_path, monkeypatch):
+    monkeypatch.setattr(runtime_settings, "_shared", runtime_settings.RuntimeSettings(tmp_path / "isolated-settings.json"))   # not the live data/config file
     status = app.get("/api/google-tts").json()
     assert status["key"] == "not set" and status["enabled"] is False and status["config"]["voice_name"] == "Schedar" and status["usage"]["month_characters"] == 0
     assert app.put("/api/google-tts/config", json={"language_code": "x", "model_name": "m", "voice_name": "v", "prompt": "p", "speaking_rate": 1}).status_code == 422
@@ -256,3 +264,26 @@ def test_preview_returns_audio_then_the_cached_sample_and_the_cap_answers_429_an
     assert capped.status_code == 429 and "limit" in capped.json()["detail"] and len(calls) == 1
     blobs = [app.get(path).text for path in ("/api/google-tts", "/api/runtime-settings", "/api/runtime-settings/reference", "/settings")] + [capped.text]
     assert not any(KEY in blob for blob in blobs)
+
+
+def test_with_local_fallback_off_a_google_failure_stops_the_render_instead_of_using_kokoro(tmp_path, fake, monkeypatch):
+    monkeypatch.setattr(g, "local_fallback_allowed", lambda: False)
+    calls = []
+    tts = g.KahaniTts(client(tmp_path, fake, cap=60), g.VoiceConfig(prompt="Read aloud calmly."), lambda t, v: calls.append(t) or (np.zeros(10, dtype=np.float32), 24000))
+    tts("छोटा।", "hf_beta")
+    with pytest.raises(g.GoogleTtsError, match="local fallback voice is off"):
+        tts("यह एक ऐसा वाक्य है जो सीमा पार करा देगा।", "hf_beta")
+    with pytest.raises(g.GoogleTtsError, match="local fallback voice is off"):
+        tts("और एक।", "hf_beta")
+    assert calls == [] and tts.fallback_sentences == 0
+
+
+def test_local_fallback_setting_defaults_off_and_is_read_from_settings(tmp_path, monkeypatch):
+    from tubeforge.core import runtime_settings
+    monkeypatch.undo()
+    store = runtime_settings.RuntimeSettings(tmp_path / "rs.json")
+    monkeypatch.setattr(runtime_settings, "_shared", store)
+    assert runtime_settings.BY_KEY["voice.local_fallback"].default(None) is False
+    assert g.local_fallback_allowed() is False
+    store._write({"values": {"voice.local_fallback": True}, "meta": {}, "audit": []})
+    assert g.local_fallback_allowed() is True

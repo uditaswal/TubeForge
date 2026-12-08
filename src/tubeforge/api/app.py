@@ -2578,4 +2578,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except KeyError as exc:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="job not found") from exc
 
+    def _voice_examples_root() -> Path:
+        return Path(runtime.orchestrator.artifact_root).resolve().parent / "voice-examples"
+
+    @app.get("/api/voice-examples", tags=["voices"])
+    def list_voice_examples() -> list[dict]:
+        """Saved narration examples (for comparison only): one folder per example with meta.json and voice.m4a/voice.wav."""
+        from tubeforge.media import voice_examples
+        return voice_examples.listing(_voice_examples_root(), _host_location)
+
+    @app.get("/api/voice-examples/{slug}/audio", tags=["voices"])
+    def voice_example_audio(slug: str, download: bool = False) -> FileResponse:
+        from tubeforge.media import voice_examples
+        path = voice_examples.audio_path(_voice_examples_root(), slug)
+        if path is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="voice example not found")
+        disposition = "attachment" if download else "inline"
+        return FileResponse(path, media_type="audio/mp4" if path.suffix == ".m4a" else "audio/wav",
+                            headers={"Content-Disposition": f'{disposition}; filename="{slug}{path.suffix}"'})
+
     return app

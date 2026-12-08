@@ -17,6 +17,13 @@ from tubeforge.domain.contracts import ContentRequest, SourceReference, generati
 from tubeforge.providers.voice import google_tts as g
 from tubeforge.scheduling.batch_requests import build_kahani_request
 
+
+@pytest.fixture(autouse=True)
+def _local_fallback_on(monkeypatch):
+    """These tests describe the fallback path; the default (off) is tested on its own."""
+    monkeypatch.setattr(g, "local_fallback_allowed", lambda: True)
+
+
 SOURCE = SourceReference(source_id="s1", url="https://example.org/a", title="A", excerpt="x")
 
 

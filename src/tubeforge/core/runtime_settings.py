@@ -303,6 +303,10 @@ DEFINITIONS: tuple[Definition, ...] = (
                "Off (default): narration uses the local Kokoro voice, which is free. On: a kahani Short asks Google Cloud Text-to-Speech first, sentence by sentence, "
                "and falls back to Kokoro (with a note) when the key is missing, Google fails or the monthly limit below is reached. Needs GOOGLE_TTS_API_KEY in .env. Applies to the next Short.",
                "bool", lambda s: False),
+    Definition("voice.local_fallback", "Google voice (paid, optional)", "Fall back to the local Kokoro voice when Google fails",
+               "Off (default, operator decision 8 Dec 2026): when Google cannot voice a sentence (no key, the monthly limit, an API error) the render stops with the reason, "
+               "because local narration is not good enough to upload. On: the rest of the video is voiced with Kokoro and the review shows a note. Applies to the next render.",
+               "bool", lambda s: False),
     Definition("google_tts.monthly_char_cap", "Google voice (paid, optional)", "Most characters sent to Google per month",
                "Counts the text plus the speaking-style line of every billed call; cached repeats are free and not counted. When the next call would pass this limit it is refused and Kokoro "
                "is used, never a silent bill. Applies to the next call.", "int", lambda s: 20_000, 0, 5_000_000),
