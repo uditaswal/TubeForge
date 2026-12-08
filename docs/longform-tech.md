@@ -74,11 +74,17 @@ New in the Laravel video (Codex wrote arch/langs/bench/quote and the theme, then
 
 ## Laravel video (`config/longform-tech/laravel`, 8 Dec 2026)
 Script, spec, research (`research.md`, every number and quote sourced), 8 Codex boards, thumbnail and a free dry run (57 scenes, ~18 min, inspected) are done.
-**BLOCKED on the voice:** the Google monthly limit is at 79,752 of 80,000 characters, and the script needs about 16k more.
-Raising the cap is the operator's call: `/settings` → Google voice → "Most characters sent to Google per month" → 110000.
-Then run `make.py config/longform-tech/laravel data/longform-tech/laravel --stages check,voice,align,frames,audio,mux,describe`.
+**VERIFIED 8 Dec 2026:** Chirp 3 HD (Charon) voice, 15:52, 1920x1080, 57 scenes in 16 chapters. QA PASS (-14.89 LUFS,
+TP -2.19, duration matches the timeline). Frames inspected; the 8 scenes that sat 4-13 s on a bare heading now show their
+upcoming items ghosted. In Generations as job `9436c12f…` with its Description & files package (dev
+`docs/manual-imports-20261208-laravel.json`, `docs/generation-files/longform.json`). Unpublished.
+The app's Google limit is now 5,000,000 characters a month, and Google failures stop the render (no local fallback).
+A Kokoro version of the narration is kept only as an example: Media tools, Voice examples.
 
 ## Rules learnt (keep)
+- **Never an empty stage:** lists, tables, logo grids and whiteboard boxes show what is coming at 16% opacity until it is spoken.
+- **Long renders are segmented** (`frames.render_frames_resumable`, 2-minute pieces): a host restart costs one piece.
+- **Voice is Google only** for anything meant for upload; `--voice-engine kokoro` exists only for an explicit request.
 - **Code panes:** JetBrains Mono ligatures turn `->` into arrows; the kit switches ligatures off for code.
 - **Black background.** Whiteboard art sits on a white board card. Art prompts say "no text"; labels come from the kit, so they are always spelled right.
 - **Product UIs:** never fake a vendor screenshot. Use a labelled HTML mock, or a real screenshot under a free licence with credit. Show the company logo when its name is spoken.
