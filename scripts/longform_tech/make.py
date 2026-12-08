@@ -45,6 +45,7 @@ def main() -> int:
     ap.add_argument("--stills", action="store_true", help="one still per beat + contact sheet, then stop")
     ap.add_argument("--from-scene", type=int, default=None)
     ap.add_argument("--to-scene", type=int, default=None)
+    ap.add_argument("--voice-engine", choices=("chirp", "kokoro"), default=None, help="override the spec's voice_engine (kokoro = free local stand-in)")
     a = ap.parse_args()
     stages = set(a.stages.split(","))
     spec = json.loads((a.folder / "spec.json").read_text(encoding="utf-8"))
@@ -63,8 +64,11 @@ def main() -> int:
     if "art" in stages:
         names = [n for n in (a.art.split(",") if a.art else []) if n] or sorted({b.params.get("img") for b in beats if b.params.get("img")})
         print("art:", lf.draw_art(spec, work / "art", names))
+    if a.voice_engine:
+        spec["voice_engine"] = a.voice_engine
     if "voice" in stages:
-        load_key()
+        if spec.get("voice_engine", "chirp") != "kokoro":
+            load_key()
         records = lf.synthesize(beats, spec, work)
         (work / "voice.json").write_text(json.dumps(records, indent=1), encoding="utf-8")
     if "align" in stages:
@@ -90,7 +94,7 @@ def main() -> int:
         return 0
     video_fresh = (work / "video.mp4").is_file() and (work / "timeline.json").is_file() and (work / "video.mp4").stat().st_mtime > (work / "timeline.json").stat().st_mtime
     if "frames" in stages and timeline and not video_fresh:  # a picture older than the timeline is stale; never reuse it
-        n = frames.render_frames(page, timeline, work / "video.mp4", width=1920, height=1080, crf=16)
+        n = frames.render_frames_resumable(page, timeline, work / "video.mp4", width=1920, height=1080, crf=16, log=lambda m: print(m, flush=True))
         print(f"frames: {n}")
     if "audio" in stages and timeline:  # always remix when asked: a cached master from an earlier cut once truncated the film
         voice, _ = lf.read_wav(work / "voice.wav")

@@ -75,6 +75,32 @@ def render_frames(page: Path, timeline: dict, out_mp4: Path, *, ffmpeg: str = "f
     return count
 
 
+def render_frames_resumable(page: Path, timeline: dict, out_mp4: Path, *, segment: float = 120.0, ffmpeg: str = "ffmpeg", log=None, **kwargs) -> int:
+    """``render_frames`` in whole-second segments kept under ``segments/``: a crash or reboot costs one segment, and a rerun skips the
+    finished ones. A segment is written as ``.part`` and renamed only when encoded. The segments are joined losslessly (each starts on a keyframe)."""
+    folder = out_mp4.parent / "segments"
+    folder.mkdir(exist_ok=True)
+    total = timeline["total"]
+    bounds = [float(b) for b in range(0, int(total), int(segment))] + [total]
+    parts, frames_done = [], 0
+    for k, (a, b) in enumerate(zip(bounds, bounds[1:])):
+        done = folder / f"seg_{k:03d}.mp4"
+        if not done.is_file():
+            tmp = folder / f"seg_{k:03d}.part.mp4"
+            render_frames(page, timeline, tmp, ffmpeg=ffmpeg, start=a, end=b, log=log, **kwargs)
+            tmp.rename(done)
+            if log:
+                log(f"segment {k + 1}/{len(bounds) - 1} done ({b / 60:.1f} min)")
+        frames_done += int(b * FPS) - int(a * FPS)
+        parts.append(done)
+    listing = folder / "concat.txt"
+    listing.write_text("".join(f"file '{p.name}'\n" for p in parts), encoding="utf-8")
+    joined = out_mp4.with_suffix(".part.mp4")
+    subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing), "-c", "copy", str(joined)], check=True)
+    joined.replace(out_mp4)
+    return frames_done
+
+
 def render_stills(page: Path, timeline: dict, folder: Path, *, offset: float | None = 5.0, executable: str = CHROMIUM,
                   width: int = WIDTH, height: int = HEIGHT) -> list[Path]:
     """One picture per scene at ``offset`` seconds into it, or at 85% of it when ``offset`` is None (the cheap check before the long render)."""

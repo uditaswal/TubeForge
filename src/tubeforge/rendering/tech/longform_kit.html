@@ -357,7 +357,7 @@ K.logos=(p,S)=>{const d=el('div','scene');const h=el('div','h2 in',rich(p.h));d.
     wrap.append(c);const t=(p._ts&&p._ts[i]!=null)?p._ts[i]:cue(S,name.split(/[ ·@\/]/).filter(Boolean)[0])??spread(S,p.items.length,i,.5,.6);return [c,t]});
   if(p.big&&p.sub){const s=el('div','sub in',rich(p.sub));s.style.textAlign='center';d.append(s);its.push([s,1.2])}
   let st=null;if(p.strike){st=el('div','strike');d.append(st)}
-  return [d,u=>{rev(h,u,.1);its.forEach(([c,t])=>{const k=ease((u-t)/.45);c.style.opacity=k;c.style.transform=`translateY(${(1-k)*30}px) scale(${.9+.1*k})`});
+  return [d,u=>{rev(h,u,.1);its.forEach(([c,t])=>{const k=ease((u-t)/.45);if(u<t){c.style.opacity=GHOST(u);c.style.transform='none';return}c.style.opacity=Math.max(k,.16);c.style.transform=`translateY(${(1-k)*30}px) scale(${.9+.1*k})`});
     if(st){const t=S.ve-S.a-2.2;st.style.transform=`scaleX(${ease((u-t)/.5)})`;wrap.style.filter=u>t?`grayscale(${ease((u-t)/.5)})`:'none'}}]};
 
 /* ── flow diagrams (payment / otel) ── */
@@ -479,6 +479,8 @@ K.timeline2=(p,S)=>{const d=el('div','scene');const h=el('div','h2 in','Same pay
   return [d,u=>{rev(h,u,.1);bars.forEach(([b,m,end],i)=>{const k=cl((u-.6)/(i?ty-0.6:(ty-0.6)*.86));b.style.width=(Math.min(k*max,end)/max*100)+'%';m.style.opacity=k*max>=end?1:0});const k=ease((u-ty)/.4);sms.style.opacity=k;sms.style.transform=`translateY(${(1-k)*20}px)`}]};
 
 /* ── architecture ── */
+/* upcoming items are shown faintly (never an empty stage), then light up when spoken */
+const GHOST=u=>.16*ease((u-.45)/.4);
 K.arch=(p,S)=>{const d=el('div','scene arch'), BW=1700,BH=780,chalk='#f2f4f8';
   const make=(parent,tag,attrs,text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);
     for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text!=null)n.textContent=text;parent.append(n);return n};
@@ -529,7 +531,7 @@ K.arch=(p,S)=>{const d=el('div','scene arch'), BW=1700,BH=780,chalk='#f2f4f8';
   const dur=pulse?.dur>0?pulse.dur:.6, cycle=hops.length*dur, start=pulse?._t??Math.max(0,...hops.map(([e],i)=>e?e.t+.5-i*dur:0));
   return [d,u=>{if(h)rev(h,u,.1);groups.forEach(([n,t])=>n.style.opacity=ease((u-t)/.2));
     nodes.forEach(n=>{const k=cl((u-n.t)/.6);n.outline.setAttribute('stroke-dashoffset',1-k);n.outline.style.opacity=k>0?1:0;
-      n.fill.style.opacity=n.text.style.opacity=ease((u-n.t-.6)/.2);n.glow.style.opacity=0});
+      n.fill.style.opacity=n.text.style.opacity=u<n.t?GHOST(u):ease((u-n.t-.6)/.2);n.glow.style.opacity=0});
     edges.forEach(e=>{const k=cl((u-e.t)/.5);e.draw.setAttribute('stroke-dashoffset',1-k);e.path.style.opacity=k>0?1:0;
       const done=u>=e.t+.5;e.tip.style.opacity=done?1:0;if(e.chip)e.chip.style.opacity=ease((u-e.t-.5)/.2)});
     if(dot){const elapsed=u-start, lap=pulse.loop?elapsed%cycle:elapsed;
@@ -597,7 +599,7 @@ function gridTable(p,S){const d=el('div','scene');const h=el('div','h2 in',rich(
   const hd=el('tr','in');hd.innerHTML='<td></td>'+p.head.map(x=>`<td class="th">${esc(x)}</td>`).join('');tb.append(hd);
   const rows=p.rows.map((r,i)=>{const tr=el('tr','in');tr.innerHTML=r.map((c,j)=>`<td${j?'':' class="rk"'}>${esc(c)}</td>`).join('');tb.append(tr);
     const t=(p._ts&&p._ts[i]!=null)?p._ts[i]:(cue(S,r[0])??spread(S,p.rows.length,i,.6,.8));return [tr,t]});
-  return [d,u=>{rev(h,u,.1);rev(hd,u,.35,.4,10);rows.forEach(([r,t])=>{const k=rev(r,u,t,.35,14);r.classList.toggle('on',u>=t&&rows.every(([,t2])=>t2<=t||u<t2))})}]}
+  return [d,u=>{rev(h,u,.1);rev(hd,u,.35,.4,10);rows.forEach(([r,t])=>{const k=rev(r,u,t,.35,14);if(u<t){r.style.opacity=GHOST(u);r.style.transform='none'}r.classList.toggle('on',u>=t&&rows.every(([,t2])=>t2<=t||u<t2))})}]}
 
 /* ── pointer list: a hand-drawn arrow glides to each item as it is spoken (pair with a "tick" sfx per item) ── */
 K.pointer=(p,S)=>{const d=el('div','scene ptr');const h=el('div','h2 in',rich(p.h||''));d.append(h);const L=el('div','plist');d.append(L);
@@ -607,7 +609,7 @@ K.pointer=(p,S)=>{const d=el('div','scene ptr');const h=el('div','h2 in',rich(p.
     const ul=el('div','ul');r.append(ul);L.append(r);return [r,ul,itemT(S,it,i,n)]});
   const ar=el('div','arrow');ar.innerHTML='<svg viewBox="0 0 120 70" width="120" height="70"><path d="M6 38 C 40 30, 70 44, 98 35" fill="none" stroke="#FF2D20" stroke-width="9" stroke-linecap="round"/><path d="M78 16 L 104 35 L 80 56" fill="none" stroke="#FF2D20" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';d.append(ar);
   return [d,u=>{rev(h,u,.1);let act=-1;its.forEach(([r,ul,t],i)=>{rev(r,u,t-.15,.4,18);if(u>=t-.15)act=i});
-    its.forEach(([r,ul,t],i)=>{const on=i===act;r.classList.toggle('on',on);r.style.opacity=u<t-.15?0:(on?1:.55);ul.style.transform=`scaleX(${i<=act?ease((u-t)/.45):0})`});
+    its.forEach(([r,ul,t],i)=>{const on=i===act;r.classList.toggle('on',on);r.style.opacity=u<t-.15?GHOST(u):(on?1:.55);if(u<t-.15)r.style.transform='none';ul.style.transform=`scaleX(${i<=act?ease((u-t)/.45):0})`});
     if(act<0){ar.style.opacity=0;return}
     const y=k=>its[k][0].offsetTop+its[k][0].offsetHeight/2-35+L.offsetTop;const t=its[act][2];const m=easeIO((u-t+.15)/.35);
     const y0=act>0?y(act-1):y(act)-60;ar.style.opacity=act===0?ease((u-t+.15)/.3):1;ar.style.transform=`translate(${-6*Math.sin(u*5)}px,${y0+(y(act)-y0)*m}px)`}]};

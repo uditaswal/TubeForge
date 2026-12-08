@@ -128,11 +128,13 @@ def trim(x: np.ndarray, rate: int, threshold: float = 0.008) -> np.ndarray:
 
 def synthesize(beats: list[Beat], spec: dict, work: Path, *, client=None, log=print) -> list[dict]:
     """One Chirp 3 HD request per chunk; cached by text+voice+rate, so edits re-bill only the changed chunks."""
+    folder = work / "voice"
+    folder.mkdir(parents=True, exist_ok=True)
+    if spec.get("voice_engine") == "kokoro":
+        return _synthesize_kokoro(beats, spec, folder, log=log)
     if client is None:
         from tubeforge.providers.voice import google_tts as g
         client = g.GoogleTtsClient(g.default_root())
-    folder = work / "voice"
-    folder.mkdir(parents=True, exist_ok=True)
     records, billed = [], 0
     for beat in beats:
         for k, (text, pause) in enumerate(beat.chunks):
@@ -142,6 +144,26 @@ def synthesize(beats: list[Beat], spec: dict, work: Path, *, client=None, log=pr
             billed += getattr(result, "characters", 0) or 0
             records.append({"beat": beat.index, "chunk": k, "text": text, "pause": pause, "wav": path.name})
     log(f"voice: {len(records)} chunks, {billed} characters billed this run")
+    return records
+
+
+def _synthesize_kokoro(beats: list[Beat], spec: dict, folder: Path, *, tts=None, log=print) -> list[dict]:
+    """Free local stand-in for Chirp (``voice_engine: kokoro``): same chunks and pauses, so a later Chirp run only swaps the voice."""
+    import soundfile as sf
+    if tts is None:
+        from tubeforge.media import voice as shared_voice
+        models = Path(spec.get("kokoro_models", "models"))
+        tts = shared_voice.kokoro_tts(models / "kokoro-v1.0.int8.onnx", models / "voices-v1.0.bin", speed=float(spec.get("kokoro_speed", 1.0)))
+    name = spec.get("kokoro_voice", "am_michael")
+    records = []
+    for beat in beats:
+        for k, (text, pause) in enumerate(beat.chunks):
+            path = folder / f"b{beat.index:03d}_{k}.wav"
+            if not path.exists():
+                samples, rate = tts(text, name)
+                sf.write(str(path), samples, rate, subtype="PCM_16")
+            records.append({"beat": beat.index, "chunk": k, "text": text, "pause": pause, "wav": path.name})
+    log(f"voice: {len(records)} chunks, Kokoro {name} (local, free)")
     return records
 
 

@@ -104,3 +104,28 @@ def test_description_has_chapters_from_zero_and_music_credit():
     text = lf.description(spec, timeline)
     assert "0:00 Open" in text and "1:05 Next" in text
     assert "Music: song by Artist" in text and text.index("Credits") < text.index("#x")
+
+
+def test_kokoro_engine_voices_chunks_locally_and_never_calls_google(tmp_path):
+    import numpy as np
+
+    class NoGoogle:
+        def synthesize_chirp(self, *a, **k):
+            raise AssertionError("Google must not be called for voice_engine kokoro")
+
+    calls = []
+
+    def fake_tts(text, voice):
+        calls.append((text, voice))
+        return np.zeros(2400, np.float32), 24000
+
+    beats = [lf.Beat(0, "c00", "Intro", "title", {}, [("Hello there.", 0.3), ("Second part.", 0.2)])]
+    folder = tmp_path / "voice"
+    folder.mkdir()
+    records = lf._synthesize_kokoro(beats, {"kokoro_voice": "am_michael"}, folder, tts=fake_tts, log=lambda *_: None)
+    assert [r["wav"] for r in records] == ["b000_0.wav", "b000_1.wav"]
+    assert calls == [("Hello there.", "am_michael"), ("Second part.", "am_michael")]
+    lf._synthesize_kokoro(beats, {}, folder, tts=fake_tts, log=lambda *_: None)   # cached: no new calls
+    assert len(calls) == 2
+    with pytest.raises(AssertionError):
+        lf.synthesize(beats, {"voice": "x", "language": "en-US"}, tmp_path, client=NoGoogle())
