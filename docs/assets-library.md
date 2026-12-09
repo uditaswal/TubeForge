@@ -53,7 +53,7 @@ YouTube does not pay for "reused" or "repetitious, mass-produced" content. Real 
 
 ## Implementation plan (numbered tasks; NOT STARTED unless marked)
 _10 Dec: T1-T6 are IMPLEMENTED (code and tests; the curated SFX picks are measured but nobody has heard them, so not VERIFIED). T3 and T4 were checked on real library clips (contact sheet inspected); none of T3-T5 is wired into a renderer by default, they are library functions to call from the next video's recipe._
-- **T1** Curated SFX catalogue (IMPLEMENTED: `scripts/assets/build_curated_sfx.py` -> `data/assets-library/curated-sfx.json`, 16 families x 5-12 takes, peak/mean measured with ffmpeg `volumedetect`, rights-clean only; listening page: `python scripts/assets/listen_page.py`, then serve `data/assets-library/listen` on a port; the earshot listening models are not installed, so the picks are measured but not heard).
+- **T1** Curated SFX catalogue (IMPLEMENTED: `scripts/assets/build_curated_sfx.py` -> `data/assets-library/curated-sfx.json`, 16 families x 5-12 takes, peak/mean measured with ffmpeg `volumedetect`, rights-clean only; listening page: `python scripts/assets/listen_page.py`, then serve `data/assets-library/listen` on a port; picks are screened by earshot (`scripts/assets/screen_sfx_earshot.py`: rejects clipped, too loud or mislabelled takes into `sfx-rejected.json`), but no human has heard them; family `tear` has only 1 passing take and `fizz`/`tap` 5).
   - From `index.json`, pick about 150 takes across 15 cue families.
   - Measure each take: loudness, peak, onset and length (earshot `measure`, no models).
   - Trim its silence and write `data/assets-library/curated-sfx.json`.
@@ -69,4 +69,4 @@ _10 Dec: T1-T6 are IMPLEMENTED (code and tests; the curated SFX picks are measur
 - **T6** Rights gate (IMPLEMENTED: `src/tubeforge/assets/rights.py`, `tests/test_assets_rights.py`; enforced on the curated-SFX path and the catalogue builder; other renderers do not read the pack yet).
 
 ## Not done
-No asset from this pack has been used in a video yet. Listening review of SFX takes is pending: earshot listening models are not installed, and the operator listens.
+No asset from this pack has been used in a video yet. Earshot screening of SFX takes is done; the operator's listening confirmation is still pending.
