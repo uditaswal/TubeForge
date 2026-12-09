@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en" data-ratio="{{RATIO}}">
+<head>
+<meta charset="utf-8">
+<title>{{TITLE}}</title>
+<script>
+const params = new URLSearchParams(location.search);
+const ratio = params.get("ratio");
+if (ratio === "4:5" || ratio === "1:1") document.documentElement.dataset.ratio = ratio;
+</script>
+<style>
+@font-face { font-family: Inter; src: url("Inter-Variable.ttf"); font-weight: 100 900; }
+:root {
+  --height: 1350px;
+  --inset-y: 207px;
+  --navy: #080d19;
+  --panel: #101b31;
+  --line: #2d405f;
+  --text: #f4f7ff;
+  --muted: #b5c3df;
+  --cyan: #5eead4;
+  --coral: #ff657a;
+}
+:root[data-ratio="1:1"] { --height: 1080px; --inset-y: 72px; }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1080px; height: var(--height); overflow: hidden; }
+body {
+  background: radial-gradient(ellipse at 76% 38%, #182745 0, transparent 68%), var(--navy);
+  color: var(--text);
+  font: 48px/1.19 Inter, system-ui, sans-serif;
+}
+article {
+  height: 100%;
+  padding: var(--inset-y) 96px;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 32px;
+}
+.content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+h1, p, pre, ul, dl, dd { margin: 0; }
+h1 {
+  font-size: 72px;
+  font-weight: 890;
+  letter-spacing: -.052em;
+  line-height: 1.01;
+  text-wrap: balance;
+}
+.cover h1 {
+  font-size: 100px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.cover h1 span { display: block; color: var(--coral); }
+.cover .body {
+  border-left: 6px solid var(--coral);
+  padding: 8px 0 8px 24px;
+}
+.stat h1, .cta h1 { color: var(--coral); }
+.body { white-space: pre-line; }
+ul, dl { padding: 0; display: grid; gap: 10px; }
+li, dl div, .destination, pre {
+  border: 2px solid var(--line);
+  background: var(--panel);
+  border-radius: 20px;
+  padding: 14px 22px;
+}
+li { list-style: none; display: flex; gap: 18px; }
+li::before { content: "›"; color: var(--cyan); font-weight: 850; }
+dl div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 16px; }
+dt { font-weight: 660; }
+dd { text-align: right; color: var(--cyan); font-weight: 760; font-variant-numeric: tabular-nums; }
+pre {
+  color: var(--cyan);
+  font: 44px/1.3 "DejaVu Sans Mono", monospace;
+  white-space: pre-wrap;
+  tab-size: 2;
+}
+.destination { font-size: 44px; }
+.destination span, .source, .link-cue {
+  display: block;
+  font-size: 36px;
+  color: var(--muted);
+}
+.destination span { color: var(--cyan); margin-bottom: 6px; font-weight: 760; }
+.destination a { color: inherit; text-decoration: none; }
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 2px solid var(--line);
+  padding-top: 20px;
+  font-size: 36px;
+}
+.brand {
+  color: var(--cyan);
+  font-family: "DejaVu Sans Mono", monospace;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.swipe { color: var(--muted); margin-left: auto; white-space: nowrap; }
+.dots { display: flex; align-items: center; gap: 11px; flex: none; }
+.dots i { width: 13px; height: 13px; border: 2px solid #8797b7; border-radius: 50%; }
+.dots .current { background: var(--coral); border-color: var(--coral); }
+</style>
+</head>
+<body>
+{{SLIDES}}
+<script>
+const edit = params.get("edit") === "x-legacy" ? "x-legacy" : "full";
+const ordinal = params.get("slide") ?? "1";
+const card = document.getElementById(`${edit}-${ordinal}`);
+if (card) document.body.append(card.content.cloneNode(true));
+</script>
+</body>
+</html>

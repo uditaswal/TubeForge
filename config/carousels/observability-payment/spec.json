@@ -1,0 +1,56 @@
+{
+  "slug": "observability-payment",
+  "title": "Your Payment Failed But You Were Charged: How Tracing Finds It",
+  "brand": "ProtoTech",
+  "topic": "DevOps",
+  "long_video": {
+    "title": "Observability From Zero: Logs, Metrics, Traces and OpenTelemetry (Following One Failed Payment)",
+    "url": "",
+    "note": ""
+  },
+  "short_video": {
+    "title": "Your Payment Failed But You Were Charged: How Tracing Finds It",
+    "url": ""
+  },
+  "slides": [
+    {
+      "kind": "cover",
+      "headline": "Payment failed.\nMoney debited?",
+      "body": "In this illustrative payment, a trace follows the request across services."
+    },
+    {
+      "kind": "bullets",
+      "headline": "Three signals",
+      "items": [
+        "Logs record what happened.",
+        "Metrics track measurements.",
+        "Traces show where a request went."
+      ]
+    },
+    {
+      "kind": "code",
+      "headline": "The header carries the trace ID",
+      "body": "traceparent",
+      "source": "W3C Trace Context"
+    },
+    {
+      "kind": "stat",
+      "headline": "The same trace ID",
+      "body": "Each service creates a child span and passes on the same 32-character trace ID."
+    },
+    {
+      "kind": "stat",
+      "headline": "OpenTelemetry",
+      "body": "A vendor-neutral standard for instrumenting services and producing spans."
+    },
+    {
+      "kind": "stat",
+      "headline": "Find the matching logs",
+      "body": "Log in JSON and put the trace ID on every line so one search can follow the payment."
+    },
+    {
+      "kind": "cta",
+      "headline": "Watch on ProtoTech"
+    }
+  ]
+}
