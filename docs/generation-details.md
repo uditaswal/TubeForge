@@ -19,6 +19,42 @@ Every finished video in **Generations** has a **Description & files** button. It
 The panel says which items are not attached yet. API: `GET /api/jobs/{id}/details`. Code: `src/tubeforge/reference/generation_extras.py`
 (attach + details), `src/tubeforge/reference/video_package.py` (frames, SRT, thumbnail, style notes), UI in `api/app.py` (`openDetails`).
 
+## Copy a finished video to your laptop (scp or the Download button)
+
+![Generations list: Watch video, Download video, Description & files](images/generations-laravel-desktop.png)
+
+Open **Description & files**; the **Final video** card shows the server path and a ready `scp` command with **Copy path** and
+**Copy scp command** buttons (the thumbnail card has its own):
+
+![Final video card with path and scp command](images/scp-final-video-desktop.png)
+
+On a phone-width screen the same cards stack:
+
+![Description & files at 390 px](images/scp-final-video-mobile.png)
+
+```bash
+# run on the laptop, from the folder where the file should land ("ua" is the SSH host alias)
+scp ua:/home/uditaswal/docker/tubeforge/tubeforge-dev/data/artifacts/<job id>/final.mp4 .
+rsync -P ua:/home/uditaswal/docker/tubeforge/tubeforge-dev/data/artifacts/<job id>/final.mp4 .   # same file; resumes after a dropped connection
+sha256sum final.mp4        # compare with the line in <job id>/SHA256SUMS on the server, when the folder has one
+```
+
+**Is there a quality difference between `scp` and the dashboard's Download video button? No.** Both send the same bytes.
+`GET /api/jobs/{id}/artifacts/final?download=1` is a plain file response (`FileResponse`): nothing is re-encoded, resized or
+compressed, and it only changes the file name to `<job prefix>-final.mp4`. `scp` copies the file as it is on disk. Check the file
+you copy, not the route: an "Observability" final of 439,201,990 bytes (1920x1080 H.264 about 1.8 Mb/s, AAC 208 kb/s, 29:15) is
+the same size and checksum either way.
+
+What does differ is only convenience and risk:
+- `scp` and `rsync -P` do not time out and need no browser memory; the browser Download button goes through the SSH tunnel on
+  port 62065 and can stop on a long file (resume is not guaranteed). Use `scp` or `rsync -P` for files over about 200 MB.
+- **Watch video** in the dashboard plays the same file, but the browser may pick a lower buffer or hardware decode. Judge quality
+  from the downloaded file in a desktop player, never from the dashboard player.
+- Upload the copied `final.mp4` itself. Do not upload a re-saved or screen-recorded copy; YouTube re-encodes on its side
+  regardless, and the best input is the original file.
+- Copy the other files the same way: `thumbnail.png`, `captions.srt`, `description.txt`, `chapters.txt`, `credits.txt`
+  (all listed with their own scp command in the panel).
+
 ## Make and attach a package (scripts, no AI call)
 
 ```bash

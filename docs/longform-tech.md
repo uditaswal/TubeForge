@@ -81,6 +81,23 @@ upcoming items ghosted. In Generations as job `9436c12f…` with its Description
 The app's Google limit is now 5,000,000 characters a month, and Google failures stop the render (no local fallback).
 A Kokoro version of the narration is kept only as an example: Media tools, Voice examples.
 
+## What changed after the Laravel video (8-9 Dec 2026)
+- **Resumable render:** `frames.render_frames_resumable` draws 2-minute pieces and keeps finished ones; a host restart or a crash
+  costs one piece, not the whole video. Re-run the same command to continue.
+- **Faint previews:** lists, tables, logo grids and whiteboard boxes show their upcoming items at 16% opacity until they are
+  spoken, so no scene sits on a bare heading (8 scenes of the Laravel video had 4-13 s of that).
+- **AI disclosure in the description:** `describe` adds the AI voice (Google Chirp 3 HD) and AI-made whiteboard art lines and the
+  music credit; the same text is stored as the job's `credits` file.
+- **Voice is Google only:** `--voice-engine kokoro` exists only for an explicit request; Google errors stop the render, no local fallback.
+- **In Generations:** the video, thumbnail, description, credits, chapters, captions, research and style notes are in the
+  **Description & files** dialog, with server paths and `scp` commands, see
+  [generation-details.md](generation-details.md#copy-a-finished-video-to-your-laptop-scp-or-the-download-button).
+
+![Description & files dialog](images/description-files-desktop.png)
+
+Copy to the laptop: `scp ua:/home/uditaswal/docker/tubeforge/tubeforge-dev/data/artifacts/<job id>/final.mp4 .`
+(identical bytes to the dashboard's Download video button).
+
 ## Rules learnt (keep)
 - **Never an empty stage:** lists, tables, logo grids and whiteboard boxes show what is coming at 16% opacity until it is spoken.
 - **Long renders are segmented** (`frames.render_frames_resumable`, 2-minute pieces): a host restart costs one piece.
