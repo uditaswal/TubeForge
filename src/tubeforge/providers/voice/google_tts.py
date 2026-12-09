@@ -433,6 +433,13 @@ def default_cap() -> int:
     return int(runtime_settings.shared().value("google_tts.monthly_char_cap", DEFAULT_CAP))
 
 
+def local_fallback_allowed() -> bool:
+    """Setting ``voice.local_fallback`` (default off): may a Google failure fall back to the local Kokoro voice?"""
+    from tubeforge.core import runtime_settings
+
+    return bool(runtime_settings.shared().value("voice.local_fallback", False))
+
+
 def google_enabled() -> bool:
     from tubeforge.core import runtime_settings
 
@@ -475,6 +482,11 @@ class KahaniTts:
             except GoogleTtsError as error:
                 self._disabled = f"{error} Kokoro is used from here on."
             self.notes.append(self._disabled)
+            if not local_fallback_allowed():
+                raise GoogleTtsError(self._disabled.replace(" Kokoro is used from here on.", "").replace(" Kokoro is used instead.", "")
+                                     + " The local fallback voice is off in Settings (\"Fall back to the local Kokoro voice when Google fails\"), so this render stops.")
+        elif not local_fallback_allowed():
+            raise GoogleTtsError(f"{self._disabled} The local fallback voice is off in Settings, so this render stops.")
         self.fallback_sentences += 1
         return self.fallback(text, voice)
 

@@ -1,0 +1,20 @@
+{
+ "template": "Long-form documentary (scripts/docu_make.py), 16:9",
+ "palette": "Ravi Varma-style devotional paintings (Codex): saffron, indigo, gold",
+ "audio": "Hindi Chirp 3 HD narration, synthesized original music bed ducked under voice, Pixabay ember/dust loops",
+ "title": "महाभारत सच में कब हुई थी? (documentary)",
+ "recipe": "config/longform/mahabharat-krishna-yug/script.txt; docs/epics-history/hindi-mahabharat/research.md",
+ "traits": [
+  "86 painted stills, 7% Ken Burns zoom per shot",
+  "On-screen place, calculation, list and stat cards over the art",
+  "Chapter titles as YouTube chapters",
+  "Ember and dust particle overlays",
+  "Burned-in Hindi captions (captions.ass)"
+ ],
+ "avoid_next": [
+  "Ken Burns over stills for 23 minutes is the channel's default look: next documentary should add maps with animated routes, archive photos of real places, and on-camera-style location footage",
+  "Replace the synthesized bed with a licensed score",
+  "Fewer generic overlay cards; one signature graphic per chapter"
+ ],
+ "signature": "painted stills + Ken Burns, place/stat cards, embers"
+}

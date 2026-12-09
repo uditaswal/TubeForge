@@ -191,6 +191,13 @@ class JobRepository:
             if row is None: raise KeyError("job not found")
             return row.video_description
 
+    def set_video_description(self, job_id: str, description: str) -> None:
+        """Replace the stored description (used by the Description & files panel and publishing drafts)."""
+        with self._session_factory.begin() as session:
+            row = session.get(PipelineJobRecord, job_id)
+            if row is None: raise KeyError("job not found")
+            row.video_description = description.strip() or None
+
     def create_scene_revision(self, job_id: str, parent_id: str, request: ContentRequest, artifacts: tuple[Artifact, ...], *, scene_id: str, actor: str, content_checksum: str, ai_revision: bool = False, expected_parent_checksum: str | None = None) -> PipelineJob:
         """Expose a complete, unclaimed review draft in one database commit."""
         now = datetime.now(UTC)
