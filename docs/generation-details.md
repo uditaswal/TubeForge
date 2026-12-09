@@ -42,8 +42,8 @@ sha256sum final.mp4        # compare with the line in <job id>/SHA256SUMS on the
 **Is there a quality difference between `scp` and the dashboard's Download video button? No.** Both send the same bytes.
 `GET /api/jobs/{id}/artifacts/final?download=1` is a plain file response (`FileResponse`): nothing is re-encoded, resized or
 compressed, and it only changes the file name to `<job prefix>-final.mp4`. `scp` copies the file as it is on disk. Check the file
-you copy, not the route: an "Observability" final of 439,201,990 bytes (1920x1080 H.264 about 1.8 Mb/s, AAC 208 kb/s, 29:15) is
-the same size and checksum either way.
+you copy, not the route: the "Observability" final (439,201,990 bytes, 1920x1080 H.264 about 1.8 Mb/s, AAC 208 kb/s, 29:15) matches its
+`SHA256SUMS` on the server (`sha256sum -c`, 9 Dec), and a copy that matches that line is the original.
 
 What does differ is only convenience and risk:
 - `scp` and `rsync -P` do not time out and need no browser memory; the browser Download button goes through the SSH tunnel on
