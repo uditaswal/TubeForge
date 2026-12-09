@@ -28,6 +28,8 @@ This reopens "landscape" (frozen in HANDOFF) for this pipeline only.
 | `data/longform-tech/sfx/*.wav` | 16 earshot-made SFX (git-ignored data): tap error sms whoosh thud low click key tick rise tear shred alert crack fizz soft |
 | `tests/test_longform_tech.py` | Parser/chunker/cue tests; every script SFX cue must be a known sound |
 
+Thumbnail look (operator references, rules and examples): [thumbnail-style.md](thumbnail-style.md).
+
 ## Recipe (run from the worktree)
 ```bash
 export TMPDIR=$HOME/tmp; PY="PYTHONPATH=src .venv-benchmark/bin/python"
