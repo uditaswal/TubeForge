@@ -1,0 +1,20 @@
+{
+ "version": 1,
+ "note": "Edit 'default' to change what is pre-filled. 'yes'/'no' items are checkboxes; 'auto' items name the rule used when you do not choose. Read by scripts/hooks/video_intake.py.",
+ "questions": [
+  {"id": "long",      "label": "Long video",              "default": "yes", "keywords": ["long video", "long-form", "longform", "documentary"], "detail": "16:9 explainer or documentary from the input"},
+  {"id": "short",     "label": "Short video (60-90 s)",   "default": "yes", "keywords": ["short", "shorts", "reel"], "detail": "companion 9:16 Short that points to the long video"},
+  {"id": "srt",       "label": "SRT captions file",       "default": "yes", "keywords": ["srt", "captions", "subtitles"], "detail": "for every video, long and Short"},
+  {"id": "thumbnail", "label": "Thumbnail",               "default": "yes", "keywords": ["thumbnail", "thumb"], "detail": "per docs/thumbnail-style.md and the viral research"},
+  {"id": "description", "label": "Description + credits + AI disclosure", "default": "yes", "keywords": ["description"], "detail": "real chapters, sources, credits, hashtags"},
+  {"id": "tags",      "label": "Tags (one comma-separated line, 500 characters max)", "default": "yes", "keywords": ["tags", "tag"], "detail": "pasteable into YouTube Studio via Copy tags"},
+  {"id": "quiz",      "label": "Quiz for YouTube's Quizzes feature", "default": "yes", "keywords": ["quiz", "quizzes"], "detail": "long videos only; 4-6 questions from the script, see docs/youtube-quizzes-research.md"},
+  {"id": "carousel",  "label": "Carousel post (YouTube, X, Instagram, Threads, Facebook)", "default": "yes", "keywords": ["carousel", "carousal", "slides"], "detail": "slides + per-platform captions, see docs/carousel-research.md"},
+  {"id": "endscreen", "label": "10 s end screen",         "default": "yes", "keywords": ["end screen", "endscreen"], "detail": "long videos only: room for subscribe and recommended videos"},
+  {"id": "template",  "label": "Template / look",         "default": "auto", "keywords": ["template", "style", "look"], "detail": "auto = a look that differs from the last 2-3 rows of docs/style-ledger.md"},
+  {"id": "song",      "label": "Background song",         "default": "auto", "keywords": ["song", "music", "track"], "detail": "auto = licensed track from docs/music-library.md; never a Content-ID song; credit recorded"},
+  {"id": "voice",     "label": "Narration voice",         "default": "Google Chirp 3 HD", "keywords": ["voice", "narration"], "detail": "Google only, no local fallback; English: Charon unless you pick another"},
+  {"id": "generations", "label": "Add to Generations for review", "default": "yes", "keywords": ["generations"], "detail": "finished video lands in the Generations tab with its files"},
+  {"id": "publish",   "label": "Upload / publish",        "default": "no", "keywords": ["publish", "upload"], "detail": "never without a separate explicit approval of the exact file"}
+ ]
+}

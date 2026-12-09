@@ -5,6 +5,7 @@
 
 Claude-specific notes:
 
+- A `UserPromptSubmit` hook (`scripts/hooks/video_intake.py`) asks the video intake questionnaire before any video request: `docs/video-intake.md`.
 - Claude CLI is not on PATH: `/home/uditaswal/.vscode-server/extensions/anthropic.claude-code-*-linux-x64/resources/native-binary/claude`
   (the production runner resolves it from `TUBEFORGE_CLAUDE_BIN`).
 - Claude Code's worktree feature names branches `claude/…`: rename to `feat/…` (or another allowed type) before

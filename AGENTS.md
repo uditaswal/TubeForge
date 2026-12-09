@@ -34,6 +34,7 @@ Inspect and edit repo files, add tests, install Python packages in the project e
 - Status labels, exactly: **NOT STARTED**, **IMPLEMENTED** (code exists, not proven end to end), **VERIFIED** (tests + real-artifact inspection passed), **BLOCKED** (needs a user decision or external dependency).
 
 ## Video and scripts
+- **Video intake:** when the operator asks for a new video, first show the pre-filled questionnaire in `docs/video-intake.md` (input captured, defaults yes, publish no, paid steps stated) and wait for `go`. Claude Code does this through the `scripts/hooks/video_intake.py` hook; other agents do it by hand.
 - Judge video by looking at frames (`ffmpeg … tile=6x2` contact sheet, view the PNG), then run `.agents/skills/om-video-quality/qa_check.py <artifact dir>`. Tests alone never verify creative work. Standard: `docs/SHORT_FORM_VIDEO_RULEBOOK.md`.
 - Production scripts come from Codex CLI or Claude only (no local LLM without approval). Accept a script only after reviewing creative quality and, while Settings "Require verified sources" is on (default), source grounding. When the operator turns it off, their material is the evidence: do not re-impose source checks.
 - **One production spine.** A new video style is a renderer entry in `pipeline/registry.py` that reuses `src/tubeforge/media/` (voice, word timing, mix, master, finish). Never copy those stages into a new module, script or `reels/` folder. `docs/render-spine.md`.

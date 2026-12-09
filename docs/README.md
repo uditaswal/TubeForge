@@ -51,3 +51,4 @@ Start with the [project README](../readme.md). Current operational guides are li
 
 - [Hindi long-form worked example (Ramayan)](longform-hindi-ramayan.md) — recipe: script.txt + images.json to plan, Chirp 3 HD, Codex sheets, render, import
 - [Long-form animation styles study](../examples/longform_styles/README.md) — three samples, reference analysis, render cost and a scene-kit recommendation
+- [Video intake questionnaire](video-intake.md) — the pre-filled questions asked before every video request (hook, defaults, how to edit)
