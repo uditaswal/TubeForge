@@ -1,106 +1,269 @@
 #!/usr/bin/env python
-"""Screenshots for the README, taken against an ISOLATED in-process app: a throwaway database, a throwaway admin login,
-no accounts, tokens or real settings. The Images page shows a COPY of a few images in a temporary catalogue with sample
-prompts and licences (nothing from the real catalogue's metadata). Read-only: no AI, paid or network calls.
+"""Capture the Black theme in an isolated, signed-in demo.
 
-    PYTHONPATH=src python scripts/readme_screenshots.py [--images DIR] [--out docs/images]
+    PYTHONPATH=src python scripts/readme_screenshots.py [--out docs/images]
+    PYTHONPATH=src python scripts/readme_screenshots.py --images /path/to/sample-images
 
-Writes library-images-demo.png (1440, detail dialog open), library-images-demo-mobile.png (390, grid),
-studio-demo.png (1440) and settings-voice-demo.png (1440, voice rows) to --out. Chromium's temporary profile lives under
-$HOME/tmp/readme-shots-* (TMPDIR) and is closed on exit.
+Always writes studio-demo.png, publishing-demo.png, prepare-draft-demo.png,
+and settings-voice-demo.png. Passing --images also writes the desktop and
+390 px mobile library images. Use only pictures suitable for public docs.
+
+Publishing and Day review use synthetic API fixtures. The app, admin, database
+and unique Chromium profile are temporary. Only this demo's loopback HTTP
+origin is allowed in the browser.
 """
-import argparse, json, os, shutil, sys, tempfile, threading, time
+
+import argparse
+from contextlib import contextmanager
+import os
 from pathlib import Path
+import shutil
+from secrets import token_urlsafe
+import socket
+import tempfile
+import threading
+import time
+from urllib.parse import urlsplit
 
-repo = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(repo / "src"))
-ap = argparse.ArgumentParser()
-ap.add_argument("--images", default=str(repo / "data" / "library" / "images"), help="folder with source images (copied, never modified)")
-ap.add_argument("--out", default=str(repo / "docs" / "images"))
-args = ap.parse_args()
-shots = Path(args.out).resolve(); shots.mkdir(parents=True, exist_ok=True)
-home_tmp = Path.home() / "tmp"; home_tmp.mkdir(exist_ok=True)
-work = Path(tempfile.mkdtemp(prefix="readme-shots-", dir=home_tmp))
-os.environ["TMPDIR"] = str(work)
-os.environ["TUBEFORGE_IMAGE_LIBRARY"] = str(work / "library")
-
-SAMPLES = [  # (prompt, source, provider, model, licence, creator, topic, tags); texts are placeholders, not the real prompts of these pictures
-    ("Sample prompt 1: the catalogue stores the exact prompt used for each generated picture.", "ai", "sample", "sample-model", None, None, "demo-topic", ["demo", "ai"]),
-    ("Sample prompt 2: a repeat of this prompt reuses the saved picture instead of paying again.", "ai", "sample", "sample-model", None, None, "demo-topic", ["demo", "ai"]),
-    ("Sample prompt 3: search by prompt, tag, topic or creator.", "ai", "sample", "sample-model", None, None, "demo-topic", ["demo", "ai"]),
-    ("sample stock search", "stock", "sample-stock", None, "CC0 (sample)", "Sample Creator", "demo-topic", ["demo", "stock"]),
-    ("sample stock search two", "stock", "sample-stock", None, "CC0 (sample)", "Sample Creator", "demo-topic", ["demo", "stock"]),
-    ("sample upload", "upload", None, None, "Own work (sample)", None, "demo-topic", ["demo", "upload"]),
-]
-files = sorted(p for p in Path(args.images).rglob("*") if p.suffix.lower() in (".png", ".jpg", ".jpeg") and ".thumbs" not in p.parts)[: len(SAMPLES)]
-if len(files) < 3:
-    sys.exit("need at least 3 source images under --images")
-copies = work / "copies"; copies.mkdir()
-from tubeforge.assets.image_catalog import ImageCatalog
-catalog = ImageCatalog(root=work / "library")
-for src, (prompt, source, provider, model, licence, creator, topic, tags) in zip(files, SAMPLES):
-    dst = copies / f"sample-{src.stem[:6]}{src.suffix.lower()}"; shutil.copyfile(src, dst)
-    catalog.add(dst, {"prompt": prompt if source == "ai" else None, "search_query": None if source == "ai" else prompt, "source": source,
-                      "provider": provider, "model": model, "licence": licence, "creator": creator, "topic": topic, "tags": tags,
-                      "used_by": "sample-video"})
-
-from tubeforge.core import runtime_settings
-runtime_settings._shared = runtime_settings.RuntimeSettings(work / "rs.json")
-from argparse import Namespace
 from alembic import command
 from alembic.config import Config
-cfg = Config(str(repo / "alembic.ini")); cfg.set_main_option("script_location", str(repo / "migrations")); cfg.cmd_opts = Namespace(x=[f"database_url=sqlite:///{work / 'u.db'}"]); command.upgrade(cfg, "head")
-from tubeforge.api.app import create_app
-from tubeforge.core.config import AppConfig, AuthConfig, DatabaseConfig, Settings
-s = Settings(app=AppConfig(name="readme-shots", environment="test"), database=DatabaseConfig(url=f"sqlite:///{work / 'u.db'}"), auth=AuthConfig(enabled=True))
-s.pipeline.voice.artifact_root = work / "artifacts"
-app = create_app(s)
-app.state.runtime.auth.create_admin("demo", "a-long-demo-password")
+from playwright.sync_api import expect, sync_playwright
 import uvicorn
-PORT = 62884
-server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=PORT, log_level="warning"))
-threading.Thread(target=server.run, daemon=True).start(); time.sleep(4)
-from playwright.sync_api import sync_playwright
-base = f"http://127.0.0.1:{PORT}"; report = {}
-try:
-    with sync_playwright() as p:
-        browser = p.chromium.launch()  # profile goes under TMPDIR (a readme-shots-* folder under ~/tmp)
-        boot = browser.new_context()
-        assert boot.request.post(base + "/login", data=json.dumps({"username": "demo", "password": "a-long-demo-password"}), headers={"content-type": "application/json"}).ok
-        state = boot.storage_state()
 
-        def open_page(w, h):
-            ctx = browser.new_context(storage_state=state, viewport={"width": w, "height": h}); page = ctx.new_page()
-            errors = []; page.on("pageerror", lambda e: errors.append(str(e)))
-            return ctx, page, errors
+from tubeforge.api.app import create_app
+from tubeforge.assets.image_catalog import ImageCatalog
+from tubeforge.core import runtime_settings
+from tubeforge.core.config import AppConfig, AuthConfig, DatabaseConfig, Settings
 
-        for label, w, h in (("desktop", 1440, 900), ("mobile", 390, 844)):
-            ctx, page, errors = open_page(w, h)
-            page.goto(base + "/library/images"); page.wait_for_selector(".img-card", timeout=30000); page.wait_for_timeout(1500)
-            notes = {"cards": page.locator(".img-card").count(), "overflow_px": page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")}
-            if label == "mobile":
-                page.screenshot(path=str(shots / "library-images-demo-mobile.png"))
-            else:
-                page.locator(".img-card:has(.img-badge.ai)").first.click(); page.wait_for_selector("#imgDialog[open] img", timeout=15000); page.wait_for_timeout(1200)
-                notes["dialog_text"] = page.locator("#imgDialog").inner_text()[:400]
-                page.screenshot(path=str(shots / "library-images-demo.png"))
-            notes["errors"] = errors; report["images-" + label] = notes; ctx.close()
 
-        ctx, page, errors = open_page(1440, 900)
-        page.goto(base + "/"); page.wait_for_timeout(3000)
-        page.screenshot(path=str(shots / "studio-demo.png")); report["studio"] = {"errors": errors, "h1": page.evaluate("[...document.querySelectorAll('h1,h2')].map(h=>h.textContent.trim()).slice(0,12)")}
-        ctx.close()
+REPO = Path(__file__).resolve().parents[1]
+TITLE = "How a small habit changes your day"
+DESCRIPTION = "A practical idea for building a daily habit."
+ACCOUNT = {
+    "id": "sample-account",
+    "platform": "youtube",
+    "display_name": "Sample channel",
+    "external_account_id": "UC-demo",
+    "group_id": "sample-group",
+    "group_name": "Demo workspace",
+    "status": "connected",
+    "disabled": False,
+}
 
-        ctx, page, errors = open_page(1440, 900)
-        page.goto(base + "/settings"); page.wait_for_timeout(2500)
-        voice = page.evaluate("[...document.querySelectorAll('h2,h3,label,legend')].map(e=>e.textContent.trim()).filter(t=>/voice|elevenlabs|google/i.test(t))")
-        report["settings"] = {"voice_labels": voice, "errors": errors}
-        target = page.get_by_text("Most characters sent to ElevenLabs per month").first
-        if target.count():
-            target.scroll_into_view_if_needed(); page.evaluate("window.scrollBy(0,-260)"); page.wait_for_timeout(500)
+
+def fixture_catalogue(work: Path, files: list[Path]) -> None:
+    catalogue = ImageCatalog(root=work / "library")
+    for index, path in enumerate(files, start=1):
+        copy = work / f"sample-{index}{path.suffix.lower()}"
+        shutil.copyfile(path, copy)
+        source = ("ai", "ai", "ai", "stock", "stock", "upload")[index - 1]
+        metadata = {"source": source, "topic": "demo-topic", "tags": ["demo", source], "used_by": "sample-video"}
+        if source == "ai":
+            metadata.update(prompt=f"Sample prompt {index}: a picture in the demo catalogue.", provider="sample", model="sample-model")
+        elif source == "stock":
+            metadata.update(search_query="sample stock search", creator="Sample Creator", provider="sample-stock", licence="CC0 (sample)")
+        else:
+            metadata.update(licence="Own work (sample)")
+        catalogue.add(copy, metadata)
+
+
+def demo_app(work: Path):
+    # The migration environment also loads a configuration before applying its DB override.
+    os.environ["TUBEFORGE_CONFIG"] = str(REPO / "config" / "default.yaml")
+    os.environ["TUBEFORGE_IMAGE_LIBRARY"] = str(work / "library")
+    os.environ["TUBEFORGE_LOG_DIR"] = str(work / "logs")
+    os.environ["TMPDIR"] = str(work)
+    runtime_settings._shared = runtime_settings.RuntimeSettings(work / "settings.json")
+    database_url = f"sqlite:///{work / 'demo.db'}"
+    migration = Config(str(REPO / "alembic.ini"), cmd_opts=argparse.Namespace(x=[f"database_url={database_url}"]))
+    migration.set_main_option("script_location", str(REPO / "migrations"))
+    command.upgrade(migration, "head")
+    settings = Settings(
+        app=AppConfig(name="TubeForge demo", environment="test"),
+        database=DatabaseConfig(url=database_url),
+        auth=AuthConfig(enabled=True),
+    )
+    settings.pipeline.voice.artifact_root = work / "artifacts"
+    app = create_app(settings)
+    return app
+
+
+@contextmanager
+def local_server(app):
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        server = uvicorn.Server(uvicorn.Config(app, log_level="error"))
+        thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
+        thread.start()
+        try:
+            deadline = time.monotonic() + 15
+            while not server.started and thread.is_alive() and time.monotonic() < deadline:
+                time.sleep(0.05)
+            if not server.started:
+                raise RuntimeError("The isolated demo server did not start")
+            yield f"http://127.0.0.1:{listener.getsockname()[1]}"
+        finally:
+            server.should_exit = True
+            thread.join(timeout=15)
+
+
+def publishing_fixtures() -> dict:
+    return {
+        "/api/social-accounts": [ACCOUNT],
+        "/api/publishing/ready-videos": [
+            {"job_id": "sample-short", "title": TITLE, "state": "final_ready", "destination_intents": []}
+        ],
+        "/api/publishing/jobs/sample-short/suggestion": {
+            "title": TITLE, "description": DESCRIPTION, "tags": ["habits", "daily routines"],
+            "title_options": [], "thumbnail": {
+                "url": "/sample-thumbnail.svg", "text": "Start small", "portrait": False,
+                "custom": False, "frame_times": [0.0], "frame_time": 0.0, "logos": [],
+            },
+        },
+        "/api/batch-plans/review": [{
+            "id": "sample-short",
+            "short": {"title": TITLE, "hook": "Start small", "beats": [], "cta": ""},
+            "state": "approved", "decision": "approved", "production_state": "ready",
+            "available": True, "qa_ok": True, "reviewed_identity": "a" * 64,
+            "disclosure": {"eligible": True, "platform_disclosure_required": False},
+            "qa": {"output": "[]"}, "thumbnail_url": None,
+        }],
+        "/api/batch-plans/sample-short/post-defaults": {"youtube": {"title": TITLE, "caption": DESCRIPTION}},
+    }
+
+
+def capture(work: Path, base: str, shots: Path, images: bool, password: str, chromium: str | None) -> None:
+    fixtures = {}
+    thumbnail = """<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270" viewBox="0 0 480 270">
+<rect width="480" height="270" fill="#121c2c"/>
+<path d="M50 215h110v-42h110v-42h150" fill="none" stroke="#9ac5f4" stroke-width="6"/>
+<text x="50" y="96" font-family="sans-serif" font-size="44" font-weight="bold" fill="#f1f5fb">Start small</text>
+</svg>"""
+
+    def serve_demo(route):
+        url = urlsplit(route.request.url)
+        if f"{url.scheme}://{url.netloc}" != base or route.request.method != "GET":
+            route.abort()
+        elif url.path in fixtures:
+            route.fulfill(json=fixtures[url.path])
+        elif url.path == "/sample-thumbnail.svg":
+            route.fulfill(content_type="image/svg+xml", body=thumbnail)
+        else:
+            route.continue_()
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch_persistent_context(
+            str(work / "readme-chrome-profile"),
+            executable_path=chromium,
+            viewport={"width": 1440, "height": 1000},
+            args=["--disable-dev-shm-usage"],
+            service_workers="block",
+        )
+        try:
+            browser.route("**/*", serve_demo)
+            browser.add_init_script('localStorage.setItem("tubeforge-theme", "black")')
+            response = browser.request.post(base + "/login", data={"username": "demo", "password": password})
+            if not response.ok:
+                raise RuntimeError("The throwaway admin could not sign in")
+
+            page = browser.pages[0]
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+
+            def show(path, heading):
+                page.goto(base + path)
+                expect(page.get_by_role("heading", name=heading, exact=True).first).to_be_visible()
+                expect(page.locator("html")).to_have_attribute("data-theme", "black")
+                page.evaluate("document.fonts.ready")
+
+            show("/#studio", "Studio")
+            page.screenshot(path=str(shots / "studio-demo.png"))
+
+            show("/settings", "Settings")
+            voice = page.get_by_text("Most characters sent to ElevenLabs per month").first
+            voice.scroll_into_view_if_needed()
+            page.evaluate("window.scrollBy(0, -260)")
             page.screenshot(path=str(shots / "settings-voice-demo.png"))
-        ctx.close(); browser.close()
-finally:
-    server.should_exit = True; time.sleep(1)
-    shutil.rmtree(work, ignore_errors=True)
-print(json.dumps(report, indent=2)[:3000])
+
+            if images:
+                show("/library/images", "Images")
+                page.locator(".img-card:has(.img-badge.ai)").first.click()
+                page.wait_for_selector("#imgDialog[open] img")
+                page.wait_for_function("document.querySelector('#imgDialog img').naturalWidth > 0")
+                page.screenshot(path=str(shots / "library-images-demo.png"))
+                page.set_viewport_size({"width": 390, "height": 844})
+                show("/library/images", "Images")
+                expect(page.locator(".img-card").first).to_be_visible()
+                page.screenshot(path=str(shots / "library-images-demo-mobile.png"))
+
+            fixtures.update(publishing_fixtures())
+            for width, height in ((1440, 1000), (768, 1024), (390, 844)):
+                page.set_viewport_size({"width": width, "height": height})
+                show("/#publishing", "Publishing")
+                expect(page.locator("#pkgTitle")).to_have_value(TITLE)
+                page.wait_for_function("document.querySelector('#pkgThumb').naturalWidth > 0")
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Publishing overflows at {width}px"
+                if width == 1440:
+                    page.screenshot(path=str(shots / "publishing-demo.png"), full_page=True)
+
+                show("/batch/review", "Day review")
+                page.get_by_role("button", name=f"{TITLE} · approved · ready").click()
+                panel = page.locator("#preparePost")
+                panel.get_by_role("button", name="Choose destinations").click()
+                expect(panel.get_by_text("youtube · Sample channel")).to_be_visible()
+                panel.get_by_text("YouTube suggested title and description").click()
+                expect(panel.get_by_text(DESCRIPTION, exact=False)).to_be_visible()
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Day review overflows at {width}px"
+                if width == 1440:
+                    panel.screenshot(path=str(shots / "prepare-draft-demo.png"))
+
+            if errors:
+                raise RuntimeError(f"Demo pages raised JavaScript errors: {errors}")
+        finally:
+            browser.close()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--images", type=Path, help="public demo pictures for the optional library captures")
+    parser.add_argument("--out", type=Path, default=REPO / "docs" / "images")
+    parser.add_argument("--chromium", default=shutil.which("chromium"), help="Chromium executable (defaults to system Chromium if installed)")
+    args = parser.parse_args()
+    out = args.out.resolve()
+    files = []
+    if args.images:
+        files = sorted(path.resolve() for path in args.images.rglob("*")
+                       if path.is_file() and path.suffix.lower() in {".png", ".jpg", ".jpeg"} and ".thumbs" not in path.parts)[:6]
+        if len(files) < 3:
+            parser.error("--images needs at least three demo pictures")
+
+    home_tmp = Path.home() / "tmp"
+    home_tmp.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="readme-shots-", dir=home_tmp) as directory:
+        work = Path(directory)
+        previous_cwd = Path.cwd()
+        os.chdir(work)
+        try:
+            for name in tuple(os.environ):
+                if name.startswith(("TUBEFORGE_", "GOOGLE_", "ELEVENLABS_", "ANTHROPIC_", "OPENAI_")):
+                    os.environ.pop(name)
+            if files:
+                fixture_catalogue(work, files)
+            app = demo_app(work)
+            password = token_urlsafe(24)
+            app.state.runtime.auth.create_admin("demo", password)
+            shots = work / "shots"
+            shots.mkdir()
+            with local_server(app) as base:
+                capture(work, base, shots, bool(files), password, args.chromium)
+            out.mkdir(parents=True, exist_ok=True)
+            for shot in sorted(shots.glob("*.png")):
+                shutil.copyfile(shot, out / shot.name)
+                print(shot.name)
+        finally:
+            os.chdir(previous_cwd)
+
+
+if __name__ == "__main__":
+    main()

@@ -20,6 +20,7 @@
    "job_id": "8f02802ea27c40f981b16ce20def4347",
    "files": {
     "description": "data/longform-tech/observability/description.txt",
+    "tags": "data/longform-tech/observability/tags.txt",
     "credits": "data/longform-tech/observability/package/credits.txt",
     "captions": "data/longform-tech/observability/captions.srt",
     "chapters": "data/longform-tech/observability/chapters.txt",
@@ -53,6 +54,7 @@
    "job_id": "9436c12fc8fc4258995661850c50fe39",
    "files": {
     "description": "data/longform-tech/laravel/description.txt",
+    "tags": "data/longform-tech/laravel/tags.txt",
     "credits": "data/longform-tech/laravel/package/credits.txt",
     "captions": "data/longform-tech/laravel/captions.srt",
     "chapters": "data/longform-tech/laravel/chapters.txt",
