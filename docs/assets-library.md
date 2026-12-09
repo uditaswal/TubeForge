@@ -53,7 +53,7 @@ YouTube does not pay for "reused" or "repetitious, mass-produced" content. Real 
 
 ## Implementation plan (numbered tasks; NOT STARTED unless marked)
 _9 Dec: T1, T2 and T6 are IMPLEMENTED (code and tests; nobody has listened to the picks yet, so not VERIFIED). T3-T5 NOT STARTED._
-- **T1** Curated SFX catalogue (IMPLEMENTED: `scripts/assets/build_curated_sfx.py` -> `data/assets-library/curated-sfx.json`, 16 families x 5-12 takes, peak/mean measured with ffmpeg `volumedetect`, rights-clean only; no listening page yet).
+- **T1** Curated SFX catalogue (IMPLEMENTED: `scripts/assets/build_curated_sfx.py` -> `data/assets-library/curated-sfx.json`, 16 families x 5-12 takes, peak/mean measured with ffmpeg `volumedetect`, rights-clean only; listening page: `python scripts/assets/listen_page.py`, then serve `data/assets-library/listen` on a port; the earshot listening models are not installed, so the picks are measured but not heard).
   - From `index.json`, pick about 150 takes across 15 cue families.
   - Measure each take: loudness, peak, onset and length (earshot `measure`, no models).
   - Trim its silence and write `data/assets-library/curated-sfx.json`.
