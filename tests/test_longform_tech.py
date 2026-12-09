@@ -146,3 +146,19 @@ def test_end_screen_extends_timeline_and_is_clamped(tmp_path):
     assert lf.end_screen_seconds({}) == 0.0
     plain = lf.build_timeline(beats, voice[: 48000 * 2], placed, words, {})
     assert plain["total"] == 2.0 and all(s["kind"] != "endscreen" for s in plain["scenes"])
+
+
+def test_curated_sfx_is_seeded_rights_gated_and_optional(tmp_path):
+    lib = tmp_path / "data/assets-library/library"
+    for rel in ("NEW SFX ALL/Whoosh/a.wav", "NEW SFX ALL/Whoosh/b.wav", "NEW SFX ALL/Whoosh/c.wav", "new one/Music/song.wav"):
+        (lib / rel).parent.mkdir(parents=True, exist_ok=True)
+        (lib / rel).write_bytes(b"x")
+    catalogue = {"library": "data/assets-library/library", "families": {
+        "whoosh": [{"path": f"NEW SFX ALL/Whoosh/{n}.wav"} for n in "abc"] + [{"path": "new one/Music/song.wav"}], "tap": []}}
+    (tmp_path / "data/assets-library/curated-sfx.json").write_text(json.dumps(catalogue), encoding="utf-8")
+    one = lf.curated_takes({"slug": "video-one"}, tmp_path, ["whoosh", "tap", "whoosh"])
+    again = lf.curated_takes({"slug": "video-one"}, tmp_path, ["whoosh"])
+    assert one["whoosh"] == again["whoosh"] and "tap" not in one and "Music" not in str(one["whoosh"])
+    picks = {lf.curated_takes({"slug": f"v{i}"}, tmp_path, ["whoosh"])["whoosh"].name for i in range(12)}
+    assert len(picks) > 1 and "song.wav" not in picks
+    assert lf.curated_takes({"slug": "x"}, tmp_path / "nowhere", ["whoosh"]) == {}

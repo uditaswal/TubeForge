@@ -52,12 +52,13 @@ YouTube does not pay for "reused" or "repetitious, mass-produced" content. Real 
 6. **Cinematic risers, hits and reverse-suction whooshes** for Mahabharata dramatic beats (`media/dramatic_cue.py`). At most one per scene, as the existing SFX rule says.
 
 ## Implementation plan (numbered tasks; NOT STARTED unless marked)
-- **T1** Curated SFX catalogue (owner: either agent).
+_9 Dec: T1, T2 and T6 are IMPLEMENTED (code and tests; nobody has listened to the picks yet, so not VERIFIED). T3-T5 NOT STARTED._
+- **T1** Curated SFX catalogue (IMPLEMENTED: `scripts/assets/build_curated_sfx.py` -> `data/assets-library/curated-sfx.json`, 16 families x 5-12 takes, peak/mean measured with ffmpeg `volumedetect`, rights-clean only; no listening page yet).
   - From `index.json`, pick about 150 takes across 15 cue families.
   - Measure each take: loudness, peak, onset and length (earshot `measure`, no models).
   - Trim its silence and write `data/assets-library/curated-sfx.json`.
   - Acceptance: every family has at least 5 takes, LUFS-normalised previews, and a listening page on a port.
-- **T2** Long-form kit uses the catalogue (depends on T1).
+- **T2** Long-form kit uses the catalogue (IMPLEMENTED: spec `"sfx_library": "curated"`, seeded by slug or `sfx_seed`, picks recorded in `audio-report.json`; enable it in the next new video's spec, no published video is re-rendered).
   - Set spec `"sfx_library": "curated"`. The mixer picks a seeded variant per video and writes it to the style ledger.
   - Acceptance: two dry renders use different takes, and the mix QA (clicks, masking) passes.
 - **T3** Overlay layer in `media/finish.py` (light leak/dust, opacity and blend from the spec).
@@ -65,7 +66,7 @@ YouTube does not pay for "reused" or "repetitious, mass-produced" content. Real 
 - **T4** Paper-tear chapter transition for the cut-out renderer (chroma key in FFmpeg).
   - Acceptance: a contact sheet shows a clean key with no green fringe.
 - **T5** Font registry: the OFL fonts above copied to `assets/fonts/` with their licences. The thumbnail and title code picks a family per arc.
-- **T6** Rights gate: the renderer refuses any file under a "do not use" folder above (test included).
+- **T6** Rights gate (IMPLEMENTED: `src/tubeforge/assets/rights.py`, `tests/test_assets_rights.py`; enforced on the curated-SFX path and the catalogue builder; other renderers do not read the pack yet).
 
 ## Not done
 No asset from this pack has been used in a video yet. Listening review of SFX takes is pending: earshot listening models are not installed, and the operator listens.

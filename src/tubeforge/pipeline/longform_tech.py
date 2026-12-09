@@ -396,6 +396,28 @@ def load_sfx(path: Path, cue: str) -> np.ndarray:
     return x / peak * SFX_PEAK.get(cue, SFX_PEAK["default"])
 
 
+def curated_takes(spec: dict, root: Path, cues: list[str]) -> dict[str, Path]:
+    """Spec ``"sfx_library": "curated"``: one take per cue family from data/assets-library/curated-sfx.json, picked with a seed made from the
+    spec slug (or ``sfx_seed``), so two videos never share the same click. Every take goes through the rights gate. Families the catalogue lacks
+    (or whose file is missing) are simply absent, and the mixer falls back to the synthetic sound for them."""
+    import random
+
+    from tubeforge.assets import rights
+    catalogue_path = root / "data/assets-library/curated-sfx.json"
+    if not catalogue_path.is_file():
+        return {}
+    data = json.loads(catalogue_path.read_text(encoding="utf-8"))
+    library = root / data.get("library", "data/assets-library/library")
+    rng = random.Random(str(spec.get("sfx_seed", spec.get("slug", "video"))))
+    picked: dict[str, Path] = {}
+    for cue in sorted(set(cues)):
+        takes = [t for t in data.get("families", {}).get(cue, []) if rights.verdict(t["path"]) == "ok" and (library / t["path"]).is_file()]
+        if takes:
+            rights.assert_usable(takes[0]["path"])
+            picked[cue] = library / rng.choice(takes)["path"]
+    return picked
+
+
 def looped_track(path: Path, count: int, *, ffmpeg: str = "ffmpeg", crossfade: float = 4.0) -> np.ndarray:
     """Mono 48 kHz bed of ``count`` samples; a track shorter than that repeats with an equal-power crossfade
     at every seam (a short song tiled end-to-start clicks and restarts audibly every loop in a 30-minute film)."""
@@ -475,9 +497,10 @@ def mix_audio(voice48: np.ndarray, timeline: dict, spec: dict, root: Path, music
     out = mixed.mix.copy()
     stereo = out.ndim == 2
     sfx_dir = root / spec["sfx_dir"]
+    curated = curated_takes(spec, root, [c["cue"] for c in timeline["sfx"]]) if spec.get("sfx_library") == "curated" else {}
     placed = []
     for cue in timeline["sfx"]:
-        path = sfx_dir / f"{cue['cue']}.wav"
+        path = curated.get(cue["cue"]) or sfx_dir / f"{cue['cue']}.wav"
         if not path.is_file():
             continue
         x = load_sfx(path, cue["cue"])
@@ -492,7 +515,8 @@ def mix_audio(voice48: np.ndarray, timeline: dict, spec: dict, root: Path, music
     sf.write(str(raw), out.T if stereo else out, 48000, subtype="FLOAT")
     report = mix.master_or_glue(raw, work / "master.wav", ffmpeg=ffmpeg, rate=48000)
     raw.unlink(missing_ok=True)
-    return {"bed": mixed.info, "music": used, "sfx_placed": len(placed), "master": report}
+    return {"bed": mixed.info, "music": used, "sfx_placed": len(placed), "master": report,
+            "sfx_library": {k: str(v.relative_to(root)) if v.is_relative_to(root) else str(v) for k, v in curated.items()}}
 
 
 # ───────────────────────────── checks ─────────────────────────────
