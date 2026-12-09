@@ -52,7 +52,7 @@ YouTube does not pay for "reused" or "repetitious, mass-produced" content. Real 
 6. **Cinematic risers, hits and reverse-suction whooshes** for Mahabharata dramatic beats (`media/dramatic_cue.py`). At most one per scene, as the existing SFX rule says.
 
 ## Implementation plan (numbered tasks; NOT STARTED unless marked)
-_9 Dec: T1, T2 and T6 are IMPLEMENTED (code and tests; nobody has listened to the picks yet, so not VERIFIED). T3-T5 NOT STARTED._
+_10 Dec: T1-T6 are IMPLEMENTED (code and tests; the curated SFX picks are measured but nobody has heard them, so not VERIFIED). T3 and T4 were checked on real library clips (contact sheet inspected); none of T3-T5 is wired into a renderer by default, they are library functions to call from the next video's recipe._
 - **T1** Curated SFX catalogue (IMPLEMENTED: `scripts/assets/build_curated_sfx.py` -> `data/assets-library/curated-sfx.json`, 16 families x 5-12 takes, peak/mean measured with ffmpeg `volumedetect`, rights-clean only; listening page: `python scripts/assets/listen_page.py`, then serve `data/assets-library/listen` on a port; the earshot listening models are not installed, so the picks are measured but not heard).
   - From `index.json`, pick about 150 takes across 15 cue families.
   - Measure each take: loudness, peak, onset and length (earshot `measure`, no models).
@@ -61,11 +61,11 @@ _9 Dec: T1, T2 and T6 are IMPLEMENTED (code and tests; nobody has listened to th
 - **T2** Long-form kit uses the catalogue (IMPLEMENTED: spec `"sfx_library": "curated"`, seeded by slug or `sfx_seed`, picks recorded in `audio-report.json`; enable it in the next new video's spec, no published video is re-rendered).
   - Set spec `"sfx_library": "curated"`. The mixer picks a seeded variant per video and writes it to the style ledger.
   - Acceptance: two dry renders use different takes, and the mix QA (clicks, masking) passes.
-- **T3** Overlay layer in `media/finish.py` (light leak/dust, opacity and blend from the spec).
+- **T3** Overlay layer (IMPLEMENTED: `media/layers.py::apply_overlay`, screen blend, opacity 0.05-0.35, looped; at 0.2 on dark frames Dust is barely visible and Light leaks give a faint teal glow, so raise it for a stronger look).
   - Acceptance: frames inspected, size and bitrate within QA.
-- **T4** Paper-tear chapter transition for the cut-out renderer (chroma key in FFmpeg).
+- **T4** Paper-tear transition (IMPLEMENTED: `media/layers.py::paper_tear`; the PaperRip clips are black/white mattes, not green screen, so the matte becomes the alpha of clip B; `invert` reverses the direction; chroma key is not needed).
   - Acceptance: a contact sheet shows a clean key with no green fringe.
-- **T5** Font registry: the OFL fonts above copied to `assets/fonts/` with their licences. The thumbnail and title code picks a family per arc.
+- **T5** Font registry (IMPLEMENTED: `assets/fonts.py`, 8 OFL families incl. 7 Devanagari, picked per arc, files stay in the library and are not copied; the pack has no licence files, so OFL status comes from the Google Fonts family names). Original plan: the OFL fonts above copied to `assets/fonts/` with their licences. The thumbnail and title code picks a family per arc.
 - **T6** Rights gate (IMPLEMENTED: `src/tubeforge/assets/rights.py`, `tests/test_assets_rights.py`; enforced on the curated-SFX path and the catalogue builder; other renderers do not read the pack yet).
 
 ## Not done
