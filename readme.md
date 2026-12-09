@@ -32,10 +32,13 @@ human approval before delivery.
 - **Plan series and batches.** Queue episodes in order, reuse series defaults
   for voice and music, and review a day’s output together.
   [Batch plans](docs/batch-plans.md) · [Series profiles](docs/storyline-profiles.md)
-- **YouTube Quizzes.** A quiz is planned for the next long-form video. [Quiz research](docs/youtube-quizzes-research.md)
+- **Quizzes, carousels and end screens.** Long-form videos get validated YouTube quiz drafts timed from the narration,
+  a 10-second end card with room for subscribe and recommended videos, and a matching social carousel (4:5 and 1:1 slides with
+  per-platform captions) that links the long video and its Short. Quizzes and carousels are posted by hand: the platforms offer no
+  upload API for them. [Quizzes](docs/youtube-quizzes-research.md) · [Carousels](docs/carousel.md)
 
 **Status.** The Clips dev release and the Laravel long-form example are
-**VERIFIED**. Long-form animation remains experimental, fresh live recording
+**VERIFIED**. Quiz drafts and carousels are **IMPLEMENTED** (nothing has been entered or posted yet). Long-form animation remains experimental, fresh live recording
 acceptance is pending, and a live YouTube upload has yet to be verified.
 [Current handoff](docs/HANDOFF.md)
 
