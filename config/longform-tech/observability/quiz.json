@@ -1,0 +1,76 @@
+{
+ "quizzes": [
+  {
+   "at": "defined by the W3C Trace Context standard",
+   "q": "Which header carries the trace ID from one service to the next?",
+   "a": [
+    "traceparent",
+    "x-request-id",
+    "user-agent"
+   ],
+   "correct": 0,
+   "why": "traceparent is defined by the W3C Trace Context standard.",
+   "src": "W3C Trace Context, w3.org/TR/trace-context"
+  },
+  {
+   "at": "whether it succeeded",
+   "q": "In tracing, what is a span?",
+   "a": [
+    "One piece of work in a trace",
+    "A whole request",
+    "A server log file"
+   ],
+   "correct": 0,
+   "why": "A span has a name, start and end time, labels and a status, and spans nest.",
+   "src": "OpenTelemetry traces concepts, opentelemetry.io"
+  },
+  {
+   "at": "an open standard",
+   "q": "What problem did OpenTelemetry fix?",
+   "a": [
+    "Every vendor had its own format",
+    "Slow database queries",
+    "Missing alerts"
+   ],
+   "correct": 0,
+   "why": "Switching tools meant re-instrumenting everything; it is one open standard.",
+   "src": "OpenTelemetry documentation, opentelemetry.io"
+  },
+  {
+   "at": "JSON object with named fields",
+   "q": "What is structured logging?",
+   "a": [
+    "Each log line is a JSON object",
+    "Logs sorted by time",
+    "Logs kept for a year"
+   ],
+   "correct": 0,
+   "why": "One JSON object per line, with a timestamp, severity, service name and message.",
+   "src": "OpenTelemetry log data model, opentelemetry.io"
+  },
+  {
+   "at": "four golden signals for any service that serves users",
+   "q": "How many golden signals do Google's SREs suggest for any service?",
+   "a": [
+    "Four",
+    "Two",
+    "Seven"
+   ],
+   "correct": 0,
+   "why": "Latency, traffic, errors and saturation: the four golden signals.",
+   "src": "Google SRE book, Monitoring Distributed Systems, sre.google"
+  },
+  {
+   "at": "keep a small share of the healthy ones",
+   "q": "What does tail-based sampling keep?",
+   "a": [
+    "Every error and every slow trace",
+    "Only healthy traces",
+    "A random 1% of traces"
+   ],
+   "correct": 0,
+   "why": "It waits until a trace ends, keeps every error and slow one, and a small share of healthy ones.",
+   "src": "OpenTelemetry sampling, opentelemetry.io/docs/concepts/sampling"
+  }
+ ]
+}

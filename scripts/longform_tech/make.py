@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from tubeforge.pipeline import longform_tech as lf  # noqa: E402
 from tubeforge.rendering.tech import frames  # noqa: E402
 
-ALL = ("check", "art", "voice", "align", "frames", "audio", "mux", "describe")
+ALL = ("check", "art", "voice", "align", "frames", "audio", "mux", "describe", "quizzes")
 
 
 def load_key() -> None:
@@ -115,6 +115,12 @@ def main() -> int:
         (work / "description.txt").write_text(lf.description(spec, timeline), encoding="utf-8")
         (work / "tags.txt").write_text(", ".join(spec.get("youtube", {}).get("tags", [])) + "\n", encoding="utf-8")
         print(f"description -> {work / 'description.txt'}")
+    if "quizzes" in stages and timeline and (a.folder / "quiz.json").is_file():
+        from tubeforge.pipeline import quizzes as qz
+        placed = qz.resolve(json.loads((a.folder / "quiz.json").read_text(encoding="utf-8"))["quizzes"], timeline["words"], timeline["total"],
+                            timeline["total"] - timeline.get("end_screen", 0))
+        (work / "quizzes.md").write_text(qz.markdown(spec["title"], placed), encoding="utf-8")
+        print(f"quizzes -> {work / 'quizzes.md'} ({len(placed)} at {', '.join(qz.stamp(p['t']) for p in placed)})")
     return 0
 
 

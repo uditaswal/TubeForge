@@ -29,6 +29,7 @@ each quiz after the point where the answer was given in the video (+3-5 s), neve
 plain text (no emoji, no links). Every question answerable from the video; the explanation names the source line from `research.md`.
 
 ## Plan (numbered so Codex or Claude can run "do T2")
+_10 Dec: T2, T3 and T4 IMPLEMENTED (`pipeline/quizzes.py`, `quiz.json` per video, `make.py --stages quizzes`, `quizzes` file kind; drafts for Laravel (5) and observability (6) are in Generations, tests pass). T1 and T5 need the operator in Studio: the limits above are still guesses and no quiz has been entered._
 | # | Task | Acceptance |
 |---|---|---|
 | T1 | Operator checks limits/eligibility in Studio (above) and sends the numbers | Limits table here replaces the guesses; status of this doc -> VERIFIED for rules |

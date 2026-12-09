@@ -34,6 +34,7 @@ KINDS: dict[str, tuple[str, str]] = {
     "audio_voice": ("Audio: voice only (no music)", "audio"),
     "style_notes": ("Template & editing style", "text"),
     "style_frames": ("Style screenshots", "image"),
+    "quizzes": ("YouTube quizzes (enter in Studio)", "text"),
     "carousel_captions": ("Carousel: captions per platform", "text"),
     "carousel_preview": ("Carousel: slides", "image"),
 }

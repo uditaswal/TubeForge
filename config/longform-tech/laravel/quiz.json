@@ -1,0 +1,63 @@
+{
+ "quizzes": [
+  {
+   "at": "peaked at ninety seven",
+   "q": "In Laravel's own benchmark, PHP peaked at how many requests per second?",
+   "a": [
+    "97",
+    "1,294",
+    "1,774"
+   ],
+   "correct": 0,
+   "why": "Peak was 1,774 for Rust, 1,294 for Go and 97 for PHP, on simple apps.",
+   "src": "Laravel Rust benchmark, laravel.com/blog, Dec 2026"
+  },
+  {
+   "at": "authored roughly eighteen hundred of the Rust commits",
+   "q": "Who wrote most of the Laravel Rust commits?",
+   "a": [
+    "An AI agent called Amp",
+    "Taylor Otwell",
+    "The Laravel Forge team"
+   ],
+   "correct": 0,
+   "why": "Amp wrote about 1,800 commits; Taylor wrote about 550 and co-authored most of the agent's.",
+   "src": "Introducing Laravel Rust, laravel.com/blog, Dec 2026"
+  },
+  {
+   "at": "both are in beta",
+   "q": "What is the status of Laravel Rust and Laravel Go?",
+   "a": [
+    "Beta, version 0.x",
+    "Stable 1.0",
+    "Deprecated"
+   ],
+   "correct": 0,
+   "why": "Versions still start with zero; a stable release is hoped for within six to eight weeks.",
+   "src": "Introducing Laravel Rust, laravel.com/blog, Dec 2026"
+  },
+  {
+   "at": "the Go launch post gives the criteria",
+   "q": "Has Laravel published a direct answer on why not Python or Java?",
+   "a": [
+    "No, only the criteria",
+    "Yes, a full comparison"
+   ],
+   "correct": 0,
+   "why": "The Go launch post gives the criteria; Laravel gave no direct answer.",
+   "src": "Introducing Laravel Go, laravel.com/go, Dec 2026"
+  },
+  {
+   "at": "is built on Axum and Tokio",
+   "q": "Which web stack is Laravel Rust built on?",
+   "a": [
+    "Axum and Tokio",
+    "Actix and Diesel",
+    "Rocket and Beego"
+   ],
+   "correct": 0,
+   "why": "Axum and Tokio are the most common Rust web stack; Laravel Go uses Go's standard library.",
+   "src": "Introducing Laravel Rust, laravel.com/blog, Dec 2026"
+  }
+ ]
+}
