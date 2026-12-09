@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trace one payment</title>
+<style>
+@font-face{font-family:Inter;src:url(Inter-Variable.ttf);font-weight:100 900}
+:root{--bg:#0a0f1e;--card:#121a30;--line:#24304f;--tx:#e8edf9;--mut:#aebadb;--cy:#5eead4;--red:#ff5d73;--amb:#fbbf24}
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,sans-serif}
+#bg,#grid{position:absolute;inset:-100px}
+#bg{background:radial-gradient(850px 760px at 80% 18%,#233a7160,transparent),radial-gradient(950px 1050px at 18% 70%,#12635553,transparent)}
+#grid{background-image:linear-gradient(#ffffff0b 1px,transparent 1px),linear-gradient(90deg,#ffffff0b 1px,transparent 1px);background-size:68px 68px;mask-image:linear-gradient(#000,transparent 88%)}
+#tag,#context{position:absolute;z-index:2;left:64px;text-transform:uppercase;font:700 30px 'DejaVu Sans Mono',monospace;letter-spacing:.1em;text-shadow:0 2px 10px #0a0f1e}
+#tag{top:96px;color:var(--cy)}
+#context{top:153px;color:var(--mut);letter-spacing:.06em}
+#prog{position:absolute;z-index:2;left:0;top:0;height:8px;background:var(--cy);width:0}
+.art{position:absolute;left:0;top:0;width:1080px;height:1320px;object-fit:cover;object-position:center 22%;opacity:0;mask-image:linear-gradient(#000 45%,transparent 93%)}
+.art.accent{height:1090px;mask-image:linear-gradient(#000 28%,transparent 88%)}
+.scene{position:absolute;inset:245px 88px auto 64px;height:1060px;display:flex;flex-direction:column;justify-content:center;gap:30px;opacity:0;visibility:hidden}
+.scene.low{justify-content:flex-end;padding-bottom:44px}
+.in{opacity:0}
+h1,h2{font-weight:850;line-height:1.02;letter-spacing:-.045em;text-wrap:balance;text-shadow:0 4px 24px #080d19}
+h1{font-size:112px}
+h2{font-size:86px}
+.sub{font-size:46px;font-weight:690;line-height:1.15}
+.mono{font-family:'DejaVu Sans Mono',monospace}
+.note{color:var(--mut);font-size:35px;font-weight:650;line-height:1.2}
+.cy{color:var(--cy)}.red{color:var(--red)}.amb{color:var(--amb)}.mut{color:var(--mut)}
+.card{padding:30px 36px;border:2px solid var(--line);border-radius:26px;background:var(--card)}
+.stack{display:grid;gap:20px}
+.chips{display:flex;flex-wrap:wrap;gap:16px}
+.chip{padding:14px 21px;border:2px solid var(--line);border-radius:15px;background:#0e1730;font:700 33px 'DejaVu Sans Mono',monospace}
+.cta{align-self:flex-start;border-color:var(--cy);color:var(--cy);font:800 42px Inter,system-ui,sans-serif;padding:21px 28px}
+#cap{position:absolute;left:56px;right:56px;top:1368px;height:210px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:6px 16px;font-weight:800;font-size:62px;line-height:1.04;text-align:center}
+#cap span{color:#c9d3ee;text-shadow:0 4px 18px #000}
+#cap span.now{color:var(--cy)}#cap span.done{color:#fff}
+
+.payment{border-left:6px solid var(--red)}
+.amount{display:block;font-size:92px;font-weight:850;line-height:1;margin-top:10px}
+.signal{display:grid;gap:5px;border-left:5px solid currentColor}
+.signal strong{font-size:55px}
+.signal span{color:var(--tx);font-size:40px}
+.header code,.trace-code{font:700 39px/1.3 'DejaVu Sans Mono',monospace;letter-spacing:0}
+.trace-code{display:block;white-space:nowrap;color:var(--cy)}
+.route{position:relative;padding-left:72px}
+.route::before,.route::after{content:"";position:absolute;left:23px;top:68px;width:8px;border-radius:8px}
+.route::before{bottom:68px;background:var(--line)}
+.route::after{height:calc((100% - 136px) * var(--flow,0));background:var(--cy);box-shadow:0 0 18px #5eead48c}
+.hop{position:relative;padding:21px 25px}
+.hop::before{content:"";position:absolute;left:-61px;top:53px;width:24px;height:24px;border:4px solid var(--cy);border-radius:50%;background:var(--bg);z-index:1}
+.hop strong{font-size:47px}
+.hop .trace-code{font-size:34px;margin-top:6px}
+.json{font:700 39px/1.35 'DejaVu Sans Mono',monospace}
+</style>
+</head>
+<body>
+<div id="bg"></div><div id="grid"></div>
+<div id="prog"></div><div id="tag">{{BRAND}} · {{TOPIC}}</div>
+<div id="context">Illustrative example</div>
+
+<img class="art" data-scene="0" data-opacity=".84" src="art/hook.png" alt="">
+<img class="art" data-scene="1" data-opacity=".68" src="art/route.png" alt="">
+<img class="art accent" data-scene="7" data-opacity=".78" src="art/lens.png" alt="">
+
+<section class="scene low" data-camera="0,45">
+  <h1 class="in">Payment <span class="red">failed.</span></h1>
+  <div class="card payment sub in" data-in=".28">Your phone says<span class="amount cy">₹4,999 debited</span></div>
+</section>
+
+<section class="scene low" data-camera="-40,8">
+  <h2 class="in">One tap.<br>Many systems.</h2>
+  <div class="chips in" data-in=".19">
+    <span class="chip">Services</span><span class="chip">Queue</span><span class="chip">Bank</span>
+  </div>
+</section>
+
+<section class="scene" data-camera="30,-22">
+  <h2 class="in">What ties them <span class="cy">together?</span></h2>
+  <div class="card sub in" data-in=".09">Millions of log lines</div>
+  <div class="card sub in" data-in=".24">Thousands of graphs</div>
+  <div class="sub red in" data-in=".42">No link between them</div>
+</section>
+
+<section class="scene" data-camera="0,37">
+  <h2 class="in">Three signals</h2>
+  <div class="stack">
+    <div class="card signal amb in" data-in=".12"><strong>Logs</strong><span>A diary of events</span></div>
+    <div class="card signal red in" data-in=".28"><strong>Metrics</strong><span>A scoreboard of measurements</span></div>
+    <div class="card signal cy in" data-in=".45"><strong>Traces</strong><span>The route one request took</span></div>
+  </div>
+</section>
+
+<section class="scene" data-camera="-28,10">
+  <h2 class="in">One <span class="cy">trace ID</span><br>for the journey</h2>
+  <div class="card header stack in" data-in=".13">
+    <code>traceparent</code>
+    <span class="note">W3C Trace Context header</span>
+    <span class="note in" data-in=".32">32-character trace ID inside:</span>
+    <code class="trace-code in" data-trace-id data-in=".32"></code>
+  </div>
+</section>
+
+<section class="scene" data-camera="0,-27">
+  <h2 class="in">Same ID.<br><span class="cy">New child span.</span></h2>
+  <div class="route stack in" data-in=".05" data-route>
+    <div class="card hop in" data-in=".10"><strong>Checkout</strong><code class="trace-code" data-trace-id></code></div>
+    <div class="card hop in" data-in=".27"><strong>Payments</strong><code class="trace-code" data-trace-id></code></div>
+    <div class="card hop in" data-in=".43"><strong>Bank adapter</strong><code class="trace-code" data-trace-id></code></div>
+  </div>
+  <p class="note red in" data-in=".62">Missing header → separate trace</p>
+</section>
+
+<section class="scene" data-camera="34,12">
+  <h2 class="in">Who records<br>the spans?</h2>
+  <div class="card stack in" data-in=".14">
+    <p class="sub cy">OpenTelemetry</p>
+    <p class="note in" data-in=".33">One vendor-neutral standard</p>
+  </div>
+</section>
+
+<section class="scene low" data-camera="-32,-14">
+  <h2 class="in">Find the<br><span class="cy">whole payment</span></h2>
+  <div class="card json in" data-in=".14"><code>{ "trace_id":</code><code class="trace-code" data-trace-id></code><code>}</code></div>
+  <p class="sub in" data-in=".36">Put the trace ID in every JSON log.</p>
+</section>
+
+<section class="scene" data-camera="0,38">
+  <h2 class="in">Follow it from<br><span class="cy">tap to bank.</span></h2>
+  <p class="chip cta in" data-in=".1">Full video on the channel</p>
+</section>
+<div id="cap"></div>
+<script>
+const traceId = '4bf92f3577b34da6a3ce929d0e0e4736';
+document.querySelectorAll('[data-trace-id]').forEach(label => {
+  label.textContent = label.closest('.json') ? '"' + traceId + '"' : traceId;
+});
+
+const clamp = value => Math.min(1, Math.max(0, value));
+const ease = value => 1 - (1 - clamp(value)) ** 3;
+const scenes = [...document.querySelectorAll('.scene')];
+const art = [...document.querySelectorAll('img.art')];
+const bg = document.getElementById('bg');
+const grid = document.getElementById('grid');
+const progress = document.getElementById('prog');
+const cap = document.getElementById('cap');
+const tag = document.getElementById('tag');
+if (tag.textContent.startsWith('{')) tag.textContent = 'ProtoTech · DevOps';
+let captionGroup;
+
+window.setT = function (t) {
+  const timeline = window.TL;
+  let index = timeline.scenes.findIndex(scene => t >= scene.a && t < scene.b);
+  if (index < 0) index = t < timeline.scenes[0].a ? 0 : scenes.length - 1;
+  const scene = timeline.scenes[index];
+  const u = t - scene.a;
+  const p = clamp(u / (scene.b - scene.a));
+  const enter = ease(u / .65);
+  const exit = index === scenes.length - 1 ? 1 : ease((scene.b - t) / .35);
+  const fade = Math.min(enter, exit);
+  const drift = Math.sin(t / 5);
+  bg.style.transform = `translate(${30 * drift}px, ${18 * Math.cos(t / 7)}px)`;
+  grid.style.transform = `translate(${12 * drift}px, ${16 * Math.sin(t / 8)}px)`;
+
+  scenes.forEach((element, i) => {
+    element.style.visibility = i === index ? 'visible' : 'hidden';
+    element.style.opacity = i === index ? fade : 0;
+  });
+  const active = scenes[index];
+  const [x, y] = active.dataset.camera.split(',').map(Number);
+  const shift = 1 - enter + p * .12;
+  active.style.transform = `translate(${x * shift}px, ${y * shift}px) scale(${1 + p * .012})`;
+  active.querySelectorAll('.in').forEach(element => {
+    const reveal = ease((p - Number(element.dataset.in || 0)) / .1);
+    element.style.opacity = reveal;
+    element.style.transform = `translateY(${24 * (1 - reveal)}px)`;
+  });
+  active.querySelectorAll('[data-meter]').forEach(element => {
+    element.style.transform = `scaleX(${ease((p - .16) / .38)})`;
+  });
+  active.querySelectorAll('[data-route]').forEach(element => {
+    element.style.setProperty('--flow', ease((p - .12) / .58));
+  });
+  art.forEach(image => {
+    const visible = Number(image.dataset.scene) === index && image.naturalWidth > 0;
+    image.style.opacity = visible ? fade * Number(image.dataset.opacity || 1) : 0;
+    if (visible) image.style.transform = `translateX(${x * shift * .35}px) scale(${1.03 + .09 * p})`;
+  });
+  progress.style.width = `${100 * clamp(t / timeline.total)}%`;
+
+  const words = timeline.words;
+  if (!words.length) {
+    cap.replaceChildren();
+    captionGroup = undefined;
+    return;
+  }
+  let word = words.findIndex(item => t < item.e);
+  if (word < 0) word = words.length - 1;
+  const group = words[word].g;
+  if (captionGroup !== group) {
+    captionGroup = group;
+    const labels = [];
+    words.forEach((item, i) => {
+      if (item.g !== group) return;
+      const span = document.createElement('span');
+      span.textContent = item.w;
+      span.dataset.index = i;
+      labels.push(span);
+    });
+    cap.replaceChildren(...labels);
+  }
+  for (const span of cap.children) {
+    const i = Number(span.dataset.index);
+    span.className = i < word ? 'done' : i === word && t >= words[i].s ? 'now' : '';
+  }
+  cap.style.opacity = t > words[0].s - .2 && t < timeline.voice_end + .3 ? 1 : 0;
+};
+</script>
+</body>
+</html>
