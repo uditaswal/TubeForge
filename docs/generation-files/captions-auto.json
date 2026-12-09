@@ -19,12 +19,6 @@
    }
   },
   {
-   "job_id": "batch-60d75e18928cc77dae92f54078150836d7628e861594c49e",
-   "files": {
-    "captions": "data/captions-auto/batch-60d75e18928cc77dae92f54078150836d7628e861594c49e/captions.srt"
-   }
-  },
-  {
    "job_id": "8e1a626f2b9e44b0859748fda6919817",
    "files": {
     "captions": "data/captions-auto/8e1a626f2b9e44b0859748fda6919817/captions.srt"
@@ -55,45 +49,51 @@
    }
   },
   {
+   "job_id": "batch-60d75e18928cc77dae92f54078150836d7628e861594c49e",
+   "files": {
+    "captions": "/home/uditaswal/docker/tubeforge/tubeforge-dev/data/captions-script/batch-60d75e18928cc77dae92f54078150836d7628e861594c49e/captions.srt"
+   }
+  },
+  {
    "job_id": "batch-bdaabae0e8feda7951ddf544d69c18c26dcf9d35179ce35a",
    "files": {
-    "captions": "data/captions-auto/batch-bdaabae0e8feda7951ddf544d69c18c26dcf9d35179ce35a/captions.srt"
+    "captions": "/home/uditaswal/docker/tubeforge/tubeforge-dev/data/captions-script/batch-bdaabae0e8feda7951ddf544d69c18c26dcf9d35179ce35a/captions.srt"
    }
   },
   {
    "job_id": "batch-0a3397fd6b9b66b6417fa6187e5dee3beee0a2dd70150d2f",
    "files": {
-    "captions": "data/captions-auto/batch-0a3397fd6b9b66b6417fa6187e5dee3beee0a2dd70150d2f/captions.srt"
+    "captions": "/home/uditaswal/docker/tubeforge/tubeforge-dev/data/captions-script/batch-0a3397fd6b9b66b6417fa6187e5dee3beee0a2dd70150d2f/captions.srt"
    }
   },
   {
    "job_id": "batch-e51b8f0b3a19b34c74a1f1ce0fe80de65c11c3aa065698cb",
    "files": {
-    "captions": "data/captions-auto/batch-e51b8f0b3a19b34c74a1f1ce0fe80de65c11c3aa065698cb/captions.srt"
+    "captions": "/home/uditaswal/docker/tubeforge/tubeforge-dev/data/captions-script/batch-e51b8f0b3a19b34c74a1f1ce0fe80de65c11c3aa065698cb/captions.srt"
    }
   },
   {
    "job_id": "batch-81c1934e4e2adc362371220560800498f2b135799d92abad",
    "files": {
-    "captions": "data/captions-auto/batch-81c1934e4e2adc362371220560800498f2b135799d92abad/captions.srt"
+    "captions": "/home/uditaswal/docker/tubeforge/tubeforge-dev/data/captions-script/batch-81c1934e4e2adc362371220560800498f2b135799d92abad/captions.srt"
    }
   },
   {
    "job_id": "batch-0c65f8f810d7dd4f8bb0779340d14cc2877e83405f35b7a5",
    "files": {
-    "captions": "data/captions-auto/batch-0c65f8f810d7dd4f8bb0779340d14cc2877e83405f35b7a5/captions.srt"
+    "captions": "/home/uditaswal/docker/tubeforge/tubeforge-dev/data/captions-script/batch-0c65f8f810d7dd4f8bb0779340d14cc2877e83405f35b7a5/captions.srt"
    }
   },
   {
    "job_id": "batch-a81e48538bc3f42360febc61e9b2e496026a3af180074c55",
    "files": {
-    "captions": "data/captions-auto/batch-a81e48538bc3f42360febc61e9b2e496026a3af180074c55/captions.srt"
+    "captions": "/home/uditaswal/docker/tubeforge/tubeforge-dev/data/captions-script/batch-a81e48538bc3f42360febc61e9b2e496026a3af180074c55/captions.srt"
    }
   },
   {
    "job_id": "batch-7060458e5619f55a419d0ce006f8f58fbad3801eba95fe8f",
    "files": {
-    "captions": "data/captions-auto/batch-7060458e5619f55a419d0ce006f8f58fbad3801eba95fe8f/captions.srt"
+    "captions": "/home/uditaswal/docker/tubeforge/tubeforge-dev/data/captions-script/batch-7060458e5619f55a419d0ce006f8f58fbad3801eba95fe8f/captions.srt"
    }
   }
  ]
