@@ -36,7 +36,7 @@ FAMILIES: dict[str, tuple[tuple[str, ...], str, float, float]] = {
     "sms": (("Notifications",), r"message|notif|ping|sms|text", 0.2, 1.5),
     "tear": (("Paper",), r"tear|rip", 0.2, 2.0),
     "shred": (("Paper",), r"shred|crumple|rustle|page|flip|book|paper", 0.3, 2.5),
-    "crack": (("Action Sound", "Construction", "Cinematic"), r"crack|snap|break|crunch|slam|bang|knock", 0.1, 1.5),
+    "crack": (("Action Sound", "Construction", "Cinematic", "_Other", "Percussion", "SFX"), r"crack|snap|break|crunch|slam|bang|knock", 0.1, 1.5),
     "fizz": (("Sci-Fi", "Electric"), r"fizz|spark|zap|static|electric|sizzle", 0.2, 2.0),
     "soft": (("Notifications", "Positive", "Button", "Chime"), r".", 0.1, 0.7),
     "low": (("Cinematic", "Percussion"), r"low|rumble|drone|sub|deep", 0.5, 3.0),
