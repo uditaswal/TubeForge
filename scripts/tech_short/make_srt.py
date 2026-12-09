@@ -19,7 +19,8 @@ def cues(lines, scenes, per=7):
         words = text.split()
         chunks = [words[i:i + per] for i in range(0, len(words), per)]
         if len(chunks) > 1 and len(chunks[-1]) < 3:
-            chunks[-2] += chunks.pop()
+            tail = chunks.pop()
+            chunks[-1] = chunks[-1] + tail
         total = sum(len(" ".join(c)) for c in chunks) or 1
         a, span, pos = sc["voice_start"], sc["voice_end"] - sc["voice_start"], 0
         for c in chunks:
