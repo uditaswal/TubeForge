@@ -77,5 +77,6 @@
    "laravel 2026"
   ]
  },
- "end_screen": 10
+ "end_screen": 10,
+ "sfx_library": "curated"
 }

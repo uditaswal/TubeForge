@@ -70,3 +70,7 @@ _10 Dec: T1-T6 are IMPLEMENTED (code and tests; the curated SFX picks are measur
 
 ## Not done
 No asset from this pack has been used in a video yet. Earshot screening of SFX takes is done; the operator's listening confirmation is still pending.
+
+
+## Own copy of the curated SFX (10 Dec 2026)
+The operator approved using the curated sound effects and asked for them to be copied into TubeForge's own asset path. `python scripts/assets/install_curated_sfx.py` copies the 161 picked takes to `data/assets/sfx/library/` (21 MB, git-ignored like all of `data/`) and sets `"library"` in `curated-sfx.json` to that folder, so videos no longer read the imported pack. Re-run after `build_curated_sfx.py`. Long-form specs opt in with `"sfx_library": "curated"` (set for Laravel and observability; use it in every new spec). The licence documents are not held: this is the operator's approval, recorded here.
