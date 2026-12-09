@@ -3,7 +3,9 @@
   {
    "job_id": "56f97ad505384ea3b35067735f4c038a",
    "files": {
-    "description": "data/docu/ramayan-kab-hui/description.txt",
+    "description": "data/docu/ramayan-kab-hui/package/description.txt",
+    "captions": "data/docu/ramayan-kab-hui/package/captions.srt",
+    "tags": "data/docu/ramayan-kab-hui/package/tags.txt",
     "credits": "data/docu/ramayan-kab-hui/package/credits.txt",
     "chapters": "data/docu/ramayan-kab-hui/package/chapters.txt",
     "transcript": "docs/epics-history/hindi-ramayan/script-hi.md",
@@ -11,7 +13,7 @@
     "storyboard_ai": "data/docu/ramayan-kab-hui/package/storyboard_ai.jpg",
     "audio_mix": "data/docu/ramayan-kab-hui/package/audio_mix.mp3",
     "audio_voice": "data/docu/ramayan-kab-hui/voice.wav",
-    "thumbnail": "data/docu/ramayan-kab-hui/thumbnail.jpg",
+    "thumbnail": "data/docu/ramayan-kab-hui/package/thumbnail.jpg",
     "style_notes": "data/docu/ramayan-kab-hui/package/style_notes.md",
     "style_frames": "data/style-ledger/ramayan-kab-hui/frames.jpg"
    }
@@ -36,7 +38,9 @@
   {
    "job_id": "7f293f7c918645f19ca0da55a90ec922",
    "files": {
-    "description": "data/docu/mahabharat-krishna-yug/description.txt",
+    "description": "data/docu/mahabharat-krishna-yug/package/description.txt",
+    "captions": "data/docu/mahabharat-krishna-yug/package/captions.srt",
+    "tags": "data/docu/mahabharat-krishna-yug/package/tags.txt",
     "credits": "data/docu/mahabharat-krishna-yug/package/credits.txt",
     "chapters": "data/docu/mahabharat-krishna-yug/package/chapters.txt",
     "transcript": "config/longform/mahabharat-krishna-yug/script.txt",
@@ -44,7 +48,7 @@
     "storyboard_ai": "data/docu/mahabharat-krishna-yug/package/storyboard_ai.jpg",
     "audio_mix": "data/docu/mahabharat-krishna-yug/package/audio_mix.mp3",
     "audio_voice": "data/docu/mahabharat-krishna-yug/voice.wav",
-    "thumbnail": "data/docu/mahabharat-krishna-yug/thumbnail.jpg",
+    "thumbnail": "data/docu/mahabharat-krishna-yug/package/thumbnail.jpg",
     "style_notes": "data/docu/mahabharat-krishna-yug/package/style_notes.md",
     "style_frames": "data/style-ledger/mahabharat-krishna-yug/frames.jpg"
    }
