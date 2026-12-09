@@ -16,7 +16,7 @@ Evidence (checked 9 Dec):
 - The operator's own supplied music was not taken from the pack's `new one/Music/` folder, and that folder must not be used (below).
 
 ## Why it was not used
-1. **Nothing was wired.** The pack was scanned and indexed (10,493 files, 7.9 GB on disk; zip parts 003-007 never arrived, so "20 GB" is really about 8 GB) and a rights table was written, but tasks T1-T6 in `docs/assets-library.md` are all NOT STARTED.
+1. **Nothing was wired.** The pack was scanned and indexed (10,493 files, 7.9 GB on disk; zip parts 003-007 never arrived, so "20 GB" is really about 8 GB) and a rights table was written, but tasks T1-T6 in `docs/assets-library.md` were all NOT STARTED at the time of this analysis (9 Dec). They have since been implemented as library code with tests (see that file); no finished video uses the pack yet.
 2. **Most of it is unusable for monetised videos** (rights verdicts in `docs/assets-library.md`): commercial songs and YouTube rips, Pinterest-downloaded videos and another creator's Instagram assets are "do not use".
 3. **It does not fit a tech explainer.** Anime whooshes, emoji packs, meme-style assets and light leaks suit Mahabharata stills, not black or blueprint dev videos; YouTube's repetitive-content policy argues for varying, not stamping, layers.
 
