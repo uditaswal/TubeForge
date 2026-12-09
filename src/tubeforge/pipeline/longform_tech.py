@@ -309,8 +309,19 @@ def envelope(voice48: np.ndarray, total: float, fps: int = FPS) -> list[float]:
     return out
 
 
+END_SCREEN_RANGE = (5.0, 20.0)  # seconds YouTube allows for end-screen elements
+
+
+def end_screen_seconds(spec: dict) -> float:
+    """Length of the silent-narration end card (spec ``end_screen``: seconds, 0/absent = none), kept inside YouTube's 5-20 s window."""
+    value = float(spec.get("end_screen") or 0)
+    return 0.0 if value <= 0 else min(max(value, END_SCREEN_RANGE[0]), END_SCREEN_RANGE[1])
+
+
 def build_timeline(beats: list[Beat], voice48: np.ndarray, placed: list[dict], words: list[dict], spec: dict) -> dict:
-    total = len(voice48) / 48000
+    """``voice48`` already includes the end-screen tail (zeros) when the spec asks for one."""
+    tail = end_screen_seconds(spec)
+    total = len(voice48) / 48000 - tail
     starts = []
     for beat in beats:
         first = next(c for c in placed if c["beat"] == beat.index)
@@ -323,7 +334,12 @@ def build_timeline(beats: list[Beat], voice48: np.ndarray, placed: list[dict], w
         if s["ch"] not in seen:
             seen.add(s["ch"])
             chapters.append({"id": s["ch"], "title": s["chTitle"], "t": s["a"]})
-    return {"fps": FPS, "total": round(total, 3), "scenes": scenes, "words": words, "sfx": sfx, "chapters": chapters,
+    if tail:
+        scenes.append({"i": len(scenes), "a": round(total, 3), "b": round(total + tail, 3), "kind": "endscreen",
+                       "p": {"h": spec.get("end_screen_headline", "Thanks for watching"), "sub": spec.get("end_screen_sub", f"Subscribe for more {spec.get('topic', 'tech')}")},
+                       "ch": scenes[-1]["ch"], "chTitle": ""})
+        total += tail
+    return {"fps": FPS, "total": round(total, 3), "end_screen": tail, "scenes": scenes, "words": words, "sfx": sfx, "chapters": chapters,
             "env": envelope(voice48, total), "brand": spec.get("brand", "ProtoTech"), "topic": spec.get("topic", "Tech"),
             "theme": spec.get("theme", "black")}
 

@@ -220,6 +220,17 @@ K.title=(p,S)=>{const d=el('div','scene center');const ins=[];
     p.items.forEach((t,i)=>{const c=el('div','chip in',esc(t));c.style.color='var(--cy)';row.append(c);ins.push([c,(p._ts&&p._ts[i]!=null)?p._ts[i]:1.2+i*.5])});d.append(row)}
   return [d,u=>ins.forEach(([n,t])=>rev(n,u,t))]};
 
+/* ── endscreen: 10 s end card; the boxes are the slots for YouTube's end-screen elements (2 videos + subscribe) ── */
+K.endscreen=(p,S)=>{const d=el('div','scene');d.style.cssText+=';left:0;right:0;top:0;bottom:0';
+  const h=el('div','h2 in',esc(p.h||'Thanks for watching'));h.style.cssText='position:absolute;left:0;right:0;top:110px;text-align:center';
+  const sub=el('div','sub in',esc(p.sub||''));sub.style.cssText='position:absolute;left:0;right:0;top:205px;text-align:center';
+  const slot=(x,label)=>{const b=el('div','card in');b.style.cssText+=`;position:absolute;left:${x}px;top:300px;width:780px;height:439px;padding:0;display:flex;align-items:flex-end;justify-content:center;border-style:dashed`;
+    b.innerHTML=`<span class="mono mut" style="font-size:28px;padding:18px">${label}</span>`;return b};
+  const a=slot(120,'WATCH NEXT'),b=slot(1020,'MORE LIKE THIS');
+  const sc=el('div','card in');sc.style.cssText+=';position:absolute;left:850px;top:790px;width:220px;height:220px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;border-color:var(--red)';
+  sc.innerHTML='<span class="mono" style="font-size:26px;color:var(--red)">SUBSCRIBE</span>';
+  d.append(h,sub,a,b,sc);return [d,u=>{rev(h,u,.2);rev(sub,u,.5);rev(a,u,.9);rev(b,u,1.2);rev(sc,u,1.6)}]};
+
 /* ── stat ── */
 K.stat=(p,S)=>{const d=el('div','scene center');d.style.alignItems='center';d.style.textAlign='center';
   const b=el('div','big in',esc(p.big));const s=el('div','sub in',rich(p.sub||''));s.style.maxWidth='1300px';d.append(b,s);

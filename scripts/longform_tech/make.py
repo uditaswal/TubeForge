@@ -75,8 +75,12 @@ def main() -> int:
         records = json.loads((work / "voice.json").read_text(encoding="utf-8"))
         voice, placed = lf.assemble(beats, records, work)
         import soundfile as sf
+        words_, report = lf.align_words(voice, placed)  # aligned on the narration alone
+        tail = lf.end_screen_seconds(spec)
+        if tail:  # silent end card: room for YouTube's subscribe + recommended-video elements; the music bed carries on
+            import numpy as np
+            voice = np.concatenate([voice, np.zeros(int(tail * 48000), dtype=voice.dtype)])
         sf.write(str(work / "voice.wav"), voice, 48000, subtype="PCM_16")
-        words_, report = lf.align_words(voice, placed)
         timeline = lf.build_timeline(beats, voice, placed, words_, spec)
         timeline["alignment"] = report
         (work / "timeline.json").write_text(json.dumps(timeline), encoding="utf-8")

@@ -129,3 +129,20 @@ def test_kokoro_engine_voices_chunks_locally_and_never_calls_google(tmp_path):
     assert len(calls) == 2
     with pytest.raises(AssertionError):
         lf.synthesize(beats, {"voice": "x", "language": "en-US"}, tmp_path, client=NoGoogle())
+
+
+def test_end_screen_extends_timeline_and_is_clamped(tmp_path):
+    import numpy as np
+    p = tmp_path / "s.lf"
+    p.write_text("## c00 | Open\n@title {}\nHello world.\n", encoding="utf-8")
+    beats = lf.parse_script(p)
+    placed = [{"beat": 0, "start": 0.4}]
+    words = [{"b": 0, "s": 0.5, "e": 0.9, "w": "Hello"}]
+    voice = np.zeros(int(48000 * 12.0), dtype="float32")  # 2 s narration + 10 s tail
+    tl = lf.build_timeline(beats, voice, placed, words, {"end_screen": 10})
+    assert tl["total"] == 12.0 and tl["end_screen"] == 10.0
+    assert tl["scenes"][-1]["kind"] == "endscreen" and tl["scenes"][-1]["a"] == 2.0 and tl["scenes"][0]["b"] == 2.0
+    assert lf.end_screen_seconds({"end_screen": 99}) == 20.0 and lf.end_screen_seconds({"end_screen": 1}) == 5.0
+    assert lf.end_screen_seconds({}) == 0.0
+    plain = lf.build_timeline(beats, voice[: 48000 * 2], placed, words, {})
+    assert plain["total"] == 2.0 and all(s["kind"] != "endscreen" for s in plain["scenes"])

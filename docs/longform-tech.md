@@ -134,3 +134,11 @@ Copy to the laptop: `scp ua:/home/uditaswal/docker/tubeforge/tubeforge-dev/data/
   video exceeds the 60k `google_tts.monthly_char_cap`; the operator allowed raising it ("increase the google chirp limit as required").
   The preview (c00+c01) is ~3.3k characters.
 - Codex: 13 single-image calls (10 first, then lone_server, two_roads, growing_bill) on the operator's plan (about 1–2 min each).
+
+## End screen (10 s)
+
+Set `"end_screen": 10` in the spec (clamped to YouTube's 5-20 s window; `end_screen_headline` / `end_screen_sub` override the text). The align stage
+appends that many seconds of silence after the narration (the music bed carries on) and the timeline gets a final `endscreen` scene: a headline plus
+empty slots for two recommended videos and a round subscribe slot. The captions, chapters and narration timing are unchanged, and the total length grows
+by the tail. After uploading, add the elements in YouTube Studio → Editor → End screen over the slots (needs a video of at least 25 s; Shorts have no end screens).
+Already-rendered videos are not changed: re-run the `align`, `frames`, `audio` and `mux` stages to add it (the voice is cached, so it is free of paid calls).
