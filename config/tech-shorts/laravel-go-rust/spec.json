@@ -1,0 +1,37 @@
+{
+ "slug": "laravel-go-rust",
+ "title": "Laravel Didn't Leave PHP: Why It Added Go and Rust",
+ "source": {
+  "title": "ProtoTech long-form: Laravel Didn't Leave PHP: Why It Added Go and Rust (and What It Means for You)",
+  "channel": "ProtoTech",
+  "evidence": "config/longform-tech/laravel/research.md, sources read 8 Dec 2026"
+ },
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "lines": [
+  "In one week of December twenty twenty-six, Laravel shipped a Rust version of itself, and a Go version too.",
+  "So did Laravel just leave PHP? Laravel says no. Quote: if you write PHP, nothing changes. Laravel PHP is fully maintained and supported.",
+  "Then why build them? Laravel's own benchmark gave a peak of one thousand seven hundred and seventy-four requests per second for Rust, twelve ninety-four for Go, and ninety-seven for PHP. That's about eighteen times.",
+  "But read the fine print. The apps were intentionally simple, the dataset was small, and it ran on Laravel's own platform.",
+  "At a steady fifty requests per second, latency was comparable. The real difference was CPU. About four percent for Rust, seven for Go, and fifty-two for PHP.",
+  "The bigger reason is AI agents. Taylor Otwell wrote that in a world where humans neither write nor read most code, strong guardrails, strict compilers, and batteries-included conventions matter more than ever.",
+  "Both new versions are still in beta. And Laravel says PHP is not going into maintenance mode.",
+  "So if you write PHP, nothing breaks today. But the signal is clear. Frameworks are being built for agents, and strict compilers are how you keep them honest.",
+  "The full video covers why PHP lost new projects, why teams stayed, and what to do next. Watch it to learn the whole story."
+ ],
+ "scenes": "scenes.html",
+ "thumb": "thumb.html",
+ "music": {
+  "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3",
+  "licence": "Pixabay Content License (PoorArtistt), tier 1 in docs/music-library.md"
+ },
+ "art": {
+  "hook": "Two glowing speedometer dials side by side in a dark space: one needle pinned at the far right in coral red, the other barely lifting off zero in calm teal, with thin light trails behind the fast one.",
+  "guard": "A glowing teal guard-rail corridor shaped like a strict gate, with small robot arms placing neat code blocks inside it while a coral-red warning light stays off.",
+  "split": "A single sturdy workshop bench with three different glowing tool cases (red, teal and orange) open side by side on it, one toolbox clearly the main one."
+ },
+ "description": "Laravel did not leave PHP. It added Rust and Go for speed and for AI agents.\n\nFull video on this channel: Laravel Didn't Leave PHP: Why It Added Go and Rust (and What It Means for You).\n\nNumbers and quotes: laravel.com/go, laravel.com/blog (Introducing Laravel Rust, Laravel Rust benchmark, 1-3 Dec 2026). The benchmark is Laravel's own, on simple apps with a small dataset.\n\nSynthetic narration: Google Cloud Text-to-Speech, Chirp 3 HD. Some pictures were AI-generated. Music: Pixabay (PoorArtistt), Pixabay Content License.\n",
+ "thumbnail_alt": "LARAVEL LEFT PHP?",
+ "brand": "ProtoTech",
+ "topic": "Web Dev"
+}

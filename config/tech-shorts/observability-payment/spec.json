@@ -1,0 +1,37 @@
+{
+ "slug": "observability-payment",
+ "title": "Your Payment Failed But You Were Charged: How Tracing Finds It",
+ "source": {
+  "title": "ProtoTech long-form: Observability From Zero: Logs, Metrics, Traces and OpenTelemetry (Following One Failed Payment)",
+  "channel": "ProtoTech",
+  "evidence": "config/longform-tech/observability/script.lf, reviewed 8 Dec 2026; the payment, company and timings are illustrative"
+ },
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "lines": [
+  "You tap pay. The app says your payment failed. And then your phone buzzes: four thousand nine hundred and ninety-nine rupees, debited.",
+  "That one button crossed half a dozen separate programs, a message queue, and a bank the company doesn't control. Somewhere in there, something went wrong.",
+  "The company has millions of log lines and thousands of graphs. What it doesn't have is anything that connects them.",
+  "Three signals help. Logs are a diary. Metrics are a scoreboard. And traces are a GPS route: the exact path one request took.",
+  "Here's how a trace works. Every call to the next service carries a header called traceparent, from the W3C Trace Context standard. It holds a thirty-two character trace ID that stays the same for the whole journey.",
+  "Each service reads it, starts its own span as a child, and passes it on. Same trace ID at every hop. That's how dozens of separate programs draw one picture. If one forgets, the trace snaps in two.",
+  "And who writes all those spans? OpenTelemetry. One vendor-neutral standard, so switching tools means changing configuration, not rewriting your code.",
+  "One habit pays off immediately. Log in JSON, and put the trace ID in every line. Now one search finds the whole payment.",
+  "We follow one failed payment from the tap to the bank in the full video. Watch it to learn observability from zero."
+ ],
+ "scenes": "scenes.html",
+ "thumb": "thumb.html",
+ "music": {
+  "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3",
+  "licence": "Pixabay Content License (PoorArtistt), tier 1 in docs/music-library.md"
+ },
+ "art": {
+  "hook": "A glowing phone showing a coral-red failed-payment screen while a teal receipt floats beside it, thin light threads running from the phone into a dark tangle of server cables.",
+  "route": "A bright teal GPS-style route line passing through a chain of small glowing server cubes, one shared glowing tag riding along the whole route from start to finish.",
+  "lens": "A large glass magnifying lens over thousands of tiny glowing log lines, highlighting one single teal thread that runs through all of them."
+ },
+ "description": "A payment fails, but money is debited. Here is how tracing finds out why.\n\nThe payment, company and timings in this Short are illustrative.\n\nFull video on this channel: Observability From Zero: Logs, Metrics, Traces and OpenTelemetry (Following One Failed Payment).\n\nSynthetic narration: Google Cloud Text-to-Speech, Chirp 3 HD. Some pictures were AI-generated. Music: Pixabay (PoorArtistt), Pixabay Content License.\n",
+ "thumbnail_alt": "FAILED PAYMENT?",
+ "brand": "ProtoTech",
+ "topic": "DevOps"
+}
