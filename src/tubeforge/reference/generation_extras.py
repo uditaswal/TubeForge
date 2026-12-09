@@ -34,6 +34,8 @@ KINDS: dict[str, tuple[str, str]] = {
     "audio_voice": ("Audio: voice only (no music)", "audio"),
     "style_notes": ("Template & editing style", "text"),
     "style_frames": ("Style screenshots", "image"),
+    "carousel_captions": ("Carousel: captions per platform", "text"),
+    "carousel_preview": ("Carousel: slides", "image"),
 }
 TEXT_LIMIT = 200_000  # characters of a text file returned inline
 TAG_CHARACTER_LIMIT = 500

@@ -65,8 +65,8 @@
     {
       "kind": "stat",
       "headline": "Guardrails for agents",
-      "body": "“Strong guardrails, strict compilers, and batteries-included conventions matter more than ever.”",
-      "source": "Taylor Otwell, on code written by agents"
+      "body": "As agents write more of the code, strong guardrails, strict compilers and batteries-included conventions matter more than ever.",
+      "source": "Paraphrased from Taylor Otwell, Introducing Laravel Rust"
     },
     {
       "kind": "cta",
