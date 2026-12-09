@@ -302,6 +302,7 @@ class KokoroProviderConfig(BaseModel):
     cache_root: Path = Path("./data/cache/kokoro")
     sample_rate: int = Field(default=24_000, ge=8_000, le=96_000)
     max_output_bytes: int = Field(default=100_000_000, ge=1_024, le=2_000_000_000)
+    kahani_hindi_pronunciation: bool = False
     adapter_version: str = Field(default="m24-kokoro-v1", min_length=1, max_length=100)
     speed: float = Field(default=1.0, ge=0.5, le=2.0)
 

@@ -153,3 +153,14 @@ Batch plans has a per-plan **Resume missed production days after downtime** chec
 ### Dashboard appearance
 
 Use **Appearance** in the workspace navigation to switch between Black (default) and Navy. The choice is stored in this browser, so other browsers and devices can use their own appearance.
+
+## Kahani Hindi pronunciation profile
+
+The worker uses standard Kokoro Hindi unless `pipeline.kokoro.kahani_hindi_pronunciation`
+is set to `true` in its YAML configuration. Restart the worker after changing its
+configuration. Newly produced Kahani Shorts then use a local, speech-only profile
+that expands the supported Hinglish loanwords, applies explicit Kokoro phonemes
+to the three variants of “आठ”, and adds a 140 ms pause between comma-separated
+clauses. The original script remains the caption and alignment input. The audio
+provenance records `hindi-pronunciation-v1`, and the changed video needs exact
+review before delivery.

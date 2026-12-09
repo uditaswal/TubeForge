@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from tubeforge.core.errors import ProviderValidationError
+from tubeforge.media import hindi_pronunciation
 from tubeforge.media import word_timing as alignment
 from tubeforge.rendering.kahani import hyperframes_renderer
 
@@ -63,7 +64,9 @@ class KahaniLocalProducer:
             raise RenderCancelled('cancelled before Kahani models load')
         from tubeforge.media import delivery as delivery_choice
         from tubeforge.providers.voice import google_tts
-        local = kahani_short.kokoro_hindi_tts(Path(self.kokoro.model_path), Path(self.kokoro.voices_path), speed=delivery_choice.named(audio_delivery).voice_speed)
+        pronunciation_enabled = self.kokoro.kahani_hindi_pronunciation
+        local = kahani_short.kokoro_hindi_tts(Path(self.kokoro.model_path), Path(self.kokoro.voices_path), speed=delivery_choice.named(audio_delivery).voice_speed,
+                                              hindi_pronunciation=pronunciation_enabled)
         try:
             tts = google_tts.kahani_voice(local, voice_source, google_voice)     # local, or Google first with the local voice as the per-sentence fallback
         except google_tts.GoogleTtsKeyMissing as error:
@@ -89,4 +92,5 @@ class KahaniLocalProducer:
                 cancelled=cancelled, env=env)
             kahani_short.produce(plan, folder, sources=sources, tts=tts, aligner=aligner, renderer=renderer,
                                  ffmpeg=self.ffmpeg, cancelled=cancelled, alignment_budget_seconds=budget,
-                                 music_selection=music_selection, watermark=watermark, audio_delivery=audio_delivery)
+                                 music_selection=music_selection, watermark=watermark, audio_delivery=audio_delivery,
+                                 voice_profile=hindi_pronunciation.PROFILE if pronunciation_enabled else None)
