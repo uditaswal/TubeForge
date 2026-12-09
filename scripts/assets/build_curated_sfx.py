@@ -6,7 +6,7 @@
 Reads LIBRARY_DIR/index.json (default data/assets-library/library), keeps only rights-clean files (assets/rights.py), picks takes for the 16 cue
 families the long-form kit uses (rules below), measures peak and mean level with ffmpeg ``volumedetect`` (no models, no network) and writes
 ``data/assets-library/curated-sfx.json``: {family: [{path, seconds, peak_db, mean_db, gain_db}]}. ``gain_db`` brings each take's peak to -6 dBFS
-so a seeded pick is level-matched; the mixer applies its own modest cue level on top. Re-running is deterministic.
+so a seeded pick is level-matched; takes that start more than 0.15 s late, clip (peak above -0.1 dB) or are listed in data/assets-library/sfx-rejected.json are skipped; the mixer applies its own modest cue level on top. Re-running is deterministic.
 """
 from __future__ import annotations
 
@@ -36,11 +36,19 @@ FAMILIES: dict[str, tuple[tuple[str, ...], str, float, float]] = {
     "sms": (("Notifications",), r"message|notif|ping|sms|text", 0.2, 1.5),
     "tear": (("Paper",), r"tear|rip", 0.2, 2.0),
     "shred": (("Paper",), r"shred|crumple|rustle|page|flip|book|paper", 0.3, 2.5),
-    "crack": (("Action Sound", "Construction", "Cinematic"), r"crack|snap|break", 0.1, 1.5),
+    "crack": (("Action Sound", "Construction", "Cinematic"), r"crack|snap|break|crunch|slam|bang|knock", 0.1, 1.5),
     "fizz": (("Sci-Fi", "Electric"), r"fizz|spark|zap|static|electric|sizzle", 0.2, 2.0),
     "soft": (("Notifications", "Positive", "Button", "Chime"), r".", 0.1, 0.7),
     "low": (("Cinematic", "Percussion"), r"low|rumble|drone|sub|deep", 0.5, 3.0),
 }
+
+
+def lead_silence(path: Path) -> float:
+    """Seconds of near-silence (below -45 dB) at the start: a take that opens late makes the cue land behind the picture."""
+    done = subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-t", "3", "-i", str(path), "-af", "silencedetect=n=-45dB:d=0.05", "-f", "null", "-"],
+                          capture_output=True, text=True, timeout=60)
+    m = re.search(r"silence_start: (-?[\d.]+)[\s\S]*?silence_end: ([\d.]+)", done.stderr)
+    return float(m.group(2)) if m and float(m.group(1)) <= 0.02 else 0.0
 
 
 def levels(path: Path) -> tuple[float, float] | None:
@@ -57,8 +65,12 @@ def main() -> int:
     ap.add_argument("--per-family", type=int, default=12)
     ap.add_argument("--out", type=Path, default=ROOT / "data/assets-library/curated-sfx.json")
     a = ap.parse_args()
+    rejected = set()
+    rej_file = a.out.parent / "sfx-rejected.json"
+    if rej_file.is_file():
+        rejected = set(json.loads(rej_file.read_text(encoding="utf-8")))  # takes the operator marked after listening
     files = [f for f in json.loads((a.library / "index.json").read_text())["files"]
-             if f["kind"] == "audio" and f["path"].startswith(PACKS) and rights.verdict(f["path"]) == "ok"]
+             if f["kind"] == "audio" and f["path"].startswith(PACKS) and rights.verdict(f["path"]) == "ok" and f["path"] not in rejected]
     catalogue, used = {}, set()
     for family, (hints, words, lo, hi) in FAMILIES.items():
         pattern = re.compile(words, re.I)
@@ -69,7 +81,7 @@ def main() -> int:
         picks = []
         for f in pool[::step]:
             lv = levels(a.library / f["path"])
-            if lv and lv[0] > -30 and lv[0] <= 0.0:
+            if lv and lv[0] > -30 and lv[0] <= -0.1 and lead_silence(a.library / f["path"]) <= 0.15:
                 picks.append({"path": f["path"], "seconds": round(f["seconds"], 3), "peak_db": lv[0], "mean_db": lv[1], "gain_db": round(-6.0 - lv[0], 1)})
                 used.add(f["path"])
             if len(picks) >= a.per_family:

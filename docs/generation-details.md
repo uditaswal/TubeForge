@@ -95,3 +95,13 @@ choose a template/look that differs, and record in the new video's style JSON wh
 
 Current state (8 Dec 2026): all nine Mahabharat Katha parts share one look (painted stills + parallax, Roman captions, MacLeod bed),
 and both Hindi documentaries share another (Ravi Varma-style stills + Ken Burns). The next videos in each line should change format.
+
+
+## Files added in December
+| Kind (panel label) | What it holds |
+|---|---|
+| `quizzes` (YouTube quizzes) | Quiz drafts timed from the narration (question, answers, correct one, explanation, source), to type into Studio by hand. `docs/youtube-quizzes-research.md` |
+| `carousel_captions` | Captions for YouTube Posts, X, Instagram, Threads and Facebook, within each platform's limit. `docs/carousel.md` |
+| `carousel_preview` | Contact sheet of the 4:5 slides; the full decks (4:5, 1:1, X four-card) are in `data/carousels/<slug>/` as a zip |
+| `tags` | Comma-separated, de-duplicated, 500-character YouTube tags with a Copy tags button |
+Captions drafted by `scripts/captions_from_audio.py` are machine transcripts or approved text with estimated timing: proof-read before uploading.
