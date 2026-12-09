@@ -1,0 +1,76 @@
+{
+  "slug": "laravel-go-rust",
+  "title": "Laravel Didn't Leave PHP: Why It Added Go and Rust",
+  "brand": "ProtoTech",
+  "topic": "Web Dev",
+  "long_video": {
+    "title": "Laravel Didn't Leave PHP: Why It Added Go and Rust (and What It Means for You)",
+    "url": "",
+    "note": ""
+  },
+  "short_video": {
+    "title": "Laravel Didn't Leave PHP: Why It Added Go and Rust",
+    "url": ""
+  },
+  "slides": [
+    {
+      "kind": "cover",
+      "headline": "Did Laravel\nleave PHP?",
+      "body": "Laravel added Go and Rust betas. PHP is still fully supported."
+    },
+    {
+      "kind": "compare",
+      "headline": "Peak throughput",
+      "rows": [
+        [
+          "Rust",
+          "1,774 req/s"
+        ],
+        [
+          "Go",
+          "1,294 req/s"
+        ],
+        [
+          "PHP",
+          "97 req/s"
+        ]
+      ],
+      "source": "Laravel’s own benchmark on simple apps"
+    },
+    {
+      "kind": "compare",
+      "headline": "CPU at 50 req/s",
+      "rows": [
+        [
+          "Rust",
+          "4%"
+        ],
+        [
+          "Go",
+          "7%"
+        ],
+        [
+          "PHP",
+          "52%"
+        ]
+      ],
+      "body": "Latency was comparable at this load.",
+      "source": "Laravel’s own benchmark on simple apps"
+    },
+    {
+      "kind": "stat",
+      "headline": "PHP stays supported",
+      "body": "Laravel says PHP is fully maintained and supported. Go and Rust are still in beta."
+    },
+    {
+      "kind": "stat",
+      "headline": "Guardrails for agents",
+      "body": "As agents write more of the code, strong guardrails, strict compilers and batteries-included conventions matter more than ever.",
+      "source": "Paraphrased from Taylor Otwell, Introducing Laravel Rust"
+    },
+    {
+      "kind": "cta",
+      "headline": "Watch on ProtoTech"
+    }
+  ]
+}

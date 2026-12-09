@@ -1,6 +1,6 @@
 # TubeForge code map (read this before opening source files)
 
-Built **2026-12-01** from `feat/watermark-studio` commit `e2f0fa8` (`STAMP.json`: 407 files, 8,443 symbols, 23,108 links, structural only, no model calls). It is a map, not the code: when a name here disagrees with the source, the source wins and this map is stale.
+Built **2026-12-09** from `feat/carousel-generator` commit `54846621` plus the carousel generator (`STAMP.json`: 469 files, 9,418 symbols, 25,507 links, structural only, no model calls). When a name here disagrees with the source, the source wins.
 Rebuild after you add or move modules: `scripts/code_graph.sh build` (1–2 minutes, zero tokens), then update the date in `AGENTS.md`.
 
 ## How to use it without burning tokens
@@ -20,6 +20,7 @@ The graph covers `src/tubeforge/` only: no tests (`tests/test_<module>.py` mirro
 |---|---|---|---|
 | `pipeline/` | 71 / 12.3k | The job engine and everything a job does after the script: voice, timing, render hand-off, QA, publishing prep, delivery queue | `orchestrator.py` (state machine, one `_run_stage`), `registry.py` (which pipeline a request belongs to), `reference_short.py` (Story Shorts), `kahani_short.py` + `kahani_local.py` (Hindi Kahani), `delivery_queue.py` / `delivery_executor.py` (uploads) |
 | `media/` | 9 / 1.2k | **Shared narrated-video stages** used by Story, Kahani, Docu: the one speech path (text prep, chunking, Speaker), Kokoro engine, word timing, mix, mastering, finish | `speech_text.py`, `speech.py`, `voice.py`, `word_timing.py`, `mix.py`, `mastering.py`, `finish.py`, `delivery.py` (reel preset: drone bed, closing boom), `watermark.py` (per-video watermark: fonts, drawing, safe-zone placement, ffmpeg overlay) |
+| `carousel/` | small | Offline specs, slide layout, captions and manual posting bundles | `spec.py` (validation), `export.py` (bundle), `chromium.py` (PNG capture) |
 | `rendering/` | 43 / 7.5k | Pictures: `shorts/` (Story look, HyperFrames), `kahani/` (React/SVG reel), `hyperframes_proto/` (CLI wrapper), retired 16:9 `preview.py` + `animated_*.py` | `shorts/story.py`, `kahani/hyperframes_renderer.py` (`build_project`), `loudness.py` |
 | `providers/` | 43 / 6.3k | Adapters: `content/` (Codex, Claude host runner, prompts, craft checks), `voice/` (Kokoro, Piper, Google), `media/` (Pixabay, Wikimedia, local graphics), `publishing/` (YouTube, Instagram) | `content/factory.py` (`ScriptOwnerRouter`), `content/prompts.py`, `content/output.py`, `voice/factory.py` |
 | `api/` | 34 / 6.7k | FastAPI app and every dashboard page/API | `app.py` (`create_app`, Studio), `batch*.py` (Batch plans, Day review), `runtime_settings.py` (Settings + `/api/pipelines`), `publishing_schedule.py`, `*_ui.py` (pages) |
