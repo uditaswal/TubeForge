@@ -1,0 +1,32 @@
+{
+ "jobs": [
+  {
+   "job_id": "9436c12fc8fc4258995661850c50fe39",
+   "files": {
+    "carousel_captions": "data/carousels/laravel-go-rust/carousel-captions.txt",
+    "carousel_preview": "data/carousels/laravel-go-rust/carousel-preview.png"
+   }
+  },
+  {
+   "job_id": "757c6d54513d46439bbaedebfc8033d5",
+   "files": {
+    "carousel_captions": "data/carousels/laravel-go-rust/carousel-captions.txt",
+    "carousel_preview": "data/carousels/laravel-go-rust/carousel-preview.png"
+   }
+  },
+  {
+   "job_id": "8f02802ea27c40f981b16ce20def4347",
+   "files": {
+    "carousel_captions": "data/carousels/observability-payment/carousel-captions.txt",
+    "carousel_preview": "data/carousels/observability-payment/carousel-preview.png"
+   }
+  },
+  {
+   "job_id": "b654d203f02f41cf9ce69b6ba68e1ca9",
+   "files": {
+    "carousel_captions": "data/carousels/observability-payment/carousel-captions.txt",
+    "carousel_preview": "data/carousels/observability-payment/carousel-preview.png"
+   }
+  }
+ ]
+}
