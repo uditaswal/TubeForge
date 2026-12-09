@@ -50,3 +50,4 @@ Start with the [project README](../readme.md). Current operational guides are li
 - [Hindi Ramayan long-form script](epics-history/hindi-ramayan/script-hi.md) — 20-min devotional script; [research](epics-history/hindi-ramayan/research.md), [reference-video learnings](epics-history/hindi-ramayan/video-learnings.md)
 
 - [Hindi long-form worked example (Ramayan)](longform-hindi-ramayan.md) — recipe: script.txt + images.json to plan, Chirp 3 HD, Codex sheets, render, import
+- [Long-form animation styles study](../examples/longform_styles/README.md) — three samples, reference analysis, render cost and a scene-kit recommendation
