@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="541" viewBox="0 0 1000 541" role="img" aria-labelledby="title description">
+  <title id="title">TubeForge architecture</title>
+  <desc id="description">FastAPI queues SQLite jobs for production workers and the pipeline orchestrator. Narrated videos use strict JSON plans from Codex or Claude, and Clips uses Claude to choose transcript moments. Local render outputs pass quality checks and go to packaging and operator review. Only approved posts reach the publisher worker.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0l8 4-8 4z" fill="#849ab6"/>
+    </marker>
+    <style>
+      text { font-family: system-ui, sans-serif; fill: #eef3fa; }
+      .heading { font-size: 30px; font-weight: 700; }
+      .label { font-size: 16px; font-weight: 650; }
+      .detail { font-size: 13px; fill: #b4c2d4; }
+      .lane { font-size: 15px; font-weight: 650; fill: #a8d5ff; }
+      .node { fill: #121c2c; stroke: #384b65; }
+      .lane-bg { fill: #0d1522; stroke: #26374d; }
+      .wire, .arrow { fill: none; stroke: #849ab6; stroke-width: 1.5; }
+      .arrow { marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect width="1000" height="541" rx="16" fill="#090f19"/>
+  <text x="32" y="49" class="heading">TubeForge architecture</text>
+
+  <g>
+    <rect x="32" y="76" width="210" height="72" rx="8" class="node"/>
+    <text x="48" y="104" class="label">Operator dashboard</text>
+    <text x="48" y="126" class="detail">FastAPI · 127.0.0.1:62065</text>
+    <rect x="274" y="76" width="210" height="72" rx="8" class="node"/>
+    <text x="290" y="104" class="label">Durable job queue</text>
+    <text x="290" y="126" class="detail">SQLite · jobs and state</text>
+    <rect x="516" y="76" width="210" height="72" rx="8" class="node"/>
+    <text x="532" y="104" class="label">Production workers</text>
+    <text x="532" y="126" class="detail">Claim and renew leases</text>
+    <rect x="758" y="76" width="210" height="72" rx="8" class="node"/>
+    <text x="774" y="104" class="label">Pipeline orchestrator</text>
+    <text x="774" y="126" class="detail">Route and resume stages</text>
+    <path d="M242 112h31" class="arrow"/>
+    <path d="M484 112h31" class="arrow"/>
+    <path d="M726 112h31" class="arrow"/>
+  </g>
+
+  <rect x="32" y="188" width="452" height="147" rx="10" class="lane-bg"/>
+  <rect x="516" y="188" width="452" height="147" rx="10" class="lane-bg"/>
+  <path d="M863 148v22H258v17" class="arrow"/>
+  <path d="M742 170v17" class="arrow"/>
+  <text x="48" y="219" class="lane">Narrated video</text>
+  <text x="532" y="219" class="lane">Clips engine · source video</text>
+
+  <g>
+    <rect x="48" y="235" width="190" height="83" rx="8" class="node"/>
+    <text x="62" y="262" class="label">Script writer runners</text>
+    <text x="62" y="284" class="detail">Codex or Claude</text>
+    <text x="62" y="302" class="detail">Strict JSON script and plan</text>
+    <rect x="264" y="235" width="204" height="83" rx="8" class="node"/>
+    <text x="278" y="262" class="label">Local render</text>
+    <text x="278" y="284" class="detail">Kokoro / Google Chirp TTS</text>
+    <text x="278" y="302" class="detail">Python / FFmpeg / Chromium</text>
+    <path d="M238 276h25" class="arrow"/>
+  </g>
+
+  <g>
+    <rect x="532" y="235" width="190" height="83" rx="8" class="node"/>
+    <text x="546" y="262" class="label">Moment selection</text>
+    <text x="546" y="284" class="detail">Claude picks candidates</text>
+    <text x="546" y="302" class="detail">from transcript windows</text>
+    <rect x="748" y="235" width="204" height="83" rx="8" class="node"/>
+    <text x="762" y="262" class="label">Local clip render</text>
+    <text x="762" y="284" class="detail">Cut and reframe to 9:16</text>
+    <text x="762" y="302" class="detail">Add word-synced captions</text>
+    <path d="M722 276h25" class="arrow"/>
+  </g>
+
+  <path d="M850 318v46H137v29" class="arrow"/>
+  <path d="M366 318v46" class="wire"/>
+  <g>
+    <rect x="32" y="394" width="210" height="95" rx="8" class="node"/>
+    <text x="48" y="423" class="label">QA gates</text>
+    <text x="48" y="445" class="detail">Check media, audio</text>
+    <text x="48" y="463" class="detail">and timing</text>
+    <rect x="274" y="394" width="210" height="95" rx="8" class="node"/>
+    <text x="290" y="423" class="label">Upload package</text>
+    <text x="290" y="445" class="detail">Description, credits, tags</text>
+    <text x="290" y="463" class="detail">SRT, thumbnail, chapters</text>
+    <rect x="516" y="394" width="210" height="95" rx="8" class="node"/>
+    <text x="532" y="423" class="label">Operator review</text>
+    <text x="532" y="445" class="detail">Generations / Day review</text>
+    <text x="532" y="463" class="detail">Clips selection and rights</text>
+    <rect x="758" y="394" width="210" height="95" rx="8" class="node"/>
+    <text x="774" y="423" class="label">Publisher worker</text>
+    <text x="774" y="445" class="detail">Approved destination jobs</text>
+    <text x="774" y="463" class="detail">Private YouTube delivery</text>
+    <path d="M242 441h31" class="arrow"/>
+    <path d="M484 441h31" class="arrow"/>
+    <path d="M726 441h31" class="arrow"/>
+    <path d="M137 489v23h484v-22" class="arrow"/>
+  </g>
+</svg>

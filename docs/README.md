@@ -2,7 +2,9 @@
 
 Start with the [project README](../readme.md). Current operational guides are linked below; plans and evidence describe their stated point in time and may not reflect the current release.
 
-- [Architecture, runners and integrations](architecture.md)
+- [Set up and operate TubeForge](SETUP.md)
+- [Architecture overview and diagrams](ARCHITECTURE.md)
+- [Runner deployment and integrations](architecture-integrations.md)
 - [Licensing and attribution](licensing.md) and [moving to another machine](migration-notes.md)
 - [Content skills contract](content-skills-contract.md)
 - [Developer scripts](../scripts/README.md)
