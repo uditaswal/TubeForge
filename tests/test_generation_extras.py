@@ -1,3 +1,4 @@
+import json
 import shutil
 import subprocess
 
@@ -8,11 +9,10 @@ from tubeforge.reference import generation_extras as gx
 from tubeforge.reference import manual_import as mi
 from tubeforge.reference.manual_import import Entry
 
-pytestmark = pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg required")
-
-
 @pytest.fixture
 def env(tmp_path):
+    if not shutil.which("ffmpeg"):
+        pytest.skip("ffmpeg required")
     from types import SimpleNamespace
     from tubeforge.core.config import DatabaseConfig
     from tubeforge.db.repositories import ArtifactRepository, JobRepository
@@ -68,6 +68,95 @@ def test_details_lists_files_with_locations_and_inline_text(env):
     assert research["text"].startswith("# Research") and research["scp"].startswith("scp ")
     assert data["credits"] == "Music: X (CC BY 4.0)"
     assert "Description" in data["missing"] and "Research before the video" not in data["missing"]
+
+
+@pytest.mark.parametrize(("raw", "text", "count", "characters", "omitted", "summary"), [
+    ("  #Tag One\n tag one, , ##Tech\r\n # , Tag THREE  ", "Tag One, Tech, Tag THREE", 3, 24, 0,
+     "3 tags · 24/500 characters · 1 duplicate removed"),
+    ("é" * 496 + ", 🎬x, too long, z", "é" * 496 + ", 🎬x", 2, 500, 2,
+     "2 tags · 500/500 characters · 2 omitted at the limit"),
+    ("x" * 499 + ", Y, x, Z", "x" * 499, 1, 499, 3,
+     "1 tag · 499/500 characters · 3 omitted at the limit"),
+    ("x" * 501 + ", short", "", 0, 0, 2, "0 tags · 0/500 characters · 2 omitted at the limit"),
+    (" #,\r\n , ", "", 0, 0, 0, "0 tags · 0/500 characters"),
+])
+def test_normalize_tags(raw, text, count, characters, omitted, summary):
+    from tubeforge.api.app import DASHBOARD_HTML
+
+    expected = {"text": text, "count": count, "characters": characters, "omitted": omitted, "summary": summary}
+    assert gx.normalize_tags(raw) == expected
+
+    quickjs = pytest.importorskip("quickjs")
+    context = quickjs.Context()
+    helpers = DASHBOARD_HTML.split("function normalizeYoutubeTags(", 1)[1].split("async function openDetails(", 1)[0]
+    context.eval("function normalizeYoutubeTags(" + helpers)
+    assert json.loads(context.eval(f"JSON.stringify(normalizeYoutubeTags({json.dumps(raw)}))")) == expected
+
+
+def test_details_api_exposes_copyable_tags_and_the_original_download(env):
+    from fastapi.testclient import TestClient
+
+    from tubeforge.api.app import create_app
+    from tubeforge.core.config import AppConfig, AuthConfig, DatabaseConfig, Settings
+
+    runtime, job_id, tmp = env
+    path = tmp / "keyword-source.txt"
+    original = "#tag one\nTag Two, TAG ONE\ntag three"
+    path.write_text(original, encoding="utf-8")
+    gx.attach(runtime, job_id, {"tags": path}, tmp / "artifacts")
+    settings = Settings(app=AppConfig(name="TubeForge test", environment="test"), auth=AuthConfig(enabled=True),
+                        database=DatabaseConfig(url=f"sqlite:///{tmp / 'db.sqlite'}"))
+    settings.pipeline.voice.artifact_root = tmp / "artifacts"
+    with TestClient(create_app(settings)) as client:
+        client.app.state.runtime.auth.create_admin("operator", "correct-horse-battery-staple")
+        assert client.post("/login", json={"username": "operator", "password": "correct-horse-battery-staple"}).status_code == 200
+        response = client.get(f"/api/jobs/{job_id}/details")
+        assert response.status_code == 200
+        data = response.json()
+        tags = next(item for item in data["items"] if item["name"] == "tags")
+        assert tags["label"] == "Tags" and tags["group"] == "text"
+        assert tags["text"] == "tag one, Tag Two, tag three"
+        assert tags["summary"] == "3 tags · 27/500 characters · 1 duplicate removed"
+        assert "Tags" not in data["missing"]
+        assert client.get(tags["download_url"]).text == original
+        assert 'id="pkgCopyTags" disabled>Copy tags</button>' in client.get("/").text
+
+
+@pytest.mark.parametrize("clipboard_rejects", [False, True])
+def test_copy_tags_reports_clipboard_result(clipboard_rejects):
+    from tubeforge.api.app import DASHBOARD_HTML
+
+    quickjs = pytest.importorskip("quickjs")
+    context = quickjs.Context()
+    helper = DASHBOARD_HTML.split("async function copyYoutubeTags(", 1)[1].split("async function openDetails(", 1)[0]
+    context.eval("async function copyYoutubeTags(" + helper)
+    context.eval("""
+      let written, fallback;
+      const button = {
+        busy: false,
+        hasAttribute: () => button.busy,
+        setAttribute: () => {button.busy = true;},
+        removeAttribute: () => {button.busy = false;}
+      };
+      const status = {};
+      const window = {prompt: (_, value) => {fallback = value;}};
+      const navigator = {clipboard: {writeText: async value => {
+        if (reject) throw Error('Clipboard denied');
+        written = value;
+      }}};
+    """)
+    context.eval(f"const reject = {json.dumps(clipboard_rejects)}; copyYoutubeTags(button, 'one, two', status);")
+    assert context.eval("status.textContent") == "Copying tags…"
+    assert context.eval("button.busy") is True
+    while context.execute_pending_job():
+        pass
+    assert context.eval("button.busy") is False
+    if clipboard_rejects:
+        assert context.eval("fallback") == "one, two"
+        assert context.eval("status.textContent") == "Could not copy tags automatically."
+    else:
+        assert context.eval("written") == "one, two"
+        assert context.eval("status.textContent") == "Tags copied."
 
 
 def test_series_description_is_hinglish_with_source_credits_and_disclosure():
