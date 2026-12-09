@@ -86,3 +86,17 @@ def markdown(title: str, placed: list[dict]) -> str:
         out += [f"- {'[correct] ' if i == quiz['correct'] else ''}{answer}" for i, answer in enumerate(quiz["a"])]
         out += [f"Explanation: {quiz['why']}", f"Source: {quiz['src']}", ""]
     return "\n".join(out)
+
+
+def csv_text(placed: list[dict]) -> str:
+    """Spreadsheet view for typing the quizzes into Studio: time, question, one column per answer, which is correct, explanation, source.
+    YouTube Studio has no quiz import (checked 10 Dec 2026), so this is for reading and copying, not for uploading."""
+    import csv
+    import io
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["time", "question", "answer_1", "answer_2", "answer_3", "answer_4", "correct_answer_number", "explanation", "source"])
+    for quiz in placed:
+        answers = list(quiz["a"]) + [""] * (4 - len(quiz["a"]))
+        writer.writerow([stamp(quiz["t"]), quiz["q"], *answers, quiz["correct"] + 1, quiz["why"], quiz["src"]])
+    return out.getvalue()

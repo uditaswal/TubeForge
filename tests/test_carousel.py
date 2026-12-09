@@ -26,7 +26,7 @@ def test_fixture_and_caption_limits(slug):
     for platform, value in copy.items():
         count = _x_length(value, ()) if platform == "x" else len(value)
         assert count <= CAPTION_LIMITS[platform]
-        assert "Waiting for video link" in value
+        assert "check the link in the description" in value
 
 
 def test_validation_errors(spec):

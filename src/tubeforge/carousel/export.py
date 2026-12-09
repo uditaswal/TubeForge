@@ -22,7 +22,7 @@ CAPTION_LIMITS = {
     "facebook": 63_206,
 }
 X_SINGLE_WEIGHT_RANGES = ((0, 0x10FF), (0x2000, 0x200D), (0x2010, 0x201F), (0x2032, 0x2037))
-WAITING = "Waiting for video link"
+WAITING = "Check the link in the description"
 
 
 def _x_length(text: str, links: tuple[str, ...]) -> int:
@@ -60,9 +60,9 @@ def captions(spec: dict) -> dict[str, str]:
     title_cta = f'Watch “{long["title"]}” and the Short “{short["title"]}” on {spec["brand"]}.'
     waiting = []
     if not long["url"]:
-        waiting.append(f"{WAITING} (full video).")
+        waiting.append(f"Full video: {WAITING.lower()}.")
     if not short["url"]:
-        waiting.append(f"{WAITING} (Short).")
+        waiting.append(f"Short: {WAITING.lower()}.")
     note = long["note"].strip()
     links = tuple(video["url"] for video in (long, short) if video["url"])
     tag = "".join(char for char in spec["topic"] if char.isalnum())
@@ -151,8 +151,8 @@ def _posting_guide(spec: dict) -> str:
     return f"""Manual posting guide for {spec['title']}
 
 Use the PNGs in numeric order and paste the matching text from captions.json.
-Replace any “Waiting for video link” message by updating the spec and rebuilding
-before posting. Use alt.txt for each image where the composer supports alt text.
+Until the spec has public video URLs the captions say “check the link in the description”;
+add the URLs to the spec and rebuild to put the real links in. Use alt.txt for each image where the composer supports alt text.
 
 YouTube Posts
 Create an image post. Attach all {total} cards from 1x1/. The caption names both

@@ -72,3 +72,11 @@ def test_shipped_quiz_files_resolve_against_the_real_timelines(slug):
     data = json.loads((ROOT / f"config/longform-tech/{slug}/quiz.json").read_text())["quizzes"]
     placed = qz.resolve(data, tl["words"], tl["total"], tl["total"] - tl.get("end_screen", 0))
     assert 4 <= len(placed) <= 6
+
+
+def test_csv_has_one_row_per_quiz_and_one_based_correct_number():
+    import csv
+    import io
+    rows = list(csv.reader(io.StringIO(qz.csv_text([dict(quiz(), t=95.0), dict(quiz(a=["x", "y", "z"], correct=2), t=200.0)]))))
+    assert rows[0][0] == "time" and len(rows) == 3
+    assert rows[1][0] == "1:35" and rows[1][6] == "1" and rows[2][6] == "3" and rows[2][5] == ""
