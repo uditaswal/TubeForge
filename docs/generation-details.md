@@ -10,7 +10,7 @@ Every finished video in **Generations** has a **Description & files** button. It
 | Thumbnail | `thumbnail` | View, download, server path, scp |
 | Final video | `final` | Server path and scp command (Copy buttons) |
 | Audio: voice + music / voice only | `audio_mix`, `audio_voice` | Players plus download; WAV is converted to 192 kb/s MP3 when attached |
-| Captions (SRT) | `captions` | Only real spoken captions. An `.ass` overlay file is not captions |
+| Captions (SRT) | `captions` | Spoken captions for upload |
 | Timestamps / chapters | `chapters` | Taken from the description's chapter block when not given |
 | Timed script | `transcript` | The script the narration was read from |
 | Research before the video | `research` | The research notes / sources read before writing |
@@ -73,6 +73,10 @@ PYTHONPATH=src $P scripts/attach_generation_files.py docs/generation-files/<mani
 
 A video not yet in Generations is imported first with `scripts/import_videos.py` (docs/importing-videos.md).
 The dashboard reads the database per request: no restart needed for new attachments.
+
+### Documentary captions
+
+Run `PYTHONPATH=src python scripts/docu_captions_srt.py DOCU_DIR [--model-dir LOCAL_WHISPER_SNAPSHOT]` to write UTF-8 `captions.srt`. It converts spoken `Caption` events from ASS with their original timestamps. For a documentary without those events, it uses the narration in `plan.json`, the scene windows in `timeline.json`, and, when a local model is supplied, forced alignment against `voice.wav`. The Ramayan alignment trial crossed the host memory-pressure limit, so both Hindi documentaries use character-proportional estimates within each scene's narration window. Copy the SRT into `package/` and list it under `captions` in the manifest.
 
 ### Descriptions
 - Bharat (Hindi) series: Hinglish (Roman) text built from the episode's Roman captions: hook, "Is bhaag mein", the cliffhanger,

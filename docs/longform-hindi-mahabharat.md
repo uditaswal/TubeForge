@@ -15,6 +15,10 @@ Claims ledger and unverified items: `docs/epics-history/hindi-mahabharat/researc
 3. `docu_make.py render ... --tts google --max-chars 30000 --no-captions --fx-dir data/docu/fx --fonts-dir assets/docu-fonts`.
 4. Imported with `docs/manual-imports-20261207-mahabharat-krishna-yug.json`.
 
+## Upload package
+
+The ASS contains the on-screen cards and effects graphics. The separate `captions.srt` has 361 Hindi narration cues, estimated by character count within the saved scene windows. See [documentary caption generation](generation-details.md#documentary-captions).
+
 ## Measured
 4,303 words, 20,730 Chirp characters billed (cap 60,000), 227 shots, film 1,406 s (23.4 min) 1920x1080, 536 MB, mix −14.0 LUFS; render 65 min (3,919 s). Overlay frames inspected at full size: cards are legible, no cropped pictures seen in the contact sheets.
 

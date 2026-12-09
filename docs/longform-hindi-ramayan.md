@@ -48,7 +48,9 @@ Measured (7 Dec 2026): 80 scenes, 3,344 words, 124 Chirp sentences, 16,009 chara
 
 Imported to Generations as job `56f97ad505384ea3b35067735f4c038a` (read-only, unpublished) with `docs/manual-imports-20261207-ramayan-kab-hui.json`.
 
-Not measured: nobody has listened to the full narration or watched the film; Chirp pronunciation of Sanskrit names is unreviewed; no captions (Hindi burned captions need the Devanagari font and a Hindi Whisper alignment, not tried); the music is the pipeline's generated bed, not a chosen track.
+Not measured: nobody has listened to the full narration or watched the film; Chirp pronunciation of Sanskrit names is unreviewed; the music is the pipeline's generated bed, not a chosen track.
 
 ## Next ideas for the channel (Hindustan and Hindu dharma stories)
 Reuse this recipe: the Shabari/Jatayu/Hanuman stories as separate 8 to 10 minute films; "Mahabharat ke 18 din" using the Mahabharata art bible; the Ayodhya Deepotsav history; Kumbh Mela origins (Samudra Manthan); Char Dham and the Jyotirlinga stories; Chanakya and the Mauryan founding; Shivaji's forts. Each needs the same research ledger first.
+
+The upload package includes `captions.srt` (303 Hindi cues) and `tags.txt`. SRT timing is character-proportional within the saved scene windows. The offline Whisper trial crossed the host memory-pressure limit before producing alignment.
