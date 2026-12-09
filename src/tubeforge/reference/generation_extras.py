@@ -1,4 +1,4 @@
-"""Extra files shown under a generation's "Description & files" panel: description, credits, thumbnail, captions,
+"""Extra files shown under a generation's "Description & files" panel: description, tags, credits, thumbnail, captions,
 chapters, storyboard, research, audio with and without music, and the template/editing-style notes.
 
 Files are attached to an existing job as FINAL_READY artifacts under fixed logical names (no schema change), so the
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 from dataclasses import dataclass
@@ -20,6 +21,7 @@ from tubeforge.domain.states import JobState
 # logical name -> (label, group). Order here is the order in the panel.
 KINDS: dict[str, tuple[str, str]] = {
     "description": ("Description", "text"),
+    "tags": ("Tags", "text"),
     "credits": ("Credits", "text"),
     "thumbnail": ("Thumbnail", "image"),
     "captions": ("Captions (SRT)", "text"),
@@ -34,7 +36,41 @@ KINDS: dict[str, tuple[str, str]] = {
     "style_frames": ("Style screenshots", "image"),
 }
 TEXT_LIMIT = 200_000  # characters of a text file returned inline
+TAG_CHARACTER_LIMIT = 500
 AUDIO_SUFFIXES = {".mp3", ".m4a", ".aac", ".ogg", ".opus"}
+
+
+def normalize_tags(raw: str) -> dict[str, str | int]:
+    """Format a prefix of the unique tags for copying into YouTube Studio."""
+    unique: dict[str, str] = {}
+    duplicates = 0
+    for item in re.split(r"[,\r\n]", raw):
+        tag = item.strip().lstrip("#").strip()
+        if not tag:
+            continue
+        key = tag.lower()
+        if key in unique:
+            duplicates += 1
+        else:
+            unique[key] = tag
+
+    tags: list[str] = []
+    characters = 0
+    for tag in unique.values():
+        added = len(tag) + (2 if tags else 0)
+        if characters + added > TAG_CHARACTER_LIMIT:
+            break
+        tags.append(tag)
+        characters += added
+
+    count = len(tags)
+    omitted = len(unique) - count
+    summary = f"{count} {'tag' if count == 1 else 'tags'} · {characters}/{TAG_CHARACTER_LIMIT} characters"
+    if omitted:
+        summary += f" · {omitted} omitted at the limit"
+    if duplicates:
+        summary += f" · {duplicates} {'duplicate' if duplicates == 1 else 'duplicates'} removed"
+    return {"text": ", ".join(tags), "count": count, "characters": characters, "omitted": omitted, "summary": summary}
 
 
 @dataclass(frozen=True)
@@ -121,7 +157,9 @@ def details(runtime, job_id: str, location) -> dict:
         label, group = KINDS.get(name, ("Final video" if name == "final" else "Preview video", "video"))
         entry = {"name": name, "label": label, "group": group, "url": base + name, "download_url": base + name + "?download=1",
                  "available": path.is_file(), "size_bytes": path.stat().st_size if path.is_file() else None, **location(path)}
-        if group == "text" and name not in ("description", "credits"):
+        if name == "tags" and entry["available"]:
+            entry.update(normalize_tags(path.read_text(encoding="utf-8-sig", errors="replace")))
+        elif group == "text" and name not in ("description", "credits"):
             entry["text"] = text_of(name)
         items.append(entry)
     description = text_of("description") or runtime.jobs.video_description(job_id) or ""

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Attach description, credits, thumbnail, captions, chapters, storyboard, research, audio (with and without music) and
+"""Attach description, tags, credits, thumbnail, captions, chapters, storyboard, research, audio (with and without music) and
 template/style notes to existing generations, for the dashboard's "Description & files" panel. Guide: docs/generation-details.md
 
     PYTHONPATH=src .venv-benchmark/bin/python scripts/attach_generation_files.py docs/generation-files/<manifest>.json --dry-run
