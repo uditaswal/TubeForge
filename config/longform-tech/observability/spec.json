@@ -31,7 +31,7 @@
   "two_roads": "A road splitting into two paths at a signpost with blank arrows: the left path leads to a big shiny shop building, the right path leads to a small home garage with an open toolbox and a server rack inside.",
   "growing_bill": "A cash-register receipt growing longer and longer, curling down from a register, while a row of server boxes behind it multiplies from small to many, with an upward arrow; one coral-red price-tag accent."
  },
- "description_extra": "Sound effects made with Earshot (free to use). Logos are trademarks of their owners, shown for identification (Simple Icons, CC0 data). Grafana dashboard screenshot: VulcanSphere, CC0, Wikimedia Commons.",
+ "description_extra": "Sound effects made with Earshot (free to use). Logos are trademarks of their owners, shown for identification (Simple Icons, CC0 data). Grafana dashboard screenshot: VulcanSphere, CC0, Wikimedia Commons. Narration: AI voice (Google Cloud Text-to-Speech, Chirp 3 HD). Illustrations were generated with AI where shown; diagrams and animation are made in code.",
  "thumbnail": {
   "line1": "WHY DID IT",
   "line2": "FAIL?",
