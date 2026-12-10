@@ -1,0 +1,61 @@
+"""The long-form correctness gate: it must reject each kind of mistake that reached a finished video."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from tubeforge.pipeline import longform_tech as lf
+from tubeforge.pipeline import longform_verify as verify
+
+SCRIPT = """## c01 | A shortener in four minutes
+@term {"title":"python","lines":[{"cmd":"def double(n):"},{"out":"    return n + n"}]}
+Here it is. Even with two callers, only one of them wins.
+"""
+
+
+def _video(tmp_path: Path, script: str = SCRIPT, proofs: str | None = None):
+    (tmp_path / "script.lf").write_text(script, encoding="utf-8")
+    beats = lf.parse_script(tmp_path / "script.lf")
+    if proofs is not None:
+        (tmp_path / "proofs.py").write_text(proofs.replace("HASH", verify.scene_hash(beats[0])), encoding="utf-8")
+    return beats
+
+
+def test_code_without_a_proof_is_rejected(tmp_path):
+    assert "no proof" in verify.check_content(_video(tmp_path), tmp_path)[0]
+
+
+def test_proof_must_run_the_code_on_screen_and_must_pass(tmp_path):
+    lazy = '@proof("HASH")\ndef p(s):\n    assert True\n'
+    assert "never ran" in verify.check_content(_video(tmp_path, proofs=lazy), tmp_path)[0]
+    wrong = '@proof("HASH")\ndef p(s):\n    assert s.run()["double"](2) == 5, "wrong answer"\n'
+    assert "PROOF FAILED" in verify.check_content(_video(tmp_path, proofs=wrong), tmp_path)[0]
+    good = '@proof("HASH")\ndef p(s):\n    assert s.run()["double"](2) == 4\n'
+    assert verify.check_content(_video(tmp_path, proofs=good), tmp_path) == []
+
+
+def test_an_edit_makes_the_proof_stale(tmp_path):
+    good = '@proof("HASH")\ndef p(s):\n    s.run()\n'
+    _video(tmp_path, proofs=good)
+    for edited in (SCRIPT.replace("n + n", "n * n"), SCRIPT.replace("only one", "only one single")):
+        assert "no proof" in verify.check_content(_video(tmp_path, edited), tmp_path)[0]
+
+
+def test_table_columns_and_chat_speakers(tmp_path):
+    script = '## c1 | t\n@table {"head":["a","b"],"rows":[["1"]]}\nWords.\n\n@chat {"msgs":[{"who":"boss","t":"hi"}]}\nWords.\n'
+    problems = " ".join(verify.check_content(_video(tmp_path, script), tmp_path))
+    assert "column counts" in problems and "unknown chat speaker" in problems
+
+
+def test_placeholders_and_promised_links(tmp_path):
+    beats = _video(tmp_path, "## c1 | t\n@title {}\nThe notes are in the description. Bye.\n")
+    assert len(verify.check_publish(beats, {}, "Notes: GITHUB_NOTES_LINK_TO_ADD")) == 2
+    spec = {"youtube": {"links": [{"promise": "notes", "url": "https://github.com/x/y"}]}}
+    assert verify.check_publish(beats, spec, "Notes: https://github.com/x/y") == []
+    assert "missing" in verify.check_publish(beats, spec, "no link here")[0]
+
+
+def test_a_promised_duration_must_match_the_chapter(tmp_path):
+    beats = _video(tmp_path)
+    timeline = {"total": 72.0, "chapters": [{"title": "A shortener in four minutes", "t": 0.0}]}
+    assert "lasts 1.2 minutes" in verify.check_timed(beats, timeline)[0]
+    assert verify.check_timed(beats, {**timeline, "total": 230.0}) == []

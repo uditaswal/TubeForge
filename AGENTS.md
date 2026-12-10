@@ -59,6 +59,8 @@ To show a finished video file in Generations (read-only, unknown fields marked "
 ## Audio intake
 
 When the operator asks to save audio, use `scripts/save_audio.py` as documented in `docs/music-library.md`; it uses local tools, no AI calls, and records unknown rights honestly.
+- **Long-form tech videos have a correctness gate** (`docs/longform-tech.md`): never bypass or weaken it, and never write a proof that does not test the claim.
+- **Check before you report.** Do not call a video ready or list its faults from memory: run the gate and the code it shows, view the frames, recompute the numbers, try to disprove each claim, and state what you did not check.
 
 ## Mahabharata music intake
 

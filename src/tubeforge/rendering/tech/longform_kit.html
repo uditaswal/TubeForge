@@ -727,7 +727,7 @@ K.chat=(p,S)=>{
   frame.append(el('div','bar','Chat'),messages,el('div','chat-footer','illustrative mock - not a real transcript'));
   const rows=p.msgs.map((msg,i)=>{
     const you=msg.who==='you', row=el('div','chat-msg in'+(you?' you':''));
-    row.append(el('div','speaker',you?'You':'AI'),el('div','message',esc(msg.t)));
+    row.append(el('div','speaker',{you:'You',ai:'AI',infra:'Infra team'}[msg.who]),el('div','message',esc(msg.t)));
     messages.append(row);
     return [row,itemT(S,msg,i,p.msgs.length+1),row.querySelector('.message'),msg.t];
   });

@@ -173,3 +173,28 @@ appends that many seconds of silence after the narration (the music bed carries 
 empty slots for two recommended videos and a round subscribe slot. The captions, chapters and narration timing are unchanged, and the total length grows
 by the tail. After uploading, add the elements in YouTube Studio → Editor → End screen over the slots (needs a video of at least 25 s; Shorts have no end screens).
 Already-rendered videos are not changed: re-run the `align`, `frames`, `audio` and `mux` stages to add it (the voice is cached, so it is free of paid calls).
+
+## Correctness gate (11 Dec 2026)
+
+The published-style system-design video had a booking example that double-booked, wrong arithmetic, shifted table headings and a
+placeholder link. `make.py` now refuses to continue on such faults. There is no skip flag.
+
+| Gate | When | Rejects |
+|---|---|---|
+| content (`longform_verify.check_content`) | every run, so before paid voice and art | a code, table, chart, figure or safety-claim scene with no proof; a failed proof; a code proof that never ran the on-screen code; bad table columns or chat speakers |
+| screen (`check_timed`, `frames.audit_scenes`) | before the frame render | table headings off their columns, wrong speaker labels, clipped or overlapping drawing, "in four minutes" said of a 72-second chapter |
+| publish (`check_publish`) | before the description is written | placeholders; a link the voice promises that `youtube.links` (`[{"promise","url"}]`) does not provide |
+
+Results are written to `<out>/gate-*.txt`.
+
+**Proofs** live in `config/longform-tech/<video>/proofs.py`, keyed by a hash of the scene (screen content and narration), so an
+edit makes the proof stale; the failure message prints the new hash. Rules:
+- Code is executed as shown (`s.run(...)`). Code called safe is run with two callers at once, retries included.
+- Numbers are recomputed from the narrated inputs, never copied from the screen.
+- Outside facts use `s.sourced(...)`, which looks in the video's `research.md`.
+- Only invented examples and plain advice may use `s.illustrative(reason)`; the count is printed so it cannot quietly grow.
+
+**What it cannot catch:** a wrong idea with no code, number or trigger phrase; a source that does not say what the notes claim;
+audio faults. So before a video is reported as ready, also read the narration once against each scene trying to disprove it, listen
+to the voice where figures are spoken, and say what was not checked. Videos made before this gate (observability, Laravel) have no
+proofs and are refused until they get them.

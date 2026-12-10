@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from tubeforge.pipeline import longform_tech as lf  # noqa: E402
+from tubeforge.pipeline import longform_verify as verify  # noqa: E402
 from tubeforge.rendering.tech import frames  # noqa: E402
 
 ALL = ("check", "art", "voice", "align", "frames", "audio", "mux", "describe", "quizzes")
@@ -32,6 +33,16 @@ def load_key() -> None:
         for line in env.read_text(encoding="utf-8", errors="ignore").splitlines():
             if line.startswith("GOOGLE_TTS_API_KEY="):
                 os.environ["GOOGLE_TTS_API_KEY"] = line.split("=", 1)[1].strip().strip('"').strip("'")
+
+
+def blocked(work: Path, gate: str, problems: list[str]) -> bool:
+    report = work / f"gate-{gate}.txt"
+    report.write_text("\n".join(problems) + "\n" if problems else "pass\n", encoding="utf-8")
+    if problems:
+        print(f"GATE FAILED ({gate}): {len(problems)} problem(s), nothing further was done. {report}")
+        for line in problems:
+            print("  -", line)
+    return bool(problems)
 
 
 def main() -> int:
@@ -58,6 +69,11 @@ def main() -> int:
     chars = sum(len(t) for b in beats for t, _ in b.chunks)
     words = sum(len(b.text.split()) for b in beats)
     print(f"{len(beats)} beats, {words} words, {chars} characters to voice (cached chunks are free)")
+    # The correctness gate (docs/longform-tech.md). It runs whatever --stages says, and there is deliberately no flag to skip it.
+    notes: list[str] = []
+    if blocked(work, "content", verify.check_content(beats, a.folder, notes)):
+        return 1
+    print(f"gate: content proofs pass ({len(notes)} scenes marked as invented examples or advice)")
     if "check" in stages:
         kinds = sorted({b.kind for b in beats})
         print("scene kinds:", ", ".join(kinds))
@@ -98,6 +114,9 @@ def main() -> int:
         return 0
     video_fresh = (work / "video.mp4").is_file() and (work / "timeline.json").is_file() and (work / "video.mp4").stat().st_mtime > (work / "timeline.json").stat().st_mtime
     if "frames" in stages and timeline and not video_fresh:  # a picture older than the timeline is stale; never reuse it
+        faults = verify.check_timed(beats, timeline) + frames.audit_scenes(page, timeline, work, width=1920, height=1080)
+        if blocked(work, "screen", faults):
+            return 1
         n = frames.render_frames_resumable(page, timeline, work / "video.mp4", width=1920, height=1080, crf=16, log=lambda m: print(m, flush=True))
         print(f"frames: {n}")
     if "audio" in stages and timeline:  # always remix when asked: a cached master from an earlier cut once truncated the film
@@ -112,7 +131,11 @@ def main() -> int:
         (work / "qa.json").write_text(json.dumps(qa, indent=1), encoding="utf-8")
         print("QA", qa["status"], "; ".join(f"{c['check']} {c['status']} ({c['detail']})" for c in qa["checks"]))
     if "describe" in stages and timeline:
-        (work / "description.txt").write_text(lf.description(spec, timeline), encoding="utf-8")
+        text = lf.description(spec, timeline)
+        if blocked(work, "publish", verify.check_publish(beats, spec, text)):
+            (work / "description.txt").unlink(missing_ok=True)  # never leave an older one that looks ready to paste
+            return 1
+        (work / "description.txt").write_text(text, encoding="utf-8")
         (work / "tags.txt").write_text(", ".join(spec.get("youtube", {}).get("tags", [])) + "\n", encoding="utf-8")
         print(f"description -> {work / 'description.txt'}")
     if "quizzes" in stages and timeline and (a.folder / "quiz.json").is_file():
