@@ -1,0 +1,355 @@
+# ProtoTech long form: "System design in the AI era" (English, 16:9, motion theme).
+# Format: docs/longform-tech.md. Facts: research.md (every incident and number is sourced there before it is spoken).
+# Analogies: Hotel Aurora (a 40-room hotel) and Meena's chai shop. Code: Python, standard library only (also in docs/system-design-notes/code).
+
+## c00 | Cold open
+
+@chat {"h":"Your AI coding assistant, 11:42 pm","msgs":[{"who":"you","t":"Build me a booking app for my hotel.","at":"booking"},{"who":"ai","t":"Done! I used a 12-node cluster, three databases and 100 pods.","at":"pods"}],"stamp":"CLAUDE SAID SO","sfx":{"pods":"thud"}}
+Your AI just built the whole app. [pause short] It even picked the servers: a cluster, three databases, a hundred pods. And you have no idea whether that is a sensible plan or a very expensive mistake.
+
+@stat {"big":"2 questions","sub":"*How many* servers? And *why* that many?","sfx":{"^":"thud"}}
+Here is the thing. AI can write the code. It cannot own the consequences. When this app is slow on a Friday night, or down on a Monday morning, the person on the call is you. So you need to answer two questions: how many servers, and why that many.
+
+@title {"kicker":"THIS VIDEO","h":"System design, from *zero*, without the jargon","sub":"one hotel, one chai shop, and a lot of ways to break both","items":["Why systems break","How to scale","How databases work","How services talk","How to recover fast"],"at":["break","scale","databases","talk","recover"]}
+So in this video, we will learn system design the slow way, with a hotel and a chai shop. Why systems break. How to scale. How databases really work. How services talk to each other. And how to recover quickly, because that is what matters in the end. Make a coffee, we are going on a journey.
+
+## c01 | Why this matters now
+
+@bullets {"h":"What changed","items":[{"t":"Code is cheap now","sub":"AI writes a feature in minutes","tone":"cy","at":"cheap"},{"t":"Decisions are not","sub":"which database, how many servers, what if it fails","tone":"amb","at":"decisions"},{"t":"Everyone gets asked","sub":"even interns and juniors","tone":"grn","at":"interns"}]}
+A few years ago, system design was something senior engineers talked about in interviews. Today the code is cheap. An assistant can write a feature in minutes. What is not cheap are the decisions around it: which database, how many servers, what happens when one of them dies. And that is why even interns and juniors are now expected to understand it. Not to draw giant diagrams, but to know what they are asking for.
+
+@compare {"left":{"h":"The vague request","tone":"red","items":["I need an EKS cluster with 100 pods","Because the AI said so","No traffic numbers, no failure plan"]},"right":{"h":"The professional request","tone":"grn","items":["We expect about 200 requests per second at peak","One pod handles about 50, so we need 4, plus spare","Two zones, so one failure does not take us down"]},"at":["EKS","said","200","spare"]}
+Think about how a company actually works. You do not run your own data centre. You ask the infrastructure team. And if you walk in and say, I need an EKS cluster with a hundred pods, because Claude said so, that is not a request, that is a guess. A good request sounds like this: we expect about two hundred requests per second at peak, one pod handles about fifty, so we need four, plus spare capacity, spread over two zones. Same cluster, completely different conversation.
+
+@steps {"h":"Our route through the video","items":[{"t":"The one diagram every system shares","at":"diagram"},{"t":"Why things break, and how to ship safely","at":"break"},{"t":"Scaling, caching and databases","at":"databases"},{"t":"Services, queues and limits","at":"queues"},{"t":"Counting servers, and recovering fast","at":"recovering"}]}
+Here is the route. First, the one diagram every system shares. Then why things break and how to ship safely. Then scaling, caching and databases. After that services, queues and limits. And finally how to count servers and how to recover fast. We go from simple to advanced, so you can stop anywhere and still have learned something.
+
+## c02 | The one diagram
+
+@image {"img":"hotel_desk","board":true,"labels":[{"t":"guest = user","at":"guest","pos":[4,80]},{"t":"front desk = server","at":"desk","pos":[34,12]},{"t":"ledger = database","at":"ledger","pos":[66,80]}]}
+Imagine Hotel Aurora, forty rooms. A guest walks in and asks the front desk for a room. The front desk checks the ledger, the big book that says which rooms are free, writes the booking down, and hands over a key. That is a complete system. The guest is the user. The front desk is your server. The ledger is your database.
+
+@arch {"h":"Every system starts here","nodes":[{"id":"u","t":"User","sub":"phone or browser","x":12,"y":45,"w":300},{"id":"s","t":"App server","sub":"your code, your API","x":50,"y":45,"w":340,"tone":"red"},{"id":"d","t":"Database","sub":"the ledger","x":88,"y":45,"w":300}],"edges":[{"a":"u","b":"s","t":"request"},{"a":"s","b":"d","t":"read / write"}],"pulse":{"path":["u","s","d","s","u"],"loop":true},"at":["user","server","database"]}
+Now look at the same thing as a diagram. A user sends a request. The server runs your code. The server reads or writes the database. The answer travels back. Whether you build Uber, a bank or a hotel app, it starts exactly like this.
+
+@arch {"h":"Then you add pieces when you need them","nodes":[{"id":"s","t":"App server","x":42,"y":50,"w":300,"tone":"red"},{"id":"d","t":"Database","x":42,"y":88,"w":280},{"id":"c","t":"Cache","sub":"remember common answers","x":80,"y":18,"w":340,"tone":"amb"},{"id":"q","t":"Queue","sub":"work for later","x":80,"y":50,"w":340,"tone":"grn"},{"id":"x","t":"Search","sub":"find text fast","x":80,"y":84,"w":340}],"edges":[{"a":"s","b":"d"},{"a":"s","b":"c"},{"a":"s","b":"q"},{"a":"s","b":"x"}],"at":["cache","queue","search"]}
+Then, only when the hotel grows, you add pieces. A cache, which remembers common answers so the ledger is not asked the same thing again and again. A queue, for work that can wait. A search box, for finding things by text. System design is nothing more than three questions about this picture: where does the data live, how does it move, and what happens when a box breaks.
+
+## c03 | Three goals
+
+@bullets {"h":"Every design chases three goals","items":[{"t":"Reliable","sub":"keeps working when something goes wrong","tone":"grn","at":"Reliable"},{"t":"Scalable","sub":"handles ten times the guests","tone":"cy","at":"Scalable"},{"t":"Maintainable","sub":"a new engineer can change it safely","tone":"amb","at":"Maintainable"}]}
+Every design is chasing three goals. Reliable: it keeps working when something goes wrong. Scalable: if the hotel gets ten times the guests, it still copes. Maintainable: a new engineer, or an AI agent, can change it without breaking everything. These three love to fight each other.
+
+@compare {"left":{"h":"Add more servers","tone":"grn","items":["Handles more guests","Survives one server dying"]},"right":{"h":"But also","tone":"amb","items":["More to keep in sync","More to monitor and pay for","More that can break"]},"at":["more","also"]}
+Add ten servers and you scale better. But now there is more to keep in sync, more to pay for, more that can go wrong. So every time you make a decision, ask one question: which of the three does this help, and which one does it hurt? There is no free lunch, only trade-offs you chose on purpose.
+
+## c04 | Latency, throughput and the slow customer
+
+@stat {"big":"Fast on average","sub":"can still mean *slow for someone*","sfx":{"^":"soft"}}
+Before we go further, we need three words that people use all the time and often mix up.
+
+@bullets {"h":"Three words","items":[{"t":"Latency","sub":"how long one guest waits","tone":"cy","at":"Latency"},{"t":"Throughput","sub":"how many guests per minute you serve","tone":"grn","at":"Throughput"},{"t":"Availability","sub":"the share of time you are open","tone":"amb","at":"Availability"}]}
+Latency is how long one guest waits. Throughput is how many guests you serve per minute. Availability is the share of time you are open. A hotel can have great throughput and terrible latency: it checks in a hundred guests an hour, but each one waits forty minutes. They are different dials, and you tune them differently.
+
+@bench {"h":"Waiting time at Meena's chai shop","unit":"minutes","rows":[{"n":"Average","v":2.5,"label":"2.5 min","tone":"grn"},{"n":"P50 (the middle customer)","v":2,"label":"2 min","tone":"grn"},{"n":"P95","v":3,"label":"3 min","tone":"amb"},{"n":"P99 (the slowest 1 in 100)","v":20,"label":"20 min","tone":"red"}],"src":"illustrative example, not measured data","note":"the average hides the slow customer"}
+Now, here is the trap. Meena's chai shop serves ninety-nine customers in two minutes, and one customer waits twenty minutes because the milk ran out. The average wait is still only about two and a half minutes. It sounds fine. But that one customer will tell everyone. This is why engineers do not talk about averages, they talk about percentiles. P50 is the middle customer. P95 means ninety-five out of a hundred were faster. P99 means only one in a hundred was slower.
+
+@compare {"left":{"h":"Average says","tone":"grn","items":["2.5 minutes, everything is fine"]},"right":{"h":"P99 says","tone":"red","items":["1 in 100 waits 20 minutes","That is who complains, and who leaves"]},"at":["Average","P99"]}
+Look at the slowest one percent, because at scale that is a lot of people. If you serve a million requests a day, one percent is ten thousand unhappy guests. And a page that needs ten backend calls is slow if just one of them is slow. So a good request to the infrastructure team includes a target, like ninety-five percent of requests under three hundred milliseconds.
+## c05 | Why systems break
+
+@stat {"big":"3 causes","sub":"hardware, software, *people*","sfx":{"^":"low"}}
+Things break. Always. And they break for three reasons.
+
+@bullets {"h":"Hardware, software, people","items":[{"t":"Hardware","sub":"disks die, power fails, cables get cut","tone":"cy","at":"Hardware"},{"t":"Software","sub":"a bug waiting for one unusual input","tone":"amb","at":"Software"},{"t":"People","sub":"one typo in a config file","tone":"red","at":"People"}]}
+Hardware: disks die, power fails, someone digs up a cable. Software: a bug that sat quietly in the code until the one unusual input arrived. And people: someone makes a typo in a configuration file and pushes it out at five on a Friday.
+
+@title {"kicker":"THE PATTERN","h":"A *small change* meeting a *big system*","sub":"how many big outages begin"}
+And big outages usually look like that. A small change, meeting a big system. In January twenty twenty-three, files were deleted while fixing a sync between a main and a backup database, and US flights were grounded for a morning. In July twenty twenty-four, one faulty update from CrowdStrike crashed millions of Windows machines. In October twenty twenty-five, a hidden race condition in an Amazon Web Services database service took a huge part of the internet down for hours. None of those were about writing code. They were design decisions: how changes are rolled out, what depends on what, how fast you can recover.
+
+@bullets {"h":"And now there is a fourth cause","items":[{"t":"Code that looks right but is not","sub":"written fast, reviewed lightly","tone":"red","at":"looks"}]}
+And today there is a fourth cause. Code that looks right, but is not, written fast and reviewed lightly. That does not mean stop using AI. It means your safety net has to be stronger than before.
+
+## c06 | Shipping without breaking things
+
+@steps {"h":"How to ship safely","items":[{"t":"Staging: test on a copy first","at":"staging"},{"t":"Gradual rollout: 5%, then 20%, then 50%","at":"gradual"},{"t":"Fast rollback: one button back","at":"rollback"},{"t":"Monitoring: know before users tell you","at":"monitoring"}]}
+If things will break, the next question is how to ship without breaking them. Four habits. First, staging: a copy of production where you test first. Second, a gradual rollout: do not send a change to everyone, send it to five percent, then twenty, then fifty, and watch what happens at each step. Third, a fast rollback: one button that puts the old version back. Fourth, monitoring: your servers keep reporting how they feel, so you find the problem before your users do.
+
+@image {"img":"kitchen_trial","board":true,"labels":[{"t":"new recipe","at":"recipe","pos":[6,10]},{"t":"one table first","at":"table","pos":[40,82]},{"t":"then the whole restaurant","at":"restaurant","pos":[66,10]}]}
+Think of a restaurant launching a new recipe. You do not serve it to the whole dining hall on day one. You try it on one table, watch the faces, and only then put it on the menu. That is a gradual rollout. And it works the same for software. When the CrowdStrike update went to everyone at almost the same time, the company said afterwards that it would roll updates out in stages, beginning with a small test group. Let the AI build. But make every change walk through the same gates.
+
+## c07 | Safer deploys: flags and blue-green
+
+@image {"img":"two_kitchens","board":true,"labels":[{"t":"blue = live","at":"blue","pos":[6,10]},{"t":"green = new, tested","at":"green","pos":[56,10]}]}
+Two more tools make shipping calmer. Blue-green: you keep two identical kitchens. Blue is serving guests. You prepare the new version in green, test it quietly, and then flip the door person to send guests to green. If anything is wrong, you flip back in seconds.
+
+@compare {"left":{"h":"Deploy","tone":"cy","items":["Put the new code on the servers","Nobody sees it yet"]},"right":{"h":"Release","tone":"grn","items":["Turn the feature on with a flag","For 1% of users, then more","Turn it off instantly if it misbehaves"]},"at":["Deploy","Release"]}
+Feature flags go one step further. They separate deploying from releasing. You put the new code on the servers with the feature switched off. Then you turn it on for one percent of users, then more, and if it misbehaves you switch it off without deploying anything. Together, these two make Friday afternoons much less scary.
+## c08 | Scaling: up or out
+
+@image {"img":"bigger_desk","board":true,"labels":[{"t":"scale UP: a bigger desk","at":"bigger","pos":[6,12]},{"t":"scale OUT: more desks","at":"more","pos":[56,12]}]}
+Now the hotel gets popular. The queue at the front desk is out of the door. You have two choices. Scale up: buy a bigger desk, a faster clerk, more everything for one machine. Or scale out: open more desks, with more clerks.
+
+@compare {"left":{"h":"Scale up","tone":"amb","items":["One bigger machine","Simple: nothing changes","Has a ceiling, and one failure stops everything"]},"right":{"h":"Scale out","tone":"grn","items":["Many smaller machines","One can die, the rest carry on","Harder: they must coordinate"]},"at":["up","out"]}
+Scaling up is simple, and it works for a while, but one machine always hits a ceiling, and if it fails, everything stops. Scaling out is how big systems work: many smaller machines, so one failure is not a disaster. The price is coordination. Fifty computers have to agree on things that one computer never had to think about.
+
+@arch {"h":"A load balancer is the person at the door","nodes":[{"id":"u","t":"Users","x":10,"y":50,"w":240},{"id":"lb","t":"Load balancer","sub":"sends each guest to a free desk","x":38,"y":50,"w":330,"tone":"amb"},{"id":"a","t":"Server A","x":76,"y":18,"w":280},{"id":"b","t":"Server B","x":76,"y":50,"w":280},{"id":"c","t":"Server C","sub":"down","x":76,"y":82,"w":280,"tone":"red"}],"edges":[{"a":"u","b":"lb"},{"a":"lb","b":"a"},{"a":"lb","b":"b"},{"a":"lb","b":"c","dash":true}],"pulse":{"path":["u","lb","a"],"loop":true},"at":["Users","balancer","Server","down"]}
+To use many servers you need a load balancer. Picture the person at the hotel door who points each guest to a free desk. And if one desk closes, they simply stop sending people there. That is why the system survives a failure. But it only works if any server can serve any guest, which brings us to a very important rule.
+
+@pointer {"h":"The rule: keep servers stateless","items":[{"t":"Do not remember the guest in the desk's own head","at":"remember"},{"t":"Keep sessions and data in a shared place","at":"shared"},{"t":"Then any server can serve any request","at":"any"}],"sfx":{"remember":"tick","shared":"tick","any":"tick"}}
+Stateless. If the clerk at desk one remembers your name only in their own head, and you get sent to desk two, desk two has no idea who you are. So store that memory in a shared place, a database or a cache. Then any server can serve any request, and you can add or remove servers freely.
+
+@term {"title":"python: a stateless handler","lines":[{"cmd":"def handle(request, store):","at":"handle"},{"out":"    cart = store.get(request.user_id)   # shared store, not memory","at":"shared"},{"out":"    cart.append(request.item)","at":"append"},{"out":"    store.set(request.user_id, cart)    # save it back","at":"back"},{"out":"    return {'items': len(cart)}","at":"return"}]}
+Here is that idea in Python. The handler reads the cart from a shared store, changes it, and saves it back. It keeps nothing on the server itself. Kill this server, start another, and the guest never notices.
+
+## c09 | Load balancing, health checks, and graceful failure
+
+@bullets {"h":"How does the door person choose?","items":[{"t":"Round robin","sub":"desk 1, desk 2, desk 3, repeat","tone":"cy","at":"Round"},{"t":"Least connections","sub":"the desk with the shortest queue","tone":"grn","at":"Least"},{"t":"Sticky by key","sub":"the same guest to the same desk","tone":"amb","at":"Sticky"}]}
+How does the person at the door choose a desk? Round robin simply goes desk one, desk two, desk three, and starts again. It is fair when every guest takes the same time. Least connections sends the guest to the desk with the shortest queue, which is better when some guests take much longer. And sticky routing sends the same guest to the same desk, useful when a desk has already loaded their details, though it makes it harder to remove a desk.
+
+@steps {"h":"Health checks: knowing a desk is really open","items":[{"t":"Ask every few seconds: are you alive?","at":"alive"},{"t":"Two misses in a row: stop sending guests","at":"misses"},{"t":"Let it finish current guests (drain)","at":"drain"},{"t":"Bring it back when it passes again","at":"passes"}]}
+And how does the door person know a desk has closed? A health check. Every few seconds it asks each server, are you alive? Miss a couple in a row, and it stops sending guests there. A polite system also drains: it lets the clerk finish the guests already at the desk before it is removed. And when the server passes the check again, guests start flowing back. A health check that only says the process is running is not enough. A good one also checks that the database connection works.
+## c10 | Caching
+
+@image {"img":"menu_board","board":true,"labels":[{"t":"menu on the wall","at":"menu","pos":[6,12]},{"t":"kitchen = database","at":"kitchen","pos":[56,82]}]}
+Meena runs a chai shop. Every customer asks the same question: what is on the menu and what does it cost? If she walked to the back and checked the register every time, the queue would never move. So she writes it on a board by the counter. That board is a cache: a fast place that remembers common answers so the slow place is not asked again.
+
+@bench {"h":"Why a cache is so much faster","unit":"relative time","rows":[{"n":"Memory (cache)","v":1,"label":"1×","tone":"grn"},{"n":"Fast disk (SSD)","v":100,"label":"~100×","tone":"amb"},{"n":"Another machine over the network","v":1000,"label":"~1,000×+","tone":"red"}],"src":"order-of-magnitude rule of thumb; exact numbers vary by hardware","note":"rough ratios, not measurements"}
+Reading from memory is thousands of times faster than going to another machine and asking. These are rough ratios, and real numbers depend on the hardware, but the shape is the point: the closer the answer, the faster the guest is served.
+
+@term {"title":"python: cache-aside","lines":[{"cmd":"def get_price(item, cache, db):","at":"price"},{"out":"    if item in cache:","at":"if"},{"out":"        return cache[item]            # hit: fast","at":"hit"},{"out":"    price = db.query(item)            # miss: slow","at":"miss"},{"out":"    cache[item] = price               # remember it","at":"remember"},{"out":"    return price","at":"return"}]}
+The usual pattern is called cache-aside. Look in the cache. If the answer is there, a hit, return it. If not, a miss, ask the database, put the answer in the cache, and return it. Next guest gets it fast.
+
+@bullets {"h":"The catch with caches","items":[{"t":"Stale answers","sub":"the price changed, the board did not","tone":"amb","at":"price"},{"t":"Expiry","sub":"give every answer a time limit","tone":"cy","at":"expiry"},{"t":"Stampede","sub":"when it expires, a thousand guests ask at once","tone":"red","at":"stampede"}]}
+But caches have a catch. If the chai price changes and the board does not, you serve a stale price. So you give answers an expiry time. And there is a nasty cousin called a stampede: when a very popular answer expires, a thousand guests ask the database for it at the same moment. The usual fixes are to let only one request refill it, or to spread out the expiry times.
+
+@arch {"h":"A CDN is a cache near the guest","nodes":[{"id":"u1","t":"Guest in Delhi","x":12,"y":22,"w":300},{"id":"u2","t":"Guest in London","x":12,"y":78,"w":300},{"id":"e1","t":"Edge: Mumbai","sub":"cached copy","x":50,"y":22,"w":300,"tone":"amb"},{"id":"e2","t":"Edge: London","sub":"cached copy","x":50,"y":78,"w":300,"tone":"amb"},{"id":"o","t":"Origin server","sub":"far away","x":88,"y":50,"w":300,"tone":"red"}],"edges":[{"a":"u1","b":"e1"},{"a":"u2","b":"e2"},{"a":"e1","b":"o","dash":true},{"a":"e2","b":"o","dash":true}],"at":["Delhi","London","origin"]}
+Take the idea worldwide and you get a CDN, a content delivery network. It keeps copies of your images and files in many cities, so the guest in Delhi is served from Mumbai and the guest in London from London. The origin server far away is only asked when the copy is missing.
+
+## c11 | SQL or NoSQL
+
+@image {"img":"register_vs_cards","board":true,"labels":[{"t":"SQL = the ledger with rules","at":"ledger","pos":[4,10]},{"t":"NoSQL = index cards","at":"cards","pos":[58,10]}]}
+Back to the hotel. How do we store the guests? One way is the ledger: strict columns, every guest written once, every booking points to a guest by number. That is a relational, or SQL, database, like Postgres or MySQL. The other way is a box of index cards, one card per guest with everything about them written on it. That is a document, or NoSQL, database, like MongoDB or DynamoDB.
+
+@compare {"left":{"h":"SQL (ledger)","tone":"cy","items":["Data stored once, linked by IDs","Joins pull it together","Strong rules, great for money and bookings"]},"right":{"h":"NoSQL (cards)","tone":"amb","items":["Whole record in one document","Fast to fetch one thing","Scales out easily, rules are looser"]},"at":["SQL","NoSQL"]}
+Index cards are wonderful when you want one guest and everything about them, fast. But now say a guest changes their phone number, and you copied that number onto fifty cards. You must find all fifty. The ledger stores the number once and links to it, so you change it in one place. A simple rule of thumb: count the joins. If your data is full of relationships, or it is money and bookings that must always be exactly right, start with SQL. If it is self-contained records at huge scale, NoSQL is a strong choice.
+
+@pointer {"h":"A sensible default","items":[{"t":"Start with Postgres unless you have a reason not to","at":"Postgres"},{"t":"Say your choice out loud in the prompt","at":"prompt"},{"t":"Change later only when a number tells you to","at":"number"}],"sfx":{"Postgres":"tick","prompt":"tick","number":"tick"}}
+My default is boring on purpose: start with Postgres, and change only when a real number tells you to. And when you work with an AI, say your choice out loud in the prompt. Otherwise it is just guessing for you.
+
+## c12 | Transactions
+
+@arch {"h":"The last room, two guests, one second","nodes":[{"id":"a","t":"Guest A","sub":"sees 1 room free","x":14,"y":20,"w":300},{"id":"b","t":"Guest B","sub":"sees 1 room free","x":14,"y":80,"w":300},{"id":"r","t":"Ledger","sub":"1 room left","x":60,"y":50,"w":320,"tone":"amb"},{"id":"x","t":"Double booking!","sub":"two keys, one room","x":90,"y":50,"w":300,"tone":"red"}],"edges":[{"a":"a","b":"r","t":"book"},{"a":"b","b":"r","t":"book"},{"a":"r","b":"x"}],"at":["Guest","second","double"]}
+Here is a bug that only shows up with real users. One room is left. Two guests, on two phones, both see it as free, and both press book at almost the same moment. If the system just reads and then writes, both bookings go through, and two people arrive at the hotel with a key to the same room. When you test alone, you never see this.
+
+@bullets {"h":"ACID: the four promises of a transaction","items":[{"t":"Atomic","sub":"all of it happens, or none of it","tone":"cy","at":"Atomic"},{"t":"Consistent","sub":"the rules always hold","tone":"grn","at":"Consistent"},{"t":"Isolated","sub":"two at once do not trip over each other","tone":"amb","at":"Isolated"},{"t":"Durable","sub":"saved means saved, even after a crash","tone":"red","at":"Durable"}]}
+The cure is a transaction, and the promise behind it is called ACID. Atomic: the booking happens completely or not at all, never half. Consistent: the rules always hold, so a room cannot be booked twice. Isolated: two bookings at the same time do not trip over each other. Durable: once it says saved, it stays saved, even if the server crashes a second later.
+
+@term {"title":"python + sqlite3: book the last room safely","lines":[{"cmd":"with db:   # one transaction","at":"transaction"},{"out":"    row = db.execute('SELECT free FROM rooms WHERE id=?', (7,)).fetchone()","at":"SELECT"},{"out":"    if row[0] < 1: raise SoldOut()","at":"SoldOut"},{"out":"    db.execute('UPDATE rooms SET free = free - 1 WHERE id=? AND free >= 1', (7,))","at":"UPDATE"},{"out":"    db.execute('INSERT INTO bookings(room, guest) VALUES (7, ?)', (guest,))","at":"INSERT"}]}
+In code it looks like this. Everything inside the with block is one transaction. And notice the update itself says: only if free is at least one. So even if two guests race, the database lets only one of them win. Wrap money, tickets and inventory in transactions, and then test two at the same time. Ask your AI to write that test as well.
+
+## c13 | Race conditions and locks
+
+@image {"img":"two_clerks_one_page","board":true,"labels":[{"t":"clerk A reads: 5 rooms","at":"reads","pos":[4,10]},{"t":"clerk B reads: 5 rooms","at":"both","pos":[56,10]},{"t":"both write: 4 rooms (should be 3)","at":"write","pos":[26,84]}]}
+Remember the AWS outage from the start, caused by a race condition? Here is what that means in plain words. Two clerks read the same page of the ledger. It says five rooms are free. Each books one room and writes back four. But two rooms were booked, so the correct number is three. Both clerks did their job correctly, and the result is wrong, because they overlapped in time. That is a race condition, and it hides in every shared piece of data.
+
+@compare {"left":{"h":"Pessimistic lock","tone":"amb","items":["Take the page, nobody else can touch it","Safe, but others wait","Good when clashes are common"]},"right":{"h":"Optimistic version check","tone":"grn","items":["Read with a version number","Write only if the version is unchanged","Good when clashes are rare"]},"at":["Pessimistic","Optimistic"]}
+There are two main cures. A pessimistic lock: take the page and nobody else may touch it until you are done. Safe, but others wait. Or an optimistic check: read the page along with a version number, and when writing, say only save this if the version is still the one I read. If someone else got there first, you try again. Use locks when clashes are common, and version checks when they are rare.
+
+@term {"title":"python: optimistic update with a version number","lines":[{"cmd":"cur = db.execute('SELECT free, version FROM rooms WHERE id=?', (7,)).fetchone()","at":"SELECT"},{"out":"n = db.execute('UPDATE rooms SET free=?, version=version+1 WHERE id=? AND version=?',","at":"UPDATE"},{"out":"              (cur.free - 1, 7, cur.version)).rowcount","at":"rowcount"},{"out":"if n == 0: retry()      # someone else won the race","at":"retry"}]}
+In code, the update includes and version equals the old version. If no row was changed, somebody else won the race, so you read again and retry. It is a tiny habit that prevents a whole family of bugs.
+## c14 | Indexes
+
+@image {"img":"ledger_index","board":true,"labels":[{"t":"read every page","at":"read","pos":[4,10]},{"t":"jump to the page","at":"jump","pos":[58,10]}]}
+Your ledger now has a million guests, and someone asks for Jessica's booking. With no index, the clerk reads from page one, line by line. With an index, like the one at the back of a book, they jump straight to the right page.
+
+@term {"title":"python + sqlite3: add an index, see the plan change","lines":[{"cmd":"db.execute('EXPLAIN QUERY PLAN SELECT * FROM guests WHERE email=?', (e,))","at":"EXPLAIN"},{"out":"-> SCAN guests            # reads every row","at":"SCAN"},{"cmd":"db.execute('CREATE INDEX idx_guest_email ON guests(email)')","at":"CREATE"},{"out":"-> SEARCH guests USING INDEX idx_guest_email   # jumps","at":"SEARCH"}]}
+In a real database you ask it to explain its plan. Before the index, it says scan: it reads every row. After you create an index on the email column, it says search using the index, and the lookup goes from reading everything to almost instant.
+
+@compare {"left":{"h":"What an index gives","tone":"grn","items":["Much faster reads on that column"]},"right":{"h":"What it costs","tone":"amb","items":["Extra disk space","Every write must update the index too"]},"at":["gives","costs"]}
+But an index is not free. It takes space, and every write has to update it as well. So reads get faster and writes get a little slower. Do not index everything. Index what you actually search by. And when a page in your app is slow, a missing index is one of the first things to check.
+
+## c15 | Replication and sharding
+
+@image {"img":"branch_hotels","board":true,"labels":[{"t":"main hotel: takes bookings","at":"main","pos":[30,8]},{"t":"copies: answer questions","at":"copies","pos":[4,82]},{"t":"city A-M | city N-Z","at":"split","pos":[56,82]}]}
+One database server is one point of failure, and one machine's worth of speed. So we do two things. First, replication: keep copies. One main database takes the writes, and read replicas, copies that only answer questions, handle the reading, so the main one can focus. And if the main one dies, a copy can be promoted. Second, sharding: when the data is too big for one machine, split it, like guests whose names start with A to M in one hotel, and N to Z in another.
+
+@bullets {"h":"What these cost you","items":[{"t":"Replica lag","sub":"a copy can be a few seconds behind","tone":"amb","at":"lag"},{"t":"Hot shards","sub":"one shard gets all the traffic","tone":"red","at":"hot"},{"t":"Cross-shard questions","sub":"joins across shards are painful","tone":"cy","at":"Cross"}]}
+Neither is free. Copies can be a few seconds behind, so a guest might book a room and not see it on the next page. Splitting can create a hot shard, if half your guests are called Sharma. And a question that spans both halves is much harder to answer. So replicate first, shard late.
+
+## c16 | Choosing a shard key
+
+@stat {"big":"The shard key","sub":"the *one decision* you cannot easily undo","sfx":{"^":"thud"}}
+Earlier I said to shard late. When you do shard, the most important choice is the shard key: the field that decides which hotel branch a guest belongs to.
+
+@bullets {"h":"What makes a good shard key","items":[{"t":"Spreads load evenly","sub":"no branch gets all the guests","tone":"grn","at":"evenly"},{"t":"Keeps related data together","sub":"a guest and their bookings in one place","tone":"cy","at":"together"},{"t":"Matches how you query","sub":"most questions hit one shard","tone":"amb","at":"query"}]}
+A good key spreads the load evenly, keeps data that belongs together in one place, and matches how you ask questions. Splitting guests by the first letter of their name sounds neat, but there are far more names starting with S than with Q, so one branch drowns. Splitting by a hash of the guest ID spreads them evenly.
+
+@arch {"h":"Consistent hashing: adding a branch moves few guests","nodes":[{"id":"r","t":"Hash ring","sub":"guests sit on a circle","x":30,"y":50,"w":320,"tone":"cy"},{"id":"a","t":"Branch A","x":72,"y":18,"w":260},{"id":"b","t":"Branch B","x":72,"y":50,"w":260},{"id":"c","t":"Branch C (new)","sub":"takes a slice from its neighbour","x":72,"y":84,"w":300,"tone":"grn"}],"edges":[{"a":"r","b":"a"},{"a":"r","b":"b"},{"a":"r","b":"c"}],"at":["ring","Branch","new"]}
+There is one more trick, called consistent hashing. If you split guests by guest number modulo the number of branches, adding a branch changes where almost everyone lives, and you must move almost all your data. Consistent hashing places guests and branches on a circle, so when you add a branch, it only takes a slice from its neighbour, and most guests stay exactly where they are.
+## c17 | CAP and consistency
+
+@stat {"big":"CAP","sub":"when the network splits, pick *consistency* or *availability*","sfx":{"^":"soft"}}
+Now an idea with a famous name, the CAP theorem. Imagine the phone line between two hotel branches goes dead. That is a network partition, and it will happen. During that time each branch must choose.
+
+@compare {"left":{"h":"Choose consistency","tone":"cy","items":["Refuse bookings until the line is back","Never double-book","Some guests are turned away"]},"right":{"h":"Choose availability","tone":"amb","items":["Keep taking bookings in both branches","Everyone is served","You may need to fix clashes later"]},"at":["consistency","availability"]}
+Choose consistency, and each branch refuses new bookings until the line is back, so you never double-book, but some guests are turned away. Choose availability, and both branches keep selling rooms, everyone is served, and you clean up the clashes afterwards. A bank usually picks consistency. A social feed usually picks availability, because a slightly old post hurts nobody. Neither is right. It depends on what a mistake costs.
+
+## c18 | How databases store data
+
+@image {"img":"two_notebooks","board":true,"labels":[{"t":"append-only diary (LSM)","at":"diary","pos":[4,10]},{"t":"organised cabinet (B-tree)","at":"cabinet","pos":[56,10]}]}
+Under the hood, most databases store data in one of two ways. Think of two notebooks. One is a diary: you only ever add new lines at the end, quickly, and tidy it up later. The other is an organised filing cabinet: everything has its place, so finding it is easy, but putting something new in means opening the right drawer.
+
+@compare {"left":{"h":"Diary (LSM tree)","tone":"grn","items":["Writes are very fast","Reads may check several files","Used by Cassandra, RocksDB"]},"right":{"h":"Cabinet (B-tree)","tone":"cy","items":["Reads are fast and predictable","Writes update pages in place","Used by Postgres, MySQL, SQLite"]},"at":["Diary","Cabinet"]}
+The diary is called an LSM tree. Writes are very fast, but a read may have to check a few files to find the newest line. The cabinet is a B-tree. Reads are fast and predictable, but every write goes and updates a page in place. Both write down their intent first in a write-ahead log, so after a crash they replay it and carry on. If your app mostly writes, think diary. If it mostly reads, think cabinet.
+
+## c19 | Specialised databases
+
+@bullets {"h":"When one database is not enough","items":[{"t":"Search engine","sub":"find text fast (Elasticsearch)","tone":"cy","at":"Search"},{"t":"Time-series database","sub":"what happened in the last 5 minutes","tone":"amb","at":"Time"},{"t":"Columnar database","sub":"totals over millions of rows (ClickHouse)","tone":"grn","at":"Columnar"}]}
+Sometimes the answer is a different kind of database. If guests search the hotel's reviews by words, a search engine like Elasticsearch keeps a list of every word and the reviews that contain it, so searching is one lookup. If you track numbers over time, like server load every second, a time-series database is built for questions like what happened in the last five minutes. And for reports like how many guests spent more than five hundred, a columnar database like ClickHouse stores each column together, so it reads only what it needs. You do not need these on day one. You reach for them when one question keeps being slow.
+
+## c20 | Monolith or microservices
+
+@image {"img":"one_building","board":true,"labels":[{"t":"monolith: one building","at":"monolith","pos":[4,10]},{"t":"microservices: many shops","at":"microservices","pos":[56,10]}]}
+Now, how many programs should you run? A monolith is one building: bookings, payments, rooms and emails all in one app. Microservices are a street of small shops, each with its own staff and its own door.
+
+@compare {"left":{"h":"Monolith","tone":"grn","items":["One thing to deploy and debug","Fast to start","Can get tangled as it grows"]},"right":{"h":"Microservices","tone":"amb","items":["Teams work independently","Scale each part separately","Every call is now a network call"]},"at":["Monolith","Microservices"]}
+For most new products, the monolith is the right start. It is simple to build, deploy and debug. You split out a piece when it truly needs to scale on its own, or when a separate team owns it. Because the moment you split, every function call becomes a network call, and networks fail, are slow, and lie. Do not pay that price before you must.
+
+## c21 | How services talk
+
+@arch {"h":"Services talk by messages","nodes":[{"id":"b","t":"Booking service","x":14,"y":50,"w":330},{"id":"p","t":"Payment service","x":50,"y":18,"w":330,"tone":"amb"},{"id":"e","t":"Email service","x":50,"y":82,"w":330,"tone":"grn"},{"id":"r","t":"Room service","x":86,"y":50,"w":300}],"edges":[{"a":"b","b":"p","t":"REST"},{"a":"b","b":"e","t":"queue"},{"a":"b","b":"r","t":"gRPC"}],"pulse":{"path":["b","p"],"loop":true},"at":["Booking","Payment","Email","Room"]}
+When the booking service talks to the payment service, it has to send a message. Most of the time that is REST over HTTP with JSON, and that is a fine default, especially for public APIs. Between your own internal services, where speed matters, teams often use gRPC, which sends compact binary. And for slow or optional work, like emails, you use a queue.
+
+@table {"h":"The same record, different formats","head":["Format","Size (book example)","Human-readable"],"rows":[["JSON","81 bytes","yes"],["Protocol Buffers","33 bytes","no"],["Avro","32 bytes","no"]],"at":["JSON","Protocol","Avro"]}
+The format matters. In the book Designing Data-Intensive Applications, the same small record takes eighty-one bytes as JSON, but only thirty-three with Protocol Buffers and thirty-two with Avro. JSON wins on readability, binary wins on size. And you can never update every service at the same moment, so for a while old and new versions talk to each other. That is why formats are designed to be backward compatible: new code must understand old messages, and old code must survive new ones.
+
+## c22 | API design that survives real life
+
+@bullets {"h":"A good API is predictable","items":[{"t":"Nouns in the URL","sub":"/bookings/42, not /doTheBookingThing","tone":"cy","at":"Nouns"},{"t":"Pagination","sub":"never return a million rows at once","tone":"amb","at":"Pagination"},{"t":"Versions","sub":"/v1 today, /v2 when you must break things","tone":"grn","at":"Versions"}]}
+Services talk through APIs, and a good API is boring and predictable. Use nouns for things, like slash bookings slash forty-two, and let the method say what to do: get, post, put, delete. Always paginate lists, because the day someone asks for a million rows, your server will fall over. And version your API, so that when you must change something, old clients keep working on version one while new ones move to version two.
+
+@term {"title":"python: an idempotency key","lines":[{"cmd":"def charge(card, amount, key, store):","at":"charge"},{"out":"    if key in store:","at":"key"},{"out":"        return store[key]          # same request again? same answer","at":"same"},{"out":"    result = bank.charge(card, amount)","at":"bank"},{"out":"    store[key] = result            # remember it","at":"remember"},{"out":"    return result","at":"return"}]}
+Now the most important habit for anything with money: the idempotency key. The client sends a unique key with each payment request. If the network drops and the client retries with the same key, the server notices it has seen that key, and returns the earlier result instead of charging again. It costs five lines and saves you from the worst kind of bug.
+## c23 | Eventual consistency and sagas
+
+@arch {"h":"One booking, three services","nodes":[{"id":"r","t":"Reserve room","x":16,"y":50,"w":300},{"id":"p","t":"Charge card","x":50,"y":50,"w":300,"tone":"amb"},{"id":"e","t":"Send confirmation","x":84,"y":50,"w":300,"tone":"grn"}],"edges":[{"a":"r","b":"p","t":"1"},{"a":"p","b":"e","t":"2"}],"pulse":{"path":["r","p","e"],"loop":true},"at":["Reserve","Charge","confirmation"]}
+Once services have their own databases, you lose the neat single transaction. A booking needs three steps in three services: reserve the room, charge the card, send the confirmation. What if the card fails after the room is reserved?
+
+@steps {"h":"A saga: undo with a compensating step","items":[{"t":"Reserve the room","at":"Reserve"},{"t":"Charge the card, and it fails","at":"fails"},{"t":"Compensate: release the room","at":"release"},{"t":"Tell the guest, clearly","at":"Tell"}]}
+The answer is a saga. Each step has a matching undo. If charging the card fails, you run the compensating step, releasing the room, and tell the guest. It is not instant, and for a moment the system is in between. That is called eventual consistency: it will agree, just not at this very second.
+
+@compare {"left":{"h":"Strong consistency","tone":"cy","items":["Everyone sees the same thing immediately","Slower, harder across regions"]},"right":{"h":"Eventual consistency","tone":"amb","items":["Agrees a moment later","Fast and available","Design the screens for the gap"]},"at":["Strong","Eventual"]}
+So decide where you need strong consistency, like the last room, and where a moment of delay is fine, like a review count. And design the screen for the gap. Show, your booking is being confirmed, instead of pretending it is done.
+## c24 | Queues and retries
+
+@image {"img":"kitchen_tickets","board":true,"labels":[{"t":"order tickets on a rail","at":"tickets","pos":[4,10]},{"t":"cooks pick them up","at":"cooks","pos":[56,82]}]}
+Picture a busy kitchen. The waiter does not stand and wait while the cook finishes a dish. They clip an order ticket on a rail and go back to the guests. The cooks take tickets when they are ready. That rail is a message queue, like Kafka, RabbitMQ or Amazon SQS.
+
+@arch {"h":"A queue absorbs the spike","nodes":[{"id":"a","t":"Booking app","sub":"answers the guest now","x":14,"y":50,"w":320,"tone":"red"},{"id":"q","t":"Queue","sub":"tickets wait here","x":50,"y":50,"w":300,"tone":"amb"},{"id":"w","t":"Worker","sub":"sends the email later","x":86,"y":50,"w":300,"tone":"grn"}],"edges":[{"a":"a","b":"q","t":"drop a message"},{"a":"q","b":"w","t":"picks up"}],"pulse":{"path":["a","q","w"],"loop":true},"at":["Booking","Queue","Worker"]}
+The app answers the guest immediately, drops a message in the queue, and a worker handles it in the background. If the worker is slow or down, the messages simply wait instead of being lost. That is also how you survive a rush: the queue absorbs the spike.
+
+@bullets {"h":"Three rules for queues","items":[{"t":"Retry with a delay","sub":"wait longer after each failure","tone":"cy","at":"Retry"},{"t":"Make work idempotent","sub":"doing it twice must be safe","tone":"amb","at":"idempotent"},{"t":"Keep a dead-letter queue","sub":"a place for tickets that keep failing","tone":"red","at":"dead"}]}
+Three rules make queues safe. Retry failed work, but wait longer after each failure. Make the work idempotent, which is a fancy way to say doing it twice is harmless, because messages sometimes arrive twice. Charging a card twice because of a retry is a bad day. And keep a dead-letter queue, a place for tickets that keep failing, so one bad ticket does not block the kitchen forever.
+
+@term {"title":"python: retry with exponential backoff","lines":[{"cmd":"def send_with_retry(job, tries=5):","at":"retry"},{"out":"    for attempt in range(tries):","at":"attempt"},{"out":"        try: return job()","at":"try"},{"out":"        except TransientError:","at":"except"},{"out":"            time.sleep(2 ** attempt)   # 1, 2, 4, 8 seconds","at":"sleep"},{"out":"    raise GaveUp()                       # then dead-letter it","at":"dead"}]}
+Here is retry with backoff in a few lines. Try, and if it fails with a temporary error, sleep one second, then two, four, eight, and after the last attempt give up and send it to the dead-letter queue.
+
+## c25 | Delivery guarantees and ordering
+
+@bullets {"h":"What a queue can promise","items":[{"t":"At most once","sub":"never duplicated, might be lost","tone":"red","at":"most"},{"t":"At least once","sub":"never lost, might be duplicated","tone":"amb","at":"least"},{"t":"Exactly once","sub":"the dream; really at-least-once plus idempotency","tone":"grn","at":"Exactly"}]}
+Queues make promises, and you should know which one you bought. At most once: a message is never duplicated, but it might be lost. At least once: it is never lost, but it might be delivered twice. Exactly once sounds perfect, but in practice it is at least once combined with idempotent handlers, which is the habit we met earlier.
+
+@image {"img":"tickets_out_of_order","board":true,"labels":[{"t":"cancel arrives before book","at":"cancel","pos":[4,10]},{"t":"order by key","at":"key","pos":[56,82]}]}
+Order matters too. A guest books a room and then cancels. If the cancel arrives before the booking, the system gets very confused. Queues usually guarantee order only within one partition, so you send all messages about one booking to the same partition, using the booking number as the key. Then each booking's story is told in order.
+## c26 | Timeouts, retry storms and circuit breakers
+
+@image {"img":"closed_restaurant","board":true,"labels":[{"t":"restaurant is full","at":"full","pos":[6,10]},{"t":"stop sending guests","at":"stop","pos":[56,82]}]}
+Here is a story about a hotel with a restaurant. One evening the kitchen is overwhelmed and every order takes ten minutes. The front desk keeps sending guests there, the guests wait, the corridor fills up, and soon the whole hotel is jammed, even guests who only wanted a room. One slow part has taken down everything.
+
+@bullets {"h":"Three defences","items":[{"t":"Timeouts","sub":"never wait forever","tone":"cy","at":"Timeouts"},{"t":"Retries with backoff and a limit","sub":"not a storm","tone":"amb","at":"Retries"},{"t":"Circuit breaker","sub":"stop calling a service that is failing","tone":"red","at":"breaker"}]}
+Three defences. Timeouts: never wait forever for another service. Decide how long is reasonable, and give up after that. Careful retries: with a delay and a limit, because if a thousand clients all retry at once, you create a retry storm that finishes off the service that was only struggling. And a circuit breaker, named after the one in your house. After several failures it trips open and stops calling the failing service for a while, returning a quick fallback instead, then carefully tries again later.
+
+@term {"title":"python: a tiny circuit breaker","lines":[{"cmd":"class Breaker:","at":"Breaker"},{"out":"    def call(self, fn):","at":"call"},{"out":"        if self.open and not self.cooled_down():","at":"open"},{"out":"            return fallback()          # fail fast","at":"fail"},{"out":"        try: r = fn(); self.failures = 0; return r","at":"try"},{"out":"        except Exception:","at":"except"},{"out":"            self.failures += 1; self.open = self.failures >= 5","at":"failures"}]}
+Here is the idea in code. If the breaker is open and has not cooled down, return the fallback immediately: fail fast. Otherwise try the call. A success resets the count. Five failures in a row open the breaker. That is how you stop one sick service from making the entire system sick.
+## c27 | Rate limiting
+
+@image {"img":"door_bouncer","board":true,"labels":[{"t":"10 guests per minute","at":"ten","pos":[6,10]},{"t":"please wait","at":"wait","pos":[58,82]}]}
+Even the best hotel needs a rule at the door. If one guest, or one buggy script, sends a thousand requests a second, everybody else suffers. A rate limiter says each person may make, say, ten requests a minute, and politely asks the rest to wait.
+
+@term {"title":"python: a token bucket","lines":[{"cmd":"class Bucket:","at":"Bucket"},{"out":"    def allow(self):","at":"allow"},{"out":"        self.refill()          # add tokens as time passes","at":"refill"},{"out":"        if self.tokens >= 1:","at":"tokens"},{"out":"            self.tokens -= 1; return True","at":"True"},{"out":"        return False           # reply 429: slow down","at":"False"}]}
+A popular way to do it is a token bucket. The bucket slowly refills with tokens. Each request takes one token. If the bucket is empty, you reply with status four twenty-nine, too many requests, and the client slows down. It protects your servers, your database, and your bill.
+
+## c28 | Security basics every design needs
+
+@bullets {"h":"Who are you, and what may you do?","items":[{"t":"Authentication","sub":"who are you? (the ID check)","tone":"cy","at":"Authentication"},{"t":"Authorization","sub":"what may you do? (the room key)","tone":"grn","at":"Authorization"},{"t":"Secrets","sub":"keys live in a vault, not in the code","tone":"red","at":"Secrets"}]}
+Security belongs in the design, not at the end. Authentication answers who are you: the ID check at the desk. Authorization answers what may you do: your key opens your room, not every room. Mixing these up causes some of the worst bugs. And secrets, such as database passwords and API keys, belong in a secrets manager, never in your code, and never pasted into a chat with an AI.
+
+@steps {"h":"Small habits, big protection","items":[{"t":"Least privilege: give only the access needed","at":"privilege"},{"t":"Encrypt in transit (HTTPS) and at rest","at":"Encrypt"},{"t":"Rotate keys and log who did what","at":"Rotate"}]}
+Give each service only the access it needs, called least privilege, so a leaked key does limited damage. Encrypt data in transit with HTTPS and at rest on the disk. Rotate keys, and keep an audit log of who did what. None of this is glamorous, and all of it shows up in the post-mortem when it is missing.
+## c29 | How many servers, and why
+
+@steps {"h":"Back-of-the-envelope: how many servers?","items":[{"t":"Estimate peak traffic (requests per second)","at":"peak"},{"t":"Measure what one server handles","at":"one"},{"t":"Divide, then add headroom","at":"headroom"},{"t":"Add spares for failures","at":"spares"}]}
+Now the question from the start. How many servers, and why? You do not need to be exact. You need to be reasonable, and to show your reasoning. Step one: estimate peak traffic in requests per second. Step two: find out what one server can handle, by measuring it, not guessing. Step three: divide, then add headroom, because you never want to run at the limit. Step four: add spares, so one failure does not take you down.
+
+@table {"h":"Worked example: Hotel Aurora's booking app","head":["Step","Number","Why"],"rows":[["Guests browsing at peak","20,000 in an hour","a busy festival weekend"],["Requests per guest","30 pages","search, photos, prices"],["Peak requests per second","about 170","20,000 x 30 / 3,600"],["One server handles","about 50","measured by a load test"],["Servers needed","4, plus 1 spare","170 / 50, rounded up, plus a failure"]],"at":["browsing","guest","peak","handles","needed"]}
+Let's try it for the hotel. On a festival weekend maybe twenty thousand guests browse in an hour. Each looks at about thirty pages. That is six hundred thousand requests in an hour, about a hundred and seventy a second. If a load test says one server handles about fifty, you need four, and I would run five, so one can fail. Those numbers are illustrative, but look at what happened: now you can walk to the infrastructure team and say why, instead of saying a hundred pods.
+
+@pointer {"h":"Bring these to your infra team","items":[{"t":"Expected peak requests per second","at":"Expected"},{"t":"Per-server capacity from a load test","at":"capacity"},{"t":"What happens if a zone goes down","at":"zone"},{"t":"Budget per month","at":"Budget"}],"sfx":{"Expected":"tick","capacity":"tick","zone":"tick","Budget":"tick"}}
+So before you ask for infrastructure, bring four things. Your expected peak traffic. The capacity of one server from a load test. What should happen if a whole zone goes down. And the monthly budget. With those, the infrastructure team becomes a partner, not a gatekeeper.
+
+## c30 | Autoscaling and the bill
+
+@image {"img":"festival_staff","board":true,"labels":[{"t":"hire extra staff on festival days","at":"festival","pos":[6,10]},{"t":"send them home after","at":"home","pos":[56,82]}]}
+Remember the hotel on a festival weekend? You do not keep forty clerks all year. You hire extra staff for the festival and send them home afterwards. Autoscaling does exactly that for servers: more when traffic rises, fewer when it falls.
+
+@bullets {"h":"Autoscaling needs three decisions","items":[{"t":"A signal","sub":"CPU, requests per second, queue length","tone":"cy","at":"signal"},{"t":"A floor and a ceiling","sub":"never below 2, never above 20","tone":"amb","at":"floor"},{"t":"A cool-down","sub":"so it does not flap up and down","tone":"grn","at":"cool"}]}
+But it needs three decisions from you. The signal to watch: CPU, requests per second, or the length of a queue. A floor and a ceiling, say never fewer than two servers, so there is always a spare, and never more than twenty, so a bug cannot send you a giant bill. And a cool-down, so it does not add and remove servers every minute. Cost is a design requirement just like speed. A system that survives a traffic spike by spending ten times your budget has not really survived.
+## c31 | Zones, regions and surviving a bad day
+
+@bullets {"h":"How far apart should your copies be?","items":[{"t":"One machine","sub":"dies, you are down","tone":"red","at":"machine"},{"t":"Several zones","sub":"separate buildings in one city","tone":"amb","at":"zones"},{"t":"Several regions","sub":"separate cities","tone":"grn","at":"regions"}]}
+Where you keep your copies matters. One machine: if it dies, you are down. Spread across several availability zones, which are separate buildings in the same city with their own power and network: a fire in one building does not stop the others. Spread across regions, separate cities: even a city-wide problem will not take you out. Each step costs more and is harder to build.
+
+@compare {"left":{"h":"Multi-zone","tone":"grn","items":["Easy and cheap","Handles one building failing","The right default"]},"right":{"h":"Multi-region","tone":"amb","items":["Handles a whole region failing","Data must sync across a long distance","Needs a real reason and a real budget"]},"at":["Multi","region"]}
+For most apps, multi-zone is the sensible default. Multi-region is worth it when an outage would be extremely costly or when you serve guests across the world. And remember the October outage: a problem in one region took many services down with it. If everything you depend on sits in one place, that place is your hidden single point of failure.
+## c32 | Observe, then recover
+
+@bullets {"h":"You cannot fix what you cannot see","items":[{"t":"Logs","sub":"what happened","tone":"cy","at":"Logs"},{"t":"Metrics","sub":"how much and how often","tone":"amb","at":"Metrics"},{"t":"Traces","sub":"where the time went","tone":"grn","at":"Traces"}]}
+You cannot fix what you cannot see. That is why systems report their own health: logs say what happened, metrics say how much and how often, and traces say where one request spent its time. We covered those in detail in our observability video, and the link is in the description.
+
+@compare {"left":{"h":"RPO: how much data can we lose?","tone":"amb","items":["Last backup was 1 hour ago","So we might lose 1 hour of bookings"]},"right":{"h":"RTO: how long can we be down?","tone":"red","items":["Practice the restore","Measure the minutes it really takes"]},"at":["RPO","RTO"]}
+Now the part I care about most. Things will break, so what matters is how fast you bring the app back. Two numbers describe it. RPO, the recovery point objective: how much data can you afford to lose? If your last backup was an hour ago, you could lose an hour of bookings. RTO, the recovery time objective: how long can you afford to be down?
+
+@steps {"h":"A recovery plan you have actually tried","items":[{"t":"Back up automatically","at":"Back"},{"t":"Test the restore, on a schedule","at":"restore"},{"t":"Keep a second copy in another zone","at":"zone"},{"t":"Write the runbook, practise the drill","at":"runbook"}]}
+A plan on paper is not a plan. Back up automatically. Then test the restore on a schedule, because a backup you have never restored is only a hope. Keep a second copy in another zone. Write a runbook, the step-by-step list for a bad day, and practise it like a fire drill. There is a famous story of a company whose engineers found that five different backup methods had all quietly failed, on the day they needed them. Do not be that company.
+
+## c33 | A worked example: a URL shortener in four minutes
+
+@steps {"h":"Design a URL shortener","items":[{"t":"Requirements: create a link, open a link","at":"Requirements"},{"t":"Estimate: reads far outnumber writes","at":"Estimate"},{"t":"Design: ID generator, database, cache","at":"Design"},{"t":"Failure and growth: what breaks first?","at":"Failure"}]}
+Let's use everything on a classic question: design a URL shortener. First, requirements. Users create a short link, and anyone can open it and get redirected. Second, estimates. Far more people open links than create them, maybe a hundred reads for each write. Third, the design. Fourth, what breaks first, and how it grows.
+
+@arch {"h":"The shortener","nodes":[{"id":"u","t":"Browser","x":10,"y":50,"w":240},{"id":"lb","t":"Load balancer","x":30,"y":50,"w":260,"tone":"amb"},{"id":"s","t":"Stateless app servers","x":54,"y":50,"w":320,"tone":"red"},{"id":"c","t":"Cache","sub":"hot links","x":80,"y":18,"w":260,"tone":"amb"},{"id":"d","t":"Database","sub":"code to URL","x":84,"y":82,"w":280}],"edges":[{"a":"u","b":"lb"},{"a":"lb","b":"s"},{"a":"s","b":"c"},{"a":"s","b":"d"}],"pulse":{"path":["u","lb","s","c"],"loop":true},"at":["Browser","balancer","servers","Cache","Database"]}
+The design is short. A browser asks for a short code. The load balancer hands it to a stateless app server. The server checks the cache for that code, and only on a miss asks the database for the long address. Because reads dominate, the cache does most of the work, and we can add read replicas later.
+
+@term {"title":"python: make a short code","lines":[{"cmd":"ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'","at":"ALPHABET"},{"cmd":"def encode(n):","at":"encode"},{"out":"    s = ''","at":"empty"},{"out":"    while n: n, r = divmod(n, 62); s = ALPHABET[r] + s","at":"divmod"},{"out":"    return s or '0'      # id 125 -> '21'","at":"return"}]}
+For the code itself, take a unique number from the database and write it in base sixty-two. Seven characters give you over three trillion links. And the failure question: what breaks first? The database under a hot link, so we cache it. A single database, so we add a replica. And a bad actor creating millions of links, so we rate-limit creation. You just used six ideas from this video in four minutes.
+## c34 | Design a hotel booking app
+
+@arch {"h":"Hotel Aurora, designed","nodes":[{"id":"u","t":"Guests","x":8,"y":50,"w":200},{"id":"c","t":"CDN","sub":"photos, files","x":24,"y":18,"w":220,"tone":"amb"},{"id":"lb","t":"Load balancer","x":28,"y":50,"w":260,"tone":"amb"},{"id":"s","t":"4-5 app servers","sub":"stateless","x":54,"y":50,"w":290,"tone":"red"},{"id":"ca","t":"Cache","sub":"room prices","x":54,"y":18,"w":240},{"id":"q","t":"Queue","sub":"emails, receipts","x":54,"y":84,"w":260,"tone":"grn"},{"id":"d","t":"Postgres","sub":"main + replica","x":86,"y":50,"w":260}],"edges":[{"a":"u","b":"c"},{"a":"u","b":"lb"},{"a":"lb","b":"s"},{"a":"s","b":"ca"},{"a":"s","b":"q"},{"a":"s","b":"d"}],"at":["CDN","balancer","servers","cache","queue","Postgres"]}
+Let's put it all together. Guests arrive through a CDN for photos and a load balancer for requests. Four or five stateless app servers do the work. A cache holds room prices. A queue handles emails and receipts. Postgres holds the bookings, with a replica for reads and failover. That is a complete, sensible design for a hotel, and every box has a reason you can now explain.
+
+@steps {"h":"The booking request, step by step","items":[{"t":"Check availability (cache, then database)","at":"availability"},{"t":"Start a transaction, take the room","at":"transaction"},{"t":"Charge the card with an idempotency key","at":"idempotency"},{"t":"Queue the confirmation email","at":"email"}]}
+Follow one booking. Check availability, from the cache first, then the database. Start a transaction and take the room. Charge the card using an idempotency key, so a retry never charges twice. Queue the confirmation email. And return to the guest straight away. Every idea from this video appears in that one request.
+
+## c35 | Talking to your infra team
+
+@chat {"h":"The better conversation","msgs":[{"who":"you","t":"Peak is about 170 requests a second. One pod handles 50. We want 5 across two zones.","at":"170"},{"who":"infra","t":"Sensible. Do you have a rollback and a restore test?","at":"rollback"}],"stamp":"NOW YOU CAN ANSWER"}
+So here is how that conversation goes now. You bring the numbers: about a hundred and seventy requests a second, fifty per pod, five pods across two zones. And the infrastructure engineer asks the right follow-up: do you have a rollback and a restore test? And you do. That is the whole difference between using AI to build something and understanding what you built.
+
+## c36 | Recap and what is next
+
+@steps {"h":"The whole video in six lines","items":[{"t":"One diagram: user, server, database","at":"diagram"},{"t":"Plan for breakage: stage, roll out slowly, roll back fast","at":"breakage"},{"t":"Scale out, keep servers stateless, cache the common answers","at":"cache"},{"t":"Pick the database by how you read and write","at":"database"},{"t":"Decouple with queues, protect with limits","at":"limits"},{"t":"Count servers with a reason, and practise recovery","at":"recovery"}]}
+So, the whole video in six lines. Every system is one diagram. Plan for breakage: stage, roll out slowly, roll back fast. Scale out, keep servers stateless, and cache common answers. Pick the database by how you read and write. Decouple with queues and protect with limits. And count your servers with a reason, and practise recovery.
+
+@title {"kicker":"NEXT VIDEOS","h":"We will build these *in a real codebase*","sub":"Which language should we use? Comment it below"}
+This video was the map. In the next videos, we will implement these ideas in a real codebase, step by step. And you decide the language. Comment which one you want, Python, Node, Go, Java, anything, and I will make the videos based on the top comments. The notes for this whole video are on GitHub, linked in the description and the pinned comment, so you never have to pause to write anything down. If this helped, subscribe, and I will see you in the next one.

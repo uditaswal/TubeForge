@@ -1,0 +1,84 @@
+{
+ "slug": "system-design-ai-era",
+ "title": "System Design for the AI Era: 37 Concepts, a Hotel and a Chai Shop (No Jargon)",
+ "brand": "ProtoTech",
+ "topic": "System design",
+ "script": "script.lf",
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "speaking_rate": 1.0,
+ "music": [
+  {
+   "file": "snoozy-beats-city-lights.mp3",
+   "licence": "CC BY 3.0 (operator-supplied, Audio Library listing)",
+   "credit": "Music: city lights by Snoozy Beats  https://soundcloud.com/snoozybeats\nLicense: Creative Commons — Attribution 3.0 Unported — CC BY 3.0\nFree Download / Stream: https://links.al/9my\nMusic promoted by Audio Library: https://links.al/youtube"
+  }
+ ],
+ "sfx_dir": "data/longform-tech/sfx",
+ "board_style": "Hand-drawn whiteboard marker illustration on a clean bright white board, confident black and deep-blue marker lines with one coral-red accent, friendly simple explainer sketch, generous empty margins on every side, landscape 3:2, crisp high-resolution lines. Absolutely no text, no letters, no numbers, no labels, no logos.",
+ "art": {
+  "hotel_desk": "A small hotel lobby seen from the front: a guest with a suitcase at the left, a front desk with a clerk and a bell in the centre, and a big open ledger book on a table at the right, arranged left to right.",
+  "kitchen_trial": "A restaurant scene: a chef holding a new dish at the left, a single table with two diners trying it in the middle, and a large empty dining hall with many tables at the right.",
+  "bigger_desk": "Two panels side by side: on the left one very large reception desk with one giant clerk and a tall pile of papers; on the right three small reception desks in a row, each with a clerk.",
+  "menu_board": "A small chai shop: a counter with a chai kettle and cups, a chalkboard-style menu board with price lines hanging on the wall at the left, and at the right a door to a back kitchen with a register book.",
+  "register_vs_cards": "Left: a thick hotel ledger book with ruled lines and columns. Right: a small wooden box of index cards with one card pulled out. Both arranged side by side.",
+  "ledger_index": "Left: a thick book with a long thin finger running line by line down a page. Right: the same book with a tabbed index at its back and a finger jumping straight to one page.",
+  "branch_hotels": "Three small hotel buildings: one large main hotel at the top centre with a key and a pen, two smaller branch hotels below, left and right, connected to the main one by dashed lines.",
+  "two_notebooks": "Left: a notebook lying open with a pen adding a new line at the bottom of a list. Right: a filing cabinet with several labelled drawers, one drawer pulled open.",
+  "one_building": "Left: one big building with many windows and a single door. Right: a short street of five small separate shops each with its own door and awning.",
+  "kitchen_tickets": "A restaurant kitchen pass: a waiter at the left clipping a paper order ticket onto a metal rail in the middle, a cook at the right reaching for the next ticket.",
+  "door_bouncer": "A friendly doorman at a hotel entrance holding a small hand-held counter, a queue of guests at the left, and a closed rope barrier with a tiny clock beside it at the right.",
+  "closed_restaurant": "A hotel corridor jammed with guests queueing in front of a restaurant door that has a small wait sign, while a reception desk at the left is empty.",
+  "two_kitchens": "Two identical kitchens side by side: the left one with a few diners eating and a small flame, the right one tidy, clean and waiting with an open door in between marked by an arrow.",
+  "festival_staff": "A hotel lobby during a festival: many extra clerks at the desk and colourful garlands at the left; at the right the same lobby quiet with just two clerks.",
+  "two_clerks_one_page": "Two clerks leaning over the same open ledger page from the left and right, each holding a pen, each about to write on the same line.",
+  "tickets_out_of_order": "A rail of paper order tickets where two tickets are in the wrong order, with a small curved arrow showing them being swapped back, and a numbered line below."
+ },
+ "description_extra": "Sound effects: operator-approved library. Music and AI-voice credits below. Narration: AI voice (Google Cloud Text-to-Speech, Chirp 3 HD). Illustrations were generated with AI where shown; diagrams, animation and code are made in code. Incidents and figures are sourced in the notes. The chat screens are our own illustrations, not real transcripts.",
+ "thumbnail": {
+  "line1": "SYSTEM",
+  "line2": "DESIGN",
+  "hero": "hotel_desk"
+ },
+ "youtube": {
+  "summary": "AI can write the code now, but you still decide how many servers you need and why. This is system design from zero, taught with a hotel and a chai shop: why systems break, how to ship safely, scaling, caching, databases, transactions, queues, rate limits, counting servers and recovering fast. Python examples throughout. Notes are on GitHub (link in the description).",
+  "learn": [
+   "The one diagram every system shares",
+   "Reliable, scalable, maintainable: the three goals and their trade-offs",
+   "Why systems break (hardware, software, people) and how to ship safely",
+   "Scaling out, stateless servers, load balancers, health checks",
+   "Caching, CDNs and cache stampedes",
+   "SQL vs NoSQL, transactions (ACID), indexes, replication, sharding",
+   "CAP theorem and eventual consistency, sagas",
+   "Queues, retries, idempotency, circuit breakers, rate limiting",
+   "Back-of-the-envelope capacity: how many servers, and why",
+   "Recovery: RPO, RTO, backups and zones vs regions"
+  ],
+  "notes": "The hotel, the chai shop and every number in the worked examples are illustrative. Real incidents and figures are listed with sources in the notes.",
+  "hashtags": [
+   "#systemdesign",
+   "#softwareengineering",
+   "#backend",
+   "#ai",
+   "#python"
+  ],
+  "tags": [
+   "system design",
+   "system design for beginners",
+   "system design interview",
+   "scalability",
+   "load balancer",
+   "caching",
+   "database",
+   "sql vs nosql",
+   "microservices",
+   "message queue",
+   "rate limiting",
+   "ai coding",
+   "backend engineering"
+  ]
+ },
+ "end_screen": 10,
+ "sfx_library": "curated",
+ "theme": "motion"
+}
