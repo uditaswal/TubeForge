@@ -1,0 +1,76 @@
+{
+ "quizzes": [
+  {
+   "at": "store that memory in a shared place",
+   "q": "Why should web servers be stateless?",
+   "a": [
+    "Any server can serve any request",
+    "It makes the code shorter",
+    "It removes the need for a database"
+   ],
+   "correct": 0,
+   "why": "If sessions live in a shared store, you can add or remove servers freely.",
+   "src": "Course notes 03-scaling"
+  },
+  {
+   "at": "completely or not at all",
+   "q": "What does the A in ACID promise?",
+   "a": [
+    "A transaction happens fully or not at all",
+    "Data is always available",
+    "Queries are always fast"
+   ],
+   "correct": 0,
+   "why": "Atomicity means no half-finished bookings.",
+   "src": "H\u00e4rder and Reuter, 1983"
+  },
+  {
+   "at": "ask the database for it at the same moment",
+   "q": "What is a cache stampede?",
+   "a": [
+    "Many requests refill an expired hot item at once",
+    "A cache that is too small",
+    "A cache that never expires"
+   ],
+   "correct": 0,
+   "why": "Let one request refill it, or spread out expiry times.",
+   "src": "Course notes 03-scaling"
+  },
+  {
+   "at": "returns the earlier result instead of charging again",
+   "q": "What does an idempotency key prevent?",
+   "a": [
+    "Charging twice when a request is retried",
+    "Slow queries",
+    "Unauthorised logins"
+   ],
+   "correct": 0,
+   "why": "The server remembers the key and returns the first result.",
+   "src": "Course notes 05-services-and-queues"
+  },
+  {
+   "at": "A bank usually picks consistency",
+   "q": "In a network partition, what does a bank usually prefer?",
+   "a": [
+    "Consistency over availability",
+    "Availability over consistency",
+    "Neither"
+   ],
+   "correct": 0,
+   "why": "A wrong balance costs more than a refused request.",
+   "src": "Gilbert and Lynch, 2002"
+  },
+  {
+   "at": "I would run five",
+   "q": "About 170 requests a second, 50 per server, one spare. How many servers?",
+   "a": [
+    "5",
+    "3",
+    "17"
+   ],
+   "correct": 0,
+   "why": "170 / 50 rounds up to 4, plus 1 spare.",
+   "src": "Worked example in the video (illustrative numbers)"
+  }
+ ]
+}
