@@ -6,7 +6,7 @@
  "script": "script.lf",
  "voice": "en-US-Chirp3-HD-Charon",
  "language": "en-US",
- "speaking_rate": 1.0,
+ "speaking_rate": 0.9,
  "music": [
   {
    "file": "snoozy-beats-city-lights.mp3",
