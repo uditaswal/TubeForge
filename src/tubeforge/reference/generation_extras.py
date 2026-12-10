@@ -1,5 +1,5 @@
 """Extra files shown under a generation's "Description & files" panel: description, tags, credits, thumbnail, captions,
-chapters, storyboard, research, audio with and without music, and the template/editing-style notes.
+chapters, storyboard, research, audio with and without music, template/editing-style notes, and study notes.
 
 Files are attached to an existing job as FINAL_READY artifacts under fixed logical names (no schema change), so the
 dashboard serves them through the normal artifact routes. Attaching never touches the final video, approvals or
@@ -14,6 +14,7 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+from zipfile import BadZipFile, ZipFile
 
 from tubeforge.db.repositories import Artifact
 from tubeforge.domain.states import JobState
@@ -30,6 +31,7 @@ KINDS: dict[str, tuple[str, str]] = {
     "storyboard_ai": ("AI storyboard", "image"),
     "storyboard": ("Contact sheet", "image"),
     "research": ("Research before the video", "text"),
+    "notes": ("Study notes (ZIP)", "download"),
     "audio_mix": ("Audio: voice + music", "audio"),
     "audio_voice": ("Audio: voice only (no music)", "audio"),
     "style_notes": ("Template & editing style", "text"),
@@ -121,6 +123,14 @@ def attach(runtime, job_id: str, files: dict[str, Path], artifact_root: Path, *,
         source = Path(source)
         if not source.is_file():
             raise FileNotFoundError(f"{name}: {source} is not a file")
+        if name == "notes":
+            if source.suffix.lower() != ".zip":
+                raise ValueError("notes: expected a .zip archive")
+            try:
+                with ZipFile(source):
+                    pass
+            except BadZipFile as exc:
+                raise ValueError("notes: expected a valid ZIP archive") from exc
         group = KINDS[name][1]
         suffix = ".mp3" if group == "audio" and source.suffix.lower() not in AUDIO_SUFFIXES else source.suffix.lower()
         target = artifact_root / job_id / f"{name}{suffix}"
