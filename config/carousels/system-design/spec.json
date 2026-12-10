@@ -1,0 +1,76 @@
+{
+  "slug": "system-design",
+  "title": "AI Picked 100 Pods. How Many Servers Do You Need?",
+  "brand": "ProtoTech",
+  "topic": "System Design",
+  "long_video": {
+    "title": "System Design for the AI Era: 37 Lessons, a Hotel and a Chai Shop (No Jargon)",
+    "url": "",
+    "note": "The full video and free GitHub study notes are in the description."
+  },
+  "short_video": {
+    "title": "AI Picked 100 Pods. Do You Know Why? System Design in 60 Seconds",
+    "url": ""
+  },
+  "slides": [
+    {
+      "kind": "cover",
+      "headline": "AI picked 100 pods.\nHow many do you need?",
+      "body": "Use a hotel and a chai shop to work out what your app actually needs."
+    },
+    {
+      "kind": "code",
+      "headline": "The one diagram",
+      "body": "User → App server → Database",
+      "source": "Hotel guest → front desk → booking ledger"
+    },
+    {
+      "kind": "compare",
+      "headline": "Scale out when one desk is overwhelmed",
+      "rows": [
+        ["Scale up", "One more powerful server"],
+        ["Scale out", "More servers share the work"]
+      ],
+      "body": "Open more front desks. A load balancer sends guests to desks that are open."
+    },
+    {
+      "kind": "stat",
+      "headline": "Cache answers people keep asking for",
+      "body": "A chai shop posts its prices on a board so customers can skip the register. When prices change, update the board."
+    },
+    {
+      "kind": "compare",
+      "headline": "SQL vs NoSQL: start with how you read",
+      "rows": [
+        ["Relational (SQL)", "Join rooms and bookings"],
+        ["Document (NoSQL)", "Fetch one guest profile"]
+      ],
+      "body": "Use related tables for records you often join. Documents fit when you usually fetch the whole record."
+    },
+    {
+      "kind": "stat",
+      "headline": "Book the last room once",
+      "body": "In one transaction, claim the room only if it’s still free and save the booking. Both changes commit together or neither does."
+    },
+    {
+      "kind": "stat",
+      "headline": "Use a queue for work that can wait",
+      "body": "Confirm the booking now. Put the confirmation email in a queue so a worker can send or retry it separately."
+    },
+    {
+      "kind": "bullets",
+      "headline": "Count servers from peak traffic",
+      "items": [
+        "Estimate peak requests per second.",
+        "Load-test how many requests one server handles at your latency target.",
+        "Divide peak traffic by that capacity and round up.",
+        "Add capacity for traffic spikes and server failures."
+      ]
+    },
+    {
+      "kind": "cta",
+      "headline": "Watch and get the notes",
+      "body": "Full video and free GitHub study notes. Check the link in the description."
+    }
+  ]
+}

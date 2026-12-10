@@ -21,3 +21,9 @@ Before planning a new video: read the last rows, pick a template/look that diffe
 | 2026-12-08 | mahabharat-krishna-yug | महाभारत सच में कब हुई थी? (documentary) | Long-form documentary (scripts/docu_make.py), 16:9 | painted stills + Ken Burns, place/stat cards, embers | `data/style-ledger/mahabharat-krishna-yug/frames.jpg` |
 | 2026-12-08 | ramayan-kab-hui | रामायण सच में कब हुई थी? (documentary) | Long-form documentary (scripts/docu_make.py), 16:9 | painted stills + zoom, chapters, no captions | `data/style-ledger/ramayan-kab-hui/frames.jpg` |
 | 2026-12-08 | laravel-go-rust | Laravel Didn't Leave PHP: Go and Rust (ProtoTech long-form) | Long-form tech explainer (scripts/longform_tech/make.py, longform_kit.html), 16:9, blueprint theme | blueprint grid, red pointer lists, hand-drawn architecture, multi-language code panes, City Lights | `data/style-ledger/laravel-go-rust/frames.jpg` |
+
+## Thumbnail templates
+
+| Slug | Template | Signature look |
+|---|---|---|
+| system-design-ai-era | [Split hero panel](../config/longform-tech/system-design/thumb.html) | White and coral question above an amber hotel desk and cyan server stack, with a tilted 37-concept stamp |

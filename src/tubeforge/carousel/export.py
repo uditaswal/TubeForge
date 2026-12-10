@@ -60,7 +60,7 @@ def captions(spec: dict) -> dict[str, str]:
     title_cta = f'Watch “{long["title"]}” and the Short “{short["title"]}” on {spec["brand"]}.'
     waiting = []
     if not long["url"]:
-        waiting.append(f"Full video: {WAITING.lower()}.")
+        waiting.append(f"{WAITING} for the full video.")
     if not short["url"]:
         waiting.append(f"Short: {WAITING.lower()}.")
     note = long["note"].strip()

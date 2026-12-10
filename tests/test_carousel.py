@@ -9,7 +9,7 @@ from tubeforge.carousel import build, captions, load_spec, render_html, validate
 from tubeforge.carousel.export import CAPTION_LIMITS, _x_length
 
 FIXTURES = Path(__file__).resolve().parents[1] / "config" / "carousels"
-SLUGS = ("laravel-go-rust", "observability-payment")
+SLUGS = ("laravel-go-rust", "observability-payment", "system-design")
 
 
 @pytest.fixture
@@ -26,7 +26,7 @@ def test_fixture_and_caption_limits(slug):
     for platform, value in copy.items():
         count = _x_length(value, ()) if platform == "x" else len(value)
         assert count <= CAPTION_LIMITS[platform]
-        assert "check the link in the description" in value
+        assert "Check the link in the description for the full video." in value
 
 
 def test_validation_errors(spec):
