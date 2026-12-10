@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>100 PODS? WHY?</title>
+<style>
+@font-face{font-family:Inter;src:url(Inter-Variable.ttf);font-weight:100 900}
+*{box-sizing:border-box;margin:0}
+:root{--red:#ff5d73;--cy:#2dd4bf;--bg:#080d19}
+html,body{width:1080px;height:1920px;overflow:hidden}
+html:has(.land),body.land{width:1280px;height:720px}
+body{position:relative;background:radial-gradient(ellipse at 50% 54%,#182645,var(--bg) 70%);color:#fff;font-family:Inter,system-ui,sans-serif}
+h1{position:absolute;z-index:1;top:202px;left:64px;right:64px;text-align:center;font-size:176px;font-weight:900;line-height:.92;letter-spacing:-.055em;text-shadow:0 7px 28px #000}
+h1 span{display:block;color:var(--red);white-space:nowrap}
+.hero{position:absolute;left:94px;right:94px;top:604px;height:842px;overflow:hidden;border:3px solid #37737e;border-radius:39px;background:radial-gradient(ellipse,#19394a,#10182b 76%);box-shadow:0 0 65px #2dd4bf27}
+.hero img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 37%}
+.brand{position:absolute;left:70px;bottom:220px;color:var(--cy);font:700 36px 'DejaVu Sans Mono',monospace;letter-spacing:.15em}
+.land h1{top:168px;left:51px;right:auto;width:590px;text-align:left;font-size:108px}
+.land .hero{left:668px;right:60px;top:64px;height:554px}
+.land .brand{left:55px;bottom:39px;font-size:26px}
+</style>
+</head>
+<body>
+<h1>100 PODS? <span>WHY?</span></h1>
+<div class="hero"><img src="art/hook.png" alt=""></div>
+<p class="brand">PROTOTECH</p>
+<script>if (location.hash === '#land') document.body.classList.add('land');</script>
+</body>
+</html>
