@@ -1,0 +1,21 @@
+{
+  "slug": "system-design-demo",
+  "title": "Design for Retries",
+  "brand": "ProtoTech",
+  "topic": "System Design",
+  "script": "script.lf",
+  "voice": "en-US-Chirp3-HD-Charon",
+  "language": "en-US",
+  "speaking_rate": 1.0,
+  "music": [
+    {
+      "file": "snoozy-beats-city-lights.mp3",
+      "licence": "CC BY 3.0 (operator-supplied, Audio Library listing)",
+      "credit": "Music: city lights by Snoozy Beats  https://soundcloud.com/snoozybeats\nLicense: Creative Commons — Attribution 3.0 Unported — CC BY 3.0\nFree Download / Stream: https://links.al/9my\nMusic promoted by Audio Library: https://links.al/youtube"
+    }
+  ],
+  "sfx_dir": "data/longform-tech/sfx",
+  "art": {},
+  "sfx_library": "curated",
+  "theme": "motion"
+}

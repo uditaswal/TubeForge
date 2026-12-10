@@ -278,7 +278,12 @@ def resolve_cues(beats: list[Beat], words: list[dict], windows: list[tuple[float
                 return [walk(x) for x in node]
             return node
 
-        params = walk(beat.params)
+        raw_params = beat.params
+        if beat.kind == "chat" and raw_params.get("stamp") and "at" in raw_params:
+            # Match message cues first so a repeated stamp word can match its later occurrence.
+            raw_params = {k: v for k, v in raw_params.items() if k != "at"}
+            raw_params["at"] = beat.params["at"]
+        params = walk(raw_params)
         for word, cue in (beat.params.get("sfx") or {}).items():
             if cue == "none":
                 continue

@@ -1,0 +1,18 @@
+## c00 | System design demo
+@title {"kicker":"SYSTEM DESIGN","h":"Design for *retries*","sub":"A report queue that can survive a duplicate request"}
+Suppose the network drops just after you submit a report. Can you retry without starting the report twice?
+
+@chat {"h":"Ask the AI for a design","msgs":[{"who":"you","t":"What happens if the client retries?","at":"question"},{"who":"ai","t":"Give each request an idempotency key.","at":"suggestion"}],"stamp":"CLAUDE SAID SO","at":"verdict"}
+Here is the question: what happens if the client retries? The suggestion is to give each request an idempotency key. That sounds like a verdict. We still need to test what happens when two requests arrive together.
+
+@steps {"h":"Make the retry safe","items":[{"t":"Send a key","sub":"Reuse it on every retry.","at":"send"},{"t":"Reserve the key","sub":"Use a unique constraint.","at":"reserve"},{"t":"Return the same job","sub":"Look up the job ID on a repeat.","at":"return"}]}
+First send a key with the request. Then reserve it with a unique constraint. On a duplicate, return the job you already created so both callers get the same answer.
+
+@arch {"h":"From request to report","nodes":[{"id":"api","t":"API","sub":"accepts a request key","x":16,"y":45,"tone":"cy","at":"API"},{"id":"queue","t":"Job store","sub":"holds pending work","x":50,"y":45,"at":"store"},{"id":"worker","t":"Worker","sub":"builds the report","x":84,"y":45,"tone":"amb","at":"worker"}],"edges":[{"a":"api","b":"queue","t":"write","at":"records"},{"a":"queue","b":"worker","t":"claim","at":"claims"}],"pulse":{"path":["api","queue","worker"],"at":"processes","loop":true}}
+The API accepts a request key. The job store records the pending report as a single row. The worker claims that row and processes the report outside the request. The API can reply as soon as the write succeeds.
+
+@code {"title":"reports.py","lang":"python","code":"def submit_report(request_key):\n    job = jobs.get_or_create(key=request_key)\n    return job.id","hl":[[2,"unique"],[3,"return"]]}
+In Python, the unique key belongs in the database. Create a row if it is missing, then return the ID from the winning row. A retry gives the caller that same ID.
+
+@compare {"left":{"h":"Synchronous","tone":"cy","items":["Wait for the report","Simple for short work"]},"right":{"h":"Queued","tone":"amb","items":["Return a job ID","Track progress separately"]},"at":["synchronous","queue"]}
+A synchronous request is simpler when the work is quick. A queue lets the caller leave while the report runs. You then need a way to look up progress and recover work after a failure.
