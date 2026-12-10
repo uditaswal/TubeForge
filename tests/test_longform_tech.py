@@ -216,3 +216,21 @@ def test_curated_sfx_is_seeded_rights_gated_and_optional(tmp_path):
     picks = {lf.curated_takes({"slug": f"v{i}"}, tmp_path, ["whoosh"])["whoosh"].name for i in range(12)}
     assert len(picks) > 1 and "song.wav" not in picks
     assert lf.curated_takes({"slug": "x"}, tmp_path / "nowhere", ["whoosh"]) == {}
+
+
+def test_story_map_ids_and_chapters_match_the_script():
+    """A typo in the running system map would silently leave a part dark for the rest of the film."""
+    import json
+    from pathlib import Path
+
+    from tubeforge.pipeline import longform_tech as lf
+
+    folder = Path(__file__).resolve().parents[1] / "config/longform-tech/system-design"
+    spec = json.loads((folder / "spec.json").read_text(encoding="utf-8"))
+    story = spec["story"]
+    ids = {node["id"] for node in story["map"]["nodes"]}
+    assert all(end in ids for edge in story["map"]["edges"] for end in edge)
+    chapters = {beat.chapter for beat in lf.parse_script(folder / spec["script"])}
+    assert set(story["chapters"]) == chapters - {"c00"}
+    for chapter in story["chapters"].values():
+        assert set(chapter.get("add", []) + chapter.get("focus", [])) <= ids

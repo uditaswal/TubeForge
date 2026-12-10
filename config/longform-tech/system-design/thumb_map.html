@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>System design: the whole picture | ProtoTech</title>
+<!-- Thumbnail variant B (docs/longform-reference-study.md): huge topic words over the finished system diagram.
+     Capture: scripts/longform_tech/thumb_html.py <this file> <out.png> -->
+<style>
+@font-face{font-family:Inter;src:url("../../../src/tubeforge/rendering/shorts/fonts/Inter-Variable.ttf");font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1280px;height:720px;overflow:hidden;background:#060a16;color:#fff;font-family:Inter,sans-serif}
+h1{position:absolute;left:0;right:0;top:22px;text-align:center;font-weight:900;font-size:132px;line-height:1;letter-spacing:-.03em;white-space:nowrap;color:#fbbf24}
+#map{position:absolute;left:22px;top:188px;width:1236px;height:451px}
+#map svg{width:1236px;height:451px;overflow:visible}
+#map text{font-size:44px;font-weight:850}
+p{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-weight:850;font-size:52px;letter-spacing:.01em}
+p b{color:#2dd4bf}
+</style>
+</head>
+<body>
+<h1>SYSTEM DESIGN</h1>
+<div id="map"></div>
+<p>from zero · <b>every box explained</b></p>
+<script src="../../../src/tubeforge/rendering/tech/story_map.js"></script>
+<script>
+// Fewer, larger boxes than the video map: it has to read at phone size.
+const N=(id,t,x,y,tone)=>({id,t,x,y,tone});
+const m=StoryMap.build({nodes:[
+  N('guests','Users',8,50),N('lb','Balancer',31,50,'amb'),N('app','Servers',54,50,'red'),
+  N('cache','Cache',79,13,'amb'),N('db','Database',79,50,'cy'),N('queue','Queue',79,87,'grn'),N('cdn','CDN',31,13,'blu'),N('limit','Limiter',31,87,'vio')],
+  edges:[['guests','cdn'],['guests','limit'],['limit','lb'],['lb','app'],['app','db'],['app','cache'],['app','queue']]});
+document.getElementById('map').append(m.svg);
+m.svg.querySelectorAll('rect').forEach(r=>{r.setAttribute('width',272);r.setAttribute('height',118);r.setAttribute('x',+r.getAttribute('x')-20);r.setAttribute('y',+r.getAttribute('y')-13);r.setAttribute('stroke-width',7)});
+m.draw({shown:new Set(m.ids),hot:new Set(['app']),pop:1},0.7);
+m.svg.querySelectorAll('text').forEach(t=>t.setAttribute('font-size',46));
+m.svg.querySelectorAll('line').forEach(l=>l.setAttribute('stroke-width',7));
+m.svg.querySelectorAll('circle').forEach(c=>c.setAttribute('r',11));
+</script>
+</body>
+</html>
