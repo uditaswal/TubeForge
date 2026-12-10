@@ -260,7 +260,7 @@ Here is retry with backoff in a few lines. Try, and if it fails with a temporary
 @bullets {"h":"What a queue can promise","items":[{"t":"At most once","sub":"never duplicated, might be lost","tone":"red","at":"most"},{"t":"At least once","sub":"never lost, might be duplicated","tone":"amb","at":"least"},{"t":"Exactly once","sub":"the dream; really at-least-once plus idempotency","tone":"grn","at":"Exactly"}]}
 Queues make promises, and you should know which one you bought. At most once: a message is never duplicated, but it might be lost. At least once: it is never lost, but it might be delivered twice. Exactly once sounds perfect, but in practice it is at least once combined with idempotent handlers, which is the habit we met earlier.
 
-@image {"img":"tickets_out_of_order","board":true,"labels":[{"t":"cancel arrives before book","at":"cancel","pos":[4,10]},{"t":"order by key","at":"key","pos":[56,82]}]}
+@steps {"h":"Keep one booking in order","items":[{"t":"Book (message 1)","at":"books"},{"t":"Cancel (message 2)","at":"cancel"},{"t":"Same key = same partition = same order","at":"key"}]}
 Order matters too. A guest books a room and then cancels. If the cancel arrives before the booking, the system gets very confused. Queues usually guarantee order only within one partition, so you send all messages about one booking to the same partition, using the booking number as the key. Then each booking's story is told in order.
 ## c26 | Timeouts, retry storms and circuit breakers
 

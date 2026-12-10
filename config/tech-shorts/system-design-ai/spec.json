@@ -2,7 +2,7 @@
  "slug": "system-design-ai",
  "title": "AI Picked 100 Pods. Do You Know Why? System Design in 60 Seconds",
  "source": {
-  "title": "ProtoTech long-form: System Design for the AI Era: 37 Concepts, a Hotel and a Chai Shop (No Jargon)",
+  "title": "ProtoTech long-form: System Design for the AI Era: 37 Lessons, a Hotel and a Chai Shop (No Jargon)",
   "channel": "ProtoTech",
   "evidence": "config/longform-tech/system-design/script.lf; the traffic numbers are an illustrative example"
  },
@@ -29,7 +29,7 @@
   "hotel": "A friendly hotel front desk with three clerks, a doorman pointing guests towards a free desk, and a big open ledger book on the counter, teal and coral accents on a dark navy background.",
   "count": "A simple whiteboard-style sum floating in glowing lines: a small server cube repeated four times plus one faded spare cube, with a teal arrow."
  },
- "description": "AI can write the code, but you still decide how many servers you need and why. A 60-second tour: load balancer, index, cache, and counting servers, with a hotel and a chai shop.\n\nFull video on this channel: System Design for the AI Era: 37 Concepts, a Hotel and a Chai Shop (No Jargon).\n\nThe hotel, the traffic and the server counts are illustrative examples.\n\nSynthetic narration: Google Cloud Text-to-Speech, Chirp 3 HD. Some pictures were AI-generated. Music: Pixabay (PoorArtistt), Pixabay Content License.\n",
+ "description": "AI can write the code, but you still decide how many servers you need and why. A 60-second tour: load balancer, index, cache, and counting servers, with a hotel and a chai shop.\n\nFull video on this channel: System Design for the AI Era: 37 Lessons, a Hotel and a Chai Shop (No Jargon).\n\nThe hotel, the traffic and the server counts are illustrative examples.\n\nSynthetic narration: Google Cloud Text-to-Speech, Chirp 3 HD. Some pictures were AI-generated. Music: Pixabay (PoorArtistt), Pixabay Content License.\n",
  "thumbnail_alt": "100 PODS?",
  "brand": "ProtoTech",
  "topic": "System design"
