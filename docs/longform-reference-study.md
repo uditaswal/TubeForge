@@ -68,12 +68,27 @@ green tick. Before/after pairs sit side by side. A tiny drawn scene (a phone rin
 | Route as a board (Zach) | The intro lights each of the five parts of the diagram as it is named. |
 | Open loops (both) | Each of the 38 chapter cards asks a problem question. These are on screen only; the narration is unchanged. |
 | Always moving (Zach) | Dots flow along every wire of the system map. |
-| Show what is coming (Arjay) | Upcoming items at 34% opacity, terminal rows visible before they are typed. |
+| Show what is coming (Arjay) | Upcoming diagram parts, table rows, pointer items, compare columns and terminal rows are faintly visible. **Not yet** bullet lists and step checklists: those still start from a bare heading. |
 | Readable on a phone | Larger type for lists, comparisons, steps, chat and diagrams; shorter scenes centred. |
 | Chat that moves | The first question types itself and the AI shows "thinking" dots before replying. |
 | Thumbnail B | `thumb_map.html`: huge topic words over the system diagram, for YouTube "Test & compare" against the current one. |
 
 Narration and voice are unchanged, so the change cost no paid calls. Videos without `story` in their spec look as before.
+
+## State of the render (11 Dec 2026)
+- All 101 scenes and 38 chapter cards checked as stills: no page errors, no overlapping boxes or clipped labels.
+- Full render **not finished**: 7 of 21 two-minute segments (14 of 40 minutes) when the 2-hour background limit stopped it,
+  about 15 minutes of work per segment. Finished segments are reused on the next run. Delete `segments/` after any kit change.
+- The 14-minute preview (new picture, the existing mix; scene times and effects are identical) decodes cleanly at -14.9 LUFS.
+- Same motion measure on those 14 minutes: 47% of half-seconds change (43% before); the longest still hold is 8 s in both.
+  So the gain is in what is on screen, not in how often it moves.
+
+Resume, from the worktree:
+```bash
+TMPDIR=$HOME/tmp PYTHONPATH=src nohup .venv-benchmark/bin/python scripts/longform_tech/make.py config/longform-tech/system-design \
+  data/longform-tech/system-design --stages frames,audio,mux,describe,quizzes \
+  --music-root /home/uditaswal/docker/tubeforge/tubeforge-dev/data/music >> data/longform-tech/system-design/render.log 2>&1 &
+```
 
 ## Not done: needs new narration (paid Chirp) or a decision
 1. **Spoken hook.** Proposed opening, about 450 characters: "Your AI just built the whole app. Three databases, a hundred
