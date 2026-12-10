@@ -107,7 +107,7 @@ def main() -> int:
         (work / "audio-report.json").write_text(json.dumps(report, indent=1, default=str), encoding="utf-8")
     if "mux" in stages and (work / "video.mp4").is_file() and (work / "master.wav").is_file():
         from tubeforge.media import finish
-        finish.mux(work / "video.mp4", work / "master.wav", work / "final.mp4")
+        finish.mux(work / "video.mp4", work / "master.wav", work / "final.mp4", seconds=3600)
         qa = lf.check_final(work / "final.mp4", expected_seconds=timeline["total"] if timeline else None)
         (work / "qa.json").write_text(json.dumps(qa, indent=1), encoding="utf-8")
         print("QA", qa["status"], "; ".join(f"{c['check']} {c['status']} ({c['detail']})" for c in qa["checks"]))
