@@ -1,0 +1,26 @@
+{
+ "jobs": [
+  {
+   "job_id": "999c34660d5641ff8791963096599715",
+   "files": {
+    "description": "data/longform-tech/system-design/description.txt",
+    "tags": "data/longform-tech/system-design/tags.txt",
+    "credits": "data/longform-tech/system-design/package/credits.txt",
+    "captions": "data/longform-tech/system-design/captions.srt",
+    "chapters": "data/longform-tech/system-design/chapters.txt",
+    "transcript": "config/longform-tech/system-design/script.lf",
+    "research": "data/longform-tech/system-design/package/research.md",
+    "storyboard_ai": "data/longform-tech/system-design/package/storyboard_ai.jpg",
+    "audio_mix": "data/longform-tech/system-design/package/audio_mix.mp3",
+    "audio_voice": "data/longform-tech/system-design/voice.wav",
+    "thumbnail": "data/longform-tech/system-design/thumbnail.png",
+    "style_notes": "data/longform-tech/system-design/package/style_notes.md",
+    "quizzes": "data/longform-tech/system-design/quizzes.md",
+    "quizzes_csv": "data/longform-tech/system-design/quizzes.csv",
+    "carousel_captions": "data/longform-tech/system-design/package/carousel-captions.txt",
+    "carousel_preview": "data/longform-tech/system-design/package/carousel-preview.png",
+    "notes": "data/longform-tech/system-design/package/system-design-notes.zip"
+   }
+  }
+ ]
+}

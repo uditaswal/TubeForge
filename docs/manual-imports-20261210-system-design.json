@@ -1,0 +1,11 @@
+{
+ "videos": [
+  {
+   "path": "data/longform-tech/system-design/final.mp4",
+   "title": "System Design for the AI Era: 37 Lessons, a Hotel and a Chai Shop (No Jargon)",
+   "language": "en",
+   "description_file": "data/longform-tech/system-design/description.txt",
+   "notes": "ProtoTech long-form, 10 Dec 2026. 40:01, 1920x1080, 39 chapters, Chirp 3 HD Charon voice (rate 0.9), 15 Codex whiteboard images, City Lights (Snoozy Beats, CC BY 3.0), curated SFX. QA PASS (-14.87 LUFS, TP -2.23); sampled frames inspected. Unpublished. Fill GITHUB_NOTES_LINK_TO_ADD in the description and pinned comment before posting."
+  }
+ ]
+}
