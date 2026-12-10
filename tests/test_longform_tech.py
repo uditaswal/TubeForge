@@ -42,6 +42,60 @@ def test_find_cue_matches_prefix_after_index():
     assert lf.find_cue(words, "traces", 0) is None
 
 
+def test_chat_and_steps_resolve_nested_cues_and_independent_stamp(tmp_path):
+    script = tmp_path / "scenes.lf"
+    script.write_text(
+        '## c00 | Demo\n'
+        '@chat {"h":"Chat","at":"design","msgs":[{"who":"you","t":"Question","at":"design"},'
+        '{"who":"ai","t":"Answer","at":"reply"}],"stamp":"CLAUDE SAID SO"}\n'
+        'Design, reply, then design.\n\n'
+        '@steps {"h":"Steps","items":[{"t":"Measure","sub":"First","at":"measure"},'
+        '{"t":"Test","at":"test"},{"t":"Review","at":"missing"}]}\nMeasure, then test.\n',
+        encoding="utf-8",
+    )
+    beats = lf.parse_script(script)
+    assert [beat.kind for beat in beats] == ["chat", "steps"]
+    assert beats[0].params["msgs"][0]["at"] == "design"
+    words = [
+        {"b": beat, "w": word, "s": start, "e": start + 0.2}
+        for beat, word, start in [
+            (0, "Design,", 10.5), (0, "reply,", 11.5), (0, "design.", 12.5),
+            (1, "Measure,", 14.25), (1, "test.", 15.25),
+        ]
+    ]
+    scenes, _ = lf.resolve_cues(beats, words, [(10, 14), (14, 17)])
+    assert scenes[0]["p"] == {
+        "h": "Chat", "stamp": "CLAUDE SAID SO", "_t": 2.5,
+        "msgs": [
+            {"who": "you", "t": "Question", "_t": 0.5},
+            {"who": "ai", "t": "Answer", "_t": 1.5},
+        ],
+    }
+    assert scenes[1]["p"] == {
+        "h": "Steps",
+        "items": [
+            {"t": "Measure", "sub": "First", "_t": 0.25},
+            {"t": "Test", "_t": 1.25},
+            {"t": "Review", "_t": None},
+        ],
+    }
+
+
+def test_system_design_demo_builds_motion_timeline():
+    import numpy as np
+
+    folder = SCRIPT.parents[1] / "system-design-demo"
+    spec = json.loads((folder / "spec.json").read_text(encoding="utf-8"))
+    beats = lf.parse_script(folder / spec["script"])
+    placed = [{"beat": beat.index, "start": i + 0.5} for i, beat in enumerate(beats)]
+    voice = np.zeros(48000 * len(beats), dtype=np.float32)
+    timeline = lf.build_timeline(beats, voice, placed, [], spec)
+    assert timeline["theme"] == "motion"
+    assert not spec["art"]
+    assert [scene["kind"] for scene in timeline["scenes"]] == ["title", "chat", "steps", "arch", "code", "compare"]
+    assert timeline["scenes"][4]["p"]["lang"] == "python"
+
+
 KNOWN_SFX = {"tap", "error", "sms", "whoosh", "thud", "low", "click", "key", "tick", "rise",
              "tear", "shred", "alert", "crack", "fizz", "soft"}
 

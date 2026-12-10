@@ -64,6 +64,17 @@ shot (scrolling real screenshot with credit), phone, noise, span, waterfall, ana
 options reveal/path/pulse/q/token/broken/async), pct (p50/p95/p99/avg), explode, redact, mockui (tiles/suite/workflow, always labelled
 "illustrative mock · not the real product UI"), timeline2.
 
+- `chat`: a mock conversation labelled “illustrative mock - not a real transcript.” Each message takes `who` (`you` or `ai`), `t` and optional `at`.
+  The optional `stamp` takes its cue from the scene's top-level `at`, which is resolved after the message cues. Without a matched cue it lands after the last message.
+  `@chat {"h":"Ask for the trade-off","msgs":[{"who":"you","t":"Can we queue it?","at":"queue"},{"who":"ai","t":"Only if retries are safe.","at":"retries"}],"stamp":"CLAUDE SAID SO","at":"verdict"}`
+- `steps`: each `items` entry takes `t`, optional `sub` and optional `at`. Its number and text appear on the cue, then the check mark draws.
+- spec `"theme": "motion"`: near-black navy with a drifting aurora, dot grid and network, teal accents and amber board tape.
+  The six-scene, art-free demo uses the regular still renderer.
+
+```bash
+scripts/with_disk_tmp.sh env PYTHONPATH=src ../Youtube_Video_Producer/.venv-benchmark/bin/python scripts/longform_tech/dry_run.py config/longform-tech/system-design-demo artifacts/system-design-demo
+```
+
 New in the Laravel video (Codex wrote arch/langs/bench/quote and the theme, then reviewed):
 - `arch`: a whiteboard architecture diagram that draws itself. It has nodes, edges and groups, and a pulse travelling along a path. Boxes widen to fit their text.
 - `langs`: the same task in one to four languages, side by side. It has a logo plus file bar and line-by-line typing, and the font size fits the pane.
