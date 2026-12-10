@@ -634,6 +634,12 @@ if(tags?.available){
 if(data.credits){const c=section('Credits',copyBtn('Copy credits',()=>data.credits));c.append(el('pre','dt-text',data.credits));root.append(c)}
 const media=el('div','dt-grid');const thumb=by('thumbnail');if(thumb){const t=section('Thumbnail',link('Open','/api/jobs/'+job.id+'/artifacts/thumbnail',true),link('Download',thumb.download_url));const img=el('img');img.src=thumb.url;img.alt='Thumbnail for '+data.title;img.loading='lazy';t.append(img,pathRow(thumb));media.append(t)}const vid=by('final')||by('preview');if(vid){const v=section(vid.label+(vid.size_bytes?' ('+size(vid.size_bytes)+')':''),link('Download',vid.download_url));v.append(pathRow(vid));media.append(v)}if(media.children.length)root.append(media);
 const audios=items.filter(i=>i.group==='audio');if(audios.length){const a=section('Audio');const g=el('div','dt-grid');for(const it of audios){const box=el('div');box.append(el('div','sub',it.label+(it.size_bytes?' · '+size(it.size_bytes):'')));const au=el('audio');au.controls=true;au.preload='none';au.src=it.url;au.setAttribute('aria-label',it.label);const bx=el('div','dt-btns');bx.append(link('Download',it.download_url));box.append(au,bx);g.append(box)}a.append(g);root.append(a)}
+for(const it of items.filter(i=>i.group==='download')){
+  const card=section(it.available?it.label+' ('+size(it.size_bytes)+')':it.label,
+    it.available?link('Download '+it.label,it.download_url):null);
+  if(!it.available)card.append(el('p','sub','File unavailable on the server.'));
+  root.append(card);
+}
 for(const it of items.filter(i=>i.group==='text'&&i.name!=='tags'&&i.text!=null)){const det=el('details','dt-sec');const sm=el('summary',null,it.label);det.append(sm);const bx=el('div','dt-btns');bx.style.margin='6px 0';bx.append(copyBtn('Copy',()=>it.text),link('Download',it.download_url));det.append(bx,el('pre','dt-text',it.text||'(empty file)'));if(it.name==='research'||it.name==='style_notes')det.open=it.name==='style_notes';root.append(det)}
 const pics=items.filter(i=>i.group==='image'&&i.name!=='thumbnail');for(const it of pics){const det=el('details','dt-sec');det.append(el('summary',null,it.label));const img=el('img');img.alt=it.label+' for '+data.title;img.loading='lazy';img.src=it.url;const bx=el('div','dt-btns');bx.style.margin='6px 0';bx.append(link('Open full size',it.url,true),link('Download',it.download_url));det.append(bx,img);root.append(det)}
 if(data.missing&&data.missing.length)root.append(el('p','sub dt-missing','Not attached yet: '+data.missing.join(', ')+'.'))}
@@ -2616,7 +2622,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ".mp4": "video/mp4", ".png": "image/png", ".jpg": "image/jpeg",
             ".jpeg": "image/jpeg", ".wav": "audio/wav", ".mp3": "audio/mpeg", ".m4a": "audio/mp4",
             ".srt": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".md": "text/plain; charset=utf-8",
-            ".vtt": "text/vtt; charset=utf-8",
+            ".vtt": "text/vtt; charset=utf-8", ".zip": "application/zip",
         }.get(path.suffix.lower(), "application/json")
         filename = f"{job_id[:12]}-{artifact.name}{path.suffix.lower()}" if download else None
         return FileResponse(path, media_type=media_type, filename=filename)

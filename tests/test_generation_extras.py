@@ -1,6 +1,10 @@
+import io
 import json
 import shutil
 import subprocess
+import sys
+from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 
@@ -68,6 +72,84 @@ def test_details_lists_files_with_locations_and_inline_text(env):
     assert research["text"].startswith("# Research") and research["scp"].startswith("scp ")
     assert data["credits"] == "Music: X (CC BY 4.0)"
     assert "Description" in data["missing"] and "Research before the video" not in data["missing"]
+
+
+def test_pack_notes_is_reproducible_and_preserves_study_files(tmp_path):
+    from scripts.system_design.pack_notes import NOTES_ROOT
+
+    script = NOTES_ROOT.parents[1] / "scripts" / "system_design" / "pack_notes.py"
+    first, second = tmp_path / "first.zip", tmp_path / "second.zip"
+    for output in (first, second):
+        subprocess.run([sys.executable, str(script), str(output)], cwd=tmp_path, check=True)
+    assert first.read_bytes() == second.read_bytes()
+    expected = sorted(path.relative_to(NOTES_ROOT).as_posix() for path in
+                      [*NOTES_ROOT.glob("*.md"), *NOTES_ROOT.glob("code/*.py")])
+    with ZipFile(first) as archive:
+        assert archive.namelist() == expected
+        assert "00-start-here.md" in expected
+        assert "code/capacity.py" in expected
+        for name in expected:
+            assert archive.read(name) == (NOTES_ROOT / name).read_bytes()
+
+
+def test_notes_manifest_and_authenticated_download(env):
+    from fastapi.testclient import TestClient
+
+    from scripts.attach_generation_files import main as attach_files
+    from scripts.system_design.pack_notes import pack_notes
+    from tubeforge.api.app import create_app
+    from tubeforge.core.config import AppConfig, AuthConfig, DatabaseConfig, Settings
+
+    _, job_id, tmp = env
+    source = tmp / "study-notes.zip"
+    pack_notes(source)
+    manifest = tmp / "manifest.json"
+    manifest.write_text(json.dumps({"jobs": [{"job_id": job_id[:12], "files": {"notes": source.name}}]}))
+    database_url = f"sqlite:///{tmp / 'db.sqlite'}"
+    args = [str(manifest), "--db", database_url, "--artifact-root", str(tmp / "artifacts"),
+            "--base", str(tmp), "--no-backup"]
+    assert attach_files(args) == 0
+    assert (tmp / "artifacts" / job_id / "notes.zip").read_bytes() == source.read_bytes()
+
+    settings = Settings(app=AppConfig(name="TubeForge test", environment="test"), auth=AuthConfig(enabled=True),
+                        database=DatabaseConfig(url=database_url))
+    settings.pipeline.voice.artifact_root = tmp / "artifacts"
+    with TestClient(create_app(settings), follow_redirects=False) as client:
+        url = f"/api/jobs/{job_id}/artifacts/notes?download=1"
+        assert client.get(url).status_code == 401
+        client.app.state.runtime.auth.create_admin("operator", "local-notes-test-passphrase")
+        assert client.post("/login", json={"username": "operator", "password": "local-notes-test-passphrase"}).status_code == 200
+        response = client.get(f"/api/jobs/{job_id}/details")
+        assert response.status_code == 200
+        details = response.json()
+        notes = next(item for item in details["items"] if item["name"] == "notes")
+        assert notes["group"] == "download" and notes["available"]
+        assert notes["size_bytes"] == source.stat().st_size
+        assert "text" not in notes and notes["label"] not in details["missing"]
+        assert notes["download_url"] == url
+        response = client.get(url)
+        assert response.status_code == 200
+        assert response.headers["content-type"] == "application/zip"
+        assert response.headers["content-disposition"] == f'attachment; filename="{job_id[:12]}-notes.zip"'
+        assert response.content == source.read_bytes()
+        with ZipFile(io.BytesIO(response.content)) as archive:
+            assert archive.testzip() is None
+        Path(tmp / "artifacts" / job_id / "notes.zip").unlink()
+        details = client.get(f"/api/jobs/{job_id}/details").json()
+        assert not next(item for item in details["items"] if item["name"] == "notes")["available"]
+        assert client.get(url).status_code == 410
+
+
+@pytest.mark.parametrize(("name", "message"), [
+    ("notes.txt", r"expected a \.zip"),
+    ("notes.zip", "expected a valid ZIP"),
+])
+def test_attach_notes_rejects_non_zip(env, name, message):
+    runtime, job_id, tmp = env
+    source = tmp / name
+    source.write_text("Study notes")
+    with pytest.raises(ValueError, match=message):
+        gx.attach(runtime, job_id, {"notes": source}, tmp / "artifacts", dry_run=True)
 
 
 @pytest.mark.parametrize(("raw", "text", "count", "characters", "omitted", "summary"), [

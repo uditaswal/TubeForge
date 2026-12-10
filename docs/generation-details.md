@@ -14,6 +14,7 @@ Every finished video in **Generations** has a **Description & files** button. It
 | Timestamps / chapters | `chapters` | Taken from the description's chapter block when not given |
 | Timed script | `transcript` | The script the narration was read from |
 | Research before the video | `research` | The research notes / sources read before writing |
+| Study notes (ZIP) | `notes` | Downloadable bundle of Markdown chapters and runnable examples |
 | Template & editing style | `style_notes` | See the style ledger below |
 | Style screenshots, AI storyboard, contact sheet | `style_frames`, `storyboard_ai`, `storyboard` | Images, open full size |
 
@@ -73,6 +74,21 @@ PYTHONPATH=src $P scripts/attach_generation_files.py docs/generation-files/<mani
 
 A video not yet in Generations is imported first with `scripts/import_videos.py` (docs/importing-videos.md).
 The dashboard reads the database per request: no restart needed for new attachments.
+
+### Attach the system design study notes
+
+Run `python3 scripts/system_design/pack_notes.py data/system-design-notes.zip` from the study notes worktree.
+The archive opens at `00-start-here.md` and keeps the relative chapter and `code/` links intact. The packer
+includes the chapter Markdown files and Python examples in sorted order with fixed ZIP metadata.
+
+From the dashboard checkout, use the attachment commands above with a manifest like this, substituting the
+finished generation's job ID and the absolute path to the ZIP.
+
+```json
+{"jobs": [{"job_id": "your_job_id", "files": {"notes": "/path/to/system-design-notes.zip"}}]}
+```
+
+After attaching, open **Generations → Description & files → Download Study notes (ZIP)**.
 
 ### Documentary captions
 
