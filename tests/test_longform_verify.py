@@ -59,3 +59,22 @@ def test_a_promised_duration_must_match_the_chapter(tmp_path):
     timeline = {"total": 72.0, "chapters": [{"title": "A shortener in four minutes", "t": 0.0}]}
     assert "lasts 1.2 minutes" in verify.check_timed(beats, timeline)[0]
     assert verify.check_timed(beats, {**timeline, "total": 230.0}) == []
+
+
+def test_an_old_segment_is_never_reused_after_a_change(tmp_path, monkeypatch):
+    from tubeforge.rendering.tech import frames
+    made = []
+
+    def fake_render(page, timeline, out, **kwargs):
+        made.append(out.name)
+        out.write_bytes(b"x")
+    monkeypatch.setattr(frames, "render_frames", fake_render)
+    monkeypatch.setattr(frames.subprocess, "run", lambda cmd, **kw: Path(cmd[-1]).write_bytes(b"x"))
+    page = tmp_path / "kit.html"
+    page.write_text("one")
+    for _ in range(2):
+        frames.render_frames_resumable(page, {"total": 10.0}, tmp_path / "video.mp4")
+    assert len(made) == 1, "unchanged inputs resume"
+    page.write_text("two")
+    frames.render_frames_resumable(page, {"total": 10.0}, tmp_path / "video.mp4")
+    assert len(made) == 2, "a changed page must be drawn again"

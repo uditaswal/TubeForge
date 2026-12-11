@@ -193,7 +193,7 @@ def token_bucket(s):
     assert [b.allow(), b.allow(), b.allow()] == [True, True, False]
 
 
-@proof("46ecf541a7")
+@proof("fee520d29d", "46ecf541a7")
 def short_code(s):
     encode = s.run()["encode"]
     assert (encode(125), encode(0)) == ("21", "0") and 62 ** 7 > 3e12
@@ -205,7 +205,7 @@ def short_code(s):
 CHAI = [2] * 99 + [20]                       # 99 customers wait 2 minutes, one waits 20 (as narrated)
 
 
-@proof("d69026d2b9", "b46369e03f")
+@proof("65e447f8b2", "d69026d2b9", "b46369e03f")
 def chai_chart(s):
     ordered, mean = sorted(CHAI), statistics.mean(CHAI)
     real = {"Average": mean, "P50": ordered[49], "P95": ordered[94], "slowest": ordered[-1]}
@@ -214,6 +214,9 @@ def chai_chart(s):
         assert abs(row["v"] - real[key]) < 0.05, f"chart says {row['n']} = {row['v']}; the data gives {real[key]:.2f}"
     if "two and a half" in s.said:
         assert abs(mean - 2.5) < 0.15, f"the voice says the average is two and a half minutes; it is {mean:.2f}"
+    else:
+        s.says("a little over two minutes")
+        assert 2 < mean < 2.35
 
 
 @proof("fa02cdb1de", "ef2237c095")

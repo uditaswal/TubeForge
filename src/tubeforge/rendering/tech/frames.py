@@ -5,6 +5,7 @@ folder that is removed afterwards (AGENTS.md, process hygiene).
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import html
 import shutil
@@ -81,6 +82,15 @@ def render_frames_resumable(page: Path, timeline: dict, out_mp4: Path, *, segmen
     folder = out_mp4.parent / "segments"
     folder.mkdir(exist_ok=True)
     total = timeline["total"]
+    # a finished segment is only good for the same timeline, page and picture settings; anything else is rendered again
+    drawn = hashlib.sha256(json.dumps([timeline, segment, {k: v for k, v in kwargs.items() if isinstance(v, (int, float, str))}], sort_keys=True).encode())
+    for source in [page, *sorted(page.parent.glob("*.js")), *sorted(page.parent.glob("art/*.png"))]:
+        drawn.update(source.read_bytes())
+    stamp = folder / "inputs.sha256"
+    if not stamp.is_file() or stamp.read_text() != drawn.hexdigest():
+        for stale in folder.glob("seg_*.mp4"):
+            stale.unlink()
+        stamp.write_text(drawn.hexdigest())
     bounds = [float(b) for b in range(0, int(total), int(segment))] + [total]
     parts, frames_done = [], 0
     for k, (a, b) in enumerate(zip(bounds, bounds[1:])):
