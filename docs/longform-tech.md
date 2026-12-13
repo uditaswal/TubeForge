@@ -198,3 +198,6 @@ edit makes the proof stale; the failure message prints the new hash. Rules:
 audio faults. So before a video is reported as ready, also read the narration once against each scene trying to disprove it, listen
 to the voice where figures are spoken, and say what was not checked. Videos made before this gate (observability, Laravel) have no
 proofs and are refused until they get them.
+
+## Fixing a mispronounced word (14 Dec 2026)
+Chirp rejects `custom_pronunciations`, so change the spelling. Operator-approved: AI → "A I". On a finished video run `scripts/longform_tech/respell.py` (re-voices only chunks containing the word, stretches each to the old length, keeps the picture; `--borrow-chunk` splices a good take when a sentence-initial word keeps failing), then `make.py --stages audio,mux`. Originals are kept as `voice.before-<word>.wav` / `final.before-<word>.mp4`. For new scripts write the approved spelling in the script text.
