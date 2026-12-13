@@ -54,7 +54,8 @@
    "Back-of-the-envelope capacity: how many servers, and why",
    "Recovery: RPO, RTO, backups and zones vs regions"
   ],
-  "notes": "The hotel, the chai shop and every number in the worked examples are illustrative. Real incidents and figures are listed with sources in the notes.",
+  "notes": "The hotel, the chai shop and every number in the worked examples are illustrative. Real incidents and figures are listed with sources in the notes.\n\nThe observability video mentioned in this video: https://youtu.be/lBTQKO8C4mw",
+  "links": [{"promise": "observability video", "url": "https://youtu.be/lBTQKO8C4mw"}],
   "hashtags": [
    "#systemdesign",
    "#softwareengineering",
