@@ -2642,7 +2642,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         parts = path.parts
         relative = Path(*parts[parts.index("data") + 1:]) if "data" in parts else Path(path.name)
         shared = runtime_values.shared()
-        host_path = str(Path(str(shared.value("dashboard.host_data_path", "/home/uditaswal/docker/tubeforge/tubeforge-dev/data"))) / relative)
+        host_path = str(Path(str(shared.value("dashboard.host_data_path", "/home/uditaswal/docker/projects/tubeforge/tubeforge-dev/data"))) / relative)
         target = str(shared.value("dashboard.ssh_target", "ua"))
         return {"host_path": host_path, "scp": f"scp {shlex.quote(target)}:{shlex.quote(host_path)} ."}
 

@@ -5,7 +5,7 @@ import numpy as np
 sys.path.insert(0, "src")
 from tubeforge.media import mix, dramatic_cue as dc
 W = Path("/home/uditaswal/tmp/v4"); SFX = W/"sfx"
-M = Path("/home/uditaswal/docker/tubeforge/tubeforge-dev/data/music/mahabharata-intake")
+M = Path("/home/uditaswal/docker/projects/tubeforge/tubeforge-dev/data/music/mahabharata-intake")
 meta = json.load(open(W/"voice.json")); rate = meta["rate"]; st = meta["starts"]; dur = meta["dur"]; VE = meta.get("voice_end", dur-3.2)
 v = np.load(W/"voice.npy"); n = len(v)
 def load(p, ss=0.0, t=None):

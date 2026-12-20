@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 sys.path.insert(0, "src")
 from tubeforge.media import voice
-root = Path("/home/uditaswal/docker/tubeforge/Youtube_Video_Producer")
+root = Path("/home/uditaswal/docker/projects/tubeforge/Youtube_Video_Producer")
 tts = voice.kokoro_tts(root/"models/kokoro-v1.0.int8.onnx", root/"models/voices-v1.0.bin", speed=1.05, lang="hi")
 lines = [
  "मार्क्स का स्ट्रेस तुम्हारी प्रेप खा रहा है, और गीता का एक श्लोक रास्ता दिखाता है।",
