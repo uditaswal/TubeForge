@@ -1,0 +1,11 @@
+{
+ "videos": [
+  {
+   "path": "data/series/mahabharata/ep10/final.mp4",
+   "title": "महाभारत कथा भाग 10: वंश बचाने का पुराना क्षत्रिय नियम क्या था?",
+   "language": "hi",
+   "description_file": "data/series/mahabharata/ep10/package/description.txt",
+   "notes": "Series pipeline, 2026-12-21: episode 10. Source: K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections CIV-CV (104-105, opening). Section CIV: Parashurama and the Kshatriya widows, the Dirghatamas and Vali episode (Anga, Vanga, Kalinga, Pundra, Suhma). Section CV opening: Bhishma proposes inviting a Brahmana; Satyavati begins her account. King Vali is the Vali of the Anga-Vanga line in that text. The sage's later teachings and the intimate details of the episode are deliberately not told.. Unpublished review copy; QA gates are technical only, not a listening review."
+  }
+ ]
+}

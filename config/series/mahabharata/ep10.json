@@ -1,0 +1,147 @@
+{
+  "series": "mahabharata",
+  "episode": 10,
+  "title": "वंश बचाने का पुराना क्षत्रिय नियम क्या था?",
+  "source": "K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), sections CIV-CV (104-105, opening). Section CIV: Parashurama and the Kshatriya widows, the Dirghatamas and Vali episode (Anga, Vanga, Kalinga, Pundra, Suhma). Section CV opening: Bhishma proposes inviting a Brahmana; Satyavati begins her account. King Vali is the Vali of the Anga-Vanga line in that text. The sage's later teachings and the intimate details of the episode are deliberately not told.",
+  "thumbnail": {
+    "headline_devanagari": "पुराना नियम",
+    "headline_roman": "Purana niyam",
+    "still_id": "s2"
+  },
+  "lines": [
+    "भीष्म ने सत्य नहीं छोड़ा, पर वंश बचाने का रास्ता बताया, और वह रास्ता क्षत्रियों के सबसे बड़े संकट से निकला था।",
+    "पुराने समय में जमदग्नि के पुत्र परशुराम ने क्रोध में आकर इक्कीस बार क्षत्रियों का संहार किया।",
+    "तब धरती क्षत्रियों से खाली हो गई, और क्षत्राणियों ने वेद जानने वाले ब्राह्मणों से संतान पाई।",
+    "वेदों में कहा गया है कि ऐसी संतान उसी की मानी जाती है, जिसने उस स्त्री से विवाह किया था।",
+    "ये स्त्रियाँ इच्छा से नहीं, धर्म की भावना से ब्राह्मणों के पास गई थीं, और इसी से क्षत्रिय वंश फिर खड़ा हुआ।",
+    "फिर भीष्म ने ऋषि दीर्घतमा की कथा सुनाई, जिनके आशीर्वाद से राजा बलि के पाँच पुत्र हुए।",
+    "भीष्म बोले, माता, किसी योग्य ब्राह्मण को धन देकर बुलाइए, और वे विचित्रवीर्य की रानियों से संतान दें।",
+    "सत्यवती ने मुस्कुराकर कहा, उपाय मैं बताती हूँ, और उन्होंने अपने बीते जीवन का एक रहस्य खोला। वह क्या था? नेक्स्ट पार्ट में देखें।"
+  ],
+  "captions": [
+    [
+      "Bhishm ne satya nahi|chhoda, par vansh",
+      "bachane ka rasta bataya,|aur woh rasta",
+      "kshatriyon ke sabse bade|sankat se nikla tha."
+    ],
+    [
+      "Purane samay mein|Jamadagni ke putra",
+      "Parshuram ne krodh mein|aakar ikkis baar",
+      "kshatriyon ka sanhar|kiya."
+    ],
+    [
+      "Tab dharti kshatriyon se|khali ho gayi, aur",
+      "kshatraniyon ne Ved|jaanne wale brahmanon se",
+      "santan payi."
+    ],
+    [
+      "Vedon mein kaha gaya hai|ki aisi santan usi ki",
+      "maani jaati hai, jisne|us stri se vivah",
+      "kiya tha."
+    ],
+    [
+      "Ye striyan ichha se|nahi, dharm ki bhavna se",
+      "brahmanon ke paas gayi|thin, aur isi se",
+      "kshatriya vansh phir|khada hua."
+    ],
+    [
+      "Phir Bhishm ne rishi|Dirghatama ki katha",
+      "sunayi, jinke aashirwad|se raja Bali ke paanch",
+      "putra hue."
+    ],
+    [
+      "Bhishm bole, mata, kisi|yogya brahman ko dhan",
+      "dekar bulaiye, aur ve|Vichitravirya ki raniyon",
+      "se santan den."
+    ],
+    [
+      "Satyavati ne muskurakar|kaha, upay main batati",
+      "hoon, aur unhone apne|beete jeevan ka ek",
+      "rahasya khola. Woh kya|tha?",
+      "Next part mein dekhe."
+    ]
+  ],
+  "stills": [
+    {
+      "id": "s1",
+      "lines": [
+        0
+      ],
+      "prompt": "{bhishma} standing alone in a dim palace hall at night, one oil lamp flickering, {satyavati} a small figure in the background, a heavy thoughtful silence, wide shot"
+    },
+    {
+      "id": "s2",
+      "lines": [
+        1
+      ],
+      "prompt": "{parashurama} on a war chariot at the head of a storm of arrows, his great axe raised high, a blazing red sky behind him, fierce and monumental, tall vertical 9:16 portrait composition"
+    },
+    {
+      "id": "s3",
+      "lines": [
+        2
+      ],
+      "prompt": "a vast empty battlefield at dawn, broken chariots and fallen banners, a few Kshatriya women in white sarees standing in quiet grief at the edge of the field, mist rising, sorrowful and still"
+    },
+    {
+      "id": "s4",
+      "lines": [
+        3,
+        4
+      ],
+      "prompt": "learned Vedic brahmins in white dhotis with sacred threads seated around a sacred fire, a dignified Kshatriya queen in a white saree with folded hands beside them, solemn and respectful, warm lamp light, no romantic gesture"
+    },
+    {
+      "id": "s5",
+      "lines": [
+        5
+      ],
+      "prompt": "an old blind sage with a long white beard and matted hair seated on a log raft drifting on the river Ganga, a king standing on the bank with folded hands welcoming him, soft golden morning light, ancient and serene"
+    },
+    {
+      "id": "s6",
+      "lines": [
+        6
+      ],
+      "prompt": "{bhishma} speaking gently to {satyavati} in a palace courtyard, one hand lifted in counsel, {ambika} and {ambalika} in white standing quietly behind, evening light, serious and respectful"
+    },
+    {
+      "id": "s7",
+      "lines": [
+        7
+      ],
+      "prompt": "{satyavati} smiling softly and looking toward a distant river with a small wooden boat, a faint misty glow of a long-ago memory around her, thoughtful and mysterious, tall vertical 9:16 portrait composition"
+    }
+  ],
+  "music": {
+    "bed": {
+      "licensed": "nu-flute"
+    },
+    "climax": {
+      "licensed": "big-drumming"
+    },
+    "end_theme": {
+      "licensed": "the-curtain-rises"
+    }
+  },
+  "cues": [
+    {
+      "line": 0,
+      "kind": "silence"
+    },
+    {
+      "line": 1,
+      "kind": "boom"
+    },
+    {
+      "line": 4,
+      "kind": "bell"
+    },
+    {
+      "line": 7,
+      "kind": "riser"
+    }
+  ],
+  "voice": "hi-IN-Chirp3-HD-Enceladus",
+  "words": 157
+}

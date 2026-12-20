@@ -27,3 +27,4 @@ Before planning a new video: read the last rows, pick a template/look that diffe
 | Slug | Template | Signature look |
 |---|---|---|
 | system-design-ai-era | [Split hero panel](../config/longform-tech/system-design/thumb.html) | White and coral question above an amber hotel desk and cyan server stack, with a tilted 37-concept stamp |
+| 2026-12-21 | mahabharata-ep10 | Mahabharat Katha 10 | Series Shorts 9:16 | painted stills + parallax, Roman captions, MacLeod bed | `data/style-ledger/mahabharata-ep10/frames.jpg` |

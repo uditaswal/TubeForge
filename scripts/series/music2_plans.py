@@ -147,4 +147,17 @@ PLANS = {
         'hits': [{'track': STOMP, 'at': 'L6', 'db': -7, 'why': 'I cannot renounce truth (impact cue)'}],
         'sting': None,
     },
+    10: {
+        'summary': "A Discovery Hit pulse holds the unresolved stake from the last Short. Drums with a Stomp hit carry Parashurama's anger and the destruction of the Kshatriyas, Nu Flute the grief of the widows and the Vedic rule, "
+                   "bansuri the dharma of the old practice, the Dirghatamas story and Bhishma's proposal, and the closing question about Satyavati's secret rides a Discovery Hit loop.",
+        'segments': [
+            {'id': 'a', 'role': 'the unresolved stake', 'track': DH, 'loop': True, 'start': '0', 'end': 'L1+0.3', 'gain_db': -4, 'fade_in': 1.0},
+            {'id': 'b', 'role': "Parashurama's anger", 'track': DRUM, 'src': 40, 'hpf': 140, 'start': 'L1-0.7', 'end': 'L2+0.3', 'gain_db': -3},
+            {'id': 'c', 'role': 'the widows and the Vedic rule', 'track': NU, 'src': 17.2, 'start': 'L2-0.7', 'end': 'L4+0.3', 'gain_db': 0},
+            {'id': 'd', 'role': 'dharma, Dirghatamas and the proposal', 'track': BANSURI, 'src': 90, 'start': 'L4-0.7', 'end': 'L7+0.3', 'gain_db': 0},
+            {'id': 'e', 'role': "Satyavati's secret: the question", 'track': DH, 'loop': True, 'start': 'L7-0.7', 'end': 'D', 'gain_db': -2, 'fade_in': 1.0, 'fade_out': 0.4},
+        ],
+        'hits': [{'track': STOMP, 'at': 'L1', 'db': -7, 'why': 'Parashurama destroys the Kshatriyas (boom cue)'}],
+        'sting': None,
+    },
 }
