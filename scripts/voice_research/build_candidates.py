@@ -72,7 +72,7 @@ def piper():
 
     from piper import PiperVoice
 
-    model = PiperVoice.load("/home/uditaswal/tmp/piper/hi_IN-rohan-medium.onnx")
+    model = PiperVoice.load(str(Path.home()/"tmp"/"piper/hi_IN-rohan-medium.onnx"))
 
     def speak(line):
         with tempfile.TemporaryFile() as target:

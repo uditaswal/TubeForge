@@ -120,7 +120,7 @@ suite and they write only to their own output directories.
 ## Experiments
 
 `viral_proof/` holds one-off proof renders for named videos. They are not
-reusable as-is: most paths are hard-coded to `/home/uditaswal/...`, several read
+reusable as-is: they write scratch files under `~/tmp`, several read
 folders under `data/proofs/` (see [data protection](../docs/data-protection.md)),
 and the Google and Gemini steps are **paid**. Copy an idea from them into a
 reusable script only after it has been reviewed.
@@ -175,3 +175,5 @@ fixture. No AI-generated or same-model word marks count as independent review.
 production scripts. Neither should be invoked merely to validate repository
 cleanup. Their output under `autonomous_logs/` and `.codex-overnight/` is
 local-only.
+
+**Paths.** Never write a literal `/home/<user>/...` path in code or config. Derive repository paths from the file (`Path(__file__).resolve().parents[N]`), per-user scratch from `Path.home()`, and give containers relative mounts plus env vars (compose sets `TUBEFORGE_HOST_DATA_PATH` from `${PWD}`). `tests/test_no_hardcoded_paths.py` enforces this for `src/`, `scripts/`, `config/` and top-level config files.

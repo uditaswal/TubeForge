@@ -296,7 +296,7 @@ DEFINITIONS: tuple[Definition, ...] = (
                "text", lambda s: "ProtoTech", 1, 24),
     Definition("dashboard.host_data_path", "Dashboard", "Folder of the data directory on the server",
                "Used to show the full server path of a video (and an scp command) in the video window, because the dashboard runs in a container that sees the data folder as /app/data. "
-               "Set it to the host path of this checkout's data folder.", "text", lambda s: "/home/uditaswal/docker/projects/tubeforge/tubeforge-dev/data", 1, 300),
+               "Normally set automatically: compose passes this checkout's data folder as TUBEFORGE_HOST_DATA_PATH. Override it only if the dashboard shows the wrong path.", "text", lambda s: os.environ.get("TUBEFORGE_HOST_DATA_PATH") or "data", 1, 300),
     Definition("dashboard.ssh_target", "Dashboard", "SSH login shown in the scp command",
                "The part before the colon in the scp command shown under a video, for example user@server or an SSH config alias.", "text", lambda s: "ua", 1, 120),
     Definition("google_tts.enabled", "Google voice (paid, optional)", "Use the Google voice for kahani Shorts",

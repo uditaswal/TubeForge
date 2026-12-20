@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 sys.path.insert(0, "src")
 from tubeforge.media import mix, dramatic_cue as dc, voice as _v
-g = Path("/home/uditaswal/tmp/gita"); bgm = Path("/home/uditaswal/tmp/bgm")
+g = (Path.home()/"tmp"/"gita"); bgm = (Path.home()/"tmp"/"bgm")
 meta = json.load(open(g/"voice.json")); rate = meta["rate"]; v = np.load(g/"voice.npy")
 def load(path, rate):
     r = subprocess.run(["ffmpeg","-v","error","-i",str(path),"-ac","1","-ar",str(rate),"-f","f32le","-"],capture_output=True,check=True)

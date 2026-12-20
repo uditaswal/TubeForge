@@ -2,7 +2,7 @@
 hard cuts, slow push inside every shot. Writes cuts.json (cut times and kinds) for the sound design."""
 import json, subprocess
 from pathlib import Path
-W = Path("/home/uditaswal/tmp/v2"); S = Path("/home/uditaswal/tmp/stills2")
+W = (Path.home()/"tmp"/"v2"); S = (Path.home()/"tmp"/"stills2")
 meta = json.load(open(W/"voice.json")); st = meta["starts"]; total = meta["dur"]; ends = st[1:] + [total]
 imgs = ["01","02","03","04","05","06","07","07"]
 # crop windows as (x, y, s): top-left corner and width fraction (height uses the same fraction, so 9:16 is kept); s >= 0.6 keeps detail

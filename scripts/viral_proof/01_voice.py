@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 sys.path.insert(0, "src")
 from tubeforge.media import voice
-root = Path("/home/uditaswal/docker/projects/tubeforge/Youtube_Video_Producer")
+root = (Path(__file__).resolve().parents[2])
 tts = voice.kokoro_tts(root/"models/kokoro-v1.0.int8.onnx", root/"models/voices-v1.0.bin", speed=1.05, lang="hi")
 lines = [
  "मार्क्स का स्ट्रेस तुम्हारी प्रेप खा रहा है, और गीता का एक श्लोक रास्ता दिखाता है।",
@@ -20,5 +20,5 @@ rate = out[0][1]; parts=[]; starts=[]; pos=0.0
 for s,_ in out:
     starts.append(round(pos,2)); parts.append(s); parts.append(np.zeros(int(gap*rate),dtype=np.float32)); pos += len(s)/rate+gap
 v=np.concatenate(parts)
-np.save("/home/uditaswal/tmp/gita/voice.npy", v); json.dump({"rate":rate,"starts":starts,"dur":len(v)/rate}, open("/home/uditaswal/tmp/gita/voice.json","w"))
+np.save(str(Path.home()/"tmp"/"gita/voice.npy"), v); json.dump({"rate":rate,"starts":starts,"dur":len(v)/rate}, open(str(Path.home()/"tmp"/"gita/voice.json"),"w"))
 print("total", round(len(v)/rate,1), starts)

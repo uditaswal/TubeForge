@@ -1,6 +1,6 @@
 import json, subprocess
 from pathlib import Path
-g=Path("/home/uditaswal/tmp/gita"); S=Path("/home/uditaswal/tmp/stills")
+g=(Path.home()/"tmp"/"gita"); S=(Path.home()/"tmp"/"stills")
 meta=json.load(open(g/"voice.json")); st=meta["starts"]; total=meta["dur"]
 ends=st[1:]+[total]
 imgs=["01-night-desk.png","01-krishna-and-arjun.png","02-blank-scorecard.png","04-arjun-closeup.png","03-dawn-planner.png","02-student-rank-list.png"]

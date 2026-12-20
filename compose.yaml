@@ -46,6 +46,8 @@ services:
       # Scratch files (downloads, audio, renders) go to the data disk, not a RAM-backed /tmp.
       TMPDIR: /app/data/tmp
       TUBEFORGE_CONFIG: /app/config/production.yaml
+      # Host path of ./data, so the dashboard can show it. Derived from where compose runs, never hardcoded.
+      TUBEFORGE_HOST_DATA_PATH: ${PWD}/data
       PYTHONPATH: /app/src
       TUBEFORGE_PIPER_SERVER_URL: http://piper-tts:5000
       TUBEFORGE_ACCOUNT_ENCRYPTION_KEY: ${TUBEFORGE_ACCOUNT_ENCRYPTION_KEY:-}

@@ -1,7 +1,7 @@
 """v2 step 3: still-per-beat video (no particle overlay), phrase captions timed by length, muxed with the mastered audio."""
 import json, subprocess
 from pathlib import Path
-W = Path("/home/uditaswal/tmp/v2"); S = Path("/home/uditaswal/tmp/stills2")
+W = (Path.home()/"tmp"/"v2"); S = (Path.home()/"tmp"/"stills2")
 meta = json.load(open(W/"voice.json")); st = meta["starts"]; total = meta["dur"]; ends = st[1:] + [total]
 imgs = ["01","02","03","04","05","06","07","07"]
 mot = ["in","in","in","in","in","in","in","out"]

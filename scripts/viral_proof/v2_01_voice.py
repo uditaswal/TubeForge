@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 sys.path.insert(0, "src")
 from tubeforge.media import voice
-W = Path("/home/uditaswal/tmp/v2"); root = Path("/home/uditaswal/docker/projects/tubeforge/Youtube_Video_Producer")
+W = (Path.home()/"tmp"/"v2"); root = (Path(__file__).resolve().parents[2])
 lines = json.load(open(W/"script.json"))["lines"]
 GAPS = [0.80, 0.40, 0.40, 0.45, 0.35, 0.55, 0.50, 0.0]   # longer pause after the hook question and the reveal
 tts = voice.kokoro_tts(root/"models/kokoro-v1.0.int8.onnx", root/"models/voices-v1.0.bin", speed=0.97, lang="hi")

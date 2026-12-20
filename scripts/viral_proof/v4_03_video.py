@@ -14,7 +14,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--script", type=Path, help="Original v4 narration JSON with its lines array")
 parser.add_argument("--model", type=Path, help="Installed multilingual faster-whisper directory")
 args = parser.parse_args()
-W = Path("/home/uditaswal/tmp/v4"); S = Path("/home/uditaswal/docker/projects/tubeforge/Youtube_Video_Producer/data/proofs/shantanu_v4/stills")
+W = (Path.home()/"tmp"/"v4"); S = (Path(__file__).resolve().parents[2]/"data/proofs/shantanu_v4/stills")
 meta = json.load(open(W/"voice.json")); st = meta["starts"]; total = meta["dur"]; ends = st[1:] + [total]
 imgs = ["01","02","03","04","05","06","07","07"]
 # crop windows as (x, y, s): top-left corner and width fraction (height uses the same fraction, so 9:16 is kept); s >= 0.6 keeps detail
