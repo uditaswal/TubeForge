@@ -35,6 +35,50 @@ def make_requests(stills, bible):
     return result
 
 
+def check_continuity(stills, bible) -> list[dict[str, str]]:
+    """Flag setting-vs-prop continuity mismatches before spending image credits."""
+    rules = bible.get('continuity_rules', [])
+    if not rules:
+        return []
+    requests = make_requests(stills, bible)
+    issues: list[dict[str, str]] = []
+    for still, req in zip(stills, requests, strict=True):
+        scene_lower = still['prompt'].casefold()
+        prompt_lower = req.prompt.casefold()
+        for rule in rules:
+            setting_hit = next((kw for kw in rule.get('setting_keywords', []) if kw.casefold() in scene_lower), None)
+            if not setting_hit:
+                continue
+            forbidden_hit = next((term for term in rule.get('forbidden_terms', []) if term.casefold() in prompt_lower), None)
+            if forbidden_hit:
+                issues.append({
+                    'still_id': still['id'],
+                    'rule_id': str(rule.get('id', 'continuity')),
+                    'setting': setting_hit,
+                    'forbidden': forbidden_hit,
+                    'message': str(rule.get('message', f'Forbidden term {forbidden_hit!r} in {setting_hit!r} scene')),
+                })
+    return issues
+
+
+def reference_images_for(still: dict, bible: dict, root: Path = ROOT) -> dict[str, Path]:
+    """Return existing canonical character reference sheets for tokens used in a still prompt."""
+    ref_dir_raw = bible.get('reference_images_dir')
+    if not ref_dir_raw:
+        return {}
+    ref_dir = Path(ref_dir_raw)
+    if not ref_dir.is_absolute():
+        ref_dir = root / ref_dir
+    found: dict[str, Path] = {}
+    for token in dict.fromkeys(TOKEN.findall(still.get('prompt', ''))):
+        for ext in ('.png', '.jpg', '.jpeg', '.webp'):
+            candidate = ref_dir / f'{token}{ext}'
+            if candidate.is_file():
+                found[token] = candidate
+                break
+    return found
+
+
 def catalog_hit(catalog, request):
     # A plan must not create a database, journal, or library directories.
     index = catalog.root / 'index.sqlite3'
@@ -66,11 +110,18 @@ def main():
     parser.add_argument('episode')
     parser.add_argument('--yes', action='store_true')
     parser.add_argument('--max-images', type=int, default=0)
+    parser.add_argument('--strict-continuity', action='store_true', help='refuse to run if continuity rules flag any still')
     args = parser.parse_args()
     if args.max_images < 0:
         parser.error('--max-images must be nonnegative')
     ep = load_episode(args.episode)
-    requests = make_requests(ep.data['stills'], json.loads(BIBLE.read_text(encoding='utf-8')))
+    bible = json.loads(BIBLE.read_text(encoding='utf-8'))
+    issues = check_continuity(ep.data['stills'], bible)
+    for issue in issues:
+        print(f"CONTINUITY WARN [{issue['still_id']}] ({issue['rule_id']}): {issue['message']}", flush=True)
+    if issues and args.strict_continuity:
+        raise SystemExit(f'Refusing: {len(issues)} continuity issue(s) found.')
+    requests = make_requests(ep.data['stills'], bible)
     catalog = ImageCatalog()
     folder = ep.directory / 'stills'
     plan = plan_requests(requests, folder, catalog)

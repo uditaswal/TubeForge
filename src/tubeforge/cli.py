@@ -27,7 +27,12 @@ def main() -> None:
     reference = commands.add_parser("import-reference", help="import a local read-only reference bundle")
     reference.add_argument("--folder", required=True)
     reference.add_argument("--title", required=True)
+    video = commands.add_parser("video", help="scaffold, validate, render, or QA videos via the shared CLI pipeline")
+    video.add_argument("video_args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    if args.command == "video":
+        from scripts.video_cli import main as video_main
+        raise SystemExit(video_main(args.video_args))
     if args.command == "create-admin":
         from tubeforge.core.config import load_settings
         from tubeforge.core.runtime import create_runtime

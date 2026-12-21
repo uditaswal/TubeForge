@@ -80,3 +80,11 @@ before a destination draft is prepared.
   disclosure and rights evidence. Delivery uses a separately approved post
   and destination. Edits that change the reviewed identity need fresh approval.
   [Workflow gates](operations/api-workflow.md) · [Clip review](clips.md#clip-rights-review-on-the-migration-branch)
+
+## Fast Context Map (for AI Agents & New Contributors)
+
+- **Create / validate / QA videos without the dashboard:** [Video Creation Guide](VIDEO_CREATION_GUIDE.md) (`scripts/video_cli.py` or `python -m tubeforge.cli video ...`).
+- **Source layout (`src/tubeforge/`):** `api/` (FastAPI dashboard + UI), `pipeline/` (orchestrator, `registry.py`, exact-fit, batch/series), `media/` (shared voice, Whisper word timing, mix, two-pass mastering, finish), `rendering/` (`shorts/`, `kahani/`, `illustrated/`), `providers/` (`content/`, `voice/google_tts.py`, `media/`), `clips/` (isolated package-boundary engine), `workers/` & `publishing_worker/` & `scheduling/` (background daemons), `reference/` (`manual_import.py`).
+- **Large files (>50 KB — search with line ranges rather than full reads):** `src/tubeforge/api/app.py`, `src/tubeforge/pipeline/orchestrator.py`, `src/tubeforge/db/repositories.py`.
+- **Runtime `data/` layout (gitignored):** `data/tubeforge.db` (SQLite), `data/backups/` (DB backups; tidy loose `.db.bak-*` with `scripts/cleanup_backups.py`), `data/artifacts/<job_id>/` (dashboard bundles), `data/series/<name>/epNN/` (CLI series episodes), `data/series/<name>/characters/` (canonical character reference sheets), `data/music/` (licensed + intake audio), `data/logs/` (rotating JSON logs).
+- **Historical docs:** Closed phase plans, preflights, and old handoffs live in `docs/archive/` so `docs/` stays focused on live guides.

@@ -100,8 +100,40 @@ def load_episode(path: str | Path, *, catalog: Path = CATALOG, licensed_root: Pa
             x, y, size = crop
             if size <= 0 or x < 0 or y < 0 or x + size > 1 or y + size > 1:
                 raise ValueError('crop window must fit within the still')
+        clip_ref = still.get('video_clip')
+        if clip_ref is not None:
+            if not isinstance(clip_ref, str) or not clip_ref.strip() or Path(clip_ref).is_absolute() or '..' in Path(clip_ref).parts:
+                raise ValueError(f'still {still["id"]} video_clip must be a safe relative path inside the episode folder')
     if covered != set(range(len(lines))):
         raise ValueError(f'every line needs a still; uncovered: {sorted(set(range(len(lines))) - covered)}')
+    overlays = data.get('overlays', [])
+    if not isinstance(overlays, list):
+        raise ValueError('overlays must be a list')
+    for overlay in overlays:
+        if (not isinstance(overlay, dict)
+                or type(overlay.get('line')) is not int
+                or not 0 <= overlay['line'] < len(lines)
+                or overlay.get('kind') not in ('citation', 'term_card', 'lineage', 'callout')
+                or not isinstance(overlay.get('title'), str)
+                or not 0 < len(overlay['title'].strip()) <= 48):
+            raise ValueError('overlay needs valid line, kind (citation|term_card|lineage|callout), and title (1-48 chars)')
+        sub = overlay.get('subtitle')
+        if sub is not None and (not isinstance(sub, str) or len(sub.strip()) > 56):
+            raise ValueError('overlay subtitle must be a string of at most 56 chars')
+    directions = data.get('voice_directions', [])
+    if not isinstance(directions, list):
+        raise ValueError('voice_directions must be a list')
+    for direction in directions:
+        if (not isinstance(direction, dict)
+                or type(direction.get('line')) is not int
+                or not 0 <= direction['line'] < len(lines)):
+            raise ValueError('voice_direction needs a valid zero-based line index')
+        if 'style' in direction and (not isinstance(direction['style'], str) or not 0 < len(direction['style'].strip()) <= 300):
+            raise ValueError('voice_direction style must be 1-300 chars')
+        if 'rate' in direction and (type(direction['rate']) not in (int, float) or not 0.5 <= float(direction['rate']) <= 2.0):
+            raise ValueError('voice_direction rate must be between 0.5 and 2.0')
+        if 'pause_after_s' in direction and (type(direction['pause_after_s']) not in (int, float) or not 0.0 <= float(direction['pause_after_s']) <= 4.0):
+            raise ValueError('voice_direction pause_after_s must be between 0.0 and 4.0')
     thumb = data.get('thumbnail', {})
     if not isinstance(thumb, dict) or thumb.get('still_id') not in ids or any(not isinstance(thumb.get(k), str) or not thumb[k].strip() for k in ('headline_devanagari', 'headline_roman')):
         raise ValueError('thumbnail needs both headlines and an existing still_id')

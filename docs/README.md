@@ -4,6 +4,8 @@ Start with the [project README](../readme.md). Current operational guides are li
 
 - [Set up and operate TubeForge](SETUP.md)
 - [Architecture overview and diagrams](ARCHITECTURE.md)
+- [Video Creation Guide (CLI, Dashboard & Google AI Pro workflow)](VIDEO_CREATION_GUIDE.md)
+- [Archived historical plans, preflights & handoffs](archive/)
 - [Runner deployment and integrations](architecture-integrations.md)
 - [Licensing and attribution](licensing.md) and [moving to another machine](migration-notes.md)
 - [Content skills contract](content-skills-contract.md)

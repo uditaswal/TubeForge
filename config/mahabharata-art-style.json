@@ -7,12 +7,34 @@
   "text",
   "watermarks"
  ],
+ "reference_images_dir": "data/series/mahabharata/characters",
+ "continuity_rules": [
+  {
+   "id": "no-oar-in-palace",
+   "setting_keywords": [
+    "palace",
+    "courtyard",
+    "court",
+    "throne",
+    "sabha",
+    "hall"
+   ],
+   "forbidden_terms": [
+    "wooden oar",
+    "boat oar",
+    "paddle",
+    "tied for rowing"
+   ],
+   "message": "River/rowing props should not appear inside royal palace settings; use {satyavati_queen} instead of {satyavati}."
+  }
+ ],
  "characters": {
   "shantanu": "King Shantanu of the Kuru dynasty: a dignified Indian king in his forties, broad shoulders, dark wavy shoulder-length hair, neatly trimmed black beard, warm brown skin, a simple gold mukut crown with a small ruby, gold kundal earrings, saffron-ochre silk dhoti, a cream angavastra draped over one shoulder, gold armlets and a layered gold necklace, a sandalwood tilak on the forehead.",
   "ganga": "Goddess Ganga in human form: a radiant graceful woman with very long dark hair, a white lotus tucked above her ear, a white and silver silk saree with a flowing river-blue pallu, delicate gold jewellery, kajal-lined eyes, serene smile, a faint luminous glow, and water that seems to ripple softly around her.",
-  "bhishma": "Bhishma as a mature warrior: tall, long dark hair tied in a topknot, a short trimmed beard, white dhoti and saffron angavastra, rudraksha mala, gold armlets, a great bow, still and formidable.",
+  "bhishma": "Bhishma as a mature warrior-elder in his late forties: tall, broad-shouldered, long dark hair streaked with silver tied in a topknot, a neat short salt-and-pepper trimmed beard, strong noble jawline, white dhoti and saffron angavastra, rudraksha mala, gold armlets, a great bow, still and formidable.",
   "devavrata": "Prince Devavrata (later Bhishma): a tall, broad-shouldered Indian youth of about twenty with long dark hair tied in a topknot, a clean-shaven noble face, strong jaw, warm brown skin, a white dhoti, a saffron angavastra, a rudraksha mala, gold armlets, a long bow and quiver, calm intense eyes.",
   "satyavati": "Satyavati, the fisher chief's daughter: a young Indian woman with dark skin, a long braid, large expressive eyes, a simple cream and saffron cotton saree tied for rowing, glass bangles and small silver jewellery, strong yet graceful, holding a wooden oar.",
+  "satyavati_queen": "Queen Mother Satyavati of Hastinapura: a dignified Indian royal woman in her late thirties with warm dark skin, long braided dark hair, large expressive eyes, an elegant cream and saffron-gold silk saree draped royally, understated gold jewellery and bangles, poised and commanding, empty-handed.",
   "nishadraj": "Nishadraj, the chief of the fisherfolk: a stout, weather-worn Indian man in his fifties with a salt-and-pepper moustache, a faded red head-cloth, a simple white dhoti, a thick cotton shoulder-cloth, a silver amulet on his arm, shrewd watchful eyes.",
   "chitrangada": "Chitrangada, Satyavati's elder son: a young Indian warrior-king of about twenty-five, muscular, fierce bright eyes, short trimmed beard, gold breastplate over a deep red dhoti, a gold mukut with a red gem, a sword at his hip.",
   "vichitravirya": "Vichitravirya, Satyavati's younger son: a slender refined young Indian prince-king, light brown skin, black hair under a gold and pearl mukut, delicate noble features, royal blue silk dhoti and angavastra, fine gold ornaments.",

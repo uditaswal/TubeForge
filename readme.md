@@ -94,6 +94,7 @@ services, create an administrator and configure a host runner.
 
 ## Documentation
 
+- [Video Creation Guide (CLI, Dashboard & Google AI Pro workflow)](docs/VIDEO_CREATION_GUIDE.md) — create, validate, render, QA and import videos from the CLI (`scripts/video_cli.py` / `python -m tubeforge.cli video`) or the dashboard using the same production spine.
 - [Documentation index](docs/README.md) for operator workflows, integrations
   and developer guides.
 

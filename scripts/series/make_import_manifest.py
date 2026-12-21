@@ -21,10 +21,16 @@ def build(series: Path, numbers: list[int], date: str) -> dict:
             if not need.is_file():
                 raise SystemExit(f'missing {need}')
         spec = json.loads((ep / 'episode.json').read_text())
-        videos.append({
+        entry = {
             'path': str(ep / 'final.mp4'), 'title': f'महाभारत कथा भाग {n}: {spec["title"]}', 'language': 'hi',
             'description_file': str(ep / 'package/description.txt' if (ep / 'package/description.txt').is_file() else credits),
-            'notes': f'Series pipeline, {date}: episode {n}. Source: {spec.get("source", "")}. Unpublished review copy; QA gates are technical only, not a listening review.'})
+            'notes': f'Series pipeline, {date}: episode {n}. Source: {spec.get("source", "")}. Unpublished review copy; QA gates are technical only, not a listening review.',
+        }
+        if (ep / 'thumb_1080x1920.jpg').is_file():
+            entry['cover_file'] = str(ep / 'thumb_1080x1920.jpg')
+        if (ep / 'work/timeline.json').is_file():
+            entry['timeline_file'] = str(ep / 'work/timeline.json')
+        videos.append(entry)
     return {'videos': videos}
 
 

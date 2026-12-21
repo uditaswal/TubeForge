@@ -35,9 +35,12 @@ def outputs(stage: str, ep) -> list[Path]:
 
 def command(stage: str, folder: Path, a) -> list[str]:
     base = [PY, "-m", f"scripts.series.{ {'voice': 'make_voice', 'stills': 'make_stills', 'thumbnail': 'make_thumbnail', 'video': 'make_video', 'audio': 'make_audio', 'qa': 'qa_episode'}[stage] }", str(folder)]
-    extra = {"voice": ["--max-chars", str(a.max_chars)], "stills": ["--yes", "--max-images", str(a.max_images)],
-             "thumbnail": [], "video": (["--model", str(a.model)] if a.model else []) + (["--living"] if a.living else []),
-             "audio": [], "qa": (["--model", str(a.model)] if a.model else [])}[stage]
+    extra = {"voice": ["--provider", a.provider, "--max-chars", str(a.max_chars)],
+             "stills": ["--yes", "--max-images", str(a.max_images)],
+             "thumbnail": [],
+             "video": ["--fps", str(a.fps)] + (["--model", str(a.model)] if a.model else []) + (["--living"] if a.living else []) + (["--classic"] if a.classic else []),
+             "audio": [],
+             "qa": (["--model", str(a.model)] if a.model else [])}[stage]
     return base + extra
 
 
@@ -58,9 +61,12 @@ def main(argv=None) -> int:
     ap.add_argument("--from", dest="start", choices=STAGES, default="voice")
     ap.add_argument("--redo", choices=STAGES, action="append", default=[])
     ap.add_argument("--model", type=Path)
+    ap.add_argument("--provider", choices=("chirp", "gemini", "kokoro", "synthetic"), default="chirp")
+    ap.add_argument("--fps", type=int, default=30, choices=(24, 30))
     ap.add_argument("--max-chars", type=int, default=800)
     ap.add_argument("--max-images", type=int, default=7)
     ap.add_argument("--living", action="store_true")
+    ap.add_argument("--classic", action="store_true")
     ap.add_argument("--plan", action="store_true")
     a = ap.parse_args(argv)
     ep = load_episode(a.episode)

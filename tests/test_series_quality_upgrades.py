@@ -1,0 +1,174 @@
+"""Tests for anti-slop quality upgrades, hybrid Veo/Flow clips, overlays, continuity guard, and unified video CLI."""
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from scripts.cleanup_backups import move_backups
+from scripts.series.episode_spec import load_episode
+from scripts.series.make_stills import BIBLE, check_continuity, reference_images_for
+from scripts.series.make_video import build_caption_events, build_filter, build_overlay_events, build_shots
+from scripts.video_cli import audit_video, main as video_cli_main, scaffold_episode, validate_episode
+from tubeforge.reference.manual_import import Entry, build_bundle
+
+
+def _write_test_episode(tmp_path: Path, *, with_palace_oar: bool = False, with_clip: bool = False) -> Path:
+    ep_dir = tmp_path / "ep99"
+    (ep_dir / "stills").mkdir(parents=True)
+    (ep_dir / "clips").mkdir(parents=True)
+    Image.new("RGB", (540, 960), (45, 25, 65)).save(ep_dir / "stills" / "s1.png")
+    Image.new("RGB", (540, 960), (95, 55, 25)).save(ep_dir / "stills" / "s2.png")
+    still_1 = {
+        "id": "s1",
+        "lines": [0],
+        "prompt": "{bhishma} and {satyavati} in a palace courtyard" if with_palace_oar else "{bhishma} and {satyavati_queen} in a palace courtyard",
+    }
+    if with_clip:
+        clip_path = ep_dir / "clips" / "s1.mp4"
+        subprocess.run(
+            ["ffmpeg", "-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=540x960:rate=30:duration=2",
+             "-c:v", "libx264", "-pix_fmt", "yuv420p", str(clip_path)],
+            check=True,
+        )
+        still_1["video_clip"] = "clips/s1.mp4"
+    spec = {
+        "series": "mahabharata",
+        "episode": 99,
+        "title": "परीक्षण अध्याय",
+        "source": "Ganguli Adi Parva Sec. 104",
+        "thumbnail": {"headline_devanagari": "पुराना नियम", "headline_roman": "Purana Niyam", "still_id": "s1"},
+        "lines": ["भीष्म ने सत्य नहीं छोड़ा।", "सत्यवती ने उपाय बताया।"],
+        "captions": [["Bhishm ne satya|nahi chhoda."], ["Satyavati ne|upay bataya."]],
+        "stills": [still_1, {"id": "s2", "lines": [1], "prompt": "{satyavati_queen} speaking calmly in a royal hall"}],
+        "overlays": [
+            {"line": 0, "kind": "citation", "title": "ADI PARVA · SEC. 104", "subtitle": "Sambhava Parva"},
+            {"line": 1, "kind": "term_card", "title": "NIYOGA", "subtitle": "Vedic succession custom"},
+        ],
+        "voice_directions": [
+            {"line": 0, "style": "solemn storyteller", "rate": 0.95, "pause_after_s": 0.6},
+            {"line": 1, "style": "warm reveal", "rate": 1.0, "pause_after_s": 0.4},
+        ],
+        "music": {"bed": {"licensed": "nu-flute"}, "climax": {"licensed": "big-drumming"}, "end_theme": {"licensed": "the-curtain-rises"}},
+        "cues": [{"line": 0, "kind": "silence"}, {"line": 1, "kind": "riser"}],
+    }
+    (ep_dir / "episode.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
+    return ep_dir
+
+
+def test_continuity_guard_flags_oar_in_palace_and_passes_queen_variant(tmp_path):
+    bible = json.loads(BIBLE.read_text(encoding="utf-8"))
+    bad_ep = _write_test_episode(tmp_path / "bad", with_palace_oar=True)
+    rep_bad = validate_episode(bad_ep, strict_continuity=True)
+    assert not rep_bad["ok"]
+    assert any(issue["rule_id"] == "no-oar-in-palace" for issue in rep_bad["continuity"])
+
+    good_ep = _write_test_episode(tmp_path / "good", with_palace_oar=False)
+    rep_good = validate_episode(good_ep, strict_continuity=True)
+    assert rep_good["ok"]
+    assert rep_good["continuity"] == []
+
+    # Character reference sheet resolution
+    ref_dir = tmp_path / "chars"
+    ref_dir.mkdir()
+    Image.new("RGB", (64, 64), (10, 20, 30)).save(ref_dir / "bhishma.png")
+    bible_custom = {**bible, "reference_images_dir": str(ref_dir)}
+    refs = reference_images_for({"prompt": "{bhishma} and {satyavati_queen}"}, bible_custom, root=tmp_path)
+    assert list(refs) == ["bhishma"]
+
+
+def test_spec_rejects_unsafe_video_clip_and_invalid_overlay(tmp_path):
+    ep_dir = _write_test_episode(tmp_path)
+    spec_path = ep_dir / "episode.json"
+    data = json.loads(spec_path.read_text(encoding="utf-8"))
+
+    bad_clip = json.loads(json.dumps(data))
+    bad_clip["stills"][0]["video_clip"] = "../escape.mp4"
+    spec_path.write_text(json.dumps(bad_clip), encoding="utf-8")
+    with pytest.raises(ValueError, match="safe relative path"):
+        load_episode(ep_dir, allow_invalid_licensed=True)
+
+    bad_ov = json.loads(json.dumps(data))
+    bad_ov["overlays"] = [{"line": 0, "kind": "unknown", "title": "X"}]
+    spec_path.write_text(json.dumps(bad_ov), encoding="utf-8")
+    with pytest.raises(ValueError, match="overlay needs valid"):
+        load_episode(ep_dir, allow_invalid_licensed=True)
+
+
+def test_hybrid_clip_plus_still_overlay_render_and_qa_and_clean_cover(tmp_path):
+    ep_dir = _write_test_episode(tmp_path, with_clip=True)
+    ep = load_episode(ep_dir, allow_invalid_licensed=True)
+    starts, duration = [0.0, 2.5], 5.0
+    shots = build_shots(ep.data["stills"], starts, duration, target=2.5)
+    assert shots[0]["video_clip"] == "clips/s1.mp4"
+    assert "video_clip" not in shots[1]
+    events = build_caption_events(ep.data["captions"], starts, duration)
+    overlays = build_overlay_events(ep.data["overlays"], starts, duration)
+    graph = build_filter(shots, events, living=False, clips=False, overlays=overlays, fps=30)
+    assert "drawbox=" in graph and "ADI PARVA" in graph and "NIYOGA" in graph
+
+    # Render a real 5s 1080x1920 30fps MP4 with 48kHz stereo AAC audio calibrated to ~-14 LUFS
+    graph_file = ep_dir / "filter.txt"
+    graph_file.write_text(graph, encoding="utf-8")
+    silent = ep_dir / "silent.mp4"
+    subprocess.run(
+        [
+            "ffmpeg", "-hide_banner", "-v", "error", "-y",
+            "-stream_loop", "-1", "-i", str(ep_dir / "clips" / "s1.mp4"),
+            "-loop", "1", "-t", "3.0", "-i", str(ep_dir / "stills" / "s2.png"),
+            "-filter_complex_script", str(graph_file), "-map", "[vout]", "-an",
+            "-t", "5.0", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", str(silent),
+        ],
+        check=True,
+    )
+    final_mp4 = ep_dir / "final.mp4"
+    subprocess.run(
+        [
+            "ffmpeg", "-hide_banner", "-v", "error", "-y",
+            "-i", str(silent), "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=5",
+            "-af", "volume=-11dB,aformat=channel_layouts=stereo",
+            "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "192k",
+            "-shortest", str(final_mp4),
+        ],
+        check=True,
+    )
+
+    qa = audit_video(ep_dir, contact_out=ep_dir / "qa" / "contact_audit.png")
+    assert qa["gates"]["resolution"]["status"] == "PASS"
+    assert qa["gates"]["frame_rate"]["status"] == "PASS"
+    assert qa["gates"]["audio_spec"]["status"] == "PASS"
+    assert qa["gates"]["anomalies"]["status"] == "PASS"
+    assert (ep_dir / "qa" / "contact_audit.png").is_file()
+
+    # Verify clean caption-free cover_file support in manual_import.build_bundle
+    clean_cover = ep_dir / "stills" / "s2.png"
+    bundle_dir = tmp_path / "bundle"
+    bundle_dir.mkdir()
+    entry = Entry(path=final_mp4, title="Hybrid Test", cover_file=clean_cover)
+    build_bundle(entry, bundle_dir)
+    assert (bundle_dir / "cover.jpg").is_file()
+    with Image.open(bundle_dir / "cover.jpg") as img:
+        # Clean cover s2.png is warm brown (95, 55, 25), not the blue testsrc2 video frame
+        r, g, b = img.getpixel((img.width // 2, img.height // 2))
+        assert r > b + 30
+
+
+def test_video_cli_scaffold_validate_and_backup_cleanup(tmp_path):
+    out = tmp_path / "ep11"
+    spec = scaffold_episode("mahabharata", 11, "सत्यवती का रहस्य", "Ganguli Adi Parva CV", out)
+    assert spec.is_file()
+    assert video_cli_main(["validate", str(out), "--strict-continuity", "--json"]) == 0
+
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    bak = data_dir / "tubeforge.db.bak-20261221"
+    bak.write_text("backup", encoding="utf-8")
+    assert len(move_backups(data_dir, apply=False)) == 1
+    assert bak.is_file()
+    assert len(move_backups(data_dir, apply=True)) == 1
+    assert not bak.exists()
+    assert (data_dir / "backups" / bak.name).is_file()

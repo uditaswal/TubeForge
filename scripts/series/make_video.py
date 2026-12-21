@@ -13,9 +13,15 @@ from tubeforge.media import mastering, word_timing
 from scripts.series import parallax
 from tubeforge.rendering.illustrated.renderer import phrase_timings
 
-FPS = 24
+FPS = 30
 DEFAULT_CROPS = [(0, 0, 1), (0, .08, .85), (.15, 0, .85), (0, .15, .80)]   # large windows: faces stay inside the frame
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+OVERLAY_ACCENTS = {
+    'citation': '0xE8B84B',
+    'term_card': '0xF4C95D',
+    'lineage': '0x7AD7F0',
+    'callout': '0xFF9F5A',
+}
 
 
 def build_shots(stills, starts, duration, target=2.4):
@@ -34,8 +40,11 @@ def build_shots(stills, starts, duration, target=2.4):
         length = (end - start) / count
         for j in range(count):
             n = counts.get(still['id'], 0)
-            shots.append({'t': start + j * length, 'dur': length, 'still': still['id'],
-                          'crop': crops[n % len(crops)], 'beat_start': j == 0})
+            shot = {'t': start + j * length, 'dur': length, 'still': still['id'],
+                    'crop': crops[n % len(crops)], 'beat_start': j == 0}
+            if still.get('video_clip'):
+                shot['video_clip'] = still['video_clip']
+            shots.append(shot)
             counts[still['id']] = n + 1
     return shots
 
@@ -68,28 +77,59 @@ def escape_text(text):
     return text.replace('\\', r'\\\\').replace("'", r"'\\\''").replace(':', r'\:').replace('%', r'\%').replace(',', r'\,').replace(';', r'\;').replace('[', r'\[').replace(']', r'\]')
 
 
-def build_filter(shots, events, living=False, clips=False):
+def build_overlay_events(overlays, starts, duration):
+    """Map episode editorial overlays (citation, term_card, lineage, callout) onto line timestamps."""
+    if not overlays:
+        return []
+    ends = list(starts[1:]) + [duration]
+    events = []
+    for ov in overlays:
+        idx = int(ov['line'])
+        start = float(starts[idx])
+        end = float(ends[idx])
+        events.append((start, end, ov['kind'], ov['title'].strip(), (ov.get('subtitle') or '').strip()))
+    return events
+
+
+def build_filter(shots, events, living=False, clips=False, overlays=(), fps=FPS):
     parts = []
     for n, shot in enumerate(shots):
+        if shot.get('video_clip'):
+            # Hybrid Veo/Flow micro-clip: cover-fit to 1080x1920 at target fps and trim to shot duration.
+            parts.append(
+                f"[{n}:v]scale=1080:1920:force_original_aspect_ratio=increase,"
+                f"crop=1080:1920,fps={fps},setsar=1,trim=duration={shot['dur']:.6f},setpts=PTS-STARTPTS[v{n}]"
+            )
+            continue
         if clips:     # pre-rendered parallax clips: just normalise and cut to length
-            parts.append(f"[{n}:v]setsar=1,trim=duration={shot['dur']:.6f},setpts=PTS-STARTPTS[v{n}]")
+            parts.append(f"[{n}:v]fps={fps},setsar=1,trim=duration={shot['dur']:.6f},setpts=PTS-STARTPTS[v{n}]")
             continue
         x, y, size = shot['crop']
         duration = shot['dur']
-        frames = int(duration * FPS) + 2
+        frames = int(duration * fps) + 2
         z = f'1+0.07*on/{frames}' if n % 2 == 0 else f'1.07-0.07*on/{frames}'
         base = (f"[{n}:v]crop='min(iw,ih*9/16)':'min(ih,iw*16/9)',"
                 f'crop=iw*{size}:ih*{size}:iw*{x}:ih*{y},scale=1188:2112:flags=lanczos,')
         if living:
             # A translucent, slightly larger copy drifts against the camera layer.
             parts.append(base + f'split=2[a{n}][b{n}]')
-            parts.append(f"[a{n}]zoompan=z='{z}':x='iw/2-iw/zoom/2+2*sin(on/90)':y='ih/2-ih/zoom/2':d={frames}:s=1080x1920:fps={FPS}[aout{n}]")
-            parts.append(f"[b{n}]zoompan=z='{z}+0.02':x='iw/2-iw/zoom/2-2*sin(on/90)':y='ih/2-ih/zoom/2':d={frames}:s=1080x1920:fps={FPS},format=yuva420p,colorchannelmixer=aa=0.08[bout{n}]")
+            parts.append(f"[a{n}]zoompan=z='{z}':x='iw/2-iw/zoom/2+2*sin(on/90)':y='ih/2-ih/zoom/2':d={frames}:s=1080x1920:fps={fps}[aout{n}]")
+            parts.append(f"[b{n}]zoompan=z='{z}+0.02':x='iw/2-iw/zoom/2-2*sin(on/90)':y='ih/2-ih/zoom/2':d={frames}:s=1080x1920:fps={fps},format=yuva420p,colorchannelmixer=aa=0.08[bout{n}]")
             parts.append(f'[aout{n}][bout{n}]overlay=shortest=1,vignette=PI/8,setsar=1,trim=duration={duration:.6f},setpts=PTS-STARTPTS[v{n}]')
         else:
-            parts.append(base + f"zoompan=z='{z}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={frames}:s=1080x1920:fps={FPS},setsar=1,trim=duration={duration:.6f},setpts=PTS-STARTPTS[v{n}]")
+            parts.append(base + f"zoompan=z='{z}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={frames}:s=1080x1920:fps={fps},setsar=1,trim=duration={duration:.6f},setpts=PTS-STARTPTS[v{n}]")
     parts.append(''.join(f'[v{n}]' for n in range(len(shots))) + f'concat=n={len(shots)}:v=1:a=0[cat]')
     draws = []
+    # Editorial overlays sit in the upper safe zone (y=225..345, x=64..920) above the action and caption zones.
+    for start, end, kind, title, subtitle in overlays:
+        accent = OVERLAY_ACCENTS.get(kind, '0xE8B84B')
+        box_h = 112 if subtitle else 68
+        enable = f"gte(t,{start:.3f})*lt(t,{end:.3f})"
+        draws.append(f"drawbox=x=64:y=225:w=856:h={box_h}:color=0x0B0E18@0.78:t=fill:enable='{enable}'")
+        draws.append(f"drawbox=x=64:y=225:w=10:h={box_h}:color={accent}@0.95:t=fill:enable='{enable}'")
+        draws.append(f"drawtext=fontfile={FONT}:text='{escape_text(title)}':fontcolor={accent}:fontsize=34:x=94:y=242:enable='{enable}'")
+        if subtitle:
+            draws.append(f"drawtext=fontfile={FONT}:text='{escape_text(subtitle)}':fontcolor=0xF3F4F6:fontsize=28:x=94:y=288:enable='{enable}'")
     for start, end, lines in events:
         for k, line in enumerate(lines):
             draws.append(f"drawtext=fontfile={FONT}:text='{escape_text(line)}':fontcolor=yellow:fontsize=60:borderw=7:bordercolor=black:x=(w-text_w)/2:y=h-{500-k*98}:enable='gte(t,{start:.3f})*lt(t,{end:.3f})'")
@@ -101,6 +141,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('episode')
     parser.add_argument('--model', type=Path)
+    parser.add_argument('--fps', type=int, default=FPS, choices=(24, 30), help='output frame rate (default: 30)')
     parser.add_argument('--living', action='store_true')
     parser.add_argument('--ambient', action='store_true', help='experimental ambient motion on depth-parallax shots')
     parser.add_argument('--classic', action='store_true', help='flat crop-and-push instead of the depth parallax camera')
@@ -126,21 +167,26 @@ def main():
         if not any(w.source != 'estimate' for w in words):
             logging.warning('Word alignment unavailable; captions use estimated timing.')
     events = build_caption_events(ep.data['captions'], starts, duration, words)
+    overlays = build_overlay_events(ep.data.get('overlays', []), starts, duration)
     use_parallax = (not args.classic) and parallax.model_available()
     if not args.classic and not use_parallax:
         logging.warning('Depth model missing (data/cache/depth/model_quantized.onnx); using the classic crop-and-push camera.')
     if args.ambient and not use_parallax:
         raise ValueError('--ambient requires the depth-parallax camera and its model')
-    graph = build_filter(shots, events, args.living, clips=use_parallax)
-    print(f'Filter size: {len(graph.encode())} bytes; shots: {len(shots)}')
+    graph = build_filter(shots, events, args.living, clips=use_parallax, overlays=overlays, fps=args.fps)
+    print(f'Filter size: {len(graph.encode())} bytes; shots: {len(shots)}; overlays: {len(overlays)}; fps: {args.fps}')
     for shot in shots:
-        print(f"{shot['t']:.2f} +{shot['dur']:.2f} {shot['still']} {shot['crop']} beat_start={shot['beat_start']}")
+        media = f"clip:{shot['video_clip']}" if shot.get('video_clip') else shot['still']
+        print(f"{shot['t']:.2f} +{shot['dur']:.2f} {media} {shot['crop']} beat_start={shot['beat_start']}")
     if args.dry_run:
         return
     outputs = [work / name for name in ('video-filter.txt', 'cuts.json', 'video.mp4')]
     if any(path.exists() for path in outputs):
         raise FileExistsError('Video output already exists; preserve or move existing work before rendering.')
-    missing = [s['still'] for s in shots if not (ep.directory / 'stills' / (s['still'] + '.png')).is_file()]
+    missing_clips = [s['video_clip'] for s in shots if s.get('video_clip') and not (ep.directory / s['video_clip']).is_file()]
+    if missing_clips:
+        raise FileNotFoundError(f'Missing video clips: {sorted(set(missing_clips))}')
+    missing = [s['still'] for s in shots if not s.get('video_clip') and not (ep.directory / 'stills' / (s['still'] + '.png')).is_file()]
     if missing:
         raise FileNotFoundError(f'Missing stills: {sorted(set(missing))}')
     (work / 'timeline.json').write_text(json.dumps(build_timeline(ep.data['lines'], ep.data['captions'], starts, duration, words, meta.get('voice_end')), ensure_ascii=False, indent=1), encoding='utf-8')
@@ -149,20 +195,21 @@ def main():
     cuts = [{'t': round(s['t'], 2), 'beat_start': s['beat_start']} for s in shots[1:]]
     (work / 'cuts.json').write_text(json.dumps(cuts, indent=2) + '\n', encoding='utf-8')
     inputs = []
-    if use_parallax:
-        clip_dir = work / ('shots-ambient' if args.ambient else 'shots')
-        depths = {}
-        for n, shot in enumerate(shots):
+    clip_dir = work / ('shots-ambient' if args.ambient else 'shots')
+    depths = {}
+    for n, shot in enumerate(shots):
+        if shot.get('video_clip'):
+            inputs += ['-stream_loop', '-1', '-i', str(ep.directory / shot['video_clip'])]
+        elif use_parallax:
             clip = clip_dir / f'shot{n:02d}.mp4'
             if not clip.is_file():
                 still = ep.directory / 'stills' / (shot['still'] + '.png')
                 if shot['still'] not in depths:
                     depths[shot['still']] = parallax.depth_for(still, work / 'depth' / (shot['still'] + '.npy'))
-                parallax.render_shot(still, depths[shot['still']], shot['crop'], shot['dur'], FPS, 1 if n % 2 == 0 else -1, n % 2 == 0, clip, ambient=args.ambient, shot_index=n)
+                parallax.render_shot(still, depths[shot['still']], shot['crop'], shot['dur'], args.fps, 1 if n % 2 == 0 else -1, n % 2 == 0, clip, ambient=args.ambient, shot_index=n)
                 print(f"parallax shot {n + 1}/{len(shots)} rendered", flush=True)
             inputs += ['-i', str(clip)]
-    else:
-        for shot in shots:
+        else:
             inputs += ['-loop', '1', '-t', f"{shot['dur'] + .2:.3f}", '-i', str(ep.directory / 'stills' / (shot['still'] + '.png'))]
     subprocess.run(['nice', '-n', '10', 'ffmpeg', '-v', 'error', '-n', *inputs, '-filter_complex_script', str(graph_path),
                     '-map', '[vout]', '-an', '-t', str(duration), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',

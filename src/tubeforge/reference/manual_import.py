@@ -47,6 +47,7 @@ class Entry:
     created_at: datetime | None = None
     script_file: Path | None = None
     timeline_file: Path | None = None
+    cover_file: Path | None = None
     extra: dict = field(default_factory=dict)
 
 
@@ -79,7 +80,7 @@ def load_manifest(path: Path, base: Path | None = None) -> list[Entry]:
     for number, item in enumerate(items, 1):
         if not isinstance(item, dict) or not item.get("path") or not str(item.get("title", "")).strip():
             raise ImportProblem(f"entry {number}: 'path' and 'title' are required")
-        unknown = set(item) - {"path", "title", "language", "description", "description_file", "notes", "audience", "created_at", "script_file", "timeline_file", "extra"}
+        unknown = set(item) - {"path", "title", "language", "description", "description_file", "notes", "audience", "created_at", "script_file", "timeline_file", "cover_file", "extra"}
         if unknown:
             raise ImportProblem(f"entry {number}: unknown field(s) {sorted(unknown)}")
         source = resolve(item["path"])
@@ -91,7 +92,8 @@ def load_manifest(path: Path, base: Path | None = None) -> list[Entry]:
             description = resolve(item["description_file"]).read_text(encoding="utf-8").strip() or None
         created = datetime.fromisoformat(item["created_at"]).astimezone(UTC) if item.get("created_at") else None
         entries.append(Entry(source, str(item["title"]).strip(), item.get("language") or UNDETERMINED_LANGUAGE, description, item.get("notes"),
-                             item.get("audience"), created, resolve(item.get("script_file")), resolve(item.get("timeline_file")), item.get("extra") or {}))
+                             item.get("audience"), created, resolve(item.get("script_file")), resolve(item.get("timeline_file")),
+                             resolve(item.get("cover_file")), item.get("extra") or {}))
     return entries
 
 
@@ -124,9 +126,17 @@ def build_bundle(entry: Entry, folder: Path, *, ffmpeg: str = "ffmpeg", ffprobe:
         os.link(entry.path, final)   # no second copy of a large file when both are on one disk
     except OSError:
         shutil.copyfile(entry.path, final)
-    _run([ffmpeg, "-y", "-v", "error", "-ss", f"{min(max(seconds * 0.1, 1.0), seconds - 0.1):.2f}", "-i", str(final), "-frames:v", "1", "-q:v", "3", str(folder / "cover.jpg")])
-    _run([ffmpeg, "-y", "-v", "error", "-skip_frame", "nokey", "-i", str(final), "-vf", f"fps=12/{seconds:.3f},scale='min(240,iw)':-2,tile=6x2", "-frames:v", "1",
-          "-q:v", "4", str(folder / "storyboard.jpg")])
+    if entry.cover_file is not None:
+        if not entry.cover_file.is_file():
+            raise ImportProblem(f"cover_file not found: {entry.cover_file}")
+        _run([ffmpeg, "-y", "-v", "error", "-i", str(entry.cover_file), "-frames:v", "1", "-q:v", "3", str(folder / "cover.jpg")])
+    else:
+        _run([ffmpeg, "-y", "-v", "error", "-ss", f"{min(max(seconds * 0.1, 1.0), seconds - 0.1):.2f}", "-i", str(final), "-frames:v", "1", "-q:v", "3", str(folder / "cover.jpg")])
+    try:
+        _run([ffmpeg, "-y", "-v", "error", "-skip_frame", "nokey", "-i", str(final), "-vf", f"fps=12/{seconds:.3f},scale='min(240,iw)':-2,tile=6x2", "-frames:v", "1",
+              "-q:v", "4", str(folder / "storyboard.jpg")])
+    except ImportProblem:
+        pass
     if not (folder / "storyboard.jpg").is_file():   # very short or keyframe-poor videos: sample normally
         _run([ffmpeg, "-y", "-v", "error", "-i", str(final), "-vf", f"fps=12/{seconds:.3f},scale='min(240,iw)':-2,tile=6x2", "-frames:v", "1", "-q:v", "4", str(folder / "storyboard.jpg")])
     missing = ["script", "narration text", "scene plan", "sources"] if not entry.script_file else []

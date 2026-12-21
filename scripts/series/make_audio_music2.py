@@ -196,7 +196,7 @@ def mux_fit(video, wav, dst, tmp):
     for attempt in range(4):
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(video), '-i', str(current),
                         '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac',
-                        '-b:a', '192k', '-shortest', str(candidate)], check=True)
+                        '-ar', '48000', '-ac', '2', '-b:a', '192k', '-shortest', str(candidate)], check=True)
         lufs, peak = ma.measure_encoded(candidate)
         if (-15 <= lufs <= -13.2 and peak <= -1.6) or attempt == 3:
             break
