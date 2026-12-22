@@ -123,3 +123,13 @@ Then run `pre-commit install` once per clone.
 5. For a UI: a `DESIGN.md` and a `templates/`+`static/` layout before the first screen.
 6. A standing spend budget for model calls.
 7. A weekly check: share of commits touching code vs docs; HANDOFF line count; branches named after tools (`git branch | grep -E '^ *(claude|codex)/'`).
+
+## Anti-regression engineering guardrails (pre-commit checklist)
+
+Every agent writing paid-API, media-pipeline, CLI, or UI code in this repository must verify these five invariants before claiming a change is done:
+
+1. **Atomic staging before promotion.** Never write final stage outputs (`video.mp4`, `cuts.json`, `timeline.json`) into their live destination before validation finishes. Write into a temporary directory on the same filesystem, run all post-render checks (e.g., video-stream duration), and `os.replace()` only after every check passes so a failed run is never skipped on resume.
+2. **Per-key lock + pre-I/O state for every billed API.** Before sending any paid request, acquire a per-request file lock, reserve the budget in the durable ledger, and persist a `submitting` record. If a crash or network timeout occurs before an operation ID is returned, refuse automatic resubmission (`UncertainSubmission`) instead of double-billing; if an operation ID was recorded, reconcile it on retry.
+3. **Redact before truncating, on every error path.** When formatting provider HTTP errors or async operation errors, redact exact credentials and token regexes across the *full* response before slicing to a display length.
+4. **Preflight and execution must check the exact same contract.** Credential checks (`kahani_voice` vs `synthesize`), character caps (`--max-chars` vs `text + prompt`), and readiness flags (`render_ready` vs `run_episode.done`) must enforce identical rules so preflight never passes a run that execution rejects.
+5. **Test the failure mode, not just the happy path.** Do not stop at `--help` to verify an installed CLI, do not test only an API dict when a UI must display a warning banner, and always verify crash/concurrency/symlink-escape cases with dedicated regression tests.

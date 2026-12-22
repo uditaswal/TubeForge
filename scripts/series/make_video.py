@@ -4,7 +4,9 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import subprocess
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -138,20 +140,51 @@ def build_filter(shots, events, living=False, clips=False, overlays=(), fps=FPS)
 
 
 def probe_clip_duration(path: Path) -> float:
-    """Return video duration in seconds via ffprobe, raising ValueError if unreadable."""
+    """Return conservative video-stream duration in seconds via ffprobe, raising ValueError if unreadable."""
     out = subprocess.run(
-        ['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', str(path)],
+        ['ffprobe', '-v', 'error', '-select_streams', 'v:0',
+         '-show_entries', 'stream=duration:format=duration', '-of', 'json', str(path)],
         capture_output=True, text=True, check=False,
     )
     if out.returncode != 0:
         raise ValueError(f'Cannot probe video_clip {path}: {out.stderr.strip()[:160]}')
     try:
-        dur = float(out.stdout.strip())
+        data = json.loads(out.stdout)
     except ValueError as exc:
-        raise ValueError(f'Unreadable duration for video_clip {path}: {out.stdout!r}') from exc
-    if dur <= 0:
-        raise ValueError(f'Non-positive duration for video_clip {path}: {dur}')
-    return dur
+        raise ValueError(f'Unreadable ffprobe JSON for {path}') from exc
+    candidates: list[float] = []
+    for stream in data.get('streams') or []:
+        raw = stream.get('duration')
+        if raw not in (None, '', 'N/A'):
+            try:
+                val = float(raw)
+                if val > 0:
+                    candidates.append(val)
+            except ValueError:
+                pass
+    fmt_raw = (data.get('format') or {}).get('duration')
+    if fmt_raw not in (None, '', 'N/A'):
+        try:
+            val = float(fmt_raw)
+            if val > 0:
+                candidates.append(val)
+        except ValueError:
+            pass
+    if not candidates:
+        raise ValueError(f'Non-positive or missing video stream duration for {path}')
+    # Take min(video_stream_duration, format_duration) so container padding never masks a shorter video stream.
+    return min(candidates)
+
+
+def promote_staged_video(stage_dir: Path, work: Path, expected_duration: float) -> float:
+    """Validate staged video duration and atomically promote all outputs into ``work`` only on pass."""
+    staged_video = stage_dir / 'video.mp4'
+    rendered_dur = probe_clip_duration(staged_video)
+    if abs(rendered_dur - expected_duration) > 0.35:
+        raise RuntimeError(f'Rendered video duration {rendered_dur:.2f}s differs from narration duration {expected_duration:.2f}s')
+    for name in ('timeline.json', 'video-filter.txt', 'cuts.json', 'video.mp4'):
+        os.replace(stage_dir / name, work / name)
+    return rendered_dur
 
 
 def validate_clip_durations(shots, ep_dir: Path, *, allow_short_clips: bool = False) -> dict[int, bool]:
@@ -234,11 +267,8 @@ def main():
     missing = [s['still'] for s in shots if not s.get('video_clip') and not (ep.directory / 'stills' / (s['still'] + '.png')).is_file()]
     if missing:
         raise FileNotFoundError(f'Missing stills: {sorted(set(missing))}')
-    (work / 'timeline.json').write_text(json.dumps(build_timeline(ep.data['lines'], ep.data['captions'], starts, duration, words, meta.get('voice_end')), ensure_ascii=False, indent=1), encoding='utf-8')
-    graph_path = work / 'video-filter.txt'
-    graph_path.write_text(graph, encoding='utf-8')
-    cuts = [{'t': round(s['t'], 2), 'beat_start': s['beat_start']} for s in shots[1:]]
-    (work / 'cuts.json').write_text(json.dumps(cuts, indent=2) + '\n', encoding='utf-8')
+    timeline_payload = json.dumps(build_timeline(ep.data['lines'], ep.data['captions'], starts, duration, words, meta.get('voice_end')), ensure_ascii=False, indent=1)
+    cuts_payload = json.dumps([{'t': round(s['t'], 2), 'beat_start': s['beat_start']} for s in shots[1:]], indent=2) + '\n'
     inputs = []
     clip_dir = work / ('shots-ambient' if args.ambient else 'shots')
     depths = {}
@@ -259,12 +289,17 @@ def main():
             inputs += ['-i', str(clip)]
         else:
             inputs += ['-loop', '1', '-t', f"{shot['dur'] + .2:.3f}", '-i', str(ep.directory / 'stills' / (shot['still'] + '.png'))]
-    subprocess.run(['nice', '-n', '10', 'ffmpeg', '-v', 'error', '-n', *inputs, '-filter_complex_script', str(graph_path),
-                    '-map', '[vout]', '-an', '-t', str(duration), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
-                    '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(work / 'video.mp4')], check=True)
-    rendered_dur = probe_clip_duration(work / 'video.mp4')
-    if abs(rendered_dur - duration) > 0.35:
-        raise RuntimeError(f'Rendered video duration {rendered_dur:.2f}s differs from narration duration {duration:.2f}s')
+    # Stage all outputs in a temporary directory inside work/ (same filesystem) and promote atomically only after duration passes.
+    with tempfile.TemporaryDirectory(prefix='.video-stage-', dir=work) as stage_raw:
+        stage = Path(stage_raw)
+        (stage / 'timeline.json').write_text(timeline_payload, encoding='utf-8')
+        graph_path = stage / 'video-filter.txt'
+        graph_path.write_text(graph, encoding='utf-8')
+        (stage / 'cuts.json').write_text(cuts_payload, encoding='utf-8')
+        subprocess.run(['nice', '-n', '10', 'ffmpeg', '-v', 'error', '-n', *inputs, '-filter_complex_script', str(graph_path),
+                        '-map', '[vout]', '-an', '-t', str(duration), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
+                        '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(stage / 'video.mp4')], check=True)
+        promote_staged_video(stage, work, duration)
 
 
 if __name__ == '__main__':

@@ -136,6 +136,9 @@ def test_gemini_strict_credential_isolation_and_kahani_readiness(tmp_path, monke
     assert client.key_is_set and not client.gemini_key_is_set
     with pytest.raises(g.GoogleTtsKeyMissing, match="TUBEFORGE_GEMINI_TTS_SA_JSON"):
         client.synthesize("नमस्ते", g.VoiceConfig())
+    # Kahani preflight MUST fail early when only Chirp key is set (matching synthesize())
+    with pytest.raises(g.GoogleTtsKeyMissing, match="TUBEFORGE_GEMINI_TTS_SA_JSON"):
+        g.kahani_voice(lambda text, voice: (None, 24000), "google", None, client=client)
 
     # Kahani readiness accepts Gemini-only credential when Chirp key is absent
     monkeypatch.delenv("GOOGLE_TTS_API_KEY", raising=False)
@@ -199,4 +202,64 @@ def test_vertex_veo_budget_reservation_reconciliation_and_secret_redaction(tmp_p
     # 3. Exceeding cap refuses before calling provider
     with pytest.raises(VertexVeoBudgetExceeded):
         client.generate(VeoRequest(image_path=img, prompt="second clip", duration_seconds=8))
+
+
+def test_vertex_veo_uncertain_start_refuses_resubmit_and_concurrent_same_key_is_idempotent(tmp_path, monkeypatch):
+    import threading
+    import time
+    from tubeforge.providers.media.vertex_veo import VertexVeoError, VertexVeoUncertainSubmission
+
+    monkeypatch.delenv("TUBEFORGE_VERTEX_VEO_SA_JSON", raising=False)
+    monkeypatch.setenv("TUBEFORGE_VERTEX_VEO_KEY", "veo-race-key")
+    monkeypatch.setenv("TUBEFORGE_VERTEX_VEO_PROJECT", "my-veo-proj")
+
+    img = tmp_path / "start.png"
+    Image.new("RGB", (64, 64), (10, 20, 30)).save(img)
+
+    # 1. Network drop DURING :predictLongRunning leaves 'submitting' state; retry MUST refuse resubmission
+    submit_attempts = []
+
+    def drop_on_start(url, headers, body, timeout):
+        submit_attempts.append(url)
+        raise VertexVeoError("simulated network timeout after request sent")
+
+    c_drop = VertexVeoClient(tmp_path / "veo-drop", transport=drop_on_start, sleep=lambda _: None, cap_seconds=lambda: 64)
+    req_drop = VeoRequest(image_path=img, prompt="uncertain start", duration_seconds=8)
+    with pytest.raises(VertexVeoError, match="simulated network timeout"):
+        c_drop.generate(req_drop)
+    assert len(submit_attempts) == 1 and c_drop.ledger.total() == 8
+
+    with pytest.raises(VertexVeoUncertainSubmission, match="Refusing automatic resubmission"):
+        c_drop.generate(req_drop)
+    assert len(submit_attempts) == 1  # zero duplicate submission!
+
+    # 2. Two concurrent callers for the EXACT same request serialize via per-key lock: only ONE submission & ONE charge
+    fake_mp4 = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 64
+    race_starts = []
+
+    def slow_transport(url, headers, body, timeout):
+        if url.endswith(":predictLongRunning"):
+            race_starts.append(url)
+            time.sleep(0.15)
+            return 200, json.dumps({"name": "ops/op-race"}).encode("utf-8")
+        return 200, json.dumps({"done": True, "response": {"videos": [{"bytesBase64Encoded": base64.b64encode(fake_mp4).decode("ascii")}]}}).encode("utf-8")
+
+    c_race = VertexVeoClient(tmp_path / "veo-race", transport=slow_transport, sleep=lambda _: None, cap_seconds=lambda: 64)
+    req_race = VeoRequest(image_path=img, prompt="concurrent clip", duration_seconds=8)
+    results = []
+    errors = []
+
+    def worker():
+        try:
+            results.append(c_race.generate(req_race))
+        except Exception as exc:
+            errors.append(exc)
+
+    t1, t2 = threading.Thread(target=worker), threading.Thread(target=worker)
+    t1.start(); t2.start(); t1.join(); t2.join()
+    assert not errors and len(results) == 2
+    assert len(race_starts) == 1 and c_race.ledger.total() == 8
+    assert sorted(r.cached for r in results) == [False, True]
+    assert sum(r.billed_seconds for r in results) == 8
+
 

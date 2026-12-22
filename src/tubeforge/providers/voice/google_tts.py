@@ -580,8 +580,11 @@ def kahani_voice(fallback: Callable[[str, str], tuple[np.ndarray, int]], voice_s
     if not use_google:
         return fallback
     client = client or GoogleTtsClient(default_root())
-    if voice_source == "google" and not (client.gemini_key_is_set or client.key_is_set):
-        raise GoogleTtsKeyMissing("This video asks for the Google voice, but no Google voice credential is set. Configure GOOGLE_TTS_API_KEY or TUBEFORGE_GEMINI_TTS_SA_JSON/KEY, or choose the local voice.")
+    if voice_source == "google" and not client.gemini_key_is_set:
+        raise GoogleTtsKeyMissing(
+            f"This video asks for the Google Gemini voice, but neither {GEMINI_SA_ENV} nor {GEMINI_KEY_ENV} is set "
+            f"(Chirp 3 HD stays on {KEY_ENV}). Configure a Gemini credential, set {GEMINI_LEGACY_FALLBACK_ENV}=1, or choose the local voice."
+        )
     config = (store or ConfigStore(default_config_path())).load()
     if google_voice:
         config = replace(config, voice_name=google_voice)

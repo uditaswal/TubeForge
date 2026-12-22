@@ -19,6 +19,7 @@ All three paths share `src/tubeforge/media/` (voice, Whisper word timing, mix, t
 ## 2. End-to-End CLI Workflow (Zero Repeated Token Waste)
 
 Run all commands from the repository root with `PYTHONPATH=src .venv-benchmark/bin/python` (and `TMPDIR=$HOME/tmp` or `scripts/with_disk_tmp.sh` on low-RAM `/tmp` hosts).
+*Packaging boundary:* `tubeforge video scaffold` and `tubeforge video qa` are fully packaged in `src/tubeforge/video_cli.py` and work from an installed wheel anywhere; `validate` and `render` invoke `scripts/series/` and require running inside a TubeForge repository checkout.
 
 ### Step 1 — Scaffold a new episode (zero boilerplate)
 ```bash

@@ -17,11 +17,13 @@ from typing import Any
 
 
 def _repo_root() -> Path:
+    cwd = Path.cwd().resolve()
+    if (cwd / "scripts" / "series" / "episode_spec.py").is_file() and (cwd / "config").is_dir():
+        return cwd
     here = Path(__file__).resolve()
-    for parent in here.parents:
-        if (parent / "scripts" / "series").is_dir() and (parent / "config").is_dir():
-            return parent
-    return Path.cwd()
+    if len(here.parents) >= 3 and here.parents[1].name == "src" and (here.parents[2] / "scripts" / "series" / "episode_spec.py").is_file():
+        return here.parents[2]
+    return cwd
 
 
 def _default_bible() -> Path:
@@ -95,6 +97,18 @@ def scaffold_episode(series: str, episode_num: int, title: str, source: str, out
 
 
 # ───────────────────────────── validate ─────────────────────────────
+def _require_series_checkout() -> Path:
+    root = _repo_root()
+    if not (root / "scripts" / "series" / "episode_spec.py").is_file():
+        raise RuntimeError(
+            "Series commands (validate, render) require running from a TubeForge repository checkout containing scripts/series/. "
+            "Standalone installed-wheel commands are `tubeforge video scaffold` and `tubeforge video qa`."
+        )
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    return root
+
+
 def validate_episode(
     ep_path: Path,
     *,
@@ -104,14 +118,9 @@ def validate_episode(
     allow_invalid_music: bool = False,
 ) -> dict[str, Any]:
     """Validate spec schema, music licences, character tokens, prop continuity, and media readiness."""
-    root = _repo_root()
-    if str(root) not in sys.path:
-        sys.path.insert(0, str(root))
-    try:
-        from scripts.series.episode_spec import load_episode
-        from scripts.series.make_stills import check_continuity, make_requests, reference_images_for
-    except ImportError as exc:
-        raise RuntimeError("Series episode validation requires running from a TubeForge repository checkout with scripts/series/.") from exc
+    _require_series_checkout()
+    from scripts.series.episode_spec import load_episode
+    from scripts.series.make_stills import check_continuity, make_requests, reference_images_for
 
     bible_file = bible_path or _default_bible()
     report: dict[str, Any] = {
@@ -146,16 +155,22 @@ def validate_episode(
 
     stills_status = {}
     missing_media: list[str] = []
+    # Check resolved music slots: --allow-invalid-music lets spec-only validation proceed but is NOT render_ready.
+    for slot in ("bed", "climax", "end_theme"):
+        if not ep.music.get(slot):
+            report["render_ready"] = False
+            report["warnings"].append(f"music: unresolved licensed track in slot '{slot}'")
+    # run_episode.py requires every still image (stills + thumbnail stages) AND every configured video_clip.
     for still in ep.data["stills"]:
         sid = still["id"]
         has_still = (ep.directory / "stills" / f"{sid}.png").is_file()
         clip_rel = still.get("video_clip")
         has_clip = bool(clip_rel and (ep.directory / clip_rel).is_file())
         stills_status[sid] = {"still_present": has_still, "video_clip": clip_rel, "video_clip_present": has_clip}
+        if not has_still:
+            missing_media.append(f"missing still stills/{sid}.png")
         if clip_rel and not has_clip:
             missing_media.append(f"missing video_clip {clip_rel} for {sid}")
-        elif not clip_rel and not has_still:
-            missing_media.append(f"missing still stills/{sid}.png")
         refs = reference_images_for(still, bible)
         if refs:
             report["reference_sheets"][sid] = {k: str(v) for k, v in refs.items()}
@@ -297,15 +312,15 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--source", default="")
     sc.add_argument("--out", type=Path, required=True)
 
-    val = sub.add_parser("validate", help="validate spec, music licences, character tokens, continuity, and media readiness")
+    val = sub.add_parser("validate", help="(checkout only) validate spec, music licences, continuity, and render readiness")
     val.add_argument("episode", type=Path)
     val.add_argument("--bible", type=Path, default=None)
     val.add_argument("--strict-continuity", action="store_true")
     val.add_argument("--require-assets", action="store_true", help="fail validation if any required still or video_clip is missing")
-    val.add_argument("--allow-invalid-music", action="store_true", help="allow unresolved licensed track IDs (offline spec-only check)")
+    val.add_argument("--allow-invalid-music", action="store_true", help="allow unresolved licensed track IDs (marks render_ready=False)")
     val.add_argument("--json", action="store_true", dest="as_json")
 
-    ren = sub.add_parser("render", help="run the shared episode pipeline from the CLI")
+    ren = sub.add_parser("render", help="(checkout only) run the shared episode pipeline from the CLI")
     ren.add_argument("episode", type=Path)
     ren.add_argument("--from", dest="start", default="voice")
     ren.add_argument("--redo", action="append", default=[])
@@ -332,13 +347,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Scaffolded episode spec: {path}")
         return 0
     if args.action == "validate":
-        rep = validate_episode(
-            args.episode,
-            bible_path=args.bible,
-            strict_continuity=args.strict_continuity,
-            require_assets=args.require_assets,
-            allow_invalid_music=args.allow_invalid_music,
-        )
+        try:
+            rep = validate_episode(
+                args.episode,
+                bible_path=args.bible,
+                strict_continuity=args.strict_continuity,
+                require_assets=args.require_assets,
+                allow_invalid_music=args.allow_invalid_music,
+            )
+        except RuntimeError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
         if args.as_json:
             print(json.dumps(rep, indent=2, ensure_ascii=False))
         else:
@@ -350,6 +369,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  Assets: {json.dumps(rep['assets'])}")
         return 0 if rep["ok"] else 1
     if args.action == "render":
+        try:
+            _require_series_checkout()
+        except RuntimeError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
         cmd = [
             sys.executable, "-m", "scripts.series.run_episode", str(args.episode),
             "--from", args.start, "--provider", args.provider, "--fps", str(args.fps),

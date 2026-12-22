@@ -60,6 +60,10 @@ class VertexVeoBudgetExceeded(VertexVeoError):
     pass
 
 
+class VertexVeoUncertainSubmission(VertexVeoError):
+    """Raised when a previous submission crashed/timed out before returning an operation ID."""
+
+
 @dataclass(frozen=True)
 class VeoRequest:
     image_path: Path
@@ -237,6 +241,9 @@ class VertexVeoClient:
             text = pattern.sub("[REDACTED]", text)
         return text[:300]
 
+    def _op_lock_path(self, key: str) -> Path:
+        return self.ops_dir / f"{key}.lock"
+
     def _op_path(self, key: str) -> Path:
         return self.ops_dir / f"{key}.json"
 
@@ -256,7 +263,7 @@ class VertexVeoClient:
         except (OSError, ValueError):
             return None
 
-    def generate(self, req: VeoRequest) -> VeoResult:
+    def generate(self, req: VeoRequest, *, force_resubmit: bool = False) -> VeoResult:
         if not req.image_path.is_file():
             raise FileNotFoundError(f"Start image not found: {req.image_path}")
         key = veo_cache_key(req)
@@ -264,80 +271,104 @@ class VertexVeoClient:
         if cached_path.is_file() and cached_path.stat().st_size > 0:
             return VeoResult(mp4_path=cached_path, cached=True, billed_seconds=0, cache_key=key)
 
-        headers, project, secret = self._auth()
-        base = self._endpoint_base(project, req.model)
-        existing_op = self._load_op(key)
-        billed_now = 0
+        self.ops_dir.mkdir(parents=True, exist_ok=True)
+        with self._op_lock_path(key).open("a+", encoding="utf-8") as lock_handle:
+            fcntl.flock(lock_handle, fcntl.LOCK_EX)
+            # Re-check cache after acquiring per-key lock so concurrent callers reuse the completed clip.
+            if cached_path.is_file() and cached_path.stat().st_size > 0:
+                return VeoResult(mp4_path=cached_path, cached=True, billed_seconds=0, cache_key=key)
 
-        if existing_op and existing_op.get("status") == "pending" and existing_op.get("operation_name"):
-            # Reconcile an interrupted/timed-out operation instead of submitting a duplicate billed call.
-            op_name = str(existing_op["operation_name"])
-        else:
-            # Reserve budget BEFORE submitting to Vertex AI so crashes/concurrency cannot bypass the cap.
-            self.ledger.reserve(
-                seconds=int(req.duration_seconds),
-                cap=int(self._cap()),
-                model=req.model,
-                key=key,
-                now=self._clock(),
-            )
-            billed_now = int(req.duration_seconds)
-            mime = mimetypes.guess_type(req.image_path.name)[0] or "image/png"
-            image_b64 = base64.b64encode(req.image_path.read_bytes()).decode("ascii")
-            start_body = json.dumps({
-                "instances": [{
-                    "prompt": req.prompt.strip(),
-                    "image": {"bytesBase64Encoded": image_b64, "mimeType": mime},
-                }],
-                "parameters": {
-                    "aspectRatio": req.aspect_ratio,
-                    "durationSeconds": int(req.duration_seconds),
-                    "resolution": req.resolution,
-                    "generateAudio": bool(req.generate_audio),
-                    "sampleCount": 1,
-                },
-            }, ensure_ascii=False).encode("utf-8")
+            headers, project, secret = self._auth()
+            base = self._endpoint_base(project, req.model)
+            existing_op = self._load_op(key)
+            billed_now = 0
 
-            status, raw = self._transport(f"{base}:predictLongRunning", headers, start_body, self.timeout)
-            if status != 200:
-                raise VertexVeoError(f"Vertex Veo start failed (HTTP {status}): {self._redact(raw, secret)}")
-            op_name = json.loads(raw).get("name")
-            if not op_name:
-                raise VertexVeoError("Vertex Veo did not return an operation name.")
-            self._save_op(key, {
-                "operation_name": op_name,
-                "status": "pending",
-                "reserved_seconds": int(req.duration_seconds),
-                "model": req.model,
-                "started_at": self._clock().isoformat(),
-            })
+            if existing_op and existing_op.get("status") == "submitting" and not force_resubmit:
+                raise VertexVeoUncertainSubmission(
+                    f"Previous Vertex Veo submission for {key[:12]} was interrupted before an operation ID was recorded. "
+                    "Refusing automatic resubmission to prevent double billing; verify in GCP Console or pass force_resubmit=True."
+                )
 
-        poll_body = json.dumps({"operationName": op_name}).encode("utf-8")
-        response_data: dict[str, Any] | None = None
-        for _ in range(self.max_polls):
-            p_status, p_raw = self._transport(f"{base}:fetchPredictOperation", headers, poll_body, self.timeout)
-            if p_status != 200:
-                raise VertexVeoError(f"Vertex Veo poll failed (HTTP {p_status}): {self._redact(p_raw, secret)}")
-            parsed = json.loads(p_raw)
-            if parsed.get("done"):
-                if "error" in parsed:
-                    err_msg = self._redact(str(parsed["error"].get("message", "unknown")), secret)
-                    self._save_op(key, {"operation_name": op_name, "status": "failed", "error": err_msg})
-                    raise VertexVeoError(f"Vertex Veo operation error: {err_msg}")
-                response_data = parsed.get("response") or {}
-                break
-            self._sleep(self.poll_interval)
-        if response_data is None:
-            raise VertexVeoError("Vertex Veo timed out waiting for operation completion (operation saved for reconciliation).")
+            if existing_op and existing_op.get("status") == "pending" and existing_op.get("operation_name"):
+                # Reconcile an interrupted/timed-out operation instead of submitting a duplicate billed call.
+                op_name = str(existing_op["operation_name"])
+            else:
+                # 1. Reserve budget BEFORE submitting to Vertex AI.
+                self.ledger.reserve(
+                    seconds=int(req.duration_seconds),
+                    cap=int(self._cap()),
+                    model=req.model,
+                    key=key,
+                    now=self._clock(),
+                )
+                billed_now = int(req.duration_seconds)
+                # 2. Persist 'submitting' state BEFORE network I/O so crash/timeout blocks duplicate submission.
+                self._save_op(key, {
+                    "status": "submitting",
+                    "reserved_seconds": int(req.duration_seconds),
+                    "model": req.model,
+                    "started_at": self._clock().isoformat(),
+                })
+                mime = mimetypes.guess_type(req.image_path.name)[0] or "image/png"
+                image_b64 = base64.b64encode(req.image_path.read_bytes()).decode("ascii")
+                start_body = json.dumps({
+                    "instances": [{
+                        "prompt": req.prompt.strip(),
+                        "image": {"bytesBase64Encoded": image_b64, "mimeType": mime},
+                    }],
+                    "parameters": {
+                        "aspectRatio": req.aspect_ratio,
+                        "durationSeconds": int(req.duration_seconds),
+                        "resolution": req.resolution,
+                        "generateAudio": bool(req.generate_audio),
+                        "sampleCount": 1,
+                    },
+                }, ensure_ascii=False).encode("utf-8")
 
-        videos = response_data.get("videos") or []
-        if not videos or not videos[0].get("bytesBase64Encoded"):
-            raise VertexVeoError("Vertex Veo completed without inline MP4 bytes (bytesBase64Encoded missing).")
-        mp4_bytes = base64.b64decode(videos[0]["bytesBase64Encoded"], validate=True)
+                status, raw = self._transport(f"{base}:predictLongRunning", headers, start_body, self.timeout)
+                if status != 200:
+                    err_text = self._redact(raw, secret)
+                    # Definite client-side rejection (4xx) did not start a remote job; 5xx remains uncertain.
+                    if 400 <= status < 500:
+                        self._save_op(key, {"status": "rejected", "http_status": status, "error": err_text})
+                    raise VertexVeoError(f"Vertex Veo start failed (HTTP {status}): {err_text}")
+                op_name = json.loads(raw).get("name")
+                if not op_name:
+                    raise VertexVeoError("Vertex Veo did not return an operation name.")
+                self._save_op(key, {
+                    "operation_name": op_name,
+                    "status": "pending",
+                    "reserved_seconds": int(req.duration_seconds),
+                    "model": req.model,
+                    "started_at": self._clock().isoformat(),
+                })
 
-        self.clips_dir.mkdir(parents=True, exist_ok=True)
-        tmp = cached_path.with_suffix(".mp4.part")
-        tmp.write_bytes(mp4_bytes)
-        tmp.replace(cached_path)
-        self._save_op(key, {"operation_name": op_name, "status": "completed", "completed_at": self._clock().isoformat()})
-        return VeoResult(mp4_path=cached_path, cached=False, billed_seconds=billed_now, cache_key=key)
+            poll_body = json.dumps({"operationName": op_name}).encode("utf-8")
+            response_data: dict[str, Any] | None = None
+            for _ in range(self.max_polls):
+                p_status, p_raw = self._transport(f"{base}:fetchPredictOperation", headers, poll_body, self.timeout)
+                if p_status != 200:
+                    raise VertexVeoError(f"Vertex Veo poll failed (HTTP {p_status}): {self._redact(p_raw, secret)}")
+                parsed = json.loads(p_raw)
+                if parsed.get("done"):
+                    if "error" in parsed:
+                        err_msg = self._redact(str(parsed["error"].get("message", "unknown")), secret)
+                        self._save_op(key, {"operation_name": op_name, "status": "failed", "error": err_msg})
+                        raise VertexVeoError(f"Vertex Veo operation error: {err_msg}")
+                    response_data = parsed.get("response") or {}
+                    break
+                self._sleep(self.poll_interval)
+            if response_data is None:
+                raise VertexVeoError("Vertex Veo timed out waiting for operation completion (operation saved for reconciliation).")
+
+            videos = response_data.get("videos") or []
+            if not videos or not videos[0].get("bytesBase64Encoded"):
+                raise VertexVeoError("Vertex Veo completed without inline MP4 bytes (bytesBase64Encoded missing).")
+            mp4_bytes = base64.b64decode(videos[0]["bytesBase64Encoded"], validate=True)
+
+            self.clips_dir.mkdir(parents=True, exist_ok=True)
+            tmp = cached_path.with_suffix(".mp4.part")
+            tmp.write_bytes(mp4_bytes)
+            tmp.replace(cached_path)
+            self._save_op(key, {"operation_name": op_name, "status": "completed", "completed_at": self._clock().isoformat()})
+            return VeoResult(mp4_path=cached_path, cached=False, billed_seconds=billed_now, cache_key=key)

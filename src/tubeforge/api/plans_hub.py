@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,7 @@ from fastapi.responses import HTMLResponse
 
 from tubeforge.api.studio_shell import STUDIO_STATIC_MENU_SCRIPT, wrap_studio_page
 
+_LOG = logging.getLogger(__name__)
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 _CONTENT_PLAN_NAMES = {
@@ -154,9 +156,10 @@ def discover_plans(root: Path | None = None, runtime: Any = None, *, warnings: l
                     "_kind": "batch",
                     "_content": json.dumps(row, ensure_ascii=False, indent=2),
                 })
-        except Exception as exc:
+        except Exception:
+            _LOG.warning("Saved batch plans could not be loaded for /plans", exc_info=True)
             if warnings is not None:
-                warnings.append(f"Saved batch plans could not be loaded: {exc}")
+                warnings.append("Saved batch plans could not be loaded right now; showing repository plans only.")
 
     order = {"series": 0, "episode": 1, "roadmap": 2, "batch": 3}
     items.sort(key=lambda row: (order.get(row["category"], 9), row["title"].casefold()))
@@ -203,6 +206,7 @@ dialog.plan-dialog>.row{display:flex;flex-wrap:wrap;align-items:center;justify-c
 .plan-outline{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0 1rem;padding:0;list-style:none}
 .plan-outline li{padding:.2rem .55rem;border:1px solid var(--tf-line);border-radius:var(--tf-radius-sm);background:var(--tf-raised);font-size:12px;color:var(--tf-muted)}
 .plan-body{margin:0;padding:.9rem;border:1px solid var(--tf-line);border-radius:var(--tf-radius-md);background:var(--tf-input);color:var(--tf-text);font-family:var(--tf-font-mono);font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.plans-warn{margin:0 0 1rem;padding:.65rem .85rem;border:1px solid var(--tf-warn);border-radius:var(--tf-radius-md);background:var(--tf-warn-soft);color:var(--tf-warn);font-size:13px;font-weight:500}
 </style>
 """
 
@@ -215,6 +219,7 @@ _MAIN = """<main>
 <label>Category<select id="plansCat"><option value="">All categories</option><option value="series">Content &amp; series</option><option value="episode">Episode specs</option><option value="roadmap">Feature roadmaps</option><option value="batch">Batch plans</option></select></label>
 <button type="button" class="secondary" id="plansRefresh">Refresh</button>
 </form>
+<p id="plansWarn" class="plans-warn" role="alert" hidden></p>
 <p id="plansState" class="sub" role="status" aria-live="polite">Loading plans…</p>
 <ul id="plansGrid" class="plans-grid"></ul>
 </section>
@@ -285,6 +290,8 @@ async function loadPlans(){
     const data=await getJson('/api/plans'+(params.toString()?'?'+params.toString():''));
     if(id!==reqId)return;
     renderStats(data.counts||{});
+    const warnEl=$('#plansWarn');
+    if(Array.isArray(data.warnings)&&data.warnings.length){warnEl.textContent=data.warnings.join(' ');warnEl.hidden=false;}else{warnEl.textContent='';warnEl.hidden=true;}
     const grid=$('#plansGrid');grid.replaceChildren();
     if(!data.items.length){
       $('#plansState').textContent=q||cat?'No plans match your filter.':'No plans found.';

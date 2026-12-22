@@ -92,9 +92,16 @@ def test_discover_plans_reads_real_saved_batch_plans_and_surfaces_errors(tmp_pat
     assert batch_items[0]["path"] == "db:batch_plans/week-01/demo-001"
     db.dispose()
 
-    # Retrieval failure is surfaced as a warning instead of swallowed silently
-    broken_runtime = SimpleNamespace(database=SimpleNamespace(session_factory=lambda: (_ for _ in ()).throw(RuntimeError("db down"))))
-    warnings: list[str] = []
-    discover_plans(runtime=broken_runtime, warnings=warnings)
-    assert any("db down" in w for w in warnings)
+    # Retrieval failure is surfaced via safe user-facing warning (never leaking raw DB exception)
+    broken_runtime = SimpleNamespace(database=SimpleNamespace(session_factory=lambda: (_ for _ in ()).throw(RuntimeError("secret_db_path_down"))))
+    app_broken = FastAPI()
+    register_plans_routes(app_broken, broken_runtime)
+    c_broken = TestClient(app_broken)
+    resp = c_broken.get("/api/plans")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body["warnings"]) == 1
+    assert "secret_db_path_down" not in body["warnings"][0]
+    assert "Saved batch plans could not be loaded" in body["warnings"][0]
+    assert 'id="plansWarn"' in c_broken.get("/plans").text
 

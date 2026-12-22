@@ -202,13 +202,74 @@ def test_short_clip_rejection_symlink_escape_and_packaged_cli_import(tmp_path):
     with pytest.raises(ValueError, match="symlink resolves outside"):
         load_episode(ep_dir, allow_invalid_licensed=True)
 
-    # Packaged `tubeforge.cli video --help` must work with ONLY src/ on PYTHONPATH (no scripts/)
-    src_only = str(Path(__file__).resolve().parents[1] / "src")
-    proc = subprocess.run(
-        [sys.executable, "-m", "tubeforge.cli", "video", "--help"],
-        cwd=str(tmp_path),
-        env={**os.environ, "PYTHONPATH": src_only},
-        capture_output=True, text=True, check=False,
+    # Simulate a genuine installed wheel (ONLY tubeforge/{__init__,cli,video_cli}.py in site-packages, no scripts/ anywhere in parents)
+    import shutil
+    repo_pkg = Path(__file__).resolve().parents[1] / "src" / "tubeforge"
+    fake_site = tmp_path / "wheel-site"
+    fake_pkg = fake_site / "tubeforge"
+    fake_pkg.mkdir(parents=True)
+    for mod in ("__init__.py", "cli.py", "video_cli.py"):
+        shutil.copy2(repo_pkg / mod, fake_pkg / mod)
+    iso_dir = tmp_path / "isolated-cwd"
+    iso_dir.mkdir()
+    env_wheel = {**os.environ, "PYTHONPATH": str(fake_site)}
+    p_help = subprocess.run([sys.executable, "-m", "tubeforge.cli", "video", "--help"], cwd=str(iso_dir), env=env_wheel, capture_output=True, text=True)
+    assert p_help.returncode == 0 and "scaffold" in p_help.stdout and "qa" in p_help.stdout
+
+    sc_out = iso_dir / "ep_iso"
+    p_sc = subprocess.run(
+        [sys.executable, "-m", "tubeforge.cli", "video", "scaffold", "demo", "1", "--title", "T", "--out", str(sc_out)],
+        cwd=str(iso_dir), env=env_wheel, capture_output=True, text=True,
     )
-    assert proc.returncode == 0 and "scaffold" in proc.stdout and "qa" in proc.stdout
+    assert p_sc.returncode == 0 and (sc_out / "episode.json").is_file()
+
+    # Packaged qa runs cleanly from an installed wheel outside any checkout
+    p_qa = subprocess.run(
+        [sys.executable, "-m", "tubeforge.cli", "video", "qa", str(ep_dir / "clips" / "s1.mp4"), "--json"],
+        cwd=str(iso_dir), env=env_wheel, capture_output=True, text=True,
+    )
+    assert "gates" in p_qa.stdout
+
+    # Checkout-only `validate` fails cleanly with exit code 2 (not a raw ModuleNotFoundError) from an installed wheel
+    p_val = subprocess.run(
+        [sys.executable, "-m", "tubeforge.cli", "video", "validate", str(sc_out)],
+        cwd=str(iso_dir), env=env_wheel, capture_output=True, text=True,
+    )
+    assert p_val.returncode == 2 and "repository checkout" in p_val.stderr
+
+
+def test_failed_duration_leaves_no_outputs_for_resume_and_render_ready_edge_cases(tmp_path):
+    from scripts.series import run_episode
+    from scripts.series.make_video import promote_staged_video
+
+    # 1. Failed duration validation MUST NOT leave outputs in work/ so run_episode.done('video') stays False
+    ep_dir = _write_test_episode(tmp_path / "atomic", with_clip=True)
+    ep = load_episode(ep_dir, allow_invalid_licensed=True)
+    work = ep_dir / "work"
+    stage = work / ".stage"
+    stage.mkdir(parents=True)
+    for name in ("timeline.json", "video-filter.txt", "cuts.json"):
+        (stage / name).write_text("{}", encoding="utf-8")
+    # Copy the 2s clip as staged video.mp4, expecting 10.0s -> must fail and promote NOTHING
+    (stage / "video.mp4").write_bytes((ep_dir / "clips" / "s1.mp4").read_bytes())
+    with pytest.raises(RuntimeError, match="differs from narration duration"):
+        promote_staged_video(stage, work, expected_duration=10.0)
+    assert not (work / "video.mp4").exists()
+    assert not run_episode.done("video", ep)
+
+    # 2. render_ready MUST be False when (a) music is unresolved with --allow-invalid-music, or (b) still png is missing even if video_clip exists
+    ep_full = _write_test_episode(tmp_path / "ready", with_clip=True)
+    spec_file = ep_full / "episode.json"
+    spec_data = json.loads(spec_file.read_text(encoding="utf-8"))
+    spec_data["music"]["bed"] = {"licensed": "nonexistent-track-id"}
+    spec_file.write_text(json.dumps(spec_data), encoding="utf-8")
+    rep_music = validate_episode(ep_full, allow_invalid_music=True)
+    assert rep_music["ok"] and not rep_music["render_ready"]
+    assert any("unresolved licensed track" in w for w in rep_music["warnings"])
+
+    (ep_full / "stills" / "s1.png").unlink()
+    rep_still = validate_episode(ep_full, require_assets=True, allow_invalid_music=True)
+    assert not rep_still["ok"] and not rep_still["render_ready"]
+    assert any("missing still stills/s1.png" in e for e in rep_still["errors"])
+
 
