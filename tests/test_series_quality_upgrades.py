@@ -351,9 +351,25 @@ def test_interrupted_promotion_recovers_cleanly_on_retry(tmp_path, monkeypatch):
     with pytest.raises(FileExistsError, match="already exists"):
         recover_incomplete_outputs(work)
 
-    # run_episode.set_aside('video', ep) moves all outputs AND video.done.json aside cleanly
+    # Corrupt video.done.json makes done('video', ep) return False; legacy episodes without video.done.json stay done=True
+    (work / DONE_MARKER).write_text("{corrupt", encoding="utf-8")
+    assert not run_episode.done("video", ep)
+    (work / DONE_MARKER).unlink()
+    assert run_episode.done("video", ep)  # explicit legacy compatibility when all 4 non-empty outputs exist
+
+    # Concurrent render-vs-redo protection: while make_video holds video_work_lock, set_aside('video', ep) MUST refuse
+    from scripts.series.episode_spec import video_work_lock
+    (work / PROMOTING_MARKER).write_text('{"started": 1}', encoding="utf-8")
+    with video_work_lock(work):
+        with pytest.raises(RuntimeError, match="already running"):
+            run_episode.set_aside("video", ep)
+        # Lock prevented redo from deleting .video-promoting or touching any promoted output
+        assert (work / PROMOTING_MARKER).exists() and (work / "video.mp4").exists()
+
+    # After lock is released, run_episode.set_aside('video', ep) moves outputs & clears markers cleanly
     run_episode.set_aside("video", ep)
-    assert not (work / DONE_MARKER).exists() and not run_episode.done("video", ep)
+    assert not (work / DONE_MARKER).exists() and not (work / PROMOTING_MARKER).exists()
+    assert not run_episode.done("video", ep)
     assert recover_incomplete_outputs(work) == []
 
 

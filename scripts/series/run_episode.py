@@ -16,7 +16,7 @@ import sys
 import time
 from pathlib import Path
 
-from scripts.series.episode_spec import load_episode
+from scripts.series.episode_spec import load_episode, video_work_lock
 
 PY = sys.executable
 STAGES = ("voice", "stills", "thumbnail", "video", "audio", "qa")
@@ -45,23 +45,48 @@ def command(stage: str, folder: Path, a) -> list[str]:
 
 
 def done(stage: str, ep) -> bool:
-    if stage == "video" and (ep.directory / "work" / ".video-promoting").exists():
-        return False
+    """Return True if all outputs for ``stage`` exist and are non-empty.
+
+    For ``video``:
+    - Returns False whenever ``work/.video-promoting`` exists (interrupted promotion).
+    - If ``work/video.done.json`` exists, validates that it is a readable JSON object naming all 4 outputs.
+    - Legacy compatibility: episodes rendered before ``video.done.json`` was introduced (no ``video.done.json``
+      and no ``.video-promoting``) are considered complete when all 4 video outputs exist and are non-empty.
+    """
+    if stage == "video":
+        work = ep.directory / "work"
+        if (work / ".video-promoting").exists():
+            return False
+        done_marker = work / "video.done.json"
+        if done_marker.exists():
+            try:
+                meta = json.loads(done_marker.read_text(encoding="utf-8"))
+                expected = {p.name for p in outputs("video", ep)}
+                if not isinstance(meta, dict) or not expected.issubset(set(meta.get("files") or [])):
+                    return False
+            except (OSError, ValueError, TypeError):
+                return False
     return all(p.is_file() and p.stat().st_size > 0 for p in outputs(stage, ep))
 
 
 def set_aside(stage: str, ep) -> None:
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    targets = list(outputs(stage, ep))
     if stage == "video":
-        targets.append(ep.directory / "work" / "video.done.json")
-    for p in targets:
+        work = ep.directory / "work"
+        if not work.exists():
+            return
+        with video_work_lock(work):
+            targets = list(outputs(stage, ep)) + [work / "video.done.json"]
+            for p in targets:
+                if p.exists():
+                    p.rename(p.with_name(f"{p.name}.old-{stamp}"))
+            for stale in (work / ".video-promoting", work / "video.done.json.part"):
+                if stale.exists():
+                    stale.unlink()
+        return
+    for p in outputs(stage, ep):
         if p.exists():
             p.rename(p.with_name(f"{p.name}.old-{stamp}"))
-    if stage == "video":
-        for stale in (ep.directory / "work" / ".video-promoting", ep.directory / "work" / "video.done.json.part"):
-            if stale.exists():
-                stale.unlink()
 
 
 def main(argv=None) -> int:

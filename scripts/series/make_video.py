@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import fcntl
 import json
 import logging
 import os
@@ -12,7 +11,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from scripts.series.episode_spec import ROOT, load_episode
+from scripts.series.episode_spec import ROOT, load_episode, video_work_lock
 from tubeforge.media import mastering, word_timing
 from scripts.series import parallax
 from tubeforge.rendering.illustrated.renderer import phrase_timings
@@ -218,9 +217,16 @@ def recover_incomplete_outputs(work: Path) -> list[Path]:
     promoting = work / PROMOTING_MARKER
     existing = [work / name for name in VIDEO_OUTPUTS if (work / name).exists()]
     complete = all((work / name).is_file() and (work / name).stat().st_size > 0 for name in VIDEO_OUTPUTS)
-    if not promoting.exists() and complete:
-        raise FileExistsError('Video output already exists; preserve or move existing work before rendering.')
     done_marker = work / DONE_MARKER
+    done_marker_valid = True
+    if done_marker.exists():
+        try:
+            meta = json.loads(done_marker.read_text(encoding='utf-8'))
+            done_marker_valid = isinstance(meta, dict) and set(VIDEO_OUTPUTS).issubset(set(meta.get('files') or []))
+        except (OSError, ValueError, TypeError):
+            done_marker_valid = False
+    if not promoting.exists() and complete and done_marker_valid:
+        raise FileExistsError('Video output already exists; preserve or move existing work before rendering.')
     done_part = work / f'{DONE_MARKER}.part'
     if not promoting.exists() and not existing and not done_marker.exists() and not done_part.exists():
         return []
@@ -330,11 +336,7 @@ def main():
         print(f"{shot['t']:.2f} +{shot['dur']:.2f} {media} {shot['crop']} beat_start={shot['beat_start']}")
     if args.dry_run:
         return
-    with (work / '.video.lock').open('a+', encoding='utf-8') as lock_handle:
-        try:
-            fcntl.flock(lock_handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as exc:
-            raise RuntimeError(f'Another make_video render is already running for {ep.directory}') from exc
+    with video_work_lock(work):
         recover_incomplete_outputs(work)
         missing_clips = [s['video_clip'] for s in shots if s.get('video_clip') and not (ep.directory / s['video_clip']).is_file()]
         if missing_clips:

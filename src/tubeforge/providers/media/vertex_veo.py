@@ -129,6 +129,14 @@ def urllib_transport(url: str, headers: dict[str, str], body: bytes, timeout: fl
         raise VertexVeoError("Could not reach Vertex AI Veo service. Check network connectivity.") from error
 
 
+def _fsync_dir(dir_path: Path) -> None:
+    fd = os.open(dir_path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
 class VeoLedger:
     """File-locked append-only reservation ledger.
 
@@ -159,6 +167,7 @@ class VeoLedger:
 
     def reserve(self, *, seconds: int, cap: int, model: str, key: str, now: datetime) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        created = not self.path.exists()
         with self.path.open("a+", encoding="utf-8") as handle:
             fcntl.flock(handle, fcntl.LOCK_EX)
             used = self._read_locked(handle)
@@ -169,6 +178,9 @@ class VeoLedger:
             handle.seek(0, os.SEEK_END)
             handle.write(json.dumps({"at": now.isoformat(), "event": "reserve", "seconds": int(seconds), "model": model, "key": key[:16]}) + "\n")
             handle.flush()
+            os.fsync(handle.fileno())
+            if created or used == 0:
+                _fsync_dir(self.path.parent)
 
 
 class VertexVeoClient:
@@ -247,14 +259,6 @@ class VertexVeoClient:
     def _op_path(self, key: str) -> Path:
         return self.ops_dir / f"{key}.json"
 
-    @staticmethod
-    def _fsync_dir(dir_path: Path) -> None:
-        fd = os.open(dir_path, os.O_RDONLY)
-        try:
-            os.fsync(fd)
-        finally:
-            os.close(fd)
-
     def _save_op(self, key: str, record: dict[str, Any]) -> None:
         self.ops_dir.mkdir(parents=True, exist_ok=True)
         path = self._op_path(key)
@@ -264,7 +268,7 @@ class VertexVeoClient:
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(tmp, path)
-        self._fsync_dir(self.ops_dir)
+        _fsync_dir(self.ops_dir)
 
     def _load_op(self, key: str, *, allow_corrupt: bool = False) -> dict[str, Any] | None:
         path = self._op_path(key)
@@ -400,6 +404,6 @@ class VertexVeoClient:
                 handle.flush()
                 os.fsync(handle.fileno())
             os.replace(tmp, cached_path)
-            self._fsync_dir(self.clips_dir)
+            _fsync_dir(self.clips_dir)
             self._save_op(key, {"operation_name": op_name, "status": "completed", "completed_at": self._clock().isoformat()})
             return VeoResult(mp4_path=cached_path, cached=False, billed_seconds=billed_now, cache_key=key)

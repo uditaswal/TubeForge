@@ -309,12 +309,33 @@ def test_vertex_veo_uncertain_start_refuses_resubmit_and_concurrent_same_key_is_
     monkeypatch.setattr(Path, "read_text", real_read_text)
     assert corrupt_calls == [] and c_corrupt.ledger.total() == 0
 
-    # 4. Explicit force_resubmit=True recovers from corrupt AND stuck 'pending' records (does not poll dead op_name)
-    op_file.write_text('{"status": "pending", "operation_name": "ops/dead-expired-op"}', encoding="utf-8")
-    res_forced = c_corrupt.generate(req_corrupt, force_resubmit=True)
-    assert not res_forced.cached and res_forced.mp4_path.is_file()
-    assert any(u.endswith(":predictLongRunning") for u in corrupt_calls)
+    # 4. Explicit force_resubmit=True recovers from BOTH corrupt JSON AND stuck 'pending' records, and fsyncs ledger + ops
+    import os
+    fsync_calls: list[int] = []
+    real_fsync = os.fsync
+
+    def spy_fsync(fd: int) -> None:
+        fsync_calls.append(fd)
+        return real_fsync(fd)
+
+    monkeypatch.setattr(os, "fsync", spy_fsync)
+
+    # 4a. Recover from a corrupt JSON op record with force_resubmit=True (ledger created here -> file + dir fsync)
+    op_file.write_text("{truncated json", encoding="utf-8")
+    res_corrupt_forced = c_corrupt.generate(req_corrupt, force_resubmit=True)
+    assert not res_corrupt_forced.cached and res_corrupt_forced.mp4_path.is_file()
+    assert sum(1 for u in corrupt_calls if u.endswith(":predictLongRunning")) == 1
     assert c_corrupt.ledger.total() == 8
+    # Ledger file + ledger parent dir (first creation) + op files + MP4 + dirs must all have been fsynced
+    assert len(fsync_calls) >= 6
+
+    # 4b. Recover from a stuck 'pending' op record with force_resubmit=True (does not poll dead op_name)
+    res_corrupt_forced.mp4_path.unlink()
+    op_file.write_text('{"status": "pending", "operation_name": "ops/dead-expired-op"}', encoding="utf-8")
+    res_pending_forced = c_corrupt.generate(req_corrupt, force_resubmit=True)
+    assert not res_pending_forced.cached and res_pending_forced.mp4_path.is_file()
+    assert sum(1 for u in corrupt_calls if u.endswith(":predictLongRunning")) == 2
+    assert c_corrupt.ledger.total() == 16
 
 
 

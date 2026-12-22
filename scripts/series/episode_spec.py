@@ -1,14 +1,32 @@
 """Validated, local episode contract. Line indexes are zero-based."""
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / 'data/music/mahabharata-intake/intake-catalog.json'
+VIDEO_LOCK_NAME = '.video.lock'
+
+
+@contextlib.contextmanager
+def video_work_lock(work: Path) -> Iterator[None]:
+    """Acquire the shared non-blocking per-episode video lock used by both make_video and run_episode redo."""
+    work.mkdir(parents=True, exist_ok=True)
+    with (work / VIDEO_LOCK_NAME).open('a+', encoding='utf-8') as lock_handle:
+        try:
+            fcntl.flock(lock_handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError(f'Another video render or redo is already running for {work.parent}') from exc
+        try:
+            yield
+        finally:
+            fcntl.flock(lock_handle, fcntl.LOCK_UN)
 
 
 def resolve_music(query: str, catalog: Path = CATALOG) -> dict[str, Any]:
