@@ -1,0 +1,74 @@
+{
+ "slug": "sd-ep01-scaling-roadmap",
+ "title": "System Design for the AI Era — Ep 01: From 1 Server to 100k RPS (PulsePay)",
+ "brand": "ProtoTech",
+ "topic": "System Design · Ep 01 · Scaling Roadmap",
+ "theme": "editorial-paper",
+ "script": "script.lf",
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "speaking_rate": 0.95,
+ "music": [
+  {
+   "file": "snoozy-beats-city-lights.mp3",
+   "licence": "CC BY 3.0 (operator-supplied, Audio Library listing)",
+   "credit": "Music: city lights by Snoozy Beats  https://soundcloud.com/snoozybeats\nLicense: Creative Commons — Attribution 3.0 Unported — CC BY 3.0\nFree Download / Stream: https://links.al/9my\nMusic promoted by Audio Library: https://links.al/youtube"
+  }
+ ],
+ "sfx_dir": "data/longform-tech/sfx",
+ "art": {},
+ "description_extra": "Companion GitHub Repo (PulsePay Ep 01 — Python stateless load-balancer lab, $0 local load test, 1-page cheat sheet, 2 AI architecture PR audits & interactive quiz):\nhttps://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-01\n\nEarlier Overview Video on This Channel:\nSystem Design for the AI Era: 37 Lessons, a Hotel and a Chai Shop (No Jargon) — where we covered the big picture (scaling, caching, SQL vs NoSQL, transactions, queues, rate limits, and counting servers). This 30-episode series goes deep into each concept inside a real codebase.\n\nPractice Problems (LeetCode Design — getting the answer is the easy part; any AI agent can write it in 5 seconds. Use these to test your scaling & statefulness intuition):\n• Design Hit Counter (#362): https://leetcode.com/problems/design-hit-counter/\n• Logger Rate Limiter (#359): https://leetcode.com/problems/logger-rate-limiter/\n• LRU Cache (#146): https://leetcode.com/problems/lru-cache/\n\nSound effects: operator-approved library. Fonts: Inter, Caveat and JetBrains Mono (SIL Open Font License). Narration: AI voice (Google Cloud Text-to-Speech, Chirp 3 HD). Diagrams, code panes and motion graphics are rendered programmatically in code. Chat screens are illustrative mocks, not real transcripts.",
+ "thumbnail": {
+  "style": "series",
+  "kicker": "EP 01 · SYSTEM DESIGN",
+  "line1": "1 SERVER",
+  "line2": "→ 100k RPS",
+  "badge": "PulsePay · Python Lab",
+  "metric": "N + 1"
+ },
+ "youtube": {
+  "summary": "Scaling from 1 server to 4 replicas should multiply throughput — so why did adding servers break 75% of checkouts? Welcome to Episode 1 of our 30-episode System Design for the AI Era series, building directly on our earlier 37-lesson overview video. We take a real Python service (PulsePay) from a single overloaded server to an N+1 stateless load-balanced fleet, prove the numbers with a local benchmark, fix hidden database connection-pool exhaustion, and show how to audit AI-generated architecture PRs.",
+  "learn": [
+   "How this 30-episode series builds deep on our earlier 37-lesson System Design overview video",
+   "Vertical vs horizontal scaling: when bigger hardware works and where SPOF hits",
+   "Why storing sessions in a local dict breaks 75% of requests behind a 4-server load balancer",
+   "L4 vs L7 load balancing, health checks, and the N+1 server capacity formula",
+   "Why scaling app replicas can accidentally crash PostgreSQL max_connections — and how PgBouncer fixes it",
+   "Running the real PulsePay local benchmark and auditing 2 buggy AI architecture PRs"
+  ],
+  "notes": "All PulsePay benchmarks run locally for $0 in Python. Full 30-episode roadmap is in docs/system-design-ai-era-series-plan.md.",
+  "links": [
+   {
+    "promise": "GitHub",
+    "url": "https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-01"
+   },
+   {
+    "promise": "LeetCode",
+    "url": "https://leetcode.com/problems/design-hit-counter/"
+   }
+  ],
+  "hashtags": [
+   "#SystemDesign",
+   "#AIEngineering",
+   "#BackendEngineering",
+   "#DistributedSystems",
+   "#Python"
+  ],
+  "tags": [
+   "system design for ai era",
+   "system design course",
+   "from 1 server to 100k rps",
+   "horizontal vs vertical scaling",
+   "load balancer explained",
+   "stateless vs stateful architecture",
+   "database connection pooling pgbouncer",
+   "n plus 1 capacity planning",
+   "pulsepay system design",
+   "ai coding agents architecture review",
+   "backend engineering 2026",
+   "distributed systems python"
+  ]
+ },
+ "end_screen": 10,
+ "sfx_library": "curated"
+}

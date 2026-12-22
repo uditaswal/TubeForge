@@ -136,14 +136,16 @@ Across the 30 episodes, `PulsePay` grows from a single monolith handling 50 RPS 
 
 ---
 
-## 4. Per-Episode Student Companion Kit (`pulsepay-sysdesign` on GitHub)
+## 4. Per-Episode Student Companion Kit (`pulsepay-sysdesign` on GitHub — Mandatory Every Episode)
 
-Every episode ships a matching \$0 local lab folder (`ep-01/`, `ep-02/`, …) linked in the video description & pinned comment:
-1. **`CHEATSHEET.md` (1-Page Architecture Cheat Sheet):** Core trade-off table, failure modes, back-of-the-envelope numbers, and "what to specify when prompting an AI architect".
-2. **Runnable \$0 Local Benchmark (`run_lab.sh` + `load_test.py`):** Spins up 1–2 lightweight open-source containers (FastAPI, Redis, Postgres, Nginx, or local mock LLM server), runs a real load/fault test, and outputs real P50/P99 latency & error-rate numbers. That real stdout is rendered cleanly inside our vector `@term` scene (verified by `proofs.py`) — sharper than raster terminal screenshots and 100% reproducible.
-3. **2 "Audit This Buggy AI Architecture PR" Exercises (`pr-audit-1.md`, `pr-audit-2.md`):** Realistic AI-generated service/infra PRs with subtle distributed-systems traps (e.g., dual-write without outbox, retry loop without jitter causing thundering herd, Redis lock without fencing token, uncached LLM call inside a request transaction).
-4. **Curated Practice Problems (LeetCode Design & Classic SD Prompts — linked in description):**
+Every episode automatically ships **all 6 deliverables** (no reminders needed; single Python-only repo at `https://github.com/uditaswal/pulsepay-sysdesign`, commits strictly under operator's git name with zero AI attribution):
+1. **Python-only runnable code + `CHEATSHEET.md` (1-Page Architecture Cheat Sheet):** While on-screen snippets show Pseudocode/Python/JS, the GitHub repo stays strictly **Python** (`pulsepay/` + `ep-NN/`) with a 1-page trade-off, failure-mode & prompting cheat sheet.
+2. **Runnable \$0 Local Benchmark (`load_test.py`) + Unit Tests (`test_epNN.py`):** Runs locally for \$0 (pure Python or 1–2 lightweight open-source containers) and outputs real latency, throughput & failover numbers. That exact stdout is rendered cleanly inside our vector `@term` scene (verified by `proofs.py`) — sharper than raster screenshots and 100% reproducible.
+3. **2 "Audit This Buggy AI Architecture PR" Exercises (`pr-audit-1.md`, `pr-audit-2.md`):** Realistic AI-generated service/infra PRs with subtle distributed-systems traps (e.g., in-memory session dict behind a load balancer, unbounded DB connections, dual-write without outbox, retry loop without jitter).
+4. **Interactive Quiz (`quiz.py` + `quizzes.json`):** 5-question CLI quiz in the GitHub folder + YouTube Studio quiz JSON.
+5. **Curated Practice Problems (`PRACTICE.md` — LeetCode Design & Classic SD Prompts, linked in description):**
    - *Spoken & description framing:* **"Check the practice problems in the description. Getting a textbook diagram or working snippet is the easy part — any AI agent can draw a box-and-arrow answer in seconds. Use these prompts to test whether you can spot the real bottleneck, calculate P99 & cost, and audit the trade-offs an agent misses."**
+6. **Companion Vertical Short (`config/tech-shorts/sd-epNN-*/`):** 45–55 s vertical Short matching that episode's theme (`editorial-paper` or `circuit-obsidian`), highlighting the episode's sharpest failure/benchmark hook and linking directly to the full video & GitHub repo.
 
 ### Curated Practice Map (LeetCode Design + System Design Prompts)
 

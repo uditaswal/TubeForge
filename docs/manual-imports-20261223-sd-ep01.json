@@ -1,0 +1,13 @@
+{
+ "videos": [
+  {
+   "path": "data/longform-tech/sd-ep01/final.mp4",
+   "title": "System Design for the AI Era — Ep 01: From 1 Server to 100k RPS (PulsePay)",
+   "language": "en",
+   "description_file": "data/longform-tech/sd-ep01/description.txt",
+   "cover_file": "data/longform-tech/sd-ep01/thumbnail.png",
+   "timeline_file": "data/longform-tech/sd-ep01/timeline.json",
+   "notes": "System Design for the AI Era (Ep 01 of 30): 4:42 1080p editorial-paper Warm Daylight Monograph explainer (Chirp 3 HD Charon, QA PASS -14.77 LUFS / -2.34 dBTP, proofs.py PASS). Companion GitHub repo: https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-01. Unpublished review copy."
+  }
+ ]
+}

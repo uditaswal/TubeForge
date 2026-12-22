@@ -1,0 +1,54 @@
+# ProtoTech long form: "System Design for the AI Era — Ep 01: From 1 Server to 100k RPS (PulsePay)" (English, 16:9, editorial-paper theme).
+
+## c00 | The scale-out trap
+
+@chat {"h":"9:04 PM — right after scaling to 4 servers","msgs":[{"who":"you","t":"Traffic jumped to 170 RPS. I scaled PulsePay from 1 server to 4 behind Nginx."},{"who":"ai","t":"Great! All 4 replicas are up and passing local unit tests."},{"who":"infra","t":"ALERT: 75% of /pay requests are failing with HTTP 401 Unauthorized."}]}
+Nine oh four at night. Traffic spikes on your checkout service, so you do the textbook move: scale from one server to four replicas behind a load balancer. Seconds later, seventy-five percent of your paying customers get kicked out with HTTP four oh one. Adding more servers actually made your system worse.
+
+## c01 | Building on our earlier overview
+
+@title {"kicker":"EPISODE 1 OF 30 · SYSTEM DESIGN FOR THE AI ERA","h":"From 1 server to *100k RPS*","sub":"Taking every concept from our 37-lesson overview deep inside one real codebase: PulsePay","items":["Earlier overview: scaling, caching, SQL vs NoSQL, queues & rate limits","New 30-episode series: one real Python system built step by step","Zero-cost local benchmarks, PR audits & quizzes on GitHub"],"at":["overview","series","GitHub"]}
+In our earlier System Design overview video on this channel, we walked through the big picture with a hotel and a chai shop — covering scaling, caching, SQL versus NoSQL, transactions, queues, rate limits, and counting servers. Now, in this thirty-episode series, we go deep into each concept one by one by building a real distributed payments platform called PulsePay in Python on GitHub.
+
+## c02 | Vertical vs horizontal scaling
+
+@table {"h":"Vertical (Scale Up) vs Horizontal (Scale Out)","head":["Dimension","Scale Up (Bigger Box)","Scale Out (More Servers)"],"rows":[["How it works","Add CPU & RAM to 1 machine","Run N stateless replicas behind a load balancer"],["Ceiling","Hard hardware & cost wall","Scales linearly with stateless nodes"],["Failure blast radius","Single Point of Failure (100% down)","Survives node loss when provisioned N+1"],["AI-agent default","Works out of the box locally","Breaks if code holds local in-memory state"]],"at":["Bigger","More","Failure","AI"]}
+When one server hits its limit, you have two levers. Vertical scaling buys a bigger machine — simple, fast to start, but it hits a hard hardware ceiling and stays a single point of failure. Horizontal scaling runs multiple smaller servers behind a load balancer. It survives crashes and grows linearly, but only if your code obeys one strict rule: statelessness.
+
+## c03 | Why stateful servers break on scale-out
+
+@arch {"h":"Why local memory breaks behind a round-robin load balancer","nodes":[{"id":"u","t":"User Login","sub":"POST /login","x":14,"y":50,"w":240,"tone":"cy"},{"id":"lb","t":"Load Balancer","sub":"Round-Robin","x":44,"y":50,"w":260,"tone":"amb"},{"id":"s1","t":"api-1","sub":"has session ✓","x":80,"y":24,"w":260,"tone":"grn"},{"id":"s2","t":"api-2..4","sub":"session missing ✕ 401","x":80,"y":74,"w":280,"tone":"red"}],"edges":[{"a":"u","b":"lb","t":"170 RPS"},{"a":"lb","b":"s1","t":"login"},{"a":"lb","b":"s2","t":"pay -> 401"}],"pulse":{"path":["u","lb","s2"],"loop":true},"at":["Round-Robin","missing"]}
+Here is why our four-server deploy broke seventy-five percent of payments. The AI coding agent stored login tokens in a Python dictionary inside process memory. The user logged in on api-one, so only api-one knew that token. When the load balancer routed the next three checkout requests to api-two, api-three, and api-four, every one of them rejected the user with four oh one.
+
+## c04 | Making the API stateless
+
+@langs {"h":"Stateless checkout: externalize state from app RAM","panes":[{"lang":"py","logo":"python","file":"pulsepay/gateway.py","code":"def handle(req_id, session_id, shared_store):\n    if session_id not in shared_store:\n        return False, '401_session_missing'\n    return True, f'200_ok:{req_id}'","hl":[2,3]},{"lang":"js","logo":"javascript","file":"gateway.js","code":"function handle(reqId, sessionId, sharedStore) {\n  if (!sharedStore.has(sessionId)) {\n    return [false, '401_session_missing'];\n  }\n  return [true, `200_ok:${reqId}`];\n}","hl":[2,3]}],"note":"Move sessions to Redis or signed tokens so any replica can serve any request"}
+The fix is the same in Python, JavaScript, or Go: pull session state out of process memory into a shared store like Redis, or verify stateless signed tokens. Now every replica behind the load balancer is interchangeable. If api-one crashes mid-deploy, api-two picks up the very next request with zero user impact.
+
+## c05 | L4 vs L7 load balancers & health checks
+
+@arch {"h":"Stateless N+1 fleet behind an L7 load balancer","nodes":[{"id":"lb","t":"L7 Load Balancer","sub":"HTTP path + /healthz","x":18,"y":50,"w":290,"tone":"cy"},{"id":"a1","t":"api-1 (crashed)","sub":"removed by /healthz","x":54,"y":20,"w":270,"tone":"red"},{"id":"a2","t":"api-2 .. api-5","sub":"4 healthy × 50 RPS","x":54,"y":72,"w":290,"tone":"grn"},{"id":"rd","t":"Shared Redis","sub":"sessions + TTL","x":86,"y":50,"w":250,"tone":"amb"}],"edges":[{"a":"lb","b":"a2","t":"healthy traffic"},{"a":"a2","b":"rd","t":"O(1) lookup"}],"pulse":{"path":["lb","a2","rd"],"loop":true},"at":["L7","healthy","Redis"]}
+An L4 load balancer routes raw TCP packets fast without reading HTTP. An L7 load balancer inspects HTTP paths, headers, and runs active health checks against slash healthz. The moment api-one fails its health check, the load balancer pulls it out of rotation and sends all traffic to the remaining healthy servers.
+
+## c06 | The N+1 capacity formula
+
+@code {"title":"pulsepay/gateway.py — N+1 horizontal sizing","lang":"py","code":"def servers_needed(peak_rps: int, rps_per_server: int = 50, spare: int = 1) -> int:\n    base = (peak_rps + rps_per_server - 1) // rps_per_server\n    return base + max(0, spare)\n\n# servers_needed(170, 50, spare=1) == 5","hl":[[2,"base"],[3,"spare"]],"sfx":{"base":"tick","spare":"soft"}}
+So how many servers do you actually provision? Take your peak traffic — say one hundred seventy requests per second — divide by what one healthy server handles, fifty, and round up to four. Then add at least one spare server for N plus one resilience, giving five servers total. If one server dies during peak traffic, four servers still give you two hundred requests per second of headroom.
+
+## c07 | Real PulsePay local benchmark
+
+@term {"title":"python3 ep-01/load_test.py (real local run)","lines":[{"cmd":"python3 ep-01/load_test.py"},{"out":"1) Single server (1x50 RPS)            |  50/170 ok ( 29.4%) | 429_overloaded: 120"},{"out":"2) 4 stateful servers (local dict bug) |  43/170 ok ( 25.3%) | 401_session_missing: 127"},{"out":"3) 4 stateless servers + 1 node crash  | 160/170 ok ( 94.1%) | 429_overloaded: 10"},{"out":"4) 5 stateless servers (N+1) + 1 crash | 170/170 ok (100.0%) | err=none"}]}
+Look at the real terminal output from our PulsePay Episode One lab on GitHub. One server handles fifty of one hundred seventy requests — twenty-nine percent. Four stateful servers drop even lower to twenty-five percent because of local session misses. Four stateless servers survive a crash at ninety-four percent, still dropping ten requests. Five stateless servers — N plus one — absorb the crash at one hundred percent success with zero errors.
+
+@bench {"h":"PulsePay 170 RPS burst — request success rate (%)","max":100,"rows":[{"n":"1 server (50 RPS cap)","v":29.4,"tone":"red","label":"29.4% (120 dropped)"},{"n":"4 stateful servers (dict bug)","v":25.3,"tone":"red","label":"25.3% (127 HTTP 401)"},{"n":"4 stateless + 1 crash","v":94.1,"tone":"amb","label":"94.1% (10 dropped)"},{"n":"5 stateless (N+1) + 1 crash","v":100.0,"tone":"grn","label":"100.0% (0 errors)"}],"src":"Measured locally in pulsepay-sysdesign/ep-01/load_test.py"}
+Seeing those four bars side by side makes the lesson unforgettable: horizontal scaling without statelessness actually hurts availability, and scaling without N plus one headroom still drops requests the moment a node restarts.
+
+## c08 | The hidden bottleneck: DB connection pools
+
+@pointer {"h":"Why scaling from 2 to 20 servers can crash your database","items":[{"t":"Per-request DB connections","s":"Opening a new TCP + TLS + SQL connection per request hits max_connections in seconds","at":"Per-request"},{"t":"Unbounded per-replica pools","s":"20 replicas × 15 connections = 300 connections > Postgres default limit of 100","at":"Unbounded"},{"t":"Fix: bounded pools + PgBouncer","s":"Cap each replica to 5 connections and multiplex through a transaction pooler","at":"PgBouncer"}],"sfx":{"Per-request":"tick","PgBouncer":"soft"}}
+There is one last trap AI agents miss almost every time. You scale your stateless API from two containers to twenty — and suddenly PostgreSQL crashes with too many clients. Twenty replicas times fifteen connections each equals three hundred connections, blowing past Postgres's default limit of one hundred. Always cap each replica's pool size and put a connection pooler like PgBouncer in front of the database.
+
+## c09 | Practice, GitHub lab & what's next
+
+@steps {"h":"Episode 1 toolkit on GitHub (pulsepay-sysdesign)","items":[{"t":"Run ep-01/load_test.py and test_ep01.py locally for zero cost","at":"load_test"},{"t":"Solve 2 realistic 'Audit this buggy AI PR' exercises in ep-01/","at":"Audit"},{"t":"Try the LeetCode design links in the description — getting the answer is the easy part","at":"LeetCode"},{"t":"Next in Ep 02: DNS, TCP, TLS, HTTP/2, HTTP/3 & gRPC internals","at":"Ep 02"}]}
+Everything we ran today — the Python load balancer, the local benchmark, the one-page cheat sheet, two buggy AI architecture PR audits, and the interactive quiz — is in the PulsePay repo on GitHub. Check the LeetCode design links in the description too. Getting a passing diagram or code snippet is the easy part; any AI agent can hand you that in five seconds. Use these labs to test whether you can spot the real bottleneck before production does. Subscribe for Episode Two on networking, TCP, TLS, and gRPC.

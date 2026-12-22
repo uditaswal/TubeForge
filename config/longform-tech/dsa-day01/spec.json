@@ -17,7 +17,7 @@
  ],
  "sfx_dir": "data/longform-tech/sfx",
  "art": {},
- "description_extra": "Daily 30-Day Series: DSA for the AI Era (Day 1 of 30). Companion codebase (CartPulse) & notes: GITHUB_NOTES_LINK_TO_ADD.\nSound effects: operator-approved library. Fonts: Inter, Caveat and JetBrains Mono (SIL Open Font License). Narration: AI voice (Google Cloud Text-to-Speech, Chirp 3 HD). Diagrams, code panes and motion graphics are rendered programmatically in code. Chat screens are illustrative mocks, not real transcripts.",
+ "description_extra": "Companion GitHub Repo (CartPulse Day 1 — Python code, runnable benchmark, cheat sheet, 2 AI PR audits & quiz): https://github.com/uditaswal/cartpulse-dsa/tree/main/day-01\n\nPractice Problems (LeetCode — getting the answer is the easy part; use these to test your complexity & trade-off intuition):\n• Contains Duplicate (#217): https://leetcode.com/problems/contains-duplicate/\n• Two Sum (#1): https://leetcode.com/problems/two-sum/\n• Valid Anagram (#242): https://leetcode.com/problems/valid-anagram/\n• Group Anagrams (#49): https://leetcode.com/problems/group-anagrams/\n\nSound effects: operator-approved library. Fonts: Inter, Caveat and JetBrains Mono (SIL Open Font License). Narration: AI voice (Google Cloud Text-to-Speech, Chirp 3 HD). Diagrams, code panes and motion graphics are rendered programmatically in code. Chat screens are illustrative mocks, not real transcripts.",
  "thumbnail": {
   "line1": "DSA FOR",
   "line2": "THE AI ERA",

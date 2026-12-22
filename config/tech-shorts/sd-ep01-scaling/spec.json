@@ -1,0 +1,30 @@
+{
+ "slug": "sd-ep01-scaling",
+ "title": "Why Scaling From 1 Server to 4 Broke 75% of Checkouts — System Design Ep 01",
+ "source": {
+  "title": "ProtoTech long-form: System Design for the AI Era — Ep 01: From 1 Server to 100k RPS (PulsePay)",
+  "channel": "ProtoTech",
+  "evidence": "pulsepay-sysdesign/ep-01/load_test.py real Python benchmark: 4 stateful servers 43/170 (25.3%) vs 5 stateless N+1 servers + 1 crash 170/170 (100.0%)"
+ },
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "lines": [
+  "You scaled your API from one server to four behind a load balancer. Seconds later, seventy-five percent of checkouts fail with four oh one. Why?",
+  "Because the AI agent stored login sessions in a Python dictionary inside server memory. Only api-one has the token — the other three reject the user.",
+  "In our PulsePay local benchmark, four stateful servers dropped to twenty-five percent success — worse than a single overloaded server.",
+  "Move sessions out of app RAM into Redis, and provision N plus one stateless servers. Five servers survive a mid-burst crash at one hundred percent success.",
+  "And cap your database connection pool behind PgBouncer, or scaling to twenty servers will crash Postgres.",
+  "Watch Episode One of our full System Design for the AI Era series, and run the zero-cost PulsePay benchmark and PR audits on GitHub."
+ ],
+ "scenes": "scenes.html",
+ "thumb": "thumb.html",
+ "music": {
+  "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3",
+  "licence": "Pixabay Content License (PoorArtistt), tier 1 in docs/music-library.md"
+ },
+ "art": {},
+ "description": "Scaling from 1 server to 4 replicas should boost throughput — so why did it break 75% of checkouts?\n\nWatch the full Episode 1 video on this channel: System Design for the AI Era — Ep 01: From 1 Server to 100k RPS (PulsePay).\n\nCompanion GitHub Repo (PulsePay Python lab, $0 local load test, 1-page cheat sheet, 2 AI architecture PR audits & quiz):\nhttps://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-01\n\nPractice on LeetCode Design (getting the answer is the easy part — test your scaling intuition):\n• Design Hit Counter (#362): https://leetcode.com/problems/design-hit-counter/\n• Logger Rate Limiter (#359): https://leetcode.com/problems/logger-rate-limiter/\n\nSynthetic narration: Google Cloud Text-to-Speech, Chirp 3 HD. Music: Pixabay (PoorArtistt), Pixabay Content License.\n\n#SystemDesign #BackendEngineering #AIEngineering #Python #DistributedSystems #Shorts\n",
+ "thumbnail_alt": "4 SERVERS BROKE 75%",
+ "brand": "ProtoTech",
+ "topic": "System Design · Ep 01"
+}

@@ -1,0 +1,66 @@
+{
+  "video_slug": "sd-ep01-scaling-roadmap",
+  "title": "System Design for the AI Era \u2014 Ep 01: Scaling Roadmap Quiz",
+  "quizzes": [
+    {
+      "chapter": "c02",
+      "question": "Why does an app that worked fine on 1 server suddenly return random 401 errors when scaled to 4 replicas behind a round-robin load balancer?",
+      "options": [
+        "Because HTTP/1.1 cannot talk to 4 servers",
+        "Because login sessions were stored in local process memory on one server instead of a shared store",
+        "Because round-robin load balancers drop 75% of headers",
+        "Because vertical scaling is required before horizontal scaling"
+      ],
+      "answer_index": 1,
+      "explanation": "When session state lives in a local dict on api-1, requests routed to api-2, api-3, and api-4 see no session and return 401."
+    },
+    {
+      "chapter": "c04",
+      "question": "Peak traffic is 170 RPS and each stateless server safely handles 50 RPS. How many servers do you provision for N+1 resilience?",
+      "options": [
+        "3 servers",
+        "4 servers",
+        "5 servers (4 active + 1 spare)",
+        "10 servers"
+      ],
+      "answer_index": 2,
+      "explanation": "ceil(170 / 50) = 4 servers for peak, plus 1 spare = 5 servers so losing one node during peak still leaves 200 RPS of capacity."
+    },
+    {
+      "chapter": "c05",
+      "question": "What happens when you scale from 2 stateless API servers to 20 servers, each opening a pool of 15 Postgres connections, against a DB with max_connections = 100?",
+      "options": [
+        "Throughput scales 10x automatically",
+        "The database rejects new connections (300 requested > 100 limit) and causes cascading 500s",
+        "Postgres automatically doubles max_connections",
+        "The load balancer pools the SQL connections for you"
+      ],
+      "answer_index": 1,
+      "explanation": "Horizontal app scaling multiplies DB connection count; without bounded pools + PgBouncer, scaling out can crash your database."
+    },
+    {
+      "chapter": "c03",
+      "question": "What is the key difference between an L4 and an L7 load balancer?",
+      "options": [
+        "L4 routes by TCP/IP packet info (fast, blind to HTTP paths); L7 inspects HTTP headers, cookies, and URL paths",
+        "L7 only works with UDP traffic",
+        "L4 automatically caches SQL queries",
+        "L7 cannot perform health checks"
+      ],
+      "answer_index": 0,
+      "explanation": "L4 operates at the transport layer (IP/port), whereas L7 parses HTTP to route by path, header, or JWT/session."
+    },
+    {
+      "chapter": "c06",
+      "question": "Why should a readiness health check (/healthz) test critical dependencies carefully without doing expensive full-table scans?",
+      "options": [
+        "So the load balancer stops routing traffic to broken nodes quickly without overloading the DB with health-check queries",
+        "Because health checks are only run once a day",
+        "Because load balancers ignore HTTP 503 responses",
+        "Because /healthz is only used for frontend CSS"
+      ],
+      "answer_index": 0,
+      "explanation": "Fast, lightweight readiness checks remove unhealthy nodes within seconds without turning health checks into a self-inflicted DDoS."
+    }
+  ]
+}

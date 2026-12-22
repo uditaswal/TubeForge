@@ -1,0 +1,30 @@
+{
+ "slug": "dsa-day01-ai",
+ "title": "Your AI Coding Agent Just Wrote an O(n^2) Bug — DSA Day 1 in 50 Seconds",
+ "source": {
+  "title": "ProtoTech long-form: DSA for the AI Era — Day 1: Time & Space Complexity",
+  "channel": "ProtoTech",
+  "evidence": "cartpulse-dsa/day-01/bench.py real Python benchmark: n=10,000 naive 3623.52 ms vs HashSet 2.195 ms (1651x speedup)"
+ },
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "lines": [
+  "Your AI coding agent just passed twelve unit tests in four milliseconds. So why did production freeze?",
+  "Look closely at the loop it wrote. Checking every order against every order is O of n squared.",
+  "On five hundred orders it takes eight milliseconds. On ten thousand orders our CartPulse benchmark took three point six seconds.",
+  "Swap that nested loop for a single Hash Set pass, and the exact same ten thousand orders finish in two point two milliseconds. Sixteen hundred times faster.",
+  "And this same quadratic cliff is why Transformer self-attention slows down on long prompts and needs a KV cache.",
+  "Watch Day One of our full DSA for the AI Era course, and grab the runnable CartPulse benchmark and PR audit exercises on GitHub."
+ ],
+ "scenes": "scenes.html",
+ "thumb": "thumb.html",
+ "music": {
+  "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3",
+  "licence": "Pixabay Content License (PoorArtistt), tier 1 in docs/music-library.md"
+ },
+ "art": {},
+ "description": "Your AI coding agent passed 12 unit tests in 4 ms — and still froze production with a hidden O(n^2) loop.\n\nWatch the full Day 1 video on this channel: DSA for the AI Era — Day 1: Time & Space Complexity.\n\nCompanion GitHub Repo (CartPulse Python code, runnable benchmark, 1-page cheat sheet, 2 AI PR audits & quiz):\nhttps://github.com/uditaswal/cartpulse-dsa/tree/main/day-01\n\nPractice on LeetCode (getting the answer is the easy part — test your complexity intuition):\n• Contains Duplicate (#217): https://leetcode.com/problems/contains-duplicate/\n• Two Sum (#1): https://leetcode.com/problems/two-sum/\n\nSynthetic narration: Google Cloud Text-to-Speech, Chirp 3 HD. Music: Pixabay (PoorArtistt), Pixabay Content License.\n\n#DSA #AIEngineering #BigO #Python #SoftwareEngineering #Shorts\n",
+ "thumbnail_alt": "AI WROTE O(n^2)",
+ "brand": "ProtoTech",
+ "topic": "DSA · Day 1"
+}
