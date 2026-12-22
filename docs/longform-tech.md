@@ -146,6 +146,26 @@ Copy to the laptop: `scp ua:/home/uditaswal/docker/tubeforge/tubeforge-dev/data/
   The preview (c00+c01) is ~3.3k characters.
 - Codex: 13 single-image calls (10 first, then lone_server, two_roads, growing_bill) on the operator's plan (about 1–2 min each).
 
+## Story mode: the running system map (10 Dec 2026)
+
+Why and what was copied from which channel: [longform-reference-study.md](longform-reference-study.md).
+A spec with a `story` key turns it on; videos without it render as before.
+
+```json
+"story": {
+  "map": {"nodes": [{"id": "db", "t": "Database", "x": 76, "y": 40, "tone": "cy"}],
+          "edges": [["app", "db"], ["guests", "app", "lb"]]},
+  "chapters": {"c09": {"add": ["lb"], "ask": "Two servers now. Who sends each guest to which one?"},
+               "c12": {"focus": ["db"], "ask": "The room is held, the payment fails. Now what?"}}
+}
+```
+- Node `x`/`y` are percent of a 1700x620 canvas. A third value on an edge removes that wire once the named part appears.
+- Each listed chapter opens for 3.4 s on the map: `add` parts light up and stay, `focus` parts are highlighted, `ask` is the question.
+  `ask` is on screen only; it is not narrated. List every chapter except the cold open (a test checks the ids).
+- Scene `@map {"h","sub"}` builds the whole system; `@map {"h","parts":[{"t","ids","at"}]}` lights one group per spoken cue.
+- Also on in story mode: larger type, upcoming items at 34% (not yet bullets or steps), a typed first chat message, code panes sized to their longest line.
+- Code: `rendering/tech/story_map.js` (shared with `thumb_map.html`), `longform_kit.html`.
+
 ## End screen (10 s)
 
 Set `"end_screen": 10` in the spec (clamped to YouTube's 5-20 s window; `end_screen_headline` / `end_screen_sub` override the text). The align stage
@@ -153,3 +173,30 @@ appends that many seconds of silence after the narration (the music bed carries 
 empty slots for two recommended videos and a round subscribe slot. The captions, chapters and narration timing are unchanged, and the total length grows
 by the tail. After uploading, add the elements in YouTube Studio → Editor → End screen over the slots (needs a video of at least 25 s; Shorts have no end screens).
 Already-rendered videos are not changed: re-run the `align`, `frames`, `audio` and `mux` stages to add it (the voice is cached, so it is free of paid calls).
+
+## Correctness gate (11 Dec 2026)
+
+The published-style system-design video had a booking example that double-booked, wrong arithmetic, shifted table headings and a
+placeholder link. `make.py` refuses to continue on such faults for gated projects. New projects are gated by default; there is no skip flag. Four existing projects (dsa-day01, laravel, observability and system-design-demo) retain their prior workflow until proofs are added. They print a warning and their output is not gate-verified. Adding a proofs.py to one enables the gate for it.
+
+| Gate | When | Rejects |
+|---|---|---|
+| content (`longform_verify.check_content`) | every run, so before paid voice and art | a code, table, chart, figure or safety-claim scene with no proof; a failed proof; a code proof that never ran the on-screen code; bad table columns or chat speakers |
+| screen (`check_timed`, `frames.audit_scenes`) | before the frame render | table headings off their columns, wrong speaker labels, clipped or overlapping drawing, "in four minutes" said of a 72-second chapter |
+| publish (`check_publish`) | before the description is written | placeholders; a link the voice promises that `youtube.links` (`[{"promise","url"}]`) does not provide |
+
+Results are written to `<out>/gate-*.txt`.
+
+**Proofs** live in `config/longform-tech/<video>/proofs.py`, keyed by a hash of the scene (screen content and narration), so an
+edit makes the proof stale; the failure message prints the new hash. Rules:
+- Code is executed as shown (`s.run(...)`). Code called safe is run with two callers at once, retries included.
+- Numbers are recomputed from the narrated inputs, never copied from the screen.
+- Outside facts use `s.sourced(...)`, which looks in the video's `research.md`.
+- Only invented examples and plain advice may use `s.illustrative(reason)`; the count is printed so it cannot quietly grow.
+
+**What it cannot catch:** a wrong idea with no code, number or trigger phrase; a source that does not say what the notes claim;
+audio faults. So before a video is reported as ready, also read the narration once against each scene trying to disprove it, listen
+to the voice where figures are spoken, and say what was not checked. The legacy projects have no proofs and must not be described as gate-verified until those proofs are added and checked.
+
+## Fixing a mispronounced word (14 Dec 2026)
+Chirp rejects `custom_pronunciations`, so change the spelling. Operator-approved: AI → "A I". On a finished video run `scripts/longform_tech/respell.py` (re-voices only chunks containing the word, stretches each to the old length, keeps the picture; `--borrow-chunk` splices a good take when a sentence-initial word keeps failing), then `make.py --stages audio,mux`. Originals are kept as `voice.before-<word>.wav` / `final.before-<word>.mp4`. For new scripts write the approved spelling in the script text.

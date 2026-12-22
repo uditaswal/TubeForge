@@ -5,6 +5,7 @@ folder that is removed afterwards (AGENTS.md, process hygiene).
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import html
 import shutil
@@ -78,9 +79,21 @@ def render_frames(page: Path, timeline: dict, out_mp4: Path, *, ffmpeg: str = "f
 def render_frames_resumable(page: Path, timeline: dict, out_mp4: Path, *, segment: float = 120.0, ffmpeg: str = "ffmpeg", log=None, **kwargs) -> int:
     """``render_frames`` in whole-second segments kept under ``segments/``: a crash or reboot costs one segment, and a rerun skips the
     finished ones. A segment is written as ``.part`` and renamed only when encoded. The segments are joined losslessly (each starts on a keyframe)."""
-    folder = out_mp4.parent / "segments"
-    folder.mkdir(exist_ok=True)
+    segments = out_mp4.parent / "segments"
+    segments.mkdir(exist_ok=True)
     total = timeline["total"]
+    # a finished segment is only good for the same timeline, page and picture settings; anything else is rendered again
+    drawn = hashlib.sha256(json.dumps([timeline, segment, {k: v for k, v in kwargs.items() if isinstance(v, (int, float, str))}], sort_keys=True).encode())
+    sources = [page, *sorted(page.parent.glob("*.js")), *sorted(page.parent.glob("*.ttf"))]
+    for asset_dir in ("art", "fonts", "logos", "shots"):
+        sources.extend(sorted(p for p in (page.parent / asset_dir).rglob("*") if p.is_file()))
+    for source in sources:
+        drawn.update(str(source.relative_to(page.parent)).encode())
+        with source.open("rb") as asset:
+            for chunk in iter(lambda: asset.read(1024 * 1024), b""):
+                drawn.update(chunk)
+    folder = segments / drawn.hexdigest()
+    folder.mkdir(exist_ok=True)
     bounds = [float(b) for b in range(0, int(total), int(segment))] + [total]
     parts, frames_done = [], 0
     for k, (a, b) in enumerate(zip(bounds, bounds[1:])):
@@ -129,6 +142,53 @@ def render_stills(page: Path, timeline: dict, folder: Path, *, offset: float | N
     finally:
         shutil.rmtree(profile, ignore_errors=True)
     return paths
+
+
+_AUDIT = """(scene) => {
+  const sc=[...document.querySelectorAll('.scene')].find(n=>n.style.visibility==='visible'&&+n.style.opacity>.5);
+  if(!sc)return ['nothing is drawn'];
+  const out=[], box=e=>e.getBoundingClientRect(), all=q=>[...sc.querySelectorAll(q)];
+  if(all('.h1,.h2,.sub,.bi,.row,.step-row,.pi,.chat-window,.chip,.win,.cmp .col,table,foreignObject,svg text,.quotation')
+       .some(e=>{const r=box(e);return r.width&&r.width<1900&&(r.right>1922||r.left<-2||r.bottom>1042||r.top<58)}))out.push('something is drawn outside the frame');
+  if(all('.chat-messages,.win .code').some(e=>e.scrollWidth>e.clientWidth+4))out.push('text is cut off sideways');
+  const nodes=all('svg g>path:first-child').map(box).filter(r=>r.width>80&&r.height>60);
+  if(nodes.some((a,i)=>nodes.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>6&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>6)))
+    out.push('diagram boxes overlap');
+  const board=sc.querySelector('.board');
+  if(board&&all('.lab').some(e=>box(e).right>box(board).right||box(e).left<box(board).left))out.push('a picture label is clipped');
+  for(const table of all('table')){const rows=[...table.rows];if(rows.length<2||!rows[0].querySelector('.th'))continue;
+    const head=[...rows[0].cells], body=[...rows[1].cells];
+    if(head.length!==body.length||head.some((c,i)=>Math.abs(box(c).left-box(body[i]).left)>2))out.push('table headings do not sit over their columns')}
+  if(scene.kind==='chat'){const want={you:'You',ai:'AI',infra:'Infra team'};const got=all('.chat-msg .speaker').map(e=>e.textContent);
+    scene.p.msgs.forEach((m,i)=>{if(got[i]!==want[m.who])out.push(`chat speaker "${m.who}" is labelled "${got[i]}"`)})}
+  return out;
+}"""
+
+
+def audit_scenes(page: Path, timeline: dict, profile_dir: Path, *, executable: str = CHROMIUM, width: int = WIDTH, height: int = HEIGHT) -> list[str]:
+    """Look at every scene as drawn (90% in) and list layout faults. Part of the gate before the long render."""
+    from playwright.sync_api import sync_playwright
+    profile = profile_dir / "chrome-techshort-audit-profile"
+    problems: list[str] = []
+    try:
+        with sync_playwright() as p:
+            browser = _browser(p, profile, width, height, executable)
+            try:
+                tab = browser.new_page()
+                tab.on("pageerror", lambda e: problems.append(f"page error: {e}"))
+                tab.goto(page.resolve().as_uri())
+                tab.evaluate("document.fonts.ready")
+                tab.evaluate(f"window.TL={json.dumps(timeline)}")
+                if tab.evaluate("typeof window.ready") == "function":
+                    tab.evaluate("window.ready()")
+                for scene in timeline["scenes"]:
+                    tab.evaluate(f"setT({scene['a'] + 0.9 * (scene['b'] - scene['a'])})")
+                    problems += [f"{scene.get('ch', '')} @{scene['kind']}: {fault}" for fault in tab.evaluate(_AUDIT, scene)]
+            finally:
+                browser.close()
+    finally:
+        shutil.rmtree(profile, ignore_errors=True)
+    return problems
 
 
 def render_thumbnails(page: Path, out_dir: Path, *, executable: str = CHROMIUM) -> tuple[Path, Path]:
