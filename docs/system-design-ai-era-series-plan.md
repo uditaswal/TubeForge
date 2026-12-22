@@ -13,9 +13,10 @@
 
 ## 1. Anti-Demonetization & Originality Standard (Enforced per Episode)
 
-1. **Zero Cookie-Cutter Slideshows (`longform_verify.check_visual_variety`):**
-   - Plain text cards (`@bullets`, `@steps`, `@compare`) stay **≤ 35%** of scenes.
-   - Every episode uses **≥ 4 distinct scene kinds** (`@arch` live pulse diagrams, `@code`/`@langs`, `@bench`/`@bars`/`@table` with real measured latency/throughput numbers, `@term` runnable Docker/load-test outputs, `@chat` incident post-mortems).
+1. **Zero Cookie-Cutter Slideshows & Full 30–60 Minute Depth (`longform_verify.check_visual_variety`):**
+   - Every episode targets **30–60 minutes** (~4,500–8,000 spoken words, ~65–100 beats — never a 4-minute overview) and explains every single concept from first principles (never assuming the viewer already knows what an L4/L7 load balancer, sticky session, health check, or PgBouncer is).
+   - Plain text cards (`@bullets`, `@steps`, `@compare`) stay **≤ 35%** of scenes; mix animated visualizers (`@route`, `@curve`, `@array`, `@arch`), custom generated conceptual illustrations (`@image`), `@code`/`@langs`, `@bench`/`@bars`/`@table`, `@term`, and `@chat`.
+   - Background music defaults to **`-28 dB` below voice** (`DEFAULT_BED_BELOW_VOICE_DB = 28.0`) so narration stays effortless over 40–60 minutes.
 2. **Runnable \$0 Local Companion Repo (`pulsepay-sysdesign`):**
    - Every episode adds a small, isolated local lab (`ep01/`, `ep04-cache/`, etc.) running 1–2 lightweight open-source containers (FastAPI, Nginx, Redis/Valkey, PostgreSQL, Redpanda/RabbitMQ, local mock LLM server) and links that exact folder in the description.
    - Every on-screen figure, latency table, and code block is executed and verified by `proofs.py` before rendering.

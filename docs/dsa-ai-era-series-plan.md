@@ -6,7 +6,7 @@
 > **Cadence:** **34 Days · 34 Episodes · 8 Modules** (no fixed calendar dates; start on any Day 1).
 > **Visual Theme & Thumbnail:** `"theme": "constellations"` (12 stars smoothly morphing Orion → Ursa Major → Cassiopeia → Cygnus → Lyra throughout each video) + `thumbnail.style = "series"` (observatory midnight + celestial gold).
 > **Companion GitHub Repo:** **`cartpulse-dsa`** (*CartPulse* — e-commerce catalog & checkout engine; each day adds a runnable Python + JS implementation & real benchmark for that day's structure/algorithm).
-> **Monetization / Originality Contract:** Keep plain bullet/list cards ≤ 35% of scenes (mix `@arch`, `@code`/`@langs`, `@bench`/`@table`, `@term`, `@chat`), prove every code/benchmark scene via `proofs.py`, write clean `DSA`/`AI`/`KV` in graphics (never `D-S-A`), and link the matching day's folder in `cartpulse-dsa`.
+> **Monetization / Originality Contract:** Target **30–60 minutes** per episode (~4,500–8,000 spoken words, ~65–100 beats — never a 4-minute overview); teach every concept from first principles (never assume jargon like amortized `O(1)` or cache lines); use animated concept visualizers (`@curve`, `@array`, `@arch`, `@code`/`@langs`, `@bench`, `@term`, `@image` illustrations) keeping plain bullet cards ≤ 35%; BGM defaults to `-28 dB` below voice; prove every code/benchmark scene via `proofs.py`; write clean `DSA`/`AI`/`KV` in graphics (never `D-S-A`).
 
 ---
 

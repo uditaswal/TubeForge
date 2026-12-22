@@ -211,7 +211,9 @@ To avoid "Inauthentic / Repetitious Content" flags on YouTube and give each seri
 | **Standalone tech deep dives** | `chalkboard-studio`, `blueprint`, or `motion` | Theme-matched `style: "series"` or custom diagram | Video-specific runnable examples |
 
 Enforced automatically in `longform_verify.check_content()`:
-1. **Visual variety:** Plain text cards (`@bullets`, `@steps`, `@compare`) must stay ≤ 35% of scenes and full videos (≥ 8 beats) must use at least 4 distinct scene kinds (`@arch`, `@code`/`@langs`, `@bench`/`@bars`/`@table`, `@term`, `@chat`, `@image`).
-2. **No cliché AI-slop phrasing** (`"in today's fast-paced world"`, `"let's dive in"`, `"game-changer"`, `"buckle up"`, etc.).
-3. **No hyphenated tech acronyms in graphics** (`D-S-A`, `A-I`, `K-V` are rejected; write `DSA`, `AI`, `KV` normally).
-4. **Runnable proof gate:** Every code/table/benchmark scene executes real code in `proofs.py` backed by the companion GitHub repo.
+1. **Visual variety:** Plain text cards (`@bullets`, `@steps`, `@compare`) must stay ≤ 35% of scenes and full videos (≥ 8 beats) must use at least 4 distinct scene kinds (`@curve`, `@array`, `@route`, `@arch`, `@code`/`@langs`, `@bench`/`@bars`/`@table`, `@term`, `@chat`, `@image`).
+2. **Episode length & first-principles depth:** Full course episodes MUST target **30–60 minutes** (~4,500–8,000 spoken words, ~65–100 beats — never a 4-minute overview). Never assume the viewer already knows jargon (`L4`/`L7` load balancer, amortized `O(1)`, sticky sessions, PgBouncer): explain every term from first principles with an analogy, an animated visualizer (`@curve`, `@array`, `@route`) or custom generated illustration (`@image`), and runnable code.
+3. **Subtle BGM volume:** Long-form narration bed defaults to **`-28 dB` below voice** (`DEFAULT_BED_BELOW_VOICE_DB = 28.0`, configurable via `spec.json "bed_below_voice_db"`) so music never competes with speech over 30–60 minutes.
+4. **No cliché AI-slop phrasing** (`"in today's fast-paced world"`, `"let's dive in"`, `"game-changer"`, `"buckle up"`, etc.).
+5. **No hyphenated tech acronyms in graphics** (`D-S-A`, `A-I`, `K-V` are rejected; write `DSA`, `AI`, `KV` normally).
+6. **Runnable proof gate:** Every code/table/benchmark scene executes real code in `proofs.py` backed by the companion GitHub repo.
