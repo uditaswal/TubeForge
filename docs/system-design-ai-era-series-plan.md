@@ -133,3 +133,33 @@ Across the 30 episodes, `PulsePay` grows from a single monolith handling 50 RPS 
 
 - **Ep 30 — Capstone: Auditing & Fixing an AI-Designed Architecture (Full `PulsePay` Live Load Test)** *(Theme: `circuit-obsidian`)*
   - Taking an AI-generated architecture proposal, exposing 7 hidden production flaws, fixing them live in `pulsepay-sysdesign`, and running the final local benchmark.
+
+---
+
+## 4. Per-Episode Student Companion Kit (`pulsepay-sysdesign` on GitHub)
+
+Every episode ships a matching \$0 local lab folder (`ep-01/`, `ep-02/`, …) linked in the video description & pinned comment:
+1. **`CHEATSHEET.md` (1-Page Architecture Cheat Sheet):** Core trade-off table, failure modes, back-of-the-envelope numbers, and "what to specify when prompting an AI architect".
+2. **Runnable \$0 Local Benchmark (`run_lab.sh` + `load_test.py`):** Spins up 1–2 lightweight open-source containers (FastAPI, Redis, Postgres, Nginx, or local mock LLM server), runs a real load/fault test, and outputs real P50/P99 latency & error-rate numbers. That real stdout is rendered cleanly inside our vector `@term` scene (verified by `proofs.py`) — sharper than raster terminal screenshots and 100% reproducible.
+3. **2 "Audit This Buggy AI Architecture PR" Exercises (`pr-audit-1.md`, `pr-audit-2.md`):** Realistic AI-generated service/infra PRs with subtle distributed-systems traps (e.g., dual-write without outbox, retry loop without jitter causing thundering herd, Redis lock without fencing token, uncached LLM call inside a request transaction).
+4. **Curated Practice Problems (LeetCode Design & Classic SD Prompts — linked in description):**
+   - *Spoken & description framing:* **"Check the practice problems in the description. Getting a textbook diagram or working snippet is the easy part — any AI agent can draw a box-and-arrow answer in seconds. Use these prompts to test whether you can spot the real bottleneck, calculate P99 & cost, and audit the trade-offs an agent misses."**
+
+### Curated Practice Map (LeetCode Design + System Design Prompts)
+
+| Module | Episodes | Practice Problems (LeetCode / Classic SD) | Concept Tested |
+| --- | --- | --- | --- |
+| **1. Networking, Scaling & Traffic** | 01–05 | Design Hit Counter (#362), Logger Rate Limiter (#359), LRU Cache (#146), LFU Cache (#460), Design Load Balancer / API Gateway | Rate limiting, caching, tail latency |
+| **2. Data, Storage & Consistency** | 06–11 | Design HashMap (#706), Time Based Key-Value Store (#981), Snapshot Array (#1146), Design Consistent Hashing Ring, Design Idempotent Payment Ledger | Sharding, versioning, idempotency, consensus |
+| **3. Async Messaging & Streaming** | 12–16 | Design Task Scheduler / Delayed Job Queue, Moving Average from Data Stream (#346), Design Distributed Event Bus (Kafka-lite), Live Notification Fan-Out | Queues, outbox/CDC, streaming windows |
+| **4. Media, Security & Ops** | 17–21 | Design Distributed File/Blob Storage (S3/CDN), Design Multi-Tenant Auth & Quota Service, Zero-Downtime Schema Migration Drill, Distributed Trace Collector | Object storage, multi-tenancy, observability |
+| **5. AI Infrastructure & LLM Systems** | 22–26 | Design Multi-Provider LLM Gateway with Spend Caps, Design Hybrid RAG Search Engine, Prefix-Cached KV-Pool Simulator, Sandboxed AI Agent Runner | LLM routing, RAG freshness, GPU/KV sizing, evals |
+| **6–7. Case Studies & Capstone** | 27–30 | Encode and Decode TinyURL (#535), Design Twitter (#355), Design WhatsApp / Chat & Presence, Design Uber / Geospatial Driver Matching | End-to-end trade-offs & live load auditing |
+
+---
+
+## 5. Recommended Cross-Series Publishing Cadence
+
+**Alternate DSA and System Design (do NOT wait to finish all 34 DSA videos before starting System Design):**
+- Suggested rhythm: **2–3 DSA episodes + 1 System Design episode** per week (or 1-for-1 alternating), each in its own dedicated playlist.
+- **Why:** Alternating places `constellations` (DSA) beside `editorial-paper` / `circuit-obsidian` (System Design) on your channel grid from Week 1 — maximizing visual diversity for YouTube reviewers, capturing both students (DSA) and mid/senior engineers (System Design, higher RPM), and letting episodes cross-link (e.g., DSA LRU Cache ↔ System Design Caching at Scale).
