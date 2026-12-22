@@ -3,7 +3,7 @@
 > **Working Title:** *DSA for the AI Era: Think Like an Engineer, Let Agents Write the Code*
 > **Audience:** Software engineers refreshing classic CS fundamentals ("old engineering → AI-era updates") and newer developers who use AI coding agents daily.
 > **Format:** Daily long-form deep dives (**30–60 minutes** per episode, up to 1 hour max), code-agnostic theory first, with **Pseudocode + Python + JavaScript** on-screen implementation snippets.
-> **Cadence:** **30 Days · 30 Episodes · 8 Modules** (no fixed calendar dates; start on any Day 1).
+> **Cadence:** **34 Days · 34 Episodes · 8 Modules** (no fixed calendar dates; start on any Day 1).
 > **Visual Theme & Thumbnail:** `"theme": "constellations"` (12 stars smoothly morphing Orion → Ursa Major → Cassiopeia → Cygnus → Lyra throughout each video) + `thumbnail.style = "series"` (observatory midnight + celestial gold).
 > **Companion GitHub Repo:** **`cartpulse-dsa`** (*CartPulse* — e-commerce catalog & checkout engine; each day adds a runnable Python + JS implementation & real benchmark for that day's structure/algorithm).
 > **Monetization / Originality Contract:** Keep plain bullet/list cards ≤ 35% of scenes (mix `@arch`, `@code`/`@langs`, `@bench`/`@table`, `@term`, `@chat`), prove every code/benchmark scene via `proofs.py`, write clean `DSA`/`AI`/`KV` in graphics (never `D-S-A`), and link the matching day's folder in `cartpulse-dsa`.
@@ -38,20 +38,20 @@
 
 ---
 
-## 3. Complete 30-Day Curriculum (8 Modules, All Core & AI-Era DSA Topics)
+## 3. Complete 34-Day Curriculum (8 Modules, All Core & AI-Era DSA Topics)
 
 ### Summary by Module
 
 | Module | Days | Topics Covered | Target Episode Length |
 | --- | --- | --- | --- |
 | **1. Complexity, Memory & Hardware Reality** | Days 1–3 | Big-O/Amortized, RAM/Cache Locality, Bitwise & Quantization | 40–55 min |
-| **2. Linear Data Structures** | Days 4–7 | Arrays/Dynamic Arrays, Linked Lists, Stacks/Queues/Deques, Strings & Encodings | 35–50 min |
-| **3. Hashing & Fast Lookup** | Days 8–10 | Hash Tables & Collisions, Sets/Maps/Bloom Filters, Caching (LRU/LFU) | 40–55 min |
-| **4. Sorting, Searching & Selection** | Days 11–13 | Binary Search & Search-Space Reduction, Comparison vs Linear Sorts, Two Pointers & Sliding Windows | 35–50 min |
-| **5. Trees, Heaps & Prefix Structures** | Days 14–18 | Recursion & Call Stack, Binary Trees & BSTs, Balanced Trees (AVL/Red-Black/B-Trees), Heaps & Priority Queues, Tries & Prefix Trees | 45–60 min |
-| **6. Graphs & Network Algorithms** | Days 19–22 | Graph Representations & Traversals (BFS/DFS), Shortest Paths (Dijkstra/A*/Bellman-Ford), DAGs & Topological Sort, MST & Union-Find (DSU) | 45–60 min |
-| **7. Algorithmic Paradigms** | Days 23–26 | Greedy Algorithms, Divide & Conquer, Backtracking & Pruning, Dynamic Programming (Memoization & Tabulation) | 45–60 min |
-| **8. Modern AI-Era & At-Scale DSA** | Days 27–30 | Probabilistic & Streaming Structures, Spatial & Vector Indexes (KD-Tree/HNSW/IVF), External Memory & LSM-Trees, Capstone: Designing & Auditing Agent-Written Systems | 45–60 min |
+| **2. Linear Data Structures & Strings** | Days 4–8 | Arrays/Dynamic Arrays, Linked Lists, Stacks/Queues/Deques, Strings/Unicode/Tokenizers, Pattern Matching & Full-Text Search (KMP/Rabin-Karp/Aho-Corasick) | 35–50 min |
+| **3. Hashing & Fast Lookup** | Days 9–11 | Hash Tables & Collisions, Sets/Maps/Inverted Indexes, Caching (LRU/LFU) | 40–55 min |
+| **4. Sorting, Searching & Selection** | Days 12–14 | Binary Search & Search-Space Reduction, Comparison vs Linear Sorts, Two Pointers & Sliding Windows | 35–50 min |
+| **5. Trees, Heaps, Ranges & Prefix Structures** | Days 15–20 | Recursion & Call Stack, Binary Trees & BSTs, Balanced Trees (AVL/Red-Black/B+ Trees), Heaps & Priority Queues, Tries & Radix Trees, Range Queries (Segment Trees, Fenwick/BIT & Interval Trees) | 45–60 min |
+| **6. Graphs & Network Algorithms** | Days 21–24 | Graph Representations & Traversals (BFS/DFS), Shortest Paths (Dijkstra/A*/Bellman-Ford), DAGs & Topological Sort, MST & Union-Find (DSU) | 45–60 min |
+| **7. Algorithmic Paradigms** | Days 25–29 | Greedy Algorithms, Divide & Conquer, Backtracking & Pruning, Dynamic Programming I (1D & Memoization), Dynamic Programming II (2D, Edit Distance, Knapsack & State Compression) | 45–60 min |
+| **8. Modern AI-Era, Concurrent & At-Scale DSA** | Days 30–34 | Concurrent & Persistent Data Structures (MVCC/Lock-Free/COW), Probabilistic & Streaming Structures, Spatial & Vector Indexes (KD-Tree/HNSW/IVF), External Memory & LSM-Trees, Capstone: Designing & Auditing Agent-Written Systems | 45–60 min |
 
 ---
 
@@ -72,7 +72,7 @@
 
 ---
 
-### Module 2 — Linear Data Structures (Days 4–7)
+### Module 2 — Linear Data Structures & Strings (Days 4–8)
 
 - **Day 4 — Static Arrays, Dynamic Arrays & Amortized Resizing** *(35–45 min)*
   - *Core theory:* Contiguous indexing $O(1)$, growth factors ($1.5\times$ vs $2\times$), amortized $O(1)$ append vs $O(n)$ mid-insert/delete, slice/copy traps.
@@ -86,129 +86,145 @@
   - *Core theory:* LIFO vs FIFO vs double-ended, circular/ring buffers for $O(1)$ zero-allocation streaming, monotonic stacks/queues (concept only).
   - *Code examples:* Ring buffer / `collections.deque` (Py) / circular array queue (JS) vs naive array `.shift()`.
   - *AI & Old-Engg update:* LLM token streaming buffers, continuous batching request queues, agent undo/checkpoint stacks, and backpressure.
-- **Day 7 — Strings, Unicode, Immutability & Pattern Matching Concepts** *(40–50 min)*
-  - *Core theory:* Immutable string concatenation ($O(n^2)$ trap), UTF-8 vs UTF-16 code units, rolling hashes (Rabin-Karp) & prefix tables (KMP) conceptually.
-  - *Code examples:* String builder / join pattern and rolling-window scan in Pseudo / Py / JS.
+- **Day 7 — Strings, Unicode, Immutability & Tokenization** *(40–50 min)*
+  - *Core theory:* Immutable string concatenation ($O(n^2)$ trap), UTF-8 vs UTF-16 code units, grapheme clusters, memory overhead of string slices.
+  - *Code examples:* String builder / join pattern and byte-vs-character indexing in Pseudo / Py / JS.
   - *AI & Old-Engg update:* How BPE/SentencePiece tokenizers work, why character count $\neq$ byte count $\neq$ token count, and prompt-chunking boundaries in RAG.
+- **Day 8 — String Pattern Matching & Multi-Pattern Search (KMP, Rabin-Karp, Aho-Corasick)** *(40–50 min)*
+  - *Core theory:* Why naive substring search hits $O(nm)$, rolling hashes (Rabin-Karp), prefix-function fallback (KMP $O(n+m)$), and multi-pattern automata (Aho-Corasick).
+  - *Code examples:* Rolling-hash match and multi-keyword scanner in Pseudo / Py / JS (`CartPulse` catalog search & PII redaction).
+  - *AI & Old-Engg update:* Real-time PII/secret scanning, prompt-injection keyword filters, and plagiarism/deduplication fingerprinting in LLM pipelines.
 
 ---
 
-### Module 3 — Hashing & Fast Lookup (Days 8–10)
+### Module 3 — Hashing & Fast Lookup (Days 9–11)
 
-- **Day 8 — Hash Functions, Hash Tables & Collision Resolution** *(45–55 min)*
+- **Day 9 — Hash Functions, Hash Tables & Collision Resolution** *(45–55 min)*
   - *Core theory:* Hash distribution, load factor, chaining vs open addressing (linear probing, Robin Hood), rehashing spikes, hash-DoS worst case $O(n)$.
   - *Code examples:* Minimal hash table bucket + probing illustration in Pseudo / Py (`dict`) / JS (`Map` vs plain object).
   - *AI & Old-Engg update:* Exact prompt/TTS response caching, deduplicating training corpora, and Locality-Sensitive Hashing (LSH) for near-duplicate detection.
-- **Day 9 — Sets, Frequency Maps & Canonical Key Design** *(35–45 min)*
+- **Day 10 — Sets, Frequency Maps & Canonical Key Design** *(35–45 min)*
   - *Core theory:* Membership testing $O(1)$, set algebra (union/intersection/difference), composite & immutable keys, equality vs hash contracts.
   - *Code examples:* Deduplication and composite-key indexing in Pseudo / Py / JS.
   - *AI & Old-Engg update:* Inverted indexes for BM25 keyword search in Hybrid RAG (combining sparse lexical lookup with dense embeddings).
-- **Day 10 — Caching Structures: LRU, LFU & Eviction Policies** *(45–55 min)*
+- **Day 11 — Caching Structures: LRU, LFU & Eviction Policies** *(45–55 min)*
   - *Core theory:* Combining Hash Map + Doubly Linked List for $O(1)$ LRU, LFU frequency buckets, TTL expiration, cache stampede, hit-rate vs memory curves.
   - *Code examples:* Clean $O(1)$ LRU cache structure in Pseudo / Py (`OrderedDict` / custom) / JS (`Map` insertion-order trick).
   - *AI & Old-Engg update:* Semantic caching for LLM queries, prefix/KV-cache eviction in inference servers, and embedding cache layers.
 
 ---
 
-### Module 4 — Sorting, Searching & Selection (Days 11–13)
+### Module 4 — Sorting, Searching & Selection (Days 12–14)
 
-- **Day 11 — Binary Search & Monotonic Search-Space Reduction** *(35–45 min)*
+- **Day 12 — Binary Search & Monotonic Search-Space Reduction** *(35–45 min)*
   - *Core theory:* $O(\log n)$ halving invariant, lower/upper bounds, searching over *answer spaces* (not just arrays), integer-overflow & off-by-one invariants.
   - *Code examples:* Standard & predicate-based binary search template in Pseudo / Py (`bisect`) / JS.
   - *AI & Old-Engg update:* Binary search for optimal batch size / GPU memory fit, latency SLA threshold tuning, and token-budget truncation.
-- **Day 12 — Sorting Algorithms: Comparison Bounds vs Linear-Time Sorts** *(45–55 min)*
+- **Day 13 — Sorting Algorithms: Comparison Bounds vs Linear-Time Sorts** *(45–55 min)*
   - *Core theory:* Why comparison sorts cannot beat $\Omega(n \log n)$, Merge Sort vs Quick Sort vs Timsort (stability, in-place, worst-case pivots), Counting/Radix Sort $O(n + k)$.
   - *Code examples:* Merge vs partition concept + language built-in comparator stability in Pseudo / Py / JS.
   - *AI & Old-Engg update:* Reranking retrieved RAG documents, top-$p$ (nucleus) sampling sorting logits, and why stability matters when combining multi-signal rankings.
-- **Day 13 — Two Pointers, Sliding Windows & Prefix Sums** *(35–45 min)*
+- **Day 14 — Two Pointers, Sliding Windows & Prefix Sums** *(35–45 min)*
   - *Core theory:* Turning $O(n^2)$ nested scans into $O(n)$ single-pass sweeps, fixed vs variable windows, prefix-sum $O(1)$ range queries.
   - *Code examples:* Sliding window & prefix sum patterns in Pseudo / Py / JS.
   - *AI & Old-Engg update:* Sliding-window rate limiters for LLM APIs, overlapping document chunking in RAG, and cumulative probability distributions (CDF) for token sampling.
 
 ---
 
-### Module 5 — Trees, Heaps & Prefix Structures (Days 14–18)
+### Module 5 — Trees, Heaps, Ranges & Prefix Structures (Days 15–20)
 
-- **Day 14 — Recursion, Call Stacks & Tree Traversal Models** *(40–50 min)*
+- **Day 15 — Recursion, Call Stacks & Tree Traversal Models** *(40–50 min)*
   - *Core theory:* Stack frames, recursion depth limits, tail recursion, converting recursion to explicit stacks, Pre/In/Post-order & Level-order semantics.
   - *Code examples:* Recursive vs iterative DFS/BFS tree walk in Pseudo / Py / JS.
   - *AI & Old-Engg update:* AST walking for AI code-indexing tools, recursive JSON/HTML chunkers, and preventing stack overflow in agent-generated parsers.
-- **Day 15 — Binary Trees & Binary Search Trees (BST)** *(40–50 min)*
+- **Day 16 — Binary Trees & Binary Search Trees (BST)** *(40–50 min)*
   - *Core theory:* Ordered hierarchy, $O(h)$ search/insert/delete, why unbalanced BSTs degrade to $O(n)$ linked lists on sorted input.
   - *Code examples:* BST lookup/insert invariant in Pseudo / Py / JS.
   - *AI & Old-Engg update:* Decision trees and Gradient Boosted Trees (XGBoost/LightGBM)—still unbeaten on tabular data—and why tree depth controls latency & overfitting.
-- **Day 16 — Self-Balancing Trees: AVL, Red-Black & B/B+ Trees** *(50–60 min)*
+- **Day 17 — Self-Balancing Trees: AVL, Red-Black & B/B+ Trees** *(50–60 min)*
   - *Core theory:* Height invariants ($O(\log n)$ guaranteed), rotations conceptually, why RAM uses Red-Black trees while **disks & databases use wide B+ Trees** (page alignment).
   - *Code examples:* Conceptual rotation & B-Tree node fan-out simulation in Pseudo / Py / JS.
   - *AI & Old-Engg update:* How Postgres (`pgvector` metadata indexes) and SQLite B-Trees actually execute your app's queries alongside vector lookups.
-- **Day 17 — Heaps, Priority Queues & Top-$K$ Selection** *(45–55 min)*
+- **Day 18 — Heaps, Priority Queues & Top-$K$ Selection** *(45–55 min)*
   - *Core theory:* Complete binary tree stored in a flat array, heapify $O(n)$ vs push/pop $O(\log n)$, streaming Top-$K$ in $O(n \log k)$ time & $O(k)$ space.
   - *Code examples:* Array-backed binary heap + bounded Top-$K$ in Pseudo / Py (`heapq`) / JS (minimal binary heap).
   - *AI & Old-Engg update:* **Top-$K$ token sampling**, **Beam Search** decoding, priority job scheduling for multi-agent queues, and vector-search candidate queues.
-- **Day 18 — Tries, Radix Trees & Prefix Matching** *(40–50 min)*
+- **Day 19 — Tries, Radix Trees & Prefix Matching** *(40–50 min)*
   - *Core theory:* $O(L)$ lookup independent of dictionary size $N$, memory explosion of naive tries vs compressed Radix/Patricia trees.
   - *Code examples:* Trie node insert/prefix-check in Pseudo / Py / JS.
   - *AI & Old-Engg update:* **RadixAttention (SGLang)** prefix-tree KV-cache reuse across shared system prompts, tokenizer vocabularies, and autocomplete/router matching.
+- **Day 20 — Range Queries & Intervals: Fenwick (BIT), Segment Trees & Interval Trees** *(45–55 min)*
+  - *Core theory:* Why prefix sums break under updates ($O(n)$ rebuild), Fenwick/BIT & Segment Trees for $O(\log n)$ point updates + range sums/mins, Interval Trees for overlapping time windows.
+  - *Code examples:* Compact Fenwick Tree + interval overlap query in Pseudo / Py / JS (`CartPulse` live sales-window analytics & promo-schedule conflict checks).
+  - *AI & Old-Engg update:* Real-time token-spend / latency window rollups, time-series anomaly detection, and temporal chunk overlap queries in RAG.
 
 ---
 
-### Module 6 — Graphs & Network Algorithms (Days 19–22)
+### Module 6 — Graphs & Network Algorithms (Days 21–24)
 
-- **Day 19 — Graph Representations & Traversals (BFS / DFS)** *(45–55 min)*
+- **Day 21 — Graph Representations & Traversals (BFS / DFS)** *(45–55 min)*
   - *Core theory:* Adjacency list $O(V + E)$ vs adjacency matrix $O(V^2)$, directed/undirected, weighted/unweighted, cycle detection, connected components.
   - *Code examples:* Adjacency list + BFS/DFS with `visited` set in Pseudo / Py / JS.
   - *AI & Old-Engg update:* Knowledge Graphs & **GraphRAG**, codebase dependency graphs, and preventing infinite loops in multi-agent state graphs.
-- **Day 20 — Shortest Paths: BFS, Dijkstra, Bellman-Ford & A\*** *(50–60 min)*
+- **Day 22 — Shortest Paths: BFS, Dijkstra, Bellman-Ford & A\*** *(50–60 min)*
   - *Core theory:* Unweighted (BFS) vs non-negative weights (Dijkstra $O((V+E)\log V)$) vs negative weights (Bellman-Ford $O(VE)$) vs heuristic-guided search (**A\***).
   - *Code examples:* Dijkstra with priority queue + A\* heuristic hook in Pseudo / Py / JS.
   - *AI & Old-Engg update:* Tree-of-Thoughts / Monte Carlo Tree Search (MCTS) reasoning, cost/latency-aware LLM model routing, and agent planning search.
-- **Day 21 — DAGs, Topological Sort & Dependency Scheduling** *(40–50 min)*
+- **Day 23 — DAGs, Topological Sort & Dependency Scheduling** *(40–50 min)*
   - *Core theory:* Directed Acyclic Graphs, in-degree Kahn's algorithm $O(V + E)$ vs DFS post-order, cycle rejection, critical path length.
   - *Code examples:* Kahn's topological sort in Pseudo / Py / JS.
   - *AI & Old-Engg update:* **Autograd computation graphs** (PyTorch/JAX), LLM workflow/agent orchestrators (LangGraph, Airflow, build pipelines), and parallel tool execution.
-- **Day 22 — Minimum Spanning Trees & Disjoint Set Union (Union-Find)** *(45–55 min)*
+- **Day 24 — Minimum Spanning Trees & Disjoint Set Union (Union-Find)** *(45–55 min)*
   - *Core theory:* Union-Find with path compression + union by rank ($O(\alpha(n)) \approx O(1)$), Kruskal's & Prim's MST concepts.
   - *Code examples:* Compact Union-Find class in Pseudo / Py / JS.
   - *AI & Old-Engg update:* Entity resolution & clustering duplicate records/documents before RAG ingestion, hierarchical clustering, and network topology optimization.
 
 ---
 
-### Module 7 — Algorithmic Paradigms (Days 23–26)
+### Module 7 — Algorithmic Paradigms (Days 25–29)
 
-- **Day 23 — Greedy Algorithms & When Local Choices Fail** *(40–50 min)*
+- **Day 25 — Greedy Algorithms & When Local Choices Fail** *(40–50 min)*
   - *Core theory:* Greedy-choice property, optimal substructure, interval scheduling, Huffman coding, and classic counterexamples where greedy fails.
   - *Code examples:* Interval scheduling & greedy selection in Pseudo / Py / JS.
   - *AI & Old-Engg update:* **Greedy decoding** ($T = 0$) vs Beam Search/sampling in LLMs, BPE tokenizer merges, and greedy context-window packing.
-- **Day 24 — Divide & Conquer and Master Theorem Intuition** *(40–50 min)*
+- **Day 26 — Divide & Conquer and Master Theorem Intuition** *(40–50 min)*
   - *Core theory:* Split → solve independently → combine; recurrence intuition ($T(n) = aT(n/b) + f(n)$); parallelism advantages.
   - *Code examples:* Divide-and-conquer reduction pattern in Pseudo / Py / JS.
   - *AI & Old-Engg update:* Map-Reduce summarization over huge documents, tensor/pipeline parallelism across GPUs, and Strassen/tiled matrix multiplication.
-- **Day 25 — Backtracking, State-Space Search & Pruning** *(45–55 min)*
+- **Day 27 — Backtracking, State-Space Search & Pruning** *(45–55 min)*
   - *Core theory:* Exponential $O(b^d)$ search trees, constraint propagation, branch-and-bound pruning, why early pruning beats faster CPUs.
   - *Code examples:* Clean choose → explore → unchoose template with pruning guard in Pseudo / Py / JS.
   - *AI & Old-Engg update:* Constrained/structured JSON decoding (grammar-guided token masking), agentic plan-and-backtrack recovery, and test-case synthesis.
-- **Day 26 — Dynamic Programming: Overlapping Subproblems Without Fear** *(50–60 min)*
-  - *Core theory:* Identifying state + transition, Top-Down (memoization) vs Bottom-Up (tabulation), space-optimization rolling arrays ($O(n^2) \to O(n)$).
-  - *Code examples:* Memoized vs tabulated edit-distance / knapsack skeleton in Pseudo / Py / JS.
-  - *AI & Old-Engg update:* **KV-Cache IS Dynamic Programming** (memoizing past key/value projections so generation drops from $O(L^3)$ to $O(L^2)$), Viterbi/CTC speech alignment, and diff algorithms.
+- **Day 28 — Dynamic Programming I: 1D States, Memoization & Tabulation** *(45–55 min)*
+  - *Core theory:* Identifying overlapping subproblems & state transitions, Top-Down (memoization) vs Bottom-Up (tabulation), avoiding exponential recomputation.
+  - *Code examples:* 1D cost-minimization & coin/pricing DP in Pseudo / Py / JS (`CartPulse` bundle pricing & shipping tier optimizer).
+  - *AI & Old-Engg update:* **KV-Cache IS Dynamic Programming** (memoizing past key/value projections so generation drops from $O(L^3)$ to $O(L^2)$).
+- **Day 29 — Dynamic Programming II: 2D Tables, Edit Distance, Knapsack & Space Compression** *(50–60 min)*
+  - *Core theory:* 2D DP tables (LCS, Levenshtein edit distance, 0/1 Knapsack), rolling-row space optimization ($O(nm) \to O(\min(n,m))$), and reconstructing the chosen path.
+  - *Code examples:* Space-optimized edit distance & budget-bounded knapsack in Pseudo / Py / JS (`CartPulse` typo-tolerant search & cart promo packing).
+  - *AI & Old-Engg update:* Viterbi/CTC speech alignment, git/code-diff algorithms for AI coding agents, and optimal context-window token packing.
 
 ---
 
-### Module 8 — Modern AI-Era & At-Scale DSA (Days 27–30)
+### Module 8 — Modern AI-Era, Concurrent & At-Scale DSA (Days 30–34)
 
-- **Day 27 — Probabilistic & Streaming Data Structures** *(45–55 min)*
+- **Day 30 — Concurrent, Lock-Free & Persistent Data Structures** *(45–55 min)*
+  - *Core theory:* Why plain hash maps/queues corrupt under concurrency, striped locks vs lock-free CAS/ring buffers, structural sharing & Copy-on-Write / persistent trees (immutable snapshots).
+  - *Code examples:* Thread-safe bounded queue & copy-on-write snapshot pattern in Pseudo / Py / JS (`CartPulse` concurrent inventory & undo history).
+  - *AI & Old-Engg update:* Database MVCC snapshots, Git object DAGs, React/immutable agent state checkpoints, and multi-worker LLM batch queues.
+- **Day 31 — Probabilistic & Streaming Data Structures** *(45–55 min)*
   - *Core theory:* Trading exactness for tiny memory: **Bloom Filters** (membership), **HyperLogLog** (cardinality), **Count-Min Sketch** (frequency), **Reservoir Sampling**.
   - *Code examples:* Compact Bloom Filter & Reservoir Sampling in Pseudo / Py / JS.
   - *AI & Old-Engg update:* Web-scale training-data deduplication (MinHash), streaming telemetry/token analytics, and sampling massive evaluation datasets in $O(k)$ RAM.
-- **Day 28 — Spatial & Vector Search Indexes (KD-Tree, IVF, PQ, HNSW)** *(50–60 min)*
+- **Day 32 — Spatial & Vector Search Indexes (KD-Tree, IVF, PQ, HNSW)** *(50–60 min)*
   - *Core theory:* Curse of dimensionality (why KD-Trees fail at 1,536 dimensions), Exact $O(ND)$ brute force vs Approximate Nearest Neighbor (ANN): **IVF** (clustering), **Product Quantization (PQ)**, and **HNSW** (layered navigable small-world graphs), recall vs latency trade-offs.
   - *Code examples:* Cosine similarity brute-force vs conceptual IVF/HNSW graph hop in Pseudo / Py / JS.
   - *AI & Old-Engg update:* The exact engine inside Pinecone, Qdrant, Milvus, FAISS, and `pgvector` powering every production RAG system.
-- **Day 29 — External Memory, LSM-Trees, Write-Ahead Logs & Append-Only Design** *(45–55 min)*
+- **Day 33 — External Memory, LSM-Trees, Write-Ahead Logs & Append-Only Design** *(45–55 min)*
   - *Core theory:* When data doesn't fit in RAM: sequential I/O vs random I/O, **LSM-Trees** (MemTable + SSTables + compaction + Bloom filters), Write-Ahead Logs (WAL).
   - *Code examples:* Mini append-only log + in-memory index + compaction loop in Pseudo / Py / JS.
   - *AI & Old-Engg update:* Why RocksDB, Kafka, SQLite WAL, and vector-DB write paths use LSM/append-only designs for high-throughput event and embedding ingestion.
-- **Day 30 — Capstone: How to Spec, Prompt & Audit AI Agents Using DSA** *(50–60 min)*
+- **Day 34 — Capstone: How to Spec, Prompt & Audit AI Agents Using DSA** *(50–60 min)*
   - *Core theory:* The Master Decision Matrix (Problem shape → Data Structure → Complexity Budget → Failure Mode).
   - *Walkthrough:* Taking 3 real AI-agent-generated PRs (a slow RAG deduplicator, an unbounded agent queue, an $O(n^2)$ transcript aligner), diagnosing complexity bottlenecks, and writing the exact DSA-grounded prompt that fixes them.
   - *Takeaway:* A reusable 1-page **DSA Spec & PR Review Cheat Sheet** for engineers working with AI coding agents.
