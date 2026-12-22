@@ -263,11 +263,15 @@ def test_vertex_veo_uncertain_start_refuses_resubmit_and_concurrent_same_key_is_
     assert sum(r.billed_seconds for r in results) == 8
 
     # 3. Corrupt / unreadable / dangling symlink / unknown status / completed-without-clip MUST fail closed
+    import os
     corrupt_calls = []
+    fsynced_inodes: list[tuple[int, int]] = []
+    fsynced_before_submit: list[set[tuple[int, int]]] = []
 
     def fail_closed_transport(url, headers, body, timeout):
         corrupt_calls.append(url)
         if url.endswith(":predictLongRunning"):
+            fsynced_before_submit.append(set(fsynced_inodes))
             return 200, json.dumps({"name": "ops/op-recovered"}).encode("utf-8")
         return 200, json.dumps({"done": True, "response": {"videos": [{"bytesBase64Encoded": base64.b64encode(fake_mp4).decode("ascii")}]}}).encode("utf-8")
 
@@ -309,13 +313,13 @@ def test_vertex_veo_uncertain_start_refuses_resubmit_and_concurrent_same_key_is_
     monkeypatch.setattr(Path, "read_text", real_read_text)
     assert corrupt_calls == [] and c_corrupt.ledger.total() == 0
 
-    # 4. Explicit force_resubmit=True recovers from BOTH corrupt JSON AND stuck 'pending' records, and fsyncs ledger + ops
-    import os
-    fsync_calls: list[int] = []
+    # 4. Explicit force_resubmit=True recovers from BOTH corrupt JSON AND stuck 'pending' records,
+    #    and explicitly fsyncs the ledger file + ledger parent directory BEFORE calling :predictLongRunning
     real_fsync = os.fsync
 
     def spy_fsync(fd: int) -> None:
-        fsync_calls.append(fd)
+        st = os.fstat(fd)
+        fsynced_inodes.append((st.st_dev, st.st_ino))
         return real_fsync(fd)
 
     monkeypatch.setattr(os, "fsync", spy_fsync)
@@ -326,16 +330,22 @@ def test_vertex_veo_uncertain_start_refuses_resubmit_and_concurrent_same_key_is_
     assert not res_corrupt_forced.cached and res_corrupt_forced.mp4_path.is_file()
     assert sum(1 for u in corrupt_calls if u.endswith(":predictLongRunning")) == 1
     assert c_corrupt.ledger.total() == 8
-    # Ledger file + ledger parent dir (first creation) + op files + MP4 + dirs must all have been fsynced
-    assert len(fsync_calls) >= 6
+    ledger_st = c_corrupt.ledger.path.stat()
+    ledger_dir_st = c_corrupt.ledger.path.parent.stat()
+    ops_dir_st = c_corrupt.ops_dir.stat()
+    assert (ledger_st.st_dev, ledger_st.st_ino) in fsynced_before_submit[0]
+    assert (ledger_dir_st.st_dev, ledger_dir_st.st_ino) in fsynced_before_submit[0]
+    assert (ops_dir_st.st_dev, ops_dir_st.st_ino) in fsynced_before_submit[0]
 
-    # 4b. Recover from a stuck 'pending' op record with force_resubmit=True (does not poll dead op_name)
+    # 4b. Recover from a stuck 'pending' op record with force_resubmit=True (does not poll dead op_name; re-fsyncs ledger before submit)
+    fsynced_inodes.clear()
     res_corrupt_forced.mp4_path.unlink()
     op_file.write_text('{"status": "pending", "operation_name": "ops/dead-expired-op"}', encoding="utf-8")
     res_pending_forced = c_corrupt.generate(req_corrupt, force_resubmit=True)
     assert not res_pending_forced.cached and res_pending_forced.mp4_path.is_file()
     assert sum(1 for u in corrupt_calls if u.endswith(":predictLongRunning")) == 2
     assert c_corrupt.ledger.total() == 16
+    assert (ledger_st.st_dev, ledger_st.st_ino) in fsynced_before_submit[1]
 
 
 
