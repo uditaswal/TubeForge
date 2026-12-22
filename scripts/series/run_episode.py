@@ -45,14 +45,23 @@ def command(stage: str, folder: Path, a) -> list[str]:
 
 
 def done(stage: str, ep) -> bool:
+    if stage == "video" and (ep.directory / "work" / ".video-promoting").exists():
+        return False
     return all(p.is_file() and p.stat().st_size > 0 for p in outputs(stage, ep))
 
 
 def set_aside(stage: str, ep) -> None:
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    for p in outputs(stage, ep):
+    targets = list(outputs(stage, ep))
+    if stage == "video":
+        targets.append(ep.directory / "work" / "video.done.json")
+    for p in targets:
         if p.exists():
             p.rename(p.with_name(f"{p.name}.old-{stamp}"))
+    if stage == "video":
+        for stale in (ep.directory / "work" / ".video-promoting", ep.directory / "work" / "video.done.json.part"):
+            if stale.exists():
+                stale.unlink()
 
 
 def main(argv=None) -> int:

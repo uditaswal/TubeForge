@@ -262,4 +262,59 @@ def test_vertex_veo_uncertain_start_refuses_resubmit_and_concurrent_same_key_is_
     assert sorted(r.cached for r in results) == [False, True]
     assert sum(r.billed_seconds for r in results) == 8
 
+    # 3. Corrupt / unreadable / dangling symlink / unknown status / completed-without-clip MUST fail closed
+    corrupt_calls = []
+
+    def fail_closed_transport(url, headers, body, timeout):
+        corrupt_calls.append(url)
+        if url.endswith(":predictLongRunning"):
+            return 200, json.dumps({"name": "ops/op-recovered"}).encode("utf-8")
+        return 200, json.dumps({"done": True, "response": {"videos": [{"bytesBase64Encoded": base64.b64encode(fake_mp4).decode("ascii")}]}}).encode("utf-8")
+
+    c_corrupt = VertexVeoClient(tmp_path / "veo-corrupt", transport=fail_closed_transport, sleep=lambda _: None, cap_seconds=lambda: 64)
+    req_corrupt = VeoRequest(image_path=img, prompt="corrupt op test", duration_seconds=8)
+    from tubeforge.providers.media.vertex_veo import veo_cache_key
+    op_file = c_corrupt.ops_dir / f"{veo_cache_key(req_corrupt)}.json"
+    op_file.parent.mkdir(parents=True, exist_ok=True)
+    for bad_payload in ("{truncated json", "[]", '{"unexpected": 1}', '{"status": "pending"}', '{"status": "pending", "operation_name": ""}'):
+        op_file.write_text(bad_payload, encoding="utf-8")
+        with pytest.raises(VertexVeoUncertainSubmission, match="unreadable or corrupt"):
+            c_corrupt.generate(req_corrupt)
+
+    # Unknown status or 'completed' with missing cached MP4 must ALSO fail closed (no silent double-billing)
+    for uncertain_payload in ('{"status": "mystery"}', '{"status": "completed", "operation_name": "ops/op-old"}'):
+        op_file.write_text(uncertain_payload, encoding="utf-8")
+        with pytest.raises(VertexVeoUncertainSubmission, match="Refusing automatic resubmission"):
+            c_corrupt.generate(req_corrupt)
+
+    # Dangling symlink at op_file must fail closed (not be treated as absent)
+    op_file.unlink()
+    op_file.symlink_to(tmp_path / "missing-target.json")
+    with pytest.raises(VertexVeoUncertainSubmission, match="unreadable or corrupt"):
+        c_corrupt.generate(req_corrupt)
+    op_file.unlink()
+
+    # Unreadable file (OSError / PermissionError) fails closed
+    op_file.write_text('{"status": "pending", "operation_name": "ops/op-perm"}', encoding="utf-8")
+    real_read_text = Path.read_text
+
+    def fail_read_op(self, *args, **kwargs):
+        if self == op_file:
+            raise PermissionError("simulated unreadable operation record")
+        return real_read_text(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", fail_read_op)
+    with pytest.raises(VertexVeoUncertainSubmission, match="unreadable or corrupt"):
+        c_corrupt.generate(req_corrupt)
+    monkeypatch.setattr(Path, "read_text", real_read_text)
+    assert corrupt_calls == [] and c_corrupt.ledger.total() == 0
+
+    # 4. Explicit force_resubmit=True recovers from corrupt AND stuck 'pending' records (does not poll dead op_name)
+    op_file.write_text('{"status": "pending", "operation_name": "ops/dead-expired-op"}', encoding="utf-8")
+    res_forced = c_corrupt.generate(req_corrupt, force_resubmit=True)
+    assert not res_forced.cached and res_forced.mp4_path.is_file()
+    assert any(u.endswith(":predictLongRunning") for u in corrupt_calls)
+    assert c_corrupt.ledger.total() == 8
+
+
 

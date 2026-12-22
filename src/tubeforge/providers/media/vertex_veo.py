@@ -247,21 +247,48 @@ class VertexVeoClient:
     def _op_path(self, key: str) -> Path:
         return self.ops_dir / f"{key}.json"
 
+    @staticmethod
+    def _fsync_dir(dir_path: Path) -> None:
+        fd = os.open(dir_path, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
     def _save_op(self, key: str, record: dict[str, Any]) -> None:
         self.ops_dir.mkdir(parents=True, exist_ok=True)
         path = self._op_path(key)
         tmp = path.with_suffix(".json.part")
-        tmp.write_text(json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
-        tmp.replace(path)
+        with tmp.open("w", encoding="utf-8") as handle:
+            handle.write(json.dumps(record, ensure_ascii=False, indent=1))
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, path)
+        self._fsync_dir(self.ops_dir)
 
-    def _load_op(self, key: str) -> dict[str, Any] | None:
+    def _load_op(self, key: str, *, allow_corrupt: bool = False) -> dict[str, Any] | None:
         path = self._op_path(key)
-        if not path.is_file():
-            return None
         try:
-            return json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return None
+            try:
+                os.lstat(path)
+            except FileNotFoundError:
+                return None
+            raw = path.read_text(encoding="utf-8")
+            parsed = json.loads(raw)
+            if not isinstance(parsed, dict) or not isinstance(parsed.get("status"), str):
+                raise ValueError("operation record missing valid status")
+            if parsed["status"] == "pending":
+                op_name = parsed.get("operation_name")
+                if not isinstance(op_name, str) or not op_name.strip():
+                    raise ValueError("pending operation record missing operation_name")
+            return parsed
+        except (OSError, ValueError) as exc:
+            if allow_corrupt:
+                return None
+            raise VertexVeoUncertainSubmission(
+                f"Existing Vertex Veo operation record {path.name} is unreadable or corrupt; "
+                "refusing automatic resubmission to prevent double billing. Inspect GCP Console or pass force_resubmit=True."
+            ) from exc
 
     def generate(self, req: VeoRequest, *, force_resubmit: bool = False) -> VeoResult:
         if not req.image_path.is_file():
@@ -280,16 +307,16 @@ class VertexVeoClient:
 
             headers, project, secret = self._auth()
             base = self._endpoint_base(project, req.model)
-            existing_op = self._load_op(key)
+            existing_op = self._load_op(key, allow_corrupt=force_resubmit)
             billed_now = 0
 
-            if existing_op and existing_op.get("status") == "submitting" and not force_resubmit:
+            if existing_op and existing_op.get("status") not in ("pending", "failed", "rejected") and not force_resubmit:
                 raise VertexVeoUncertainSubmission(
-                    f"Previous Vertex Veo submission for {key[:12]} was interrupted before an operation ID was recorded. "
-                    "Refusing automatic resubmission to prevent double billing; verify in GCP Console or pass force_resubmit=True."
+                    f"Previous Vertex Veo submission for {key[:12]} is in state {existing_op.get('status')!r} without a valid cached clip. "
+                    "Refusing automatic resubmission to prevent double billing; restore the clip, verify in GCP Console, or pass force_resubmit=True."
                 )
 
-            if existing_op and existing_op.get("status") == "pending" and existing_op.get("operation_name"):
+            if existing_op and not force_resubmit and existing_op.get("status") == "pending" and existing_op.get("operation_name"):
                 # Reconcile an interrupted/timed-out operation instead of submitting a duplicate billed call.
                 op_name = str(existing_op["operation_name"])
             else:
@@ -368,7 +395,11 @@ class VertexVeoClient:
 
             self.clips_dir.mkdir(parents=True, exist_ok=True)
             tmp = cached_path.with_suffix(".mp4.part")
-            tmp.write_bytes(mp4_bytes)
-            tmp.replace(cached_path)
+            with tmp.open("wb") as handle:
+                handle.write(mp4_bytes)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(tmp, cached_path)
+            self._fsync_dir(self.clips_dir)
             self._save_op(key, {"operation_name": op_name, "status": "completed", "completed_at": self._clock().isoformat()})
             return VeoResult(mp4_path=cached_path, cached=False, billed_seconds=billed_now, cache_key=key)

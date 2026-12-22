@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import logging
 import os
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 import numpy as np
@@ -176,14 +178,85 @@ def probe_clip_duration(path: Path) -> float:
     return min(candidates)
 
 
+VIDEO_OUTPUTS = ('timeline.json', 'video-filter.txt', 'cuts.json', 'video.mp4')
+PROMOTING_MARKER = '.video-promoting'
+DONE_MARKER = 'video.done.json'
+
+
+def _unique_incomplete_path(path: Path, stamp: str) -> Path:
+    dest = path.with_name(f'{path.name}.incomplete-{stamp}')
+    n = 1
+    while dest.exists():
+        dest = path.with_name(f'{path.name}.incomplete-{stamp}-{n}')
+        n += 1
+    return dest
+
+
+def _fsync_dir(dir_path: Path) -> None:
+    fd = os.open(dir_path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def _write_durable(path: Path, text: str) -> None:
+    with path.open('w', encoding='utf-8') as handle:
+        handle.write(text)
+        handle.flush()
+        os.fsync(handle.fileno())
+    _fsync_dir(path.parent)
+
+
+def recover_incomplete_outputs(work: Path) -> list[Path]:
+    """Detect and recover from an interrupted promotion before rendering.
+
+    If ``.video-promoting`` is present or only a partial/empty subset of outputs exists, moves the incomplete files
+    aside (never deleting them) so the next run can render cleanly. Raises FileExistsError only when a complete,
+    non-empty set of validated outputs already exists without an active promoting marker.
+    """
+    promoting = work / PROMOTING_MARKER
+    existing = [work / name for name in VIDEO_OUTPUTS if (work / name).exists()]
+    complete = all((work / name).is_file() and (work / name).stat().st_size > 0 for name in VIDEO_OUTPUTS)
+    if not promoting.exists() and complete:
+        raise FileExistsError('Video output already exists; preserve or move existing work before rendering.')
+    done_marker = work / DONE_MARKER
+    done_part = work / f'{DONE_MARKER}.part'
+    if not promoting.exists() and not existing and not done_marker.exists() and not done_part.exists():
+        return []
+    stamp = time.strftime('%Y%m%d-%H%M%S')
+    moved: list[Path] = []
+    for path in existing:
+        dest = _unique_incomplete_path(path, stamp)
+        os.replace(path, dest)
+        moved.append(dest)
+    if done_marker.exists():
+        os.replace(done_marker, _unique_incomplete_path(done_marker, stamp))
+    if done_part.exists():
+        done_part.unlink()
+    if promoting.exists():
+        promoting.unlink()
+    logging.warning('Recovered interrupted video promotion in %s: moved %d partial file(s) aside.', work, len(moved))
+    return moved
+
+
 def promote_staged_video(stage_dir: Path, work: Path, expected_duration: float) -> float:
-    """Validate staged video duration and atomically promote all outputs into ``work`` only on pass."""
+    """Validate staged video duration and promote all outputs with a promoting/completion marker protocol."""
     staged_video = stage_dir / 'video.mp4'
     rendered_dur = probe_clip_duration(staged_video)
     if abs(rendered_dur - expected_duration) > 0.35:
         raise RuntimeError(f'Rendered video duration {rendered_dur:.2f}s differs from narration duration {expected_duration:.2f}s')
-    for name in ('timeline.json', 'video-filter.txt', 'cuts.json', 'video.mp4'):
+    promoting = work / PROMOTING_MARKER
+    _write_durable(promoting, json.dumps({'started': time.time(), 'expected_duration': expected_duration}))
+    for name in VIDEO_OUTPUTS:
         os.replace(stage_dir / name, work / name)
+    _fsync_dir(work)
+    done_tmp = work / f'{DONE_MARKER}.part'
+    _write_durable(done_tmp, json.dumps({'duration': rendered_dur, 'files': list(VIDEO_OUTPUTS)}, indent=1))
+    os.replace(done_tmp, work / DONE_MARKER)
+    _fsync_dir(work)
+    promoting.unlink()
+    _fsync_dir(work)
     return rendered_dur
 
 
@@ -257,49 +330,52 @@ def main():
         print(f"{shot['t']:.2f} +{shot['dur']:.2f} {media} {shot['crop']} beat_start={shot['beat_start']}")
     if args.dry_run:
         return
-    outputs = [work / name for name in ('video-filter.txt', 'cuts.json', 'video.mp4')]
-    if any(path.exists() for path in outputs):
-        raise FileExistsError('Video output already exists; preserve or move existing work before rendering.')
-    missing_clips = [s['video_clip'] for s in shots if s.get('video_clip') and not (ep.directory / s['video_clip']).is_file()]
-    if missing_clips:
-        raise FileNotFoundError(f'Missing video clips: {sorted(set(missing_clips))}')
-    loop_map = validate_clip_durations(shots, ep.directory, allow_short_clips=args.allow_short_clips)
-    missing = [s['still'] for s in shots if not s.get('video_clip') and not (ep.directory / 'stills' / (s['still'] + '.png')).is_file()]
-    if missing:
-        raise FileNotFoundError(f'Missing stills: {sorted(set(missing))}')
-    timeline_payload = json.dumps(build_timeline(ep.data['lines'], ep.data['captions'], starts, duration, words, meta.get('voice_end')), ensure_ascii=False, indent=1)
-    cuts_payload = json.dumps([{'t': round(s['t'], 2), 'beat_start': s['beat_start']} for s in shots[1:]], indent=2) + '\n'
-    inputs = []
-    clip_dir = work / ('shots-ambient' if args.ambient else 'shots')
-    depths = {}
-    for n, shot in enumerate(shots):
-        if shot.get('video_clip'):
-            if loop_map.get(n):
-                inputs += ['-stream_loop', '-1', '-t', f"{shot['dur'] + 0.2:.3f}", '-i', str(ep.directory / shot['video_clip'])]
+    with (work / '.video.lock').open('a+', encoding='utf-8') as lock_handle:
+        try:
+            fcntl.flock(lock_handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError(f'Another make_video render is already running for {ep.directory}') from exc
+        recover_incomplete_outputs(work)
+        missing_clips = [s['video_clip'] for s in shots if s.get('video_clip') and not (ep.directory / s['video_clip']).is_file()]
+        if missing_clips:
+            raise FileNotFoundError(f'Missing video clips: {sorted(set(missing_clips))}')
+        loop_map = validate_clip_durations(shots, ep.directory, allow_short_clips=args.allow_short_clips)
+        missing = [s['still'] for s in shots if not s.get('video_clip') and not (ep.directory / 'stills' / (s['still'] + '.png')).is_file()]
+        if missing:
+            raise FileNotFoundError(f'Missing stills: {sorted(set(missing))}')
+        timeline_payload = json.dumps(build_timeline(ep.data['lines'], ep.data['captions'], starts, duration, words, meta.get('voice_end')), ensure_ascii=False, indent=1)
+        cuts_payload = json.dumps([{'t': round(s['t'], 2), 'beat_start': s['beat_start']} for s in shots[1:]], indent=2) + '\n'
+        inputs = []
+        clip_dir = work / ('shots-ambient' if args.ambient else 'shots')
+        depths = {}
+        for n, shot in enumerate(shots):
+            if shot.get('video_clip'):
+                if loop_map.get(n):
+                    inputs += ['-stream_loop', '-1', '-t', f"{shot['dur'] + 0.2:.3f}", '-i', str(ep.directory / shot['video_clip'])]
+                else:
+                    inputs += ['-t', f"{shot['dur'] + 0.2:.3f}", '-i', str(ep.directory / shot['video_clip'])]
+            elif use_parallax:
+                clip = clip_dir / f'shot{n:02d}.mp4'
+                if not clip.is_file():
+                    still = ep.directory / 'stills' / (shot['still'] + '.png')
+                    if shot['still'] not in depths:
+                        depths[shot['still']] = parallax.depth_for(still, work / 'depth' / (shot['still'] + '.npy'))
+                    parallax.render_shot(still, depths[shot['still']], shot['crop'], shot['dur'], args.fps, 1 if n % 2 == 0 else -1, n % 2 == 0, clip, ambient=args.ambient, shot_index=n)
+                    print(f"parallax shot {n + 1}/{len(shots)} rendered", flush=True)
+                inputs += ['-i', str(clip)]
             else:
-                inputs += ['-t', f"{shot['dur'] + 0.2:.3f}", '-i', str(ep.directory / shot['video_clip'])]
-        elif use_parallax:
-            clip = clip_dir / f'shot{n:02d}.mp4'
-            if not clip.is_file():
-                still = ep.directory / 'stills' / (shot['still'] + '.png')
-                if shot['still'] not in depths:
-                    depths[shot['still']] = parallax.depth_for(still, work / 'depth' / (shot['still'] + '.npy'))
-                parallax.render_shot(still, depths[shot['still']], shot['crop'], shot['dur'], args.fps, 1 if n % 2 == 0 else -1, n % 2 == 0, clip, ambient=args.ambient, shot_index=n)
-                print(f"parallax shot {n + 1}/{len(shots)} rendered", flush=True)
-            inputs += ['-i', str(clip)]
-        else:
-            inputs += ['-loop', '1', '-t', f"{shot['dur'] + .2:.3f}", '-i', str(ep.directory / 'stills' / (shot['still'] + '.png'))]
-    # Stage all outputs in a temporary directory inside work/ (same filesystem) and promote atomically only after duration passes.
-    with tempfile.TemporaryDirectory(prefix='.video-stage-', dir=work) as stage_raw:
-        stage = Path(stage_raw)
-        (stage / 'timeline.json').write_text(timeline_payload, encoding='utf-8')
-        graph_path = stage / 'video-filter.txt'
-        graph_path.write_text(graph, encoding='utf-8')
-        (stage / 'cuts.json').write_text(cuts_payload, encoding='utf-8')
-        subprocess.run(['nice', '-n', '10', 'ffmpeg', '-v', 'error', '-n', *inputs, '-filter_complex_script', str(graph_path),
-                        '-map', '[vout]', '-an', '-t', str(duration), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
-                        '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(stage / 'video.mp4')], check=True)
-        promote_staged_video(stage, work, duration)
+                inputs += ['-loop', '1', '-t', f"{shot['dur'] + .2:.3f}", '-i', str(ep.directory / 'stills' / (shot['still'] + '.png'))]
+        # Stage all outputs in a temporary directory inside work/ (same filesystem) and promote atomically only after duration passes.
+        with tempfile.TemporaryDirectory(prefix='.video-stage-', dir=work) as stage_raw:
+            stage = Path(stage_raw)
+            (stage / 'timeline.json').write_text(timeline_payload, encoding='utf-8')
+            graph_path = stage / 'video-filter.txt'
+            graph_path.write_text(graph, encoding='utf-8')
+            (stage / 'cuts.json').write_text(cuts_payload, encoding='utf-8')
+            subprocess.run(['nice', '-n', '10', 'ffmpeg', '-v', 'error', '-n', *inputs, '-filter_complex_script', str(graph_path),
+                            '-map', '[vout]', '-an', '-t', str(duration), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
+                            '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(stage / 'video.mp4')], check=True)
+            promote_staged_video(stage, work, duration)
 
 
 if __name__ == '__main__':

@@ -273,3 +273,88 @@ def test_failed_duration_leaves_no_outputs_for_resume_and_render_ready_edge_case
     assert any("missing still stills/s1.png" in e for e in rep_still["errors"])
 
 
+def test_interrupted_promotion_recovers_cleanly_on_retry(tmp_path, monkeypatch):
+    import os
+    from scripts.series import run_episode
+    from scripts.series.make_video import DONE_MARKER, PROMOTING_MARKER, promote_staged_video, recover_incomplete_outputs
+
+    ep_dir = _write_test_episode(tmp_path / "midpromo", with_clip=True)
+    ep = load_episode(ep_dir, allow_invalid_licensed=True)
+    work = ep_dir / "work"
+    stage1 = work / ".stage1"
+    stage1.mkdir(parents=True)
+    for name in ("timeline.json", "video-filter.txt", "cuts.json"):
+        (stage1 / name).write_text("{}", encoding="utf-8")
+    (stage1 / "video.mp4").write_bytes((ep_dir / "clips" / "s1.mp4").read_bytes())
+
+    # Simulate crash halfway through promotion (after replacing 2 files, failing on the 3rd)
+    real_replace = os.replace
+    calls = {"n": 0}
+
+    def crash_on_third(src, dst):
+        calls["n"] += 1
+        if calls["n"] == 3:
+            raise OSError("simulated crash mid-promotion")
+        return real_replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", crash_on_third)
+    with pytest.raises(OSError, match="simulated crash mid-promotion"):
+        promote_staged_video(stage1, work, expected_duration=2.0)
+
+    # Restore os.replace; verify interrupted promotion is NOT considered done and recovers cleanly!
+    monkeypatch.setattr(os, "replace", real_replace)
+    assert (work / PROMOTING_MARKER).exists()
+    assert not run_episode.done("video", ep)
+
+    moved = recover_incomplete_outputs(work)
+    assert len(moved) == 2 and not (work / PROMOTING_MARKER).exists()
+    assert all(".incomplete-" in p.name for p in moved)
+
+    # Re-promotion failing on the 5th replace (video.done.json.part -> video.done.json) leaves ALL 4 outputs AND .video-promoting
+    stage2 = work / ".stage2"
+    stage2.mkdir(parents=True)
+    for name in ("timeline.json", "video-filter.txt", "cuts.json"):
+        (stage2 / name).write_text("{}", encoding="utf-8")
+    (stage2 / "video.mp4").write_bytes((ep_dir / "clips" / "s1.mp4").read_bytes())
+
+    calls2 = {"n": 0}
+
+    def crash_on_fifth(src, dst):
+        calls2["n"] += 1
+        if calls2["n"] == 5:
+            raise OSError("simulated crash replacing done marker")
+        return real_replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", crash_on_fifth)
+    with pytest.raises(OSError, match="simulated crash replacing done marker"):
+        promote_staged_video(stage2, work, expected_duration=2.0)
+    monkeypatch.setattr(os, "replace", real_replace)
+
+    # Even though all 4 outputs exist, .video-promoting proves promotion did NOT complete!
+    assert (work / PROMOTING_MARKER).exists() and (work / f"{DONE_MARKER}.part").exists()
+    assert not run_episode.done("video", ep)
+    moved_all = recover_incomplete_outputs(work)
+    assert len(moved_all) == 4 and not (work / PROMOTING_MARKER).exists() and not (work / f"{DONE_MARKER}.part").exists()
+
+    # Final clean promotion succeeds, writes completion marker, clears promoting marker, and marks stage done
+    stage3 = work / ".stage3"
+    stage3.mkdir(parents=True)
+    for name in ("timeline.json", "video-filter.txt", "cuts.json"):
+        (stage3 / name).write_text("{}", encoding="utf-8")
+    (stage3 / "video.mp4").write_bytes((ep_dir / "clips" / "s1.mp4").read_bytes())
+    dur = promote_staged_video(stage3, work, expected_duration=2.0)
+    assert dur == pytest.approx(2.0, abs=0.2)
+    assert (work / DONE_MARKER).is_file() and not (work / PROMOTING_MARKER).exists()
+    assert run_episode.done("video", ep)
+
+    # Once complete, a normal run refuses to overwrite completed outputs
+    with pytest.raises(FileExistsError, match="already exists"):
+        recover_incomplete_outputs(work)
+
+    # run_episode.set_aside('video', ep) moves all outputs AND video.done.json aside cleanly
+    run_episode.set_aside("video", ep)
+    assert not (work / DONE_MARKER).exists() and not run_episode.done("video", ep)
+    assert recover_incomplete_outputs(work) == []
+
+
+
