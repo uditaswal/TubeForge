@@ -190,6 +190,56 @@ body.theme-motion{background:#060a16;--card:#0c1629;--card2:#14223a;--line:#2d45
 .theme-motion .code .ln.hl{background:rgba(45,212,191,.13);box-shadow:inset 4px 0 0 var(--cy)}
 .theme-motion .tok-c{color:var(--mut)}
 
+/* constellations theme: evolving star constellations driven by setT */
+body.theme-constellations{background:#040714;--card:rgba(11,17,36,.88);--card2:rgba(16,25,52,.92);--line:#25355e;
+  --tx:#f1f5ff;--mut:#9ab0d4;--cy:#f5c96b;--amb:#fb923c;--blu:#7dd3fc;--grn:#4ade80;--vio:#c4b5fd}
+.theme-constellations #aurora,.theme-constellations #network{display:block}
+.theme-constellations #aurora{background:
+  radial-gradient(900px 620px at var(--neb-x) 24%,rgba(37,56,120,.30),transparent 100%),
+  radial-gradient(780px 540px at 78% var(--neb-y),rgba(88,48,148,.22),transparent 100%),
+  radial-gradient(640px 480px at 22% 82%,rgba(245,201,107,.09),transparent 100%)}
+.theme-constellations #grid{display:none}
+.theme-constellations #glow{background:radial-gradient(980px 520px at 50% 106%,rgba(245,201,107,.08),transparent 72%)}
+.theme-constellations #banner{background:rgba(4,7,20,.90)}
+.theme-constellations .code .ln.hl{background:rgba(245,201,107,.13);box-shadow:inset 4px 0 0 var(--cy)}
+
+/* editorial-paper theme: warm daylight architectural monograph */
+body.theme-editorial-paper{background:#f5efe4;--bg:#f5efe4;--card:#fffdf8;--card2:#f9f4ea;--line:#d6cbb8;
+  --tx:#18181b;--mut:#57534e;--cy:#c2410c;--amb:#b45309;--blu:#1d4ed8;--grn:#15803d;--red:#b91c1c;--vio:#6d28d9}
+.theme-editorial-paper #network{display:block}
+.theme-editorial-paper #vig{background:radial-gradient(1550px 960px at 50% 48%,transparent 62%,rgba(120,98,68,.16) 100%)}
+.theme-editorial-paper #glow{background:radial-gradient(900px 480px at 50% 108%,rgba(194,65,12,.06),transparent 72%)}
+.theme-editorial-paper #grid{position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(to right,rgba(120,104,80,.09) 1px,transparent 1px),linear-gradient(to bottom,rgba(120,104,80,.09) 1px,transparent 1px);
+  background-size:64px 64px}
+.theme-editorial-paper .chip{background:#efe7d8;color:var(--tx)}
+.theme-editorial-paper .win{box-shadow:0 20px 50px rgba(24,24,27,.14)}
+.theme-editorial-paper #banner{background:rgba(245,239,228,.94)}
+.theme-editorial-paper .bi .s{color:#44403c}
+
+/* circuit-obsidian theme: deep graphite PCB with animated emerald/copper signal pulses */
+body.theme-circuit-obsidian{background:#090c0e;--card:rgba(16,22,26,.92);--card2:rgba(22,30,36,.95);--line:#24353d;
+  --tx:#ecf4f1;--mut:#8ea6a0;--cy:#10b981;--amb:#f59e0b;--blu:#38bdf8;--grn:#34d399;--red:#f87171}
+.theme-circuit-obsidian #network{display:block}
+.theme-circuit-obsidian #grid{position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(to right,rgba(16,185,129,.055) 1px,transparent 1px),linear-gradient(to bottom,rgba(16,185,129,.055) 1px,transparent 1px);
+  background-size:48px 48px}
+.theme-circuit-obsidian #glow{background:radial-gradient(900px 520px at 50% 108%,rgba(16,185,129,.09),transparent 70%)}
+.theme-circuit-obsidian #banner{background:rgba(9,12,14,.92)}
+.theme-circuit-obsidian .code .ln.hl{background:rgba(16,185,129,.14);box-shadow:inset 4px 0 0 var(--cy)}
+
+/* chalkboard-studio theme: classic deep green-slate classroom */
+body.theme-chalkboard-studio{background:#0f241d;--card:rgba(18,43,35,.90);--card2:rgba(24,54,44,.94);--line:#2e5d4d;
+  --tx:#f5f2e8;--mut:#a7c4b8;--cy:#fbbf24;--amb:#f59e0b;--blu:#7dd3fc;--grn:#6ee7b7;--red:#fca5a5}
+.theme-chalkboard-studio #network{display:block}
+.theme-chalkboard-studio #vig{background:radial-gradient(1450px 920px at 50% 45%,transparent 52%,rgba(4,12,9,.72) 100%)}
+.theme-chalkboard-studio #grid{position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(to bottom,rgba(245,242,232,.045) 1px,transparent 1px);
+  background-size:100% 56px}
+.theme-chalkboard-studio #glow{background:radial-gradient(960px 540px at 50% 18%,rgba(245,242,232,.06),transparent 70%)}
+.theme-chalkboard-studio #banner{background:rgba(15,36,29,.92)}
+.theme-chalkboard-studio .code .ln.hl{background:rgba(251,191,36,.14);box-shadow:inset 4px 0 0 var(--cy)}
+
 /* story mode (spec "story"): phone-readable type, upcoming items visible, the running system map */
 body.story .h1{font-size:100px}
 body.story .h2{font-size:68px}
@@ -814,6 +864,122 @@ function motionBackground(t){
   });
 }
 
+/* ── constellations theme: 12 primary stars morphing smoothly across 5 real constellations ── */
+const CONSTELLATIONS=[
+  {name:'ORION',stars:[[540,210],[820,240],[620,470],[685,495],[750,520],[520,760],[840,730],[455,340],[915,345],[955,445],[935,545],[675,610]],
+   edges:[[0,1],[0,2],[1,4],[2,3],[3,4],[2,5],[4,6],[5,6],[0,7],[1,8],[8,9],[9,10],[3,11]]},
+  {name:'URSA MAJOR',stars:[[280,350],[465,335],[625,400],[785,485],[960,465],[1120,625],[920,685],[1260,415],[1415,495],[1295,730],[1460,760],[680,645]],
+   edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3],[4,7],[7,8],[5,9],[9,10],[3,11]]},
+  {name:'CASSIOPEIA',stars:[[330,520],[585,340],[835,540],[1125,355],[1395,555],[460,245],[710,255],[980,235],[1265,250],[1540,425],[695,725],[1045,715]],
+   edges:[[0,1],[1,2],[2,3],[3,4],[1,5],[2,6],[3,7],[3,8],[4,9],[2,10],[3,11]]},
+  {name:'CYGNUS',stars:[[960,190],[950,385],[940,565],[930,825],[670,470],[435,385],[1225,495],[1470,415],[775,285],[1145,295],[755,695],[1125,705]],
+   edges:[[0,1],[1,2],[2,3],[4,2],[5,4],[2,6],[6,7],[1,8],[1,9],[2,10],[2,11]]},
+  {name:'LYRA',stars:[[780,250],[965,330],[1035,525],[855,585],[735,435],[615,215],[1165,260],[1245,455],[1125,685],[885,765],[635,685],[535,485]],
+   edges:[[0,1],[1,2],[2,3],[3,4],[4,0],[0,5],[1,6],[2,7],[2,8],[3,9],[4,10],[4,11]]}
+];
+const BG_STARS=Array.from({length:110},(_,i)=>[(i*263.7+97)%1920,(i*179.3+53)%1080,0.8+(i%4)*0.45,(i*1.7)%6.28]);
+function constellationsBackground(t){
+  const sky=document.getElementById('aurora').style;
+  sky.setProperty('--neb-x',`${28+14*Math.sin(t*.06)}%`);
+  sky.setProperty('--neb-y',`${48+15*Math.cos(t*.05)}%`);
+  const ctx=document.getElementById('network').getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  // Twinkling background starfield
+  for(const [sx,sy,r,ph] of BG_STARS){
+    const a=0.14+0.26*(0.5+0.5*Math.sin(t*1.1+ph));
+    ctx.beginPath();ctx.arc(sx,sy,r,0,2*Math.PI);ctx.fillStyle=`rgba(218,232,255,${a.toFixed(3)})`;ctx.fill();
+  }
+  // Cycle through constellations: 22s gentle hold + 6s smooth star morph = 28s per constellation
+  const HOLD=22,MORPH=6,PERIOD=HOLD+MORPH;
+  const cycle=Math.floor(t/PERIOD),local=t-cycle*PERIOD;
+  const c0=CONSTELLATIONS[cycle%CONSTELLATIONS.length];
+  const c1=CONSTELLATIONS[(cycle+1)%CONSTELLATIONS.length];
+  const m=local<=HOLD?0:ease((local-HOLD)/MORPH);
+  const pts=c0.stars.map(([x0,y0],i)=>{
+    const [x1,y1]=c1.stars[i];
+    const dx=8*Math.sin(t*.25+i*1.9),dy=6*Math.cos(t*.21+i*1.3);
+    return [x0+(x1-x0)*m+dx,y0+(y1-y0)*m+dy];
+  });
+  const drawEdges=(edges,alpha)=>{
+    if(alpha<=0.01)return;
+    ctx.beginPath();
+    for(const [a,b] of edges){ctx.moveTo(...pts[a]);ctx.lineTo(...pts[b]);}
+    ctx.lineWidth=1.6;ctx.strokeStyle=`rgba(245,201,107,${(0.28*alpha).toFixed(3)})`;ctx.stroke();
+  };
+  drawEdges(c0.edges,1-m);
+  drawEdges(c1.edges,m);
+  pts.forEach(([x,y],i)=>{
+    const pulse=0.75+0.25*Math.sin(t*1.8+i*1.3);
+    const rad=(i%4===0?5.2:3.4)*pulse;
+    const g=ctx.createRadialGradient(x,y,0,x,y,rad*4.2);
+    g.addColorStop(0,'rgba(245,201,107,.55)');g.addColorStop(1,'rgba(245,201,107,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,rad*4.2,0,2*Math.PI);ctx.fill();
+    ctx.beginPath();ctx.arc(x,y,rad,0,2*Math.PI);ctx.fillStyle='#fff7e0';ctx.fill();
+  });
+  // Subtle celestial coordinate ring + current constellation label
+  ctx.save();ctx.strokeStyle='rgba(125,211,252,.09)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(960,540,420,0,2*Math.PI);ctx.stroke();
+  ctx.font='600 16px "DejaVu Sans Mono",monospace';
+  ctx.fillStyle=`rgba(245,201,107,${(0.42*(m<0.5?1-m*2:m*2-1)).toFixed(3)})`;
+  ctx.fillText('✦ '+(m<0.5?c0.name:c1.name),68,1036);
+  ctx.restore();
+}
+
+/* ── editorial-paper theme: subtle architectural drafting marks ── */
+function editorialPaperBackground(t){
+  const ctx=document.getElementById('network').getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='rgba(194,65,12,.14)';ctx.lineWidth=1.4;
+  const cx=1640+28*Math.sin(t*.12),cy=220+20*Math.cos(t*.10);
+  ctx.beginPath();ctx.arc(cx,cy,140,0,2*Math.PI);ctx.stroke();
+  ctx.beginPath();ctx.arc(cx,cy,92,t*.15,t*.15+Math.PI*1.3);ctx.stroke();
+  ctx.strokeStyle='rgba(24,24,27,.10)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(cx-170,cy);ctx.lineTo(cx+170,cy);ctx.moveTo(cx,cy-170);ctx.lineTo(cx,cy+170);ctx.stroke();
+  // Bottom-left margin rule
+  ctx.strokeStyle='rgba(194,65,12,.18)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(64,1022);ctx.lineTo(240+40*Math.sin(t*.18),1022);ctx.stroke();
+}
+
+/* ── circuit-obsidian theme: orthogonal PCB traces with travelling pulses ── */
+const PCB_TRACES=[
+  [[80,180],[360,180],[440,260],[780,260]],
+  [[1840,210],[1480,210],[1380,310],[1120,310]],
+  [[120,860],[520,860],[610,770],[940,770]],
+  [[1820,840],[1420,840],[1320,740],[1020,740]],
+  [[260,960],[260,640],[340,560],[340,420]],
+  [[1680,120],[1680,460],[1590,550],[1590,710]]
+];
+function circuitBackground(t){
+  const ctx=document.getElementById('network').getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  PCB_TRACES.forEach((pts,idx)=>{
+    ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+    ctx.lineWidth=2;ctx.strokeStyle=idx%2===0?'rgba(16,185,129,.22)':'rgba(245,158,11,.18)';ctx.stroke();
+    // Vias at endpoints
+    for(const [x,y] of [pts[0],pts[pts.length-1]]){
+      ctx.beginPath();ctx.arc(x,y,5,0,2*Math.PI);ctx.fillStyle='#090c0e';ctx.fill();
+      ctx.lineWidth=2;ctx.strokeStyle=idx%2===0?'rgba(16,185,129,.45)':'rgba(245,158,11,.40)';ctx.stroke();
+    }
+    // Animated signal pulse along polyline
+    const u=((t*.18+idx*.23)%1);
+    const segs=pts.length-1,pos=u*segs,si=Math.min(segs-1,Math.floor(pos)),f=pos-si;
+    const px=pts[si][0]+(pts[si+1][0]-pts[si][0])*f,py=pts[si][1]+(pts[si+1][1]-pts[si][1])*f;
+    const g=ctx.createRadialGradient(px,py,0,px,py,20);
+    g.addColorStop(0,idx%2===0?'rgba(52,211,153,.85)':'rgba(251,191,36,.80)');g.addColorStop(1,'rgba(16,185,129,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,20,0,2*Math.PI);ctx.fill();
+  });
+}
+
+/* ── chalkboard-studio theme: subtle drifting chalk geometry ── */
+function chalkboardBackground(t){
+  const ctx=document.getElementById('network').getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  ctx.save();ctx.setLineDash([7,7]);ctx.strokeStyle='rgba(245,242,232,.11)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(1660,820,165,t*.08,t*.08+Math.PI*1.6);ctx.stroke();
+  ctx.beginPath();ctx.arc(240,240,120,-t*.06,-t*.06+Math.PI*1.4);ctx.stroke();
+  ctx.restore();
+}
+
 /* ── engine ── */
 let SCENES=[],built=new Map(),ENV=[];
 window.ready=function(){const TL=window.TL;document.body.classList.add('theme-'+(TL.theme||'black'));STORY=TL.story||null;if(STORY){document.body.classList.add('story');mapCard()}SCENES=TL.scenes;ENV=TL.env||[];TLW={};for(const w of TL.words){(TLW[w.b]=TLW[w.b]||[]).push(w)}
@@ -841,6 +1007,10 @@ const ENTER=[[0,40,1],[60,0,1],[-60,0,1],[0,0,.94],[0,-30,1]];
 window.setT=function(t){if(!SCENES.length)window.ready();const TL=window.TL;let k=SCENES.findIndex(s=>t>=s.a&&t<s.b);if(k<0)k=t<SCENES[0].a?0:SCENES.length-1;const S=SCENES[k];
   document.getElementById('grid').style.backgroundPosition=`${t*6}px ${t*3}px`;
   if(TL.theme==='motion')motionBackground(t);
+  else if(TL.theme==='constellations')constellationsBackground(t);
+  else if(TL.theme==='editorial-paper')editorialPaperBackground(t);
+  else if(TL.theme==='circuit-obsidian')circuitBackground(t);
+  else if(TL.theme==='chalkboard-studio')chalkboardBackground(t);
   for(const [j,[n]] of built){if(j!==k&&!(j===k-1&&t-S.a<.4)){n.style.opacity=0;n.style.visibility='hidden'}}
   const [node,upd]=get(k);node.style.visibility='visible';const u=t-S.a;
   const [dx,dy,sc]=ENTER[S.i%ENTER.length];const fi=ease(u/.45),fo=k===SCENES.length-1?1:ease((S.b-t)/.35);

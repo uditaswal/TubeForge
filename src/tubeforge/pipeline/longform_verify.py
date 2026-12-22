@@ -20,6 +20,7 @@ _FIGURE = re.compile(
     r"twenty (ten|seventeen|twenty[- ]?\w*)|minutes?|hours?|pods?|trillion|million|thousands?)\b", re.I)
 _PROMISE = re.compile(r"\b(only one|never charg\w+|never double|cannot be booked|does not take (us|you) down|so one can fail)\b", re.I)
 _PLACEHOLDER = re.compile(r"\b[A-Z][A-Z_]{3,}_(TO_ADD|HERE|TBD)\b|\bTODO\b|\bTBD\b|\bFIXME\b|example\.com")
+_HYPHENATED_ACRONYM = re.compile(r"\b(?:[A-Z]-){1,5}[A-Z]\b")
 _LINK_WORDS = re.compile(r"\b(in the description|pinned comment)\b", re.I)
 SPEAKERS = {"you", "ai", "infra"}
 
@@ -117,10 +118,20 @@ def load_proofs(folder: Path) -> dict:
 
 def check_content(beats: list, folder: Path, notes: list[str] | None = None) -> list[str]:
     """Facts, code and structure. Blocks voice (paid) and the frame render."""
+    from tubeforge.media.speech_text import CHIRP_TECH_ABBREVIATIONS
+
     folder, problems = Path(folder), []
     registry = load_proofs(folder)
     for b in beats:
         where = f"{b.chapter} @{b.kind} [{scene_hash(b)}] {str(b.params.get('h', ''))[:50]}"
+        screen_text = " ".join(_words(_content(b.params)))
+        for match in _HYPHENATED_ACRONYM.finditer(screen_text):
+            joined = match.group(0).replace("-", "")
+            if joined in CHIRP_TECH_ABBREVIATIONS:
+                problems.append(
+                    f"{where}: hyphenated acronym {match.group(0)!r} in on-screen graphics; "
+                    f"write {joined!r} normally (English Chirp 3 HD spaces it automatically at TTS time)"
+                )
         if b.kind == "table" and b.params.get("head"):
             widths = {len(r) for r in b.params["rows"]}
             if len(widths) != 1 or widths.pop() - len(b.params["head"]) not in (0, 1):

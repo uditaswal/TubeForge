@@ -234,3 +234,28 @@ def test_story_map_ids_and_chapters_match_the_script():
     assert set(story["chapters"]) == chapters - {"c00"}
     for chapter in story["chapters"].values():
         assert set(chapter.get("add", []) + chapter.get("focus", [])) <= ids
+
+
+def test_hyphenated_tech_acronyms_blocked_in_onscreen_graphics_and_new_themes_present(tmp_path):
+    from pathlib import Path
+    from tubeforge.pipeline.longform_tech import Beat
+    from tubeforge.pipeline.longform_verify import check_content
+
+    bad = Beat(index=0, chapter="c01", chapter_title="Intro", kind="title",
+               params={"h": "The first *D-S-A* course for the A-I era", "items": ["K-V Cache"]},
+               chunks=[("Normal narration without numbers.", 0.0)])
+    problems = check_content([bad], tmp_path)
+    assert any("D-S-A" in p and "'DSA'" in p for p in problems)
+    assert any("A-I" in p and "'AI'" in p for p in problems)
+    assert any("K-V" in p and "'KV'" in p for p in problems)
+
+    good = Beat(index=1, chapter="c01", chapter_title="Intro", kind="title",
+                params={"h": "The first *DSA* course for the AI era", "items": ["KV Cache", "A-B testing"]},
+                chunks=[("Normal narration without numbers.", 0.0)])
+    assert check_content([good], tmp_path) == []
+
+    kit = (Path(__file__).resolve().parents[1] / "src/tubeforge/rendering/tech/longform_kit.html").read_text(encoding="utf-8")
+    for theme in ("theme-constellations", "theme-editorial-paper", "theme-circuit-obsidian", "theme-chalkboard-studio"):
+        assert theme in kit
+    for constellation in ("ORION", "URSA MAJOR", "CASSIOPEIA", "CYGNUS", "LYRA"):
+        assert constellation in kit
