@@ -16,6 +16,7 @@ reviewed Devanagari text, so rewriting it would break them.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 import re
 import unicodedata
 
@@ -98,3 +99,41 @@ def chunks(text: str, limit: int = DEFAULT_CHUNK_CHARS, *, minimum: int = MIN_CH
     if len(merged) > 1 and len(merged[-1]) < minimum and len(merged[-2]) + 1 + len(merged[-1]) <= limit:
         merged[-2:] = [merged[-2] + " " + merged[-1]]
     return merged
+
+
+# Operator-approved English Google Chirp 3 HD letter-by-letter tech abbreviations (23 Dec 2026).
+# Strictly uppercase standalone tokens; excludes acronyms pronounced as words (RAM, JSON, YAML, REST, RAG, DOM, CRUD, CORS, FIFO, LIFO, ACID).
+CHIRP_TECH_ABBREVIATIONS: frozenset[str] = frozenset({
+    # AI / ML & CS fundamentals
+    "AI", "ML", "DL", "LLM", "NLP", "RL", "GPU", "CPU", "TPU", "NPU",
+    "DSA", "DFS", "BFS", "DP", "BST", "DAG", "LRU", "LFU", "KV",
+    # Web, APIs & networking
+    "API", "HTTP", "HTTPS", "HTML", "CSS", "URL", "URI", "DNS", "IP",
+    "TCP", "UDP", "TLS", "SSL", "SSH", "FTP", "VPN", "CDN", "RPC", "JWT",
+    # Data, storage & systems
+    "SQL", "DB", "ORM", "ETL", "CSV", "XML", "UUID", "ID",
+    "OS", "VM", "SSD", "HDD", "IO", "GC", "TTL", "QPS", "RPS", "TPS", "SLA", "SLO", "SLI",
+    # Engineering & cloud workflow
+    "CLI", "SDK", "IDE", "UI", "UX", "CI", "CD", "PR", "QA", "SRE", "IAM",
+    "AWS", "GCP", "VPC", "EOF", "UTF",
+})
+_CHIRP_ABBR_RE = re.compile(
+    r"\b(" + "|".join(sorted(CHIRP_TECH_ABBREVIATIONS, key=len, reverse=True)) + r")\b"
+)
+
+
+def prepare_chirp_english(text: str, *, extra_abbreviations: Iterable[str] = ()) -> str:
+    """Space uppercase English tech abbreviations for Google Chirp 3 HD (e.g. ``AI`` -> ``A I``, ``DSA`` -> ``D S A``).
+
+    Applied only to the text sent to Chirp so captions, SRT, and scripts keep standard spelling.
+    Case-sensitive and idempotent: lowercase words and already-spaced forms are left untouched.
+    """
+    if not text:
+        return text
+    extras = {item.strip() for item in extra_abbreviations if item and item.strip().isupper() and item.strip().isalpha()}
+    if extras:
+        combined = CHIRP_TECH_ABBREVIATIONS | extras
+        pattern = re.compile(r"\b(" + "|".join(sorted(combined, key=len, reverse=True)) + r")\b")
+    else:
+        pattern = _CHIRP_ABBR_RE
+    return pattern.sub(lambda match: " ".join(match.group(1)), text)

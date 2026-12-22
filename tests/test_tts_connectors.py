@@ -206,6 +206,34 @@ def test_gemini_path_keeps_its_request_shape(tmp_path):
     assert body["audioConfig"]["audioEncoding"] == "LINEAR16" and fake.calls[0]["headers"]["x-goog-api-key"] == GOOGLE_KEY
 
 
+def test_chirp_english_spaces_common_tech_abbreviations_without_touching_words_or_hindi(tmp_path):
+    from tubeforge.media.speech_text import prepare_chirp_english
+
+    # Common letter-by-letter tech abbreviations are spaced; word-pronounced acronyms and lowercase words stay untouched
+    raw = "The AI agent reviewed our DSA code, SQL query, API, CPU, GPU, LLM, and CI/CD PR while keeping JSON, RAM, REST, RAG, DOM, and id clean."
+    spaced = prepare_chirp_english(raw)
+    assert spaced == "The A I agent reviewed our D S A code, S Q L query, A P I, C P U, G P U, L L M, and C I/C D P R while keeping JSON, RAM, REST, RAG, DOM, and id clean."
+    assert prepare_chirp_english(spaced) == spaced  # idempotent
+    assert prepare_chirp_english("Check K8S and gRPC or RPC", extra_abbreviations=["GRPC"]) == "Check K8S and gRPC or R P C"
+
+    # GoogleTtsClient.synthesize_chirp applies it automatically for English and accounts for spoken char length
+    fake = Fake(google_ok)
+    client = g.GoogleTtsClient(tmp_path, api_key=lambda: GOOGLE_KEY, transport=fake, clock=lambda: NOW, cap=lambda: 20_000)
+    res_en = client.synthesize_chirp("AI and DSA via API", voice="en-US-Chirp3-HD-Charon", language_code="en-US", lexicon={})
+    sent_en = json.loads(fake.calls[0]["body"])["input"]["text"]
+    assert sent_en == "A I and D S A via A P I"
+    assert res_en.characters == len(sent_en)
+
+    # Explicit opt-out sends raw text (distinct cache key)
+    res_raw = client.synthesize_chirp("AI and DSA via API", voice="en-US-Chirp3-HD-Charon", language_code="en-US", lexicon={}, normalize_tech_abbreviations=False)
+    assert res_raw.cached is False
+    assert json.loads(fake.calls[1]["body"])["input"]["text"] == "AI and DSA via API"
+
+    # Hindi (hi-IN) is never rewritten
+    client.synthesize_chirp("नमस्ते AI दुनिया", language_code="hi-IN", lexicon={})
+    assert json.loads(fake.calls[2]["body"])["input"]["text"] == "नमस्ते AI दुनिया"
+
+
 # --- ElevenLabs --------------------------------------------------------------------------------------------------------------------------
 
 @pytest.fixture
