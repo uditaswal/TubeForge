@@ -11,6 +11,7 @@ from tubeforge.api.design_system import design_head, render_app_shell, render_si
 STUDIO_NAV_ITEMS = [
     ("references", "/references", "Reference videos"),
     ("long-form", "/long-form", "Long-form scripts"),
+    ("plans", "/plans", "All plans"),
     ("batch", "/batch", "Batch plans"),
     ("clips", "/clips", "Clips"),
     ("studio", "/#studio", "Studio"),

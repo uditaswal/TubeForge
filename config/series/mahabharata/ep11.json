@@ -1,0 +1,211 @@
+{
+  "series": "mahabharata",
+  "episode": 11,
+  "title": "सत्यवती का वह गुप्त रहस्य क्या था जिसने कुरु वंश बचाया?",
+  "source": "K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), section CV (105). Satyavati reveals to Bhishma her youth ferrying Maharshi Parashara across the Yamuna, the mist, the boon of divine fragrance and preserved maidenhood, the island birth of Krishna Dvaipayana Vyasa, his departure promising to appear when called, and his arrival when Satyavati thinks of him.",
+  "thumbnail": {
+    "headline_devanagari": "सत्यवती का रहस्य",
+    "headline_roman": "Satyavati ka Rahasya",
+    "still_id": "s6"
+  },
+  "lines": [
+    "जब भीष्म ने योग्य ब्राह्मण बुलाने को कहा, तो सत्यवती ने अपने अतीत का सबसे बड़ा रहस्य खोला।",
+    "विवाह से पहले, सत्यवती यमुना नदी में नाव चलाती थीं, और एक दिन महान ऋषि पराशर उनकी नाव में बैठे।",
+    "ऋषि पराशर ने योगबल से नदी पर घना कोहरा फैला दिया और सत्यवती को दिव्य सुगंध का वरदान दिया।",
+    "उन्होंने यह वर भी दिया कि संतान के बाद भी सत्यवती का कौमार्य अखंड रहेगा।",
+    "यमुना के एक द्वीप पर उनका तेजस्वी पुत्र जन्मा, जिसे दुनिया ने कृष्ण द्वैपायन व्यास के नाम से जाना।",
+    "जन्म लेते ही व्यास तपस्या के लिए वन चले गए, और वचन दिया कि माँ के स्मरण करते ही वे प्रकट होंगे।",
+    "भीष्म की सहमति से सत्यवती ने उनका ध्यान किया, और उसी क्षण महर्षि व्यास राजमहल में प्रकट हो गए।",
+    "व्यास कुरु वंश बचाने को मान गए, पर जब रानियों ने उन्हें देखा तो क्या हुआ? नेक्स्ट पार्ट में देखें।"
+  ],
+  "captions": [
+    [
+      "Jab Bhishm ne yogya|brahman bulane ko kaha,",
+      "to Satyavati ne apna|sabse bada rahasya",
+      "khola."
+    ],
+    [
+      "Vivah se pehle Satyavati|Yamuna mein naav chalati",
+      "thin, aur rishi|Parashara unki naav",
+      "mein baithe."
+    ],
+    [
+      "Rishi Parashara ne yog|se nadi par kohra",
+      "failaya, aur divya|sugandh ka vardan diya."
+    ],
+    [
+      "Unhone var diya ki|santan ke baad bhi",
+      "Satyavati ka kaumarya|akhand rahega."
+    ],
+    [
+      "Yamuna ke ek dweep par|unka tejasvi putra",
+      "janma, jinhe duniya ne|Krishna Dvaipayana",
+      "Vyasa kaha."
+    ],
+    [
+      "Janm lete hi Vyasa|tapasya ke liye gaye,",
+      "aur vachan diya ki maa|ke bulate hi aayenge."
+    ],
+    [
+      "Bhishm ki sehmati se|Satyavati ne dhyan kiya,",
+      "aur usi kshan Maharshi|Vyasa prakat ho gaye."
+    ],
+    [
+      "Vyasa vansh bachane ko|maan gaye, par raniyon",
+      "ne jab unhe dekha to|kya hua?",
+      "Next part mein dekhe."
+    ]
+  ],
+  "stills": [
+    {
+      "id": "s1",
+      "lines": [
+        0
+      ],
+      "prompt": "{satyavati_queen} speaking quietly to {bhishma} in a dim royal palace hall lit by warm brass oil lamps, a hushed confidential moment, tall vertical 9:16 portrait composition"
+    },
+    {
+      "id": "s2",
+      "lines": [
+        1
+      ],
+      "prompt": "{satyavati} rowing a wooden ferry boat across the wide river Yamuna at dawn, {parashara} seated serenely in the boat with his staff and kamandalu, soft golden morning reflection on water, tall vertical 9:16 portrait composition"
+    },
+    {
+      "id": "s3",
+      "lines": [
+        2
+      ],
+      "prompt": "thick luminous silver-gold mist rising over the river Yamuna around a small wooden boat, {parashara} raising a hand in blessing toward {satyavati}, petals and golden fragrance shimmer in the air, mystical and respectful, tall vertical 9:16 portrait composition"
+    },
+    {
+      "id": "s4",
+      "lines": [
+        3,
+        4
+      ],
+      "prompt": "a solitary uninhabited sacred green island in the middle of the wide misty Yamuna river bathed in divine golden dawn light, a serene radiant sunrise glow rising above ancient banyan trees and lotus-dotted water, pure landscape only, no people, no figures, no deities, no boats, wide vertical shot, tall vertical 9:16 portrait composition"
+    },
+    {
+      "id": "s5",
+      "lines": [
+        5
+      ],
+      "prompt": "{vyasa} standing on the misty riverbank looking back with calm assurance before departing toward distant forested mountains, soft sunrise glow, solemn and majestic, tall vertical 9:16 portrait composition"
+    },
+    {
+      "id": "s6",
+      "lines": [
+        6
+      ],
+      "prompt": "{vyasa} appearing in a sudden golden aura inside the grand Hastinapura palace hall, {satyavati_queen} and {bhishma} bowing with folded hands in deep reverence, warm temple lamps, awe-inspiring moment, tall vertical 9:16 portrait composition"
+    },
+    {
+      "id": "s7",
+      "lines": [
+        7
+      ],
+      "prompt": "{vyasa} standing calm and austere in a candlelit palace corridor while {ambika} and {ambalika} look from a carved stone archway in quiet apprehension, dramatic warm shadows, tall vertical 9:16 portrait composition"
+    }
+  ],
+  "overlays": [
+    {
+      "line": 0,
+      "kind": "citation",
+      "title": "ADI PARVA · SEC. 105",
+      "subtitle": "Sambhava Parva (Ganguli)"
+    },
+    {
+      "line": 4,
+      "kind": "term_card",
+      "title": "KRISHNA DVAIPAYANA VYASA",
+      "subtitle": "Born on an island (dvipa) in the Yamuna"
+    },
+    {
+      "line": 6,
+      "kind": "lineage",
+      "title": "PARASHARA + SATYAVATI -> VYASA",
+      "subtitle": "Invoked to save the Kuru lineage"
+    }
+  ],
+  "voice_directions": [
+    {
+      "line": 0,
+      "style": "hushed, intriguing storyteller opening",
+      "rate": 0.98,
+      "pause_after_s": 0.8
+    },
+    {
+      "line": 1,
+      "style": "warm nostalgic narration",
+      "rate": 1.0,
+      "pause_after_s": 0.4
+    },
+    {
+      "line": 2,
+      "style": "mystical, awe-filled tone",
+      "rate": 0.96,
+      "pause_after_s": 0.45
+    },
+    {
+      "line": 3,
+      "style": "dignified, reverent tone",
+      "rate": 0.98,
+      "pause_after_s": 0.4
+    },
+    {
+      "line": 4,
+      "style": "majestic reveal of Vyasa's name",
+      "rate": 0.95,
+      "pause_after_s": 0.5
+    },
+    {
+      "line": 5,
+      "style": "solemn, resolute promise",
+      "rate": 1.0,
+      "pause_after_s": 0.45
+    },
+    {
+      "line": 6,
+      "style": "dramatic, powerful climax arrival",
+      "rate": 0.98,
+      "pause_after_s": 0.55
+    },
+    {
+      "line": 7,
+      "style": "suspenseful cliffhanger ending",
+      "rate": 1.0,
+      "pause_after_s": 0.5
+    }
+  ],
+  "music": {
+    "bed": {
+      "licensed": "nu-flute"
+    },
+    "climax": {
+      "licensed": "big-drumming"
+    },
+    "end_theme": {
+      "licensed": "the-curtain-rises"
+    }
+  },
+  "cues": [
+    {
+      "line": 0,
+      "kind": "silence"
+    },
+    {
+      "line": 2,
+      "kind": "bell"
+    },
+    {
+      "line": 6,
+      "kind": "impact"
+    },
+    {
+      "line": 7,
+      "kind": "riser"
+    }
+  ],
+  "voice": "hi-IN-Chirp3-HD-Enceladus"
+}

@@ -160,4 +160,18 @@ PLANS = {
         'hits': [{'track': STOMP, 'at': 'L1', 'db': -7, 'why': 'Parashurama destroys the Kshatriyas (boom cue)'}],
         'sting': None,
     },
+    11: {
+        'summary': "A Discovery Hit pulse opens on Satyavati's quiet revelation to Bhishma. Nu Flute carries the Yamuna ferry and Parashara's mist, "
+                   "bansuri the boon of fragrance and Vyasa's birth on the river island, drums with a Stomp hit mark Vyasa's instant arrival in Hastinapura, "
+                   "and the closing question about what happens when the queens see him rides a Discovery Hit loop.",
+        'segments': [
+            {'id': 'a', 'role': "Satyavati's hidden past", 'track': DH, 'loop': True, 'start': '0', 'end': 'L1+0.3', 'gain_db': -4, 'fade_in': 1.0},
+            {'id': 'b', 'role': 'Yamuna boat and Parashara mist', 'track': NU, 'src': 17.2, 'start': 'L1-0.7', 'end': 'L3+0.3', 'gain_db': 0},
+            {'id': 'c', 'role': 'boon of fragrance and island birth of Vyasa', 'track': BANSURI, 'src': 90, 'start': 'L3-0.7', 'end': 'L6+0.3', 'gain_db': 0},
+            {'id': 'd', 'role': 'Vyasa appears in Hastinapura', 'track': DRUM, 'src': 40, 'hpf': 140, 'start': 'L6-0.7', 'end': 'L7+0.3', 'gain_db': -2},
+            {'id': 'e', 'role': 'the queens await Vyasa: the question', 'track': DH, 'loop': True, 'start': 'L7-0.7', 'end': 'D', 'gain_db': -2, 'fade_in': 1.0, 'fade_out': 0.4},
+        ],
+        'hits': [{'track': STOMP, 'at': 'L6', 'db': -7, 'why': 'Maharshi Vyasa appears at Satyavati calling him (impact cue)'}],
+        'sting': None,
+    },
 }
