@@ -124,3 +124,79 @@ def test_vertex_veo_client_polls_caches_and_uses_separate_key(tmp_path, monkeypa
     # Second identical call hits cache with zero API calls
     r2 = client.generate(req)
     assert r2.cached and r2.billed_seconds == 0 and len(calls) == 2
+
+
+def test_gemini_strict_credential_isolation_and_kahani_readiness(tmp_path, monkeypatch):
+    monkeypatch.setenv("GOOGLE_TTS_API_KEY", "chirp-only-key")
+    monkeypatch.delenv("TUBEFORGE_GEMINI_TTS_KEY", raising=False)
+    monkeypatch.delenv("TUBEFORGE_GEMINI_TTS_SA_JSON", raising=False)
+    monkeypatch.delenv("TUBEFORGE_GEMINI_ALLOW_LEGACY_KEY", raising=False)
+
+    client = g.GoogleTtsClient(tmp_path / "tts", cap=lambda: 10000)
+    assert client.key_is_set and not client.gemini_key_is_set
+    with pytest.raises(g.GoogleTtsKeyMissing, match="TUBEFORGE_GEMINI_TTS_SA_JSON"):
+        client.synthesize("नमस्ते", g.VoiceConfig())
+
+    # Kahani readiness accepts Gemini-only credential when Chirp key is absent
+    monkeypatch.delenv("GOOGLE_TTS_API_KEY", raising=False)
+    monkeypatch.setenv("TUBEFORGE_GEMINI_TTS_KEY", "gemini-only-key")
+    client2 = g.GoogleTtsClient(tmp_path / "tts2", cap=lambda: 10000)
+    assert not client2.key_is_set and client2.gemini_key_is_set
+    narrator = g.kahani_voice(lambda text, voice: (None, 24000), "google", None, client=client2)
+    assert isinstance(narrator, g.KahaniTts)
+
+
+def test_vertex_veo_budget_reservation_reconciliation_and_secret_redaction(tmp_path, monkeypatch):
+    from tubeforge.providers.media.vertex_veo import VertexVeoBudgetExceeded, VertexVeoError
+
+    secret = "SUPER_SECRET_VEO_TOKEN_1234567890"
+    monkeypatch.delenv("TUBEFORGE_VERTEX_VEO_SA_JSON", raising=False)
+    monkeypatch.setenv("TUBEFORGE_VERTEX_VEO_KEY", secret)
+    monkeypatch.setenv("TUBEFORGE_VERTEX_VEO_PROJECT", "my-veo-proj")
+
+    img = tmp_path / "start.png"
+    Image.new("RGB", (64, 64), (10, 20, 30)).save(img)
+
+    # 1. Redaction across 300-char boundary on HTTP error + completed operation error
+    boundary_body = ("x" * 290 + secret + "tail").encode("utf-8")
+    redacted = VertexVeoClient._redact(boundary_body, secret)
+    assert "SUPER_SECRET" not in redacted and "[REDACTED]" in redacted
+
+    def op_error_transport(url, headers, body, timeout):
+        if url.endswith(":predictLongRunning"):
+            return 200, json.dumps({"name": "ops/op-err"}).encode("utf-8")
+        return 200, json.dumps({"done": True, "error": {"message": f"Denied for key {secret}"}}).encode("utf-8")
+
+    err_client = VertexVeoClient(tmp_path / "veo-err", transport=op_error_transport, sleep=lambda _: None, cap_seconds=lambda: 32)
+    with pytest.raises(VertexVeoError) as exc_info:
+        err_client.generate(VeoRequest(image_path=img, prompt="err test", duration_seconds=8))
+    assert secret not in str(exc_info.value) and "[REDACTED]" in str(exc_info.value)
+
+    # 2. Interrupted operation reconciles on retry without duplicate :predictLongRunning or double reserve
+    fake_mp4 = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 64
+    starts, polls = [], []
+
+    def flaky_transport(url, headers, body, timeout):
+        if url.endswith(":predictLongRunning"):
+            starts.append(url)
+            return 200, json.dumps({"name": "ops/op-resume"}).encode("utf-8")
+        polls.append(url)
+        if len(polls) == 1:
+            return 200, json.dumps({"done": False}).encode("utf-8")  # triggers max_polls=1 timeout
+        return 200, json.dumps({"done": True, "response": {"videos": [{"bytesBase64Encoded": base64.b64encode(fake_mp4).decode("ascii")}]}}).encode("utf-8")
+
+    # Cap is exactly 8s: a duplicate reserve would raise VertexVeoBudgetExceeded!
+    client = VertexVeoClient(tmp_path / "veo-resume", transport=flaky_transport, sleep=lambda _: None, cap_seconds=lambda: 8, max_polls=1)
+    req = VeoRequest(image_path=img, prompt="resume test", duration_seconds=8)
+    with pytest.raises(VertexVeoError, match="timed out"):
+        client.generate(req)
+    assert len(starts) == 1 and client.ledger.total() == 8
+
+    # Retry reconciles saved pending operation with zero new :predictLongRunning calls
+    res = client.generate(req)
+    assert not res.cached and len(starts) == 1 and res.billed_seconds == 0 and client.ledger.total() == 8
+
+    # 3. Exceeding cap refuses before calling provider
+    with pytest.raises(VertexVeoBudgetExceeded):
+        client.generate(VeoRequest(image_path=img, prompt="second clip", duration_seconds=8))
+

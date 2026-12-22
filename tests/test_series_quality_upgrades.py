@@ -161,7 +161,10 @@ def test_video_cli_scaffold_validate_and_backup_cleanup(tmp_path):
     out = tmp_path / "ep11"
     spec = scaffold_episode("mahabharata", 11, "सत्यवती का रहस्य", "Ganguli Adi Parva CV", out)
     assert spec.is_file()
-    assert video_cli_main(["validate", str(out), "--strict-continuity", "--json"]) == 0
+    # Spec-only validation passes with --allow-invalid-music, reports render_ready=False, and --require-assets fails cleanly
+    rep = validate_episode(out, strict_continuity=True, allow_invalid_music=True)
+    assert rep["ok"] and not rep["render_ready"]
+    assert video_cli_main(["validate", str(out), "--strict-continuity", "--require-assets", "--allow-invalid-music", "--json"]) == 1
 
     data_dir = tmp_path / "data"
     data_dir.mkdir()
@@ -172,3 +175,40 @@ def test_video_cli_scaffold_validate_and_backup_cleanup(tmp_path):
     assert len(move_backups(data_dir, apply=True)) == 1
     assert not bak.exists()
     assert (data_dir / "backups" / bak.name).is_file()
+
+
+def test_short_clip_rejection_symlink_escape_and_packaged_cli_import(tmp_path):
+    import os
+    import sys
+    from scripts.series.make_video import validate_clip_durations
+
+    ep_dir = _write_test_episode(tmp_path, with_clip=True)
+    shots = [{"t": 0.0, "dur": 5.0, "still": "s1", "crop": (0, 0, 1), "beat_start": True, "video_clip": "clips/s1.mp4"}]
+    # 2s clip for 5s beat must fail closed by default, and allow looping when opted in
+    with pytest.raises(ValueError, match="shorter than narration beat"):
+        validate_clip_durations(shots, ep_dir, allow_short_clips=False)
+    loop_map = validate_clip_durations(shots, ep_dir, allow_short_clips=True)
+    assert loop_map == {0: True}
+
+    # Symlink escaping episode directory must be rejected by episode_spec
+    outside = tmp_path / "outside.mp4"
+    outside.write_bytes(b"fake")
+    escape_link = ep_dir / "clips" / "escape.mp4"
+    escape_link.symlink_to(outside)
+    spec_path = ep_dir / "episode.json"
+    data = json.loads(spec_path.read_text(encoding="utf-8"))
+    data["stills"][0]["video_clip"] = "clips/escape.mp4"
+    spec_path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ValueError, match="symlink resolves outside"):
+        load_episode(ep_dir, allow_invalid_licensed=True)
+
+    # Packaged `tubeforge.cli video --help` must work with ONLY src/ on PYTHONPATH (no scripts/)
+    src_only = str(Path(__file__).resolve().parents[1] / "src")
+    proc = subprocess.run(
+        [sys.executable, "-m", "tubeforge.cli", "video", "--help"],
+        cwd=str(tmp_path),
+        env={**os.environ, "PYTHONPATH": src_only},
+        capture_output=True, text=True, check=False,
+    )
+    assert proc.returncode == 0 and "scaffold" in proc.stdout and "qa" in proc.stdout
+

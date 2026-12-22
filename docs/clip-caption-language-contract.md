@@ -60,7 +60,7 @@ The matching host must advertise caption_receipts=clip-caption-receipts-v1 after
 
 Final focused validation: **84 passed in 28.46 seconds** across tests/test_clip_caption_receipts.py, test_clip_caption_contract.py, test_clip_budget_preflight.py, test_clip_runner.py and test_clips_boundary.py. This includes independent store/client instances, a child process exiting after launch, concurrent dispatch, a lost socket reply, failed result persistence, invalid output evidence, explicit new-attempt accounting, changed input/runtime refusal, stored-result tampering and replay at exhausted quota. Invocations are faked; no fluent-language, real-render, shared deployment or complete migration verification is claimed. An initial run had one diagnostic-message regression, corrected before this final run.
 
-Integration pickup and remaining checks: [host recovery handoff](clip-caption-recovery-handoff.md).
+Integration pickup and remaining checks: [host recovery handoff](archive/clip-caption-recovery-handoff.md).
 
 ## Phrase renderer repair (27 November 2026)
 

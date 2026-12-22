@@ -1,4 +1,4 @@
-"""Vertex AI Veo 3.1 image-to-video connector with separate credentials, content-hash cache, and budget guard.
+"""Vertex AI Veo 3.1 image-to-video connector with separate credentials, durable budget reservation, and operation reconciliation.
 
 Uses separate environment variables from Google Cloud TTS (Chirp 3 HD) and Gemini TTS so Chirp 3 HD can keep
 using GCP Free Trial credits while Veo uses its own paid Vertex AI project/key:
@@ -8,6 +8,7 @@ using GCP Free Trial credits while Veo uses its own paid Vertex AI project/key:
 - ``TUBEFORGE_VERTEX_VEO_PROJECT``: GCP project ID (auto-read from SA JSON ``project_id`` if unset)
 - ``TUBEFORGE_VERTEX_VEO_LOCATION``: Vertex region (default ``us-central1``)
 - ``TUBEFORGE_VERTEX_VEO_MODEL``: model id (default ``veo-3.1-lite-generate-001``)
+- ``TUBEFORGE_VEO_MAX_SECONDS``: shared durable budget cap in billed seconds (default ``320``)
 """
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ import hashlib
 import json
 import mimetypes
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -31,9 +33,17 @@ KEY_ENV = "TUBEFORGE_VERTEX_VEO_KEY"
 PROJECT_ENV = "TUBEFORGE_VERTEX_VEO_PROJECT"
 LOCATION_ENV = "TUBEFORGE_VERTEX_VEO_LOCATION"
 MODEL_ENV = "TUBEFORGE_VERTEX_VEO_MODEL"
+CAP_ENV = "TUBEFORGE_VEO_MAX_SECONDS"
 
 DEFAULT_LOCATION = "us-central1"
 DEFAULT_MODEL = "veo-3.1-lite-generate-001"
+DEFAULT_MAX_SECONDS = 320
+
+_SECRET_PATTERNS = (
+    re.compile(r"Bearer\s+[A-Za-z0-9._\-+/=]+", re.IGNORECASE),
+    re.compile(r"AIza[0-9A-Za-z_\-]{10,}"),
+    re.compile(r"ya29\.[0-9A-Za-z._\-]+"),
+)
 
 Transport = Callable[[str, dict[str, str], bytes, float], tuple[int, bytes]]
 
@@ -73,6 +83,16 @@ def default_cache_root() -> Path:
     return Path(os.environ.get("TUBEFORGE_VEO_CACHE") or "data/cache/veo")
 
 
+def default_cap_seconds() -> int:
+    raw = (os.environ.get(CAP_ENV) or "").strip()
+    if raw:
+        try:
+            return max(0, int(raw))
+        except ValueError:
+            pass
+    return DEFAULT_MAX_SECONDS
+
+
 def file_sha256(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -106,14 +126,45 @@ def urllib_transport(url: str, headers: dict[str, str], body: bytes, timeout: fl
 
 
 class VeoLedger:
+    """File-locked append-only reservation ledger.
+
+    Every generation reserves its seconds *before* submitting to Vertex AI so concurrent callers cannot exceed
+    the cap and interrupted operations remain accounted for until reconciled.
+    """
+
     def __init__(self, path: Path) -> None:
         self.path = Path(path)
 
-    def add(self, *, seconds: int, model: str, key: str, now: datetime) -> None:
+    def _read_locked(self, handle) -> int:
+        handle.seek(0)
+        total = 0
+        for line in handle.read().splitlines():
+            try:
+                row = json.loads(line)
+                total += int(row.get("seconds", 0))
+            except (ValueError, TypeError):
+                continue
+        return total
+
+    def total(self) -> int:
+        if not self.path.is_file():
+            return 0
+        with self.path.open("r", encoding="utf-8") as handle:
+            fcntl.flock(handle, fcntl.LOCK_SH)
+            return self._read_locked(handle)
+
+    def reserve(self, *, seconds: int, cap: int, model: str, key: str, now: datetime) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open("a", encoding="utf-8") as handle:
+        with self.path.open("a+", encoding="utf-8") as handle:
             fcntl.flock(handle, fcntl.LOCK_EX)
-            handle.write(json.dumps({"at": now.isoformat(), "seconds": int(seconds), "model": model, "key": key[:16]}) + "\n")
+            used = self._read_locked(handle)
+            if used + int(seconds) > int(cap):
+                raise VertexVeoBudgetExceeded(
+                    f"Vertex Veo budget exceeded: {used}s already reserved/used + {int(seconds)}s needed > {int(cap)}s cap."
+                )
+            handle.seek(0, os.SEEK_END)
+            handle.write(json.dumps({"at": now.isoformat(), "event": "reserve", "seconds": int(seconds), "model": model, "key": key[:16]}) + "\n")
+            handle.flush()
 
 
 class VertexVeoClient:
@@ -124,16 +175,19 @@ class VertexVeoClient:
         transport: Transport | None = None,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        cap_seconds: Callable[[], int] | None = None,
         timeout: float = 120.0,
         poll_interval: float = 5.0,
         max_polls: int = 120,
     ) -> None:
         self.cache_root = Path(cache_root) if cache_root is not None else default_cache_root()
         self.clips_dir = self.cache_root / "clips"
+        self.ops_dir = self.cache_root / "operations"
         self.ledger = VeoLedger(self.cache_root / "ledger.jsonl")
         self._transport = transport or urllib_transport
         self._sleep = sleep
         self._clock = clock
+        self._cap = cap_seconds or default_cap_seconds
         self.timeout = timeout
         self.poll_interval = poll_interval
         self.max_polls = max_polls
@@ -174,9 +228,33 @@ class VertexVeoClient:
         return f"https://{location}-aiplatform.googleapis.com/v1/projects/{project}/locations/{location}/publishers/google/models/{model}"
 
     @staticmethod
-    def _redact(payload: bytes, secret: str) -> str:
-        text = payload.decode("utf-8", errors="replace")[:300]
-        return text.replace(secret, "[REDACTED]") if secret else text
+    def _redact(payload: bytes | str, secret: str) -> str:
+        """Redact secrets across the ENTIRE message BEFORE truncating so boundary splits cannot leak partials."""
+        text = payload.decode("utf-8", errors="replace") if isinstance(payload, bytes) else str(payload)
+        if secret:
+            text = text.replace(secret, "[REDACTED]")
+        for pattern in _SECRET_PATTERNS:
+            text = pattern.sub("[REDACTED]", text)
+        return text[:300]
+
+    def _op_path(self, key: str) -> Path:
+        return self.ops_dir / f"{key}.json"
+
+    def _save_op(self, key: str, record: dict[str, Any]) -> None:
+        self.ops_dir.mkdir(parents=True, exist_ok=True)
+        path = self._op_path(key)
+        tmp = path.with_suffix(".json.part")
+        tmp.write_text(json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
+        tmp.replace(path)
+
+    def _load_op(self, key: str) -> dict[str, Any] | None:
+        path = self._op_path(key)
+        if not path.is_file():
+            return None
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
 
     def generate(self, req: VeoRequest) -> VeoResult:
         if not req.image_path.is_file():
@@ -188,28 +266,51 @@ class VertexVeoClient:
 
         headers, project, secret = self._auth()
         base = self._endpoint_base(project, req.model)
-        mime = mimetypes.guess_type(req.image_path.name)[0] or "image/png"
-        image_b64 = base64.b64encode(req.image_path.read_bytes()).decode("ascii")
-        start_body = json.dumps({
-            "instances": [{
-                "prompt": req.prompt.strip(),
-                "image": {"bytesBase64Encoded": image_b64, "mimeType": mime},
-            }],
-            "parameters": {
-                "aspectRatio": req.aspect_ratio,
-                "durationSeconds": int(req.duration_seconds),
-                "resolution": req.resolution,
-                "generateAudio": bool(req.generate_audio),
-                "sampleCount": 1,
-            },
-        }, ensure_ascii=False).encode("utf-8")
+        existing_op = self._load_op(key)
+        billed_now = 0
 
-        status, raw = self._transport(f"{base}:predictLongRunning", headers, start_body, self.timeout)
-        if status != 200:
-            raise VertexVeoError(f"Vertex Veo start failed (HTTP {status}): {self._redact(raw, secret)}")
-        op_name = json.loads(raw).get("name")
-        if not op_name:
-            raise VertexVeoError("Vertex Veo did not return an operation name.")
+        if existing_op and existing_op.get("status") == "pending" and existing_op.get("operation_name"):
+            # Reconcile an interrupted/timed-out operation instead of submitting a duplicate billed call.
+            op_name = str(existing_op["operation_name"])
+        else:
+            # Reserve budget BEFORE submitting to Vertex AI so crashes/concurrency cannot bypass the cap.
+            self.ledger.reserve(
+                seconds=int(req.duration_seconds),
+                cap=int(self._cap()),
+                model=req.model,
+                key=key,
+                now=self._clock(),
+            )
+            billed_now = int(req.duration_seconds)
+            mime = mimetypes.guess_type(req.image_path.name)[0] or "image/png"
+            image_b64 = base64.b64encode(req.image_path.read_bytes()).decode("ascii")
+            start_body = json.dumps({
+                "instances": [{
+                    "prompt": req.prompt.strip(),
+                    "image": {"bytesBase64Encoded": image_b64, "mimeType": mime},
+                }],
+                "parameters": {
+                    "aspectRatio": req.aspect_ratio,
+                    "durationSeconds": int(req.duration_seconds),
+                    "resolution": req.resolution,
+                    "generateAudio": bool(req.generate_audio),
+                    "sampleCount": 1,
+                },
+            }, ensure_ascii=False).encode("utf-8")
+
+            status, raw = self._transport(f"{base}:predictLongRunning", headers, start_body, self.timeout)
+            if status != 200:
+                raise VertexVeoError(f"Vertex Veo start failed (HTTP {status}): {self._redact(raw, secret)}")
+            op_name = json.loads(raw).get("name")
+            if not op_name:
+                raise VertexVeoError("Vertex Veo did not return an operation name.")
+            self._save_op(key, {
+                "operation_name": op_name,
+                "status": "pending",
+                "reserved_seconds": int(req.duration_seconds),
+                "model": req.model,
+                "started_at": self._clock().isoformat(),
+            })
 
         poll_body = json.dumps({"operationName": op_name}).encode("utf-8")
         response_data: dict[str, Any] | None = None
@@ -220,12 +321,14 @@ class VertexVeoClient:
             parsed = json.loads(p_raw)
             if parsed.get("done"):
                 if "error" in parsed:
-                    raise VertexVeoError(f"Vertex Veo operation error: {parsed['error'].get('message', 'unknown')}")
+                    err_msg = self._redact(str(parsed["error"].get("message", "unknown")), secret)
+                    self._save_op(key, {"operation_name": op_name, "status": "failed", "error": err_msg})
+                    raise VertexVeoError(f"Vertex Veo operation error: {err_msg}")
                 response_data = parsed.get("response") or {}
                 break
             self._sleep(self.poll_interval)
         if response_data is None:
-            raise VertexVeoError("Vertex Veo timed out waiting for operation completion.")
+            raise VertexVeoError("Vertex Veo timed out waiting for operation completion (operation saved for reconciliation).")
 
         videos = response_data.get("videos") or []
         if not videos or not videos[0].get("bytesBase64Encoded"):
@@ -236,5 +339,5 @@ class VertexVeoClient:
         tmp = cached_path.with_suffix(".mp4.part")
         tmp.write_bytes(mp4_bytes)
         tmp.replace(cached_path)
-        self.ledger.add(seconds=int(req.duration_seconds), model=req.model, key=key, now=self._clock())
-        return VeoResult(mp4_path=cached_path, cached=False, billed_seconds=int(req.duration_seconds), cache_key=key)
+        self._save_op(key, {"operation_name": op_name, "status": "completed", "completed_at": self._clock().isoformat()})
+        return VeoResult(mp4_path=cached_path, cached=False, billed_seconds=billed_now, cache_key=key)

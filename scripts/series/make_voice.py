@@ -75,7 +75,7 @@ def main():
             clips.append(speech.trim(np.asarray(pcm, dtype=np.float32), rate, threshold=0.008, lead=0.03, tail=0.08))
     elif args.provider == 'gemini':
         client = g.GoogleTtsClient(g.default_root())
-        pending = set()
+        pending: dict[str, int] = {}
         configs = []
         for idx, text in enumerate(texts):
             d = directions.get(idx, {})
@@ -88,9 +88,10 @@ def main():
             configs.append(cfg)
             key = g.cache_key(text, cfg)
             if not (client.cache_dir / f'{key}.wav').is_file():
-                pending.add((key, text))
-        chars = sum(len(text) for _, text in pending)
-        print(f'Uncached characters potentially billed (gemini): {chars}', flush=True)
+                # Match GoogleTtsClient.synthesize() accounting: both text and style prompt are counted.
+                pending[key] = len(text.strip()) + len(cfg.prompt)
+        chars = sum(pending.values())
+        print(f'Uncached characters potentially billed (gemini, text+prompt): {chars}', flush=True)
         if args.max_chars < 0 or chars > args.max_chars:
             raise SystemExit('Refusing: uncached characters exceed --max-chars.')
         for text, cfg in zip(texts, configs, strict=True):

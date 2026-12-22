@@ -43,7 +43,7 @@ sudo -u tubeforge-codex env CODEX_HOME=/var/lib/tubeforge-codex/.codex \
   "$runner_runtime/lib/node_modules/@openai/codex/bin/codex.js" login status
 ```
 
-[Host deployment and tokenizer setup](deploy/codex-runner-runtime.md#long-form-preparation)
+[Host deployment and tokenizer setup](../deploy/codex-runner-runtime.md#long-form-preparation)
 
 After the update, run the no-generation socket preflight from the checkout:
 

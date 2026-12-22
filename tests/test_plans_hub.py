@@ -55,3 +55,46 @@ def test_plans_html_page_renders_shell_and_controls():
     assert 'id="plansGrid"' in html
     assert 'id="planDialog"' in html
     assert 'aria-current="page"' in html
+
+
+def test_discover_plans_reads_real_saved_batch_plans_and_surfaces_errors(tmp_path):
+    from datetime import UTC, datetime
+    import json
+    from types import SimpleNamespace
+    from tubeforge.core.config import DatabaseConfig
+    from tubeforge.db.models import Base, TopicRecord
+    from tubeforge.db.session import create_database
+
+    db = create_database(DatabaseConfig(url=f"sqlite:///{tmp_path / 'plans.db'}"))
+    Base.metadata.create_all(db.engine)
+    now = datetime.now(UTC)
+    with db.session_factory() as session:
+        session.add(TopicRecord(
+            id="batch-demo-001",
+            account_id=None,
+            title="Demo Batch Short",
+            notes="A saved batch short concept",
+            status="ready",
+            options_json=json.dumps({
+                "batch_plan_id": "week-01",
+                "batch_plan": {"id": "demo-001", "title": "Demo Batch Short", "concept": "Saved in DB"},
+            }),
+            created_at=now,
+            updated_at=now,
+        ))
+        session.commit()
+
+    runtime = SimpleNamespace(database=db)
+    items = discover_plans(runtime=runtime)
+    batch_items = [i for i in items if i["category"] == "batch"]
+    assert len(batch_items) == 1
+    assert batch_items[0]["title"] == "Demo Batch Short"
+    assert batch_items[0]["path"] == "db:batch_plans/week-01/demo-001"
+    db.dispose()
+
+    # Retrieval failure is surfaced as a warning instead of swallowed silently
+    broken_runtime = SimpleNamespace(database=SimpleNamespace(session_factory=lambda: (_ for _ in ()).throw(RuntimeError("db down"))))
+    warnings: list[str] = []
+    discover_plans(runtime=broken_runtime, warnings=warnings)
+    assert any("db down" in w for w in warnings)
+

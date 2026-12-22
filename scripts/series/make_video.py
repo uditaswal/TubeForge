@@ -137,11 +137,55 @@ def build_filter(shots, events, living=False, clips=False, overlays=(), fps=FPS)
     return ';\n'.join(parts)
 
 
+def probe_clip_duration(path: Path) -> float:
+    """Return video duration in seconds via ffprobe, raising ValueError if unreadable."""
+    out = subprocess.run(
+        ['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', str(path)],
+        capture_output=True, text=True, check=False,
+    )
+    if out.returncode != 0:
+        raise ValueError(f'Cannot probe video_clip {path}: {out.stderr.strip()[:160]}')
+    try:
+        dur = float(out.stdout.strip())
+    except ValueError as exc:
+        raise ValueError(f'Unreadable duration for video_clip {path}: {out.stdout!r}') from exc
+    if dur <= 0:
+        raise ValueError(f'Non-positive duration for video_clip {path}: {dur}')
+    return dur
+
+
+def validate_clip_durations(shots, ep_dir: Path, *, allow_short_clips: bool = False) -> dict[int, bool]:
+    """Ensure every video_clip covers its full shot duration so concat never shifts captions or truncates audio.
+
+    Returns a mapping ``shot_index -> needs_loop`` for shots that require bounded looping when ``allow_short_clips`` is True.
+    """
+    needs_loop: dict[int, bool] = {}
+    for n, shot in enumerate(shots):
+        rel = shot.get('video_clip')
+        if not rel:
+            continue
+        clip_path = ep_dir / rel
+        if not clip_path.is_file():
+            raise FileNotFoundError(f'Missing video clip: {rel}')
+        clip_dur = probe_clip_duration(clip_path)
+        if clip_dur + 0.05 < shot['dur']:
+            if not allow_short_clips:
+                raise ValueError(
+                    f"video_clip {rel} is {clip_dur:.2f}s, shorter than narration beat {shot['dur']:.2f}s; "
+                    f"provide a longer clip or pass --allow-short-clips to loop cleanly."
+                )
+            needs_loop[n] = True
+        else:
+            needs_loop[n] = False
+    return needs_loop
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('episode')
     parser.add_argument('--model', type=Path)
     parser.add_argument('--fps', type=int, default=FPS, choices=(24, 30), help='output frame rate (default: 30)')
+    parser.add_argument('--allow-short-clips', action='store_true', help='loop short video_clips cleanly to cover the full narration beat')
     parser.add_argument('--living', action='store_true')
     parser.add_argument('--ambient', action='store_true', help='experimental ambient motion on depth-parallax shots')
     parser.add_argument('--classic', action='store_true', help='flat crop-and-push instead of the depth parallax camera')
@@ -186,6 +230,7 @@ def main():
     missing_clips = [s['video_clip'] for s in shots if s.get('video_clip') and not (ep.directory / s['video_clip']).is_file()]
     if missing_clips:
         raise FileNotFoundError(f'Missing video clips: {sorted(set(missing_clips))}')
+    loop_map = validate_clip_durations(shots, ep.directory, allow_short_clips=args.allow_short_clips)
     missing = [s['still'] for s in shots if not s.get('video_clip') and not (ep.directory / 'stills' / (s['still'] + '.png')).is_file()]
     if missing:
         raise FileNotFoundError(f'Missing stills: {sorted(set(missing))}')
@@ -199,7 +244,10 @@ def main():
     depths = {}
     for n, shot in enumerate(shots):
         if shot.get('video_clip'):
-            inputs += ['-t', f"{shot['dur'] + 0.2:.3f}", '-i', str(ep.directory / shot['video_clip'])]
+            if loop_map.get(n):
+                inputs += ['-stream_loop', '-1', '-t', f"{shot['dur'] + 0.2:.3f}", '-i', str(ep.directory / shot['video_clip'])]
+            else:
+                inputs += ['-t', f"{shot['dur'] + 0.2:.3f}", '-i', str(ep.directory / shot['video_clip'])]
         elif use_parallax:
             clip = clip_dir / f'shot{n:02d}.mp4'
             if not clip.is_file():
@@ -214,6 +262,9 @@ def main():
     subprocess.run(['nice', '-n', '10', 'ffmpeg', '-v', 'error', '-n', *inputs, '-filter_complex_script', str(graph_path),
                     '-map', '[vout]', '-an', '-t', str(duration), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
                     '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(work / 'video.mp4')], check=True)
+    rendered_dur = probe_clip_duration(work / 'video.mp4')
+    if abs(rendered_dur - duration) > 0.35:
+        raise RuntimeError(f'Rendered video duration {rendered_dur:.2f}s differs from narration duration {duration:.2f}s')
 
 
 if __name__ == '__main__':

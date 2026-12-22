@@ -46,5 +46,5 @@ rate-limit errors that lack a structured signal remain `invalid_output`; message
 text is never parsed to infer quota exhaustion.
 
 Local acceptance uses stub runners and isolated browser tests; see
-[the review](provider-fallback-review.md). No live generation or publication is
+[the review](archive/provider-fallback-review.md). No live generation or publication is
 authorized by changing this setting.

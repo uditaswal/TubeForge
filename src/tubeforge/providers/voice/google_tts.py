@@ -39,6 +39,7 @@ KEY_ENV = "GOOGLE_TTS_API_KEY"
 GEMINI_KEY_ENV = "TUBEFORGE_GEMINI_TTS_KEY"
 GEMINI_SA_ENV = "TUBEFORGE_GEMINI_TTS_SA_JSON"
 GEMINI_PROJECT_ENV = "TUBEFORGE_GEMINI_TTS_PROJECT"
+GEMINI_LEGACY_FALLBACK_ENV = "TUBEFORGE_GEMINI_ALLOW_LEGACY_KEY"
 TERMS_URL = "https://cloud.google.com/terms/service-terms"
 PRICING_URL = "https://cloud.google.com/text-to-speech/pricing"
 DEFAULT_CAP = 20_000
@@ -269,6 +270,7 @@ class GoogleTtsClient:
                  clock: Callable[[], datetime] | None = None, cap: Callable[[], int] | None = None, endpoint: str = ENDPOINT,
                  timeout: float = 60.0) -> None:
         self.root = Path(root)
+        self._explicit_api_key = api_key is not None
         self._key = api_key or (lambda: os.environ.get(KEY_ENV))
         self._transport = transport or urllib_transport
         self._clock = clock or (lambda: datetime.now(UTC))
@@ -281,6 +283,17 @@ class GoogleTtsClient:
     @property
     def key_is_set(self) -> bool:
         return bool((self._key() or "").strip())
+
+    @property
+    def gemini_key_is_set(self) -> bool:
+        sa_raw = (os.environ.get(GEMINI_SA_ENV) or "").strip()
+        if sa_raw and Path(sa_raw).expanduser().is_file():
+            return True
+        if (os.environ.get(GEMINI_KEY_ENV) or "").strip():
+            return True
+        if self._explicit_api_key or (os.environ.get(GEMINI_LEGACY_FALLBACK_ENV) or "").strip() == "1":
+            return self.key_is_set
+        return False
 
     def usage(self) -> dict:
         now = self._clock()
@@ -402,8 +415,13 @@ class GoogleTtsClient:
         gemini_key = (os.environ.get(GEMINI_KEY_ENV) or "").strip()
         if gemini_key:
             return {"content-type": "application/json; charset=utf-8", "x-goog-api-key": gemini_key}, gemini_key
-        secret = self._secret()
-        return {"content-type": "application/json; charset=utf-8", "x-goog-api-key": secret}, secret
+        if self._explicit_api_key or (os.environ.get(GEMINI_LEGACY_FALLBACK_ENV) or "").strip() == "1":
+            secret = self._secret()
+            return {"content-type": "application/json; charset=utf-8", "x-goog-api-key": secret}, secret
+        raise GoogleTtsKeyMissing(
+            f"Gemini TTS requires {GEMINI_SA_ENV} or {GEMINI_KEY_ENV} (kept separate from {KEY_ENV} for Chirp 3 HD). "
+            f"Set {GEMINI_LEGACY_FALLBACK_ENV}=1 only if you explicitly want Gemini TTS to reuse {KEY_ENV}."
+        )
 
     def _post_audio_headers(self, body: bytes, headers: dict[str, str], secret_to_redact: str) -> bytes:
         status, payload = self._transport(self.endpoint, headers, body, self.timeout)
@@ -562,8 +580,8 @@ def kahani_voice(fallback: Callable[[str, str], tuple[np.ndarray, int]], voice_s
     if not use_google:
         return fallback
     client = client or GoogleTtsClient(default_root())
-    if voice_source == "google" and not client.key_is_set:
-        raise GoogleTtsKeyMissing("This video asks for the Google voice, but GOOGLE_TTS_API_KEY is not set. Add the key to .env and restart, or choose the local voice.")
+    if voice_source == "google" and not (client.gemini_key_is_set or client.key_is_set):
+        raise GoogleTtsKeyMissing("This video asks for the Google voice, but no Google voice credential is set. Configure GOOGLE_TTS_API_KEY or TUBEFORGE_GEMINI_TTS_SA_JSON/KEY, or choose the local voice.")
     config = (store or ConfigStore(default_config_path())).load()
     if google_voice:
         config = replace(config, voice_name=google_voice)

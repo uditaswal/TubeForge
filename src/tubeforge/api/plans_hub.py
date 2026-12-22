@@ -112,7 +112,7 @@ def _parse_episode_spec(path: Path, root: Path) -> dict[str, Any] | None:
     }
 
 
-def discover_plans(root: Path | None = None, runtime: Any = None) -> list[dict[str, Any]]:
+def discover_plans(root: Path | None = None, runtime: Any = None, *, warnings: list[str] | None = None) -> list[dict[str, Any]]:
     """Collect all active plans from docs/, config/series/, and optional DB batch plans."""
     base = Path(root or REPO_ROOT)
     items: list[dict[str, Any]] = []
@@ -131,31 +131,32 @@ def discover_plans(root: Path | None = None, runtime: Any = None) -> list[dict[s
             if parsed:
                 items.append(parsed)
 
-    # Optionally include saved DB batch plans when runtime exposes them.
-    if runtime is not None:
+    # Include saved DB batch plans via BatchPlanRepository.list() and surface any retrieval error.
+    if runtime is not None and getattr(runtime, "database", None) is not None:
         try:
-            from sqlalchemy import select
-            from tubeforge.db.models import BatchPlanRecord  # type: ignore[attr-defined]
-            with runtime.database.session_factory() as session:
-                rows = session.execute(select(BatchPlanRecord)).scalars().all()
+            from tubeforge.db.batch_plans import BatchPlanRepository
+            rows = BatchPlanRepository(runtime.database.session_factory).list()
             for row in rows:
-                pid = str(getattr(row, "plan_id", getattr(row, "id", "")))
-                if not pid:
+                short = row.get("short") or {}
+                sid = str(short.get("id") or row.get("id") or "")
+                plan_group = str(row.get("plan_id") or "default")
+                if not sid:
                     continue
                 items.append({
-                    "id": _plan_id("batch", pid),
+                    "id": _plan_id("batch", f"{plan_group}/{sid}"),
                     "category": "batch",
                     "category_label": _CATEGORY_LABELS["batch"],
-                    "title": str(getattr(row, "title", None) or f"Batch plan {pid}"),
-                    "summary": f"Saved batch plan ({pid}) in Creator Studio.",
-                    "path": f"db:batch_plans/{pid}",
-                    "headings": [],
-                    "meta": f"ID {pid}",
+                    "title": str(short.get("title") or f"Batch short {sid}"),
+                    "summary": str(short.get("concept") or f"Saved batch short ({sid}) in plan {plan_group}.")[:220],
+                    "path": f"db:batch_plans/{plan_group}/{sid}",
+                    "headings": [f"Status: {row.get('status', 'unknown')}", f"Plan: {plan_group}"],
+                    "meta": f"Plan {plan_group} · {row.get('status', 'ready')}",
                     "_kind": "batch",
-                    "_content": str(getattr(row, "markdown", "") or ""),
+                    "_content": json.dumps(row, ensure_ascii=False, indent=2),
                 })
-        except Exception:
-            pass
+        except Exception as exc:
+            if warnings is not None:
+                warnings.append(f"Saved batch plans could not be loaded: {exc}")
 
     order = {"series": 0, "episode": 1, "roadmap": 2, "batch": 3}
     items.sort(key=lambda row: (order.get(row["category"], 9), row["title"].casefold()))
@@ -343,7 +344,8 @@ def register_plans_routes(app, runtime: Any = None, *, root: Path | None = None)
         q: str = Query(default="", max_length=200),
         category: str = Query(default="", max_length=40),
     ) -> dict[str, Any]:
-        all_items = discover_plans(root=root, runtime=runtime)
+        warnings: list[str] = []
+        all_items = discover_plans(root=root, runtime=runtime, warnings=warnings)
         counts = {
             "total": len(all_items),
             "series": sum(1 for i in all_items if i["category"] == "series"),
@@ -363,7 +365,7 @@ def register_plans_routes(app, runtime: Any = None, *, root: Path | None = None)
                 or needle in i["path"].casefold()
                 or any(needle in h.casefold() for h in i["headings"])
             ]
-        return {"counts": counts, "items": [_public_item(i) for i in filtered]}
+        return {"counts": counts, "items": [_public_item(i) for i in filtered], "warnings": warnings}
 
     @app.get("/api/plans/{plan_id}", tags=["plans"])
     def get_plan(plan_id: str) -> dict[str, Any]:

@@ -42,16 +42,34 @@ def main(argv: list[str] | None = None) -> int:
     client = VertexVeoClient()
     catalog = ImageCatalog()
 
+    ep_root = ep_dir.resolve()
+    valid_still_ids = {s["id"] for s in spec.get("stills", []) if isinstance(s, dict) and "id" in s}
+
     plan = []
     for item in cfg.get("hero_clips", []):
-        sid = item["still_id"]
-        start_img = Path(item["start_image"])
-        if not start_img.is_absolute():
+        sid = str(item.get("still_id") or "")
+        if sid not in valid_still_ids:
+            raise SystemExit(f"Invalid still_id {sid!r} in {prompts_file}: not found in episode.json stills.")
+        raw_img = item.get("start_image")
+        if raw_img:
+            cand = Path(raw_img)
+            if cand.is_absolute():
+                # Only permit absolute paths that still resolve strictly inside ep_dir.
+                start_img = cand
+            else:
+                # Try relative to ep_dir first, then fallback to ep_dir/stills/<sid>.png.
+                start_img = (ep_dir / cand) if (ep_dir / cand).exists() else (ep_dir / "stills" / f"{sid}.png")
+        else:
             start_img = ep_dir / "stills" / f"{sid}.png"
+        resolved_img = start_img.resolve()
+        if not resolved_img.is_relative_to(ep_root):
+            raise SystemExit(f"Refusing start_image outside episode directory {ep_root}: {start_img}")
+        if not resolved_img.is_file():
+            raise SystemExit(f"Missing start_image for {sid}: {resolved_img}")
         out_name = canonical_asset_name(series, ep_num, sid, item.get("priority", sid), ".mp4")
         out_path = ep_dir / "clips" / out_name
         req = VeoRequest(
-            image_path=start_img,
+            image_path=resolved_img,
             prompt=item["prompt"],
             duration_seconds=int(item.get("duration_seconds", cfg.get("duration_seconds", 8))),
             aspect_ratio=str(item.get("aspect_ratio", cfg.get("aspect_ratio", "9:16"))),

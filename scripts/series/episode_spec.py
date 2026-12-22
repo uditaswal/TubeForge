@@ -104,6 +104,11 @@ def load_episode(path: str | Path, *, catalog: Path = CATALOG, licensed_root: Pa
         if clip_ref is not None:
             if not isinstance(clip_ref, str) or not clip_ref.strip() or Path(clip_ref).is_absolute() or '..' in Path(clip_ref).parts:
                 raise ValueError(f'still {still["id"]} video_clip must be a safe relative path inside the episode folder')
+            ep_root = path.parent.resolve()
+            clip_candidate = path.parent / clip_ref
+            if clip_candidate.exists() or clip_candidate.is_symlink():
+                if not clip_candidate.resolve().is_relative_to(ep_root):
+                    raise ValueError(f'still {still["id"]} video_clip symlink resolves outside the episode folder')
     if covered != set(range(len(lines))):
         raise ValueError(f'every line needs a still; uncovered: {sorted(set(range(len(lines))) - covered)}')
     overlays = data.get('overlays', [])

@@ -8,6 +8,10 @@ from urllib.request import Request, urlopen
 
 
 def main() -> None:
+    import sys
+    if len(sys.argv) >= 2 and sys.argv[1] == "video":
+        from tubeforge.video_cli import main as video_main
+        raise SystemExit(video_main(sys.argv[2:]))
     parser = argparse.ArgumentParser(prog="tubeforge")
     commands = parser.add_subparsers(dest="command", required=True)
     create = commands.add_parser("create-video", help="submit a title-and-notes video brief")
@@ -27,11 +31,11 @@ def main() -> None:
     reference = commands.add_parser("import-reference", help="import a local read-only reference bundle")
     reference.add_argument("--folder", required=True)
     reference.add_argument("--title", required=True)
-    video = commands.add_parser("video", help="scaffold, validate, render, or QA videos via the shared CLI pipeline")
+    video = commands.add_parser("video", add_help=False, help="scaffold, validate, render, or QA videos via the shared CLI pipeline")
     video.add_argument("video_args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if args.command == "video":
-        from scripts.video_cli import main as video_main
+        from tubeforge.video_cli import main as video_main
         raise SystemExit(video_main(args.video_args))
     if args.command == "create-admin":
         from tubeforge.core.config import load_settings
