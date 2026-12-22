@@ -259,3 +259,38 @@ def test_hyphenated_tech_acronyms_blocked_in_onscreen_graphics_and_new_themes_pr
         assert theme in kit
     for constellation in ("ORION", "URSA MAJOR", "CASSIOPEIA", "CYGNUS", "LYRA"):
         assert constellation in kit
+
+
+def test_visual_variety_and_ai_slop_guardrail_and_series_thumbnails(tmp_path):
+    from scripts.longform_tech.thumbnail import SERIES_THUMB_THEMES, series_page
+    from tubeforge.pipeline.longform_tech import Beat
+    from tubeforge.pipeline.longform_verify import check_visual_variety
+
+    # Bullet-heavy slideshow (8 beats, 6 bullets, only 2 kinds) + AI cliché phrase MUST be flagged
+    slop_beats = [
+        Beat(index=0, chapter="c01", chapter_title="Intro", kind="title", params={"h": "Intro"},
+             chunks=[("In today's fast-paced world, let's dive in.", 0.0)]),
+    ] + [
+        Beat(index=i, chapter="c02", chapter_title="Body", kind="bullets", params={"h": f"Point {i}"},
+             chunks=[(f"Plain bullet {i}.", 0.0)])
+        for i in range(1, 8)
+    ]
+    issues = check_visual_variety(slop_beats)
+    assert any("generic AI-cliché phrase" in m for m in issues)
+    assert any("plain text cards" in m for m in issues)
+    assert any("distinct scene kinds" in m for m in issues)
+
+    # Varied episode (8 beats, 5 distinct kinds, <= 25% plain cards, clean prose) passes cleanly
+    rich_kinds = ["title", "arch", "code", "bench", "langs", "term", "bullets", "steps"]
+    rich_beats = [
+        Beat(index=i, chapter="c01", chapter_title="Run", kind=k, params={"h": f"Scene {i}"},
+             chunks=[(f"Concrete engineering beat {i}.", 0.0)])
+        for i, k in enumerate(rich_kinds)
+    ]
+    assert check_visual_variety(rich_beats) == []
+
+    # Distinct series thumbnails render for every new theme
+    for theme_name in ("constellations", "editorial-paper", "circuit-obsidian", "chalkboard-studio"):
+        assert theme_name in SERIES_THUMB_THEMES
+        html = series_page({"kicker": "DAY 2", "line1": "HASH MAPS", "line2": "AT SCALE", "badge": "CartPulse", "metric": "O(1)"}, theme=theme_name)
+        assert SERIES_THUMB_THEMES[theme_name]["bg"] in html and "HASH MAPS" in html

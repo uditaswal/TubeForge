@@ -21,6 +21,12 @@ _FIGURE = re.compile(
 _PROMISE = re.compile(r"\b(only one|never charg\w+|never double|cannot be booked|does not take (us|you) down|so one can fail)\b", re.I)
 _PLACEHOLDER = re.compile(r"\b[A-Z][A-Z_]{3,}_(TO_ADD|HERE|TBD)\b|\bTODO\b|\bTBD\b|\bFIXME\b|example\.com")
 _HYPHENATED_ACRONYM = re.compile(r"\b(?:[A-Z]-){1,5}[A-Z]\b")
+_AI_SLOP_PHRASES = re.compile(
+    r"\b(in today'?s fast[- ]paced world|let'?s dive (right )?in|game[- ]changer|without further ado|"
+    r"buckle up|in this video,? we will explore|unlock the power of)\b",
+    re.I,
+)
+_PLAIN_CARD_KINDS = frozenset({"bullets", "steps", "compare"})
 _LINK_WORDS = re.compile(r"\b(in the description|pinned comment)\b", re.I)
 SPEAKERS = {"you", "ai", "infra"}
 
@@ -116,11 +122,37 @@ def load_proofs(folder: Path) -> dict:
     return registry
 
 
+def check_visual_variety(beats: list, *, max_plain_share: float = 0.35, min_distinct_kinds: int = 4) -> list[str]:
+    """Guard against cookie-cutter bullet slideshows and generic AI-slop phrasing (YPP originality hygiene)."""
+    problems: list[str] = []
+    for b in beats:
+        hit = _AI_SLOP_PHRASES.search(b.text)
+        if hit:
+            problems.append(f"{b.chapter} @{b.kind}: generic AI-cliché phrase {hit.group(0)!r} in narration; rewrite in concrete engineering prose")
+    if len(beats) < 8:
+        return problems
+    plain_count = sum(1 for b in beats if b.kind in _PLAIN_CARD_KINDS)
+    share = plain_count / len(beats)
+    if share > max_plain_share:
+        problems.append(
+            f"visual variety: {plain_count}/{len(beats)} scenes ({share:.0%}) are plain text cards ({', '.join(sorted(_PLAIN_CARD_KINDS))}); "
+            f"keep <= {max_plain_share:.0%} by mixing @arch, @code/@langs, @bench/@bars/@table, @term, or @chat"
+        )
+    distinct = {b.kind for b in beats}
+    if len(distinct) < min_distinct_kinds:
+        problems.append(
+            f"visual variety: only {len(distinct)} distinct scene kinds ({sorted(distinct)}); "
+            f"use at least {min_distinct_kinds} distinct kinds to avoid repetitive slideshow pacing"
+        )
+    return problems
+
+
 def check_content(beats: list, folder: Path, notes: list[str] | None = None) -> list[str]:
     """Facts, code and structure. Blocks voice (paid) and the frame render."""
     from tubeforge.media.speech_text import CHIRP_TECH_ABBREVIATIONS
 
     folder, problems = Path(folder), []
+    problems.extend(check_visual_variety(beats))
     registry = load_proofs(folder)
     for b in beats:
         where = f"{b.chapter} @{b.kind} [{scene_hash(b)}] {str(b.params.get('h', ''))[:50]}"

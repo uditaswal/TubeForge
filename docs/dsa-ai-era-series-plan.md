@@ -4,6 +4,9 @@
 > **Audience:** Software engineers refreshing classic CS fundamentals ("old engineering → AI-era updates") and newer developers who use AI coding agents daily.
 > **Format:** Daily long-form deep dives (**30–60 minutes** per episode, up to 1 hour max), code-agnostic theory first, with **Pseudocode + Python + JavaScript** on-screen implementation snippets.
 > **Cadence:** **30 Days · 30 Episodes · 8 Modules** (no fixed calendar dates; start on any Day 1).
+> **Visual Theme & Thumbnail:** `"theme": "constellations"` (12 stars smoothly morphing Orion → Ursa Major → Cassiopeia → Cygnus → Lyra throughout each video) + `thumbnail.style = "series"` (observatory midnight + celestial gold).
+> **Companion GitHub Repo:** **`cartpulse-dsa`** (*CartPulse* — e-commerce catalog & checkout engine; each day adds a runnable Python + JS implementation & real benchmark for that day's structure/algorithm).
+> **Monetization / Originality Contract:** Keep plain bullet/list cards ≤ 35% of scenes (mix `@arch`, `@code`/`@langs`, `@bench`/`@table`, `@term`, `@chat`), prove every code/benchmark scene via `proofs.py`, write clean `DSA`/`AI`/`KV` in graphics (never `D-S-A`), and link the matching day's folder in `cartpulse-dsa`.
 
 ---
 

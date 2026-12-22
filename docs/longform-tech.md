@@ -200,3 +200,18 @@ to the voice where figures are spoken, and say what was not checked. The legacy 
 
 ## Fixing a mispronounced word (14 Dec 2026; automated 23 Dec 2026)
 Chirp rejects `custom_pronunciations`, so change the spelling. Operator-approved: AI → "A I". English Chirp 3 HD (`GoogleTtsClient.synthesize_chirp(..., language_code="en-*")`) now automatically spaces common uppercase tech abbreviations (`AI` → `A I`, `DSA` → `D S A`, `API` → `A P I`, `CPU`, `GPU`, `LLM`, `SQL`, `CI`/`CD`, etc.) via `tubeforge.media.speech_text.prepare_chirp_english()` at TTS time so scripts, captions, and SRT stay clean. On an already-rendered video run `scripts/longform_tech/respell.py` (re-voices only chunks containing the word, stretches each to the old length, keeps the picture; `--borrow-chunk` splices a good take when a sentence-initial word keeps failing), then `make.py --stages audio,mux`. Originals are kept as `voice.before-<word>.wav` / `final.before-<word>.mp4`.
+
+## Series themes, thumbnails & anti-demonetization standard (23 Dec 2026)
+To avoid "Inauthentic / Repetitious Content" flags on YouTube and give each series its own visual identity:
+
+| Series / Video Type | Visual Theme (`spec.json "theme"`) | Thumbnail Style | Companion GitHub Repo |
+| --- | --- | --- | --- |
+| **Daily DSA for the AI Era** (`docs/dsa-ai-era-series-plan.md`) | `constellations` (12 stars morphing Orion → Ursa Major → Cassiopeia → Cygnus → Lyra) | `style: "series"` (observatory dark + gold stars) | `cartpulse-dsa` (**CartPulse** — e-commerce engine) |
+| **System Design for the AI Era** (`docs/system-design-ai-era-series-plan.md`) | `editorial-paper` (architecture deep dives) & `circuit-obsidian` (infra / internals) | `style: "series"` (warm daylight monograph or obsidian PCB) | `pulsepay-sysdesign` (**PulsePay** — distributed payments + AI fraud platform) |
+| **Standalone tech deep dives** | `chalkboard-studio`, `blueprint`, or `motion` | Theme-matched `style: "series"` or custom diagram | Video-specific runnable examples |
+
+Enforced automatically in `longform_verify.check_content()`:
+1. **Visual variety:** Plain text cards (`@bullets`, `@steps`, `@compare`) must stay ≤ 35% of scenes and full videos (≥ 8 beats) must use at least 4 distinct scene kinds (`@arch`, `@code`/`@langs`, `@bench`/`@bars`/`@table`, `@term`, `@chat`, `@image`).
+2. **No cliché AI-slop phrasing** (`"in today's fast-paced world"`, `"let's dive in"`, `"game-changer"`, `"buckle up"`, etc.).
+3. **No hyphenated tech acronyms in graphics** (`D-S-A`, `A-I`, `K-V` are rejected; write `DSA`, `AI`, `KV` normally).
+4. **Runnable proof gate:** Every code/table/benchmark scene executes real code in `proofs.py` backed by the companion GitHub repo.
