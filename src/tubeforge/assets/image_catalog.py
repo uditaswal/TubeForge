@@ -19,6 +19,7 @@ import re
 import shutil
 import sqlite3
 import struct
+import subprocess
 import threading
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -26,11 +27,41 @@ from pathlib import Path
 from typing import Any, Iterable
 
 SOURCES = ("ai", "stock", "upload")
+MEDIA_TYPES = ("image", "video")
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+VIDEO_EXTENSIONS = {".mp4", ".mov", ".webm", ".mkv"}
+MEDIA_EXTENSIONS = IMAGE_EXTENSIONS | VIDEO_EXTENSIONS
 THUMB_SIZE = 320
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 _COLUMNS = ("sha256", "path", "width", "height", "source", "provider", "model", "prompt", "prompt_hash", "search_query", "source_url",
-            "licence", "creator", "attribution", "tags", "topic", "created_at", "used_by", "original_name")
+            "licence", "creator", "attribution", "tags", "topic", "created_at", "used_by", "original_name", "media_type", "duration_seconds")
+
+
+def canonical_asset_name(series: str, episode: int | str, scene_id: str, slug: str, ext: str) -> str:
+    """Standard reusable filename for images and video clips (e.g. mahabharata_ep11_s3_parashara_blessing.mp4)."""
+    clean = lambda s: re.sub(r"[^a-z0-9]+", "_", str(s).casefold()).strip("_") or "item"
+    ep_str = f"ep{int(episode):02d}" if isinstance(episode, int) or str(episode).isdigit() else clean(episode)
+    suffix = ext if ext.startswith(".") else f".{ext}"
+    return f"{clean(series)}_{ep_str}_{clean(scene_id)}_{clean(slug)}{suffix.lower()}"
+
+
+def video_probe(path: Path) -> tuple[int | None, int | None, float | None]:
+    """Return (width, height, duration_seconds) for a video file via ffprobe, or (None, None, None)."""
+    try:
+        out = subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", "v:0",
+             "-show_entries", "stream=width,height:format=duration", "-of", "json", str(path)],
+            capture_output=True, text=True, check=True, timeout=15,
+        )
+        data = json.loads(out.stdout)
+        stream = (data.get("streams") or [{}])[0]
+        w = int(stream["width"]) if stream.get("width") else None
+        h = int(stream["height"]) if stream.get("height") else None
+        dur_raw = (data.get("format") or {}).get("duration")
+        dur = round(float(dur_raw), 2) if dur_raw is not None else None
+        return w, h, dur
+    except Exception:
+        return None, None, None
 
 
 def default_root() -> Path:
@@ -91,6 +122,8 @@ class ImageRecord:
     created_at: str = ""
     used_by: list[str] = field(default_factory=list)
     original_name: str | None = None
+    media_type: str = "image"
+    duration_seconds: float | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -100,6 +133,8 @@ def _row(row: sqlite3.Row) -> ImageRecord:
     data = dict(row)
     data["tags"] = json.loads(data["tags"] or "[]")
     data["used_by"] = json.loads(data["used_by"] or "[]")
+    data.setdefault("media_type", "image")
+    data.setdefault("duration_seconds", None)
     return ImageRecord(**data)
 
 
@@ -131,7 +166,12 @@ class ImageCatalog:
             "CREATE TABLE IF NOT EXISTS images (sha256 TEXT PRIMARY KEY, path TEXT NOT NULL, width INTEGER, height INTEGER, source TEXT NOT NULL,"
             " provider TEXT, model TEXT, prompt TEXT, prompt_hash TEXT, search_query TEXT, source_url TEXT, licence TEXT, creator TEXT,"
             " attribution TEXT, tags TEXT NOT NULL DEFAULT '[]', topic TEXT, created_at TEXT NOT NULL, used_by TEXT NOT NULL DEFAULT '[]',"
-            " original_name TEXT)")
+            " original_name TEXT, media_type TEXT NOT NULL DEFAULT 'image', duration_seconds REAL)")
+        existing_cols = {r[1] for r in connection.execute("PRAGMA table_info(images)").fetchall()}
+        if "media_type" not in existing_cols:
+            connection.execute("ALTER TABLE images ADD COLUMN media_type TEXT NOT NULL DEFAULT 'image'")
+        if "duration_seconds" not in existing_cols:
+            connection.execute("ALTER TABLE images ADD COLUMN duration_seconds REAL")
         connection.execute("CREATE INDEX IF NOT EXISTS images_prompt_hash ON images(prompt_hash)")
         return connection
 
@@ -157,13 +197,15 @@ class ImageCatalog:
         """
         meta = dict(meta or {})
         source_file = Path(path)
-        if source_file.suffix.lower() not in IMAGE_EXTENSIONS or not source_file.is_file():
-            raise ValueError(f"not an image file: {source_file}")
+        ext_lower = source_file.suffix.lower()
+        if ext_lower not in MEDIA_EXTENSIONS or not source_file.is_file():
+            raise ValueError(f"not a supported image or video file: {source_file}")
+        media_type = "video" if ext_lower in VIDEO_EXTENSIONS else "image"
         source = meta.get("source") or "upload"
         if source not in SOURCES:
             raise ValueError(f"source must be one of {SOURCES}")
         digest = file_sha256(source_file)
-        extension = ".jpg" if source_file.suffix.lower() == ".jpeg" else source_file.suffix.lower()
+        extension = ".jpg" if ext_lower == ".jpeg" else ext_lower
         relative = f"{digest[:2]}/{digest}{extension}"
         destination = self.root / relative
         with self._lock, self._db() as connection:
@@ -180,14 +222,19 @@ class ImageCatalog:
                 temporary = destination.with_suffix(destination.suffix + ".part")
                 shutil.copyfile(source_file, temporary)
                 os.replace(temporary, destination)
-            width, height = image_size(destination)
+            if media_type == "video":
+                width, height, duration_seconds = video_probe(destination)
+            else:
+                width, height = image_size(destination)
+                duration_seconds = None
             prompt = meta.get("prompt")
             record = ImageRecord(
                 sha256=digest, path=relative, width=width, height=height, source=source, provider=meta.get("provider"), model=meta.get("model"),
                 prompt=prompt, prompt_hash=prompt_hash(prompt, meta.get("model")) if prompt else None, search_query=meta.get("search_query"),
                 source_url=meta.get("source_url"), licence=meta.get("licence"), creator=meta.get("creator"), attribution=meta.get("attribution"),
                 tags=_clean_tags(meta.get("tags")), topic=meta.get("topic"), created_at=datetime.now(UTC).isoformat(timespec="seconds"),
-                used_by=_clean_tags_keep_case(meta.get("used_by")), original_name=source_file.name)
+                used_by=_clean_tags_keep_case(meta.get("used_by")), original_name=meta.get("original_name") or source_file.name,
+                media_type=media_type, duration_seconds=duration_seconds)
             values = record.as_dict()
             values["tags"] = json.dumps(record.tags)
             values["used_by"] = json.dumps(record.used_by)
@@ -229,18 +276,21 @@ class ImageCatalog:
         return _row(row) if row else None
 
     @staticmethod
-    def _where(text, tags, source, topic) -> tuple[str, list]:
+    def _where(text, tags, source, topic, media_type=None) -> tuple[str, list]:
         clauses, args = [], []
         if source:
             clauses.append("source=?")
             args.append(source)
+        if media_type:
+            clauses.append("media_type=?")
+            args.append(media_type)
         if topic:
             clauses.append("lower(topic)=?")
             args.append(topic.lower())
         for term in (text or "").lower().split():
             like = f"%{term.replace('%', '').replace('_', '')}%"
             clauses.append("(lower(coalesce(prompt,'')||' '||coalesce(search_query,'')||' '||coalesce(topic,'')||' '||tags||' '||coalesce(creator,'')"
-                           "||' '||coalesce(licence,'')||' '||coalesce(original_name,'')||' '||coalesce(provider,'')) LIKE ?)")
+                           "||' '||coalesce(licence,'')||' '||coalesce(original_name,'')||' '||coalesce(provider,'')||' '||coalesce(media_type,'')) LIKE ?)")
             args.append(like)
         for tag in _clean_tags(tags):
             clauses.append("tags LIKE ?")
@@ -248,16 +298,17 @@ class ImageCatalog:
         return (("WHERE " + " AND ".join(clauses)) if clauses else ""), args
 
     def find(self, text: str | None = None, tags: Iterable[str] | str | None = None, source: str | None = None, topic: str | None = None,
-             limit: int = 200, offset: int = 0) -> list[ImageRecord]:
-        """Filter by free text (prompt, query, topic, tags, creator, licence, name), all ``tags``, ``source`` and ``topic``."""
-        where, args = self._where(text, tags, source, topic)
+             limit: int = 200, offset: int = 0, media_type: str | None = None) -> list[ImageRecord]:
+        """Filter by free text (prompt, query, topic, tags, creator, licence, name), all ``tags``, ``source``, ``topic``, and ``media_type``."""
+        where, args = self._where(text, tags, source, topic, media_type)
         with self._db() as connection:
             rows = connection.execute(f"SELECT * FROM images {where} ORDER BY created_at DESC, sha256 LIMIT ? OFFSET ?",
                                       (*args, max(1, min(limit, 1000000)), max(0, offset))).fetchall()
         return [_row(row) for row in rows]
 
-    def count(self, text: str | None = None, tags: Iterable[str] | str | None = None, source: str | None = None, topic: str | None = None) -> int:
-        where, args = self._where(text, tags, source, topic)
+    def count(self, text: str | None = None, tags: Iterable[str] | str | None = None, source: str | None = None, topic: str | None = None,
+              media_type: str | None = None) -> int:
+        where, args = self._where(text, tags, source, topic, media_type)
         with self._db() as connection:
             return connection.execute(f"SELECT count(*) FROM images {where}", args).fetchone()[0]
 
@@ -283,6 +334,19 @@ class ImageCatalog:
         target = self.root / ".thumbs" / f"{sha}.jpg"
         if target.is_file():
             return target
+        if record.media_type == "video":
+            try:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                temporary = target.with_suffix(".part.jpg")
+                subprocess.run(
+                    ["ffmpeg", "-hide_banner", "-v", "error", "-y", "-ss", "0.5", "-i", str(original),
+                     "-vf", f"scale={THUMB_SIZE}:-2:force_original_aspect_ratio=decrease", "-frames:v", "1", "-q:v", "4", str(temporary)],
+                    check=True, timeout=20,
+                )
+                os.replace(temporary, target)
+                return target
+            except Exception:
+                return None
         try:
             from PIL import Image
             target.parent.mkdir(parents=True, exist_ok=True)

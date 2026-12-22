@@ -36,7 +36,7 @@ def build_shots(stills, starts, duration, target=2.4):
         crops = [crop for crop in still.get('crops', DEFAULT_CROPS) if crop[2] >= .6]
         if not crops:
             raise ValueError(f"still {still['id']} has no crop with size >= 0.6")
-        count = max(1, round((end - start) / target))
+        count = 1 if still.get('video_clip') else max(1, round((end - start) / target))
         length = (end - start) / count
         for j in range(count):
             n = counts.get(still['id'], 0)
@@ -199,7 +199,7 @@ def main():
     depths = {}
     for n, shot in enumerate(shots):
         if shot.get('video_clip'):
-            inputs += ['-stream_loop', '-1', '-i', str(ep.directory / shot['video_clip'])]
+            inputs += ['-t', f"{shot['dur'] + 0.2:.3f}", '-i', str(ep.directory / shot['video_clip'])]
         elif use_parallax:
             clip = clip_dir / f'shot{n:02d}.mp4'
             if not clip.is_file():

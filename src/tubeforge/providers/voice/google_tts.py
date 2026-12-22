@@ -36,6 +36,9 @@ import numpy as np
 ENDPOINT = "https://texttospeech.googleapis.com/v1/text:synthesize"
 VOICES_ENDPOINT = "https://texttospeech.googleapis.com/v1/voices"      # listing voices is not billed; it is how a key is checked without spending characters
 KEY_ENV = "GOOGLE_TTS_API_KEY"
+GEMINI_KEY_ENV = "TUBEFORGE_GEMINI_TTS_KEY"
+GEMINI_SA_ENV = "TUBEFORGE_GEMINI_TTS_SA_JSON"
+GEMINI_PROJECT_ENV = "TUBEFORGE_GEMINI_TTS_PROJECT"
 TERMS_URL = "https://cloud.google.com/terms/service-terms"
 PRICING_URL = "https://cloud.google.com/text-to-speech/pricing"
 DEFAULT_CAP = 20_000
@@ -292,7 +295,7 @@ class GoogleTtsClient:
         cached = self._cached(key)
         if cached is not None:
             return cached                                           # a cache hit never calls Google and is never counted
-        secret = self._secret()
+        headers, secret_to_redact = self._gemini_auth_headers()
         needed = len(text) + len(config.prompt)
         now = self._check_cap(needed)
         body = json.dumps({
@@ -300,7 +303,7 @@ class GoogleTtsClient:
             "input": {"prompt": config.prompt, "text": text},
             "voice": {"languageCode": config.language_code, "modelName": config.model_name, "name": config.voice_name},
         }, ensure_ascii=False).encode("utf-8")
-        wav = self._post_audio(body, secret)
+        wav = self._post_audio_headers(body, headers, secret_to_redact)
         return self._store(key, wav, needed, now)
 
     def synthesize_chirp(self, text: str, voice: str = CHIRP_VOICE, language_code: str = CHIRP_LANGUAGE, speaking_rate: float = 1.0,
@@ -370,16 +373,51 @@ class GoogleTtsClient:
             raise GoogleTtsCapExceeded(used, cap, needed)           # never a silent bill
         return now
 
-    def _post_audio(self, body: bytes, secret: str) -> bytes:
-        status, payload = self._transport(self.endpoint, {"content-type": "application/json; charset=utf-8", "x-goog-api-key": secret}, body, self.timeout)
+    def _gemini_auth_headers(self) -> tuple[dict[str, str], str]:
+        """Separate auth for Gemini TTS so Chirp 3 HD stays on GOOGLE_TTS_API_KEY (GCP trial credits)."""
+        sa_path_raw = (os.environ.get(GEMINI_SA_ENV) or "").strip()
+        if sa_path_raw:
+            sa_path = Path(sa_path_raw).expanduser()
+            if not sa_path.is_file():
+                raise GoogleTtsKeyMissing(f"{GEMINI_SA_ENV} points to a missing file.")
+            try:
+                from google.auth.transport.requests import Request as GoogleAuthRequest
+                from google.oauth2 import service_account
+                creds = service_account.Credentials.from_service_account_file(
+                    str(sa_path), scopes=["https://www.googleapis.com/auth/cloud-platform"],
+                )
+                creds.refresh(GoogleAuthRequest())
+                token = str(creds.token or "").strip()
+                if not token:
+                    raise GoogleTtsError("Service account did not yield a bearer token.")
+                project = (os.environ.get(GEMINI_PROJECT_ENV) or getattr(creds, "project_id", "") or "").strip()
+                headers = {"content-type": "application/json; charset=utf-8", "authorization": f"Bearer {token}"}
+                if project:
+                    headers["x-goog-user-project"] = project
+                return headers, token
+            except GoogleTtsError:
+                raise
+            except Exception as error:
+                raise GoogleTtsError(f"Could not mint Vertex OAuth token for Gemini TTS: {type(error).__name__}") from error
+        gemini_key = (os.environ.get(GEMINI_KEY_ENV) or "").strip()
+        if gemini_key:
+            return {"content-type": "application/json; charset=utf-8", "x-goog-api-key": gemini_key}, gemini_key
+        secret = self._secret()
+        return {"content-type": "application/json; charset=utf-8", "x-goog-api-key": secret}, secret
+
+    def _post_audio_headers(self, body: bytes, headers: dict[str, str], secret_to_redact: str) -> bytes:
+        status, payload = self._transport(self.endpoint, headers, body, self.timeout)
         if status != 200:
-            raise GoogleTtsError(self._failure(status, payload, secret))
+            raise GoogleTtsError(self._failure(status, payload, secret_to_redact))
         try:
             wav = base64.b64decode(json.loads(payload)["audioContent"], validate=True)
         except (ValueError, KeyError, TypeError) as error:
             raise GoogleTtsError("Google answered without usable audio.") from error
         decode_wav(wav)                                              # refuse anything that is not 16-bit WAV before caching it
         return wav
+
+    def _post_audio(self, body: bytes, secret: str) -> bytes:
+        return self._post_audio_headers(body, {"content-type": "application/json; charset=utf-8", "x-goog-api-key": secret}, secret)
 
     def _store(self, key: str, wav: bytes, needed: int, now: datetime, meta: dict | None = None) -> Synthesis:
         self.cache_dir.mkdir(parents=True, exist_ok=True)

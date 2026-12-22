@@ -1,0 +1,66 @@
+{
+  "video_slug": "dsa-day01-complexity",
+  "title": "DSA for the AI Era — Day 1: Time & Space Complexity Quiz",
+  "quizzes": [
+    {
+      "chapter": "c03",
+      "question": "If a checkout function runs a hidden O(n^2) nested loop on 50,000 orders, roughly how many comparisons does it perform?",
+      "options": [
+        "50,000 comparisons",
+        "170,000 comparisons",
+        "2.5 billion comparisons",
+        "5 million comparisons"
+      ],
+      "answer_index": 2,
+      "explanation": "50,000 squared is 2,500,000,000 (2.5 billion) comparisons — which is why O(n^2) passes fast unit tests on 50 items but freezes production."
+    },
+    {
+      "chapter": "c04",
+      "question": "Why is appending to a Python list or JavaScript array considered amortized O(1) even though resizing copies all elements?",
+      "options": [
+        "Because arrays never actually resize in memory",
+        "Because doubling the buffer spreads one O(n) copy across the next n O(1) appends",
+        "Because Big-O ignores all memory copies",
+        "Because modern CPUs execute O(n) loops in parallel"
+      ],
+      "answer_index": 1,
+      "explanation": "Doubling capacity means one O(n) copy buys n future O(1) slots, so the average cost per append stays constant."
+    },
+    {
+      "chapter": "c06",
+      "question": "What happens if an AI agent uses an array + .includes() instead of a Set inside a for-loop over n orders?",
+      "options": [
+        "It stays O(n) because there is only one explicit loop",
+        "It becomes O(log n) because JavaScript optimizes .includes()",
+        "It silently degrades to O(n^2) time because .includes() scans linearly each iteration",
+        "It uses O(1) time and O(1) space"
+      ],
+      "answer_index": 2,
+      "explanation": "A hidden linear scan (.includes / 'in list') inside a loop over n items turns the algorithm back into O(n^2)."
+    },
+    {
+      "chapter": "c07",
+      "question": "Why does doubling an LLM's prompt length L quadruple standard Transformer self-attention work?",
+      "options": [
+        "Because tokenization is O(L^2)",
+        "Because every token attends to every other token, forming an L x L matrix — O(L^2)",
+        "Because GPUs have half as many cores for long prompts",
+        "Because JSON parsing is quadratic"
+      ],
+      "answer_index": 1,
+      "explanation": "Standard self-attention computes pairwise scores across the L x L matrix, which scales quadratically as O(L^2)."
+    },
+    {
+      "chapter": "c08",
+      "question": "Which JavaScript pattern inside Array.prototype.reduce() is a common AI-agent PR red flag that causes O(n^2) time?",
+      "options": [
+        "Using const seen = new Set()",
+        "Returning [...acc, item] on every iteration (copying the whole accumulator array each step)",
+        "Using a for...of loop",
+        "Checking if (seen.has(id))"
+      ],
+      "answer_index": 1,
+      "explanation": "Spreading [...acc, item] copies the entire accumulator on every element, turning a linear pass into O(n^2) time and heavy GC churn."
+    }
+  ]
+}

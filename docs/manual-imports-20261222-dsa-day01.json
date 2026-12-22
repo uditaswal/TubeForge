@@ -1,0 +1,13 @@
+{
+ "videos": [
+  {
+   "path": "data/longform-tech/dsa-day01/final.mp4",
+   "title": "The First Complete DSA Course for the AI Era — Day 1: Time & Space Complexity",
+   "language": "en",
+   "description_file": "data/longform-tech/dsa-day01/description.txt",
+   "cover_file": "data/longform-tech/dsa-day01/thumbnail.png",
+   "timeline_file": "data/longform-tech/dsa-day01/timeline.json",
+   "notes": "DSA for the AI Era (Day 1 of 30): 9:08 animated 1080p long-form explainer (Chirp 3 HD Charon, QA PASS -14.87 LUFS / -2.27 dBTP). Includes captions.srt, chapters.txt, tags.txt, quizzes.json, and thumbnail.png. Unpublished review copy."
+  }
+ ]
+}

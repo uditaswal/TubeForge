@@ -75,7 +75,8 @@ def main() -> int:
             shutil.copytree(ROOT / "assets" / "longform-tech" / "logos", work / "logos")
         (work / "thumb.html").write_text(logo_page(t) if t.get("to") else page(t), encoding="utf-8")
         with sync_playwright() as p:
-            browser = p.chromium.launch()
+            exe = shutil.which("chromium") or shutil.which("chromium-browser") or shutil.which("google-chrome")
+            browser = p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
             tab = browser.new_page(viewport={"width": 1280, "height": 720})
             tab.goto((work / "thumb.html").as_uri())
             tab.evaluate("document.fonts.ready")

@@ -1,0 +1,126 @@
+"""Tests for unified Images+Videos Media Library, separate-key Gemini TTS, and Vertex AI Veo 3.1 connector."""
+from __future__ import annotations
+
+import base64
+import io
+import json
+import subprocess
+import wave
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from tubeforge.api.image_library import register_image_library_routes
+from tubeforge.assets.image_catalog import ImageCatalog, canonical_asset_name
+from tubeforge.providers.media.vertex_veo import VeoRequest, VertexVeoClient
+from tubeforge.providers.voice import google_tts as g
+
+
+def _tiny_wav() -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(24000)
+        w.writeframes(b"\x00\x00" * 2400)
+    return buf.getvalue()
+
+
+def test_unified_media_library_images_and_videos_filter_and_naming(tmp_path, monkeypatch):
+    lib_root = tmp_path / "lib"
+    monkeypatch.setenv("TUBEFORGE_IMAGE_LIBRARY", str(lib_root))
+    cat = ImageCatalog(lib_root)
+
+    img_path = tmp_path / "s1.png"
+    Image.new("RGB", (540, 960), (40, 20, 60)).save(img_path)
+    vid_path = tmp_path / "s2.mp4"
+    subprocess.run(
+        ["ffmpeg", "-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=navy:s=540x960:r=24:d=2",
+         "-c:v", "libx264", "-pix_fmt", "yuv420p", str(vid_path)],
+        check=True,
+    )
+
+    name_img = canonical_asset_name("mahabharata", 11, "s1", "Palace Secret", ".png")
+    name_vid = canonical_asset_name("mahabharata", 11, "s2", "Yamuna Ferry", ".mp4")
+    assert name_img == "mahabharata_ep11_s1_palace_secret.png"
+    assert name_vid == "mahabharata_ep11_s2_yamuna_ferry.mp4"
+
+    r_img, c1 = cat.add(img_path, {"source": "ai", "provider": "codex", "tags": ["ep11", "palace"], "original_name": name_img})
+    r_vid, c2 = cat.add(vid_path, {"source": "ai", "provider": "google-flow", "model": "veo-3.1-lite", "tags": ["ep11", "veo"], "original_name": name_vid})
+    assert c1 and c2
+    assert r_img.media_type == "image"
+    assert r_vid.media_type == "video" and r_vid.width == 540 and r_vid.height == 960 and (r_vid.duration_seconds or 0) >= 1.5
+    assert cat.thumbnail(r_vid.sha256).is_file()
+
+    # API filtering by media_type + UI page controls
+    app = FastAPI()
+    fake_runtime = SimpleNamespace(auth=SimpleNamespace(session=lambda _: None, username_for=lambda _: None))
+    register_image_library_routes(app, fake_runtime)
+    client = TestClient(app)
+
+    all_res = client.get("/api/library/images").json()
+    assert all_res["total"] == 2 and len(all_res["images"]) == 2
+    vids_res = client.get("/api/library/images", params={"media_type": "video"}).json()
+    assert vids_res["total_matching"] == 1 and vids_res["images"][0]["media_type"] == "video"
+    imgs_res = client.get("/api/library/images", params={"media_type": "image"}).json()
+    assert imgs_res["total_matching"] == 1 and imgs_res["images"][0]["media_type"] == "image"
+    assert client.get(f"/api/library/images/{r_vid.sha256}/thumb").status_code == 200
+    assert client.get(f"/api/library/images/{r_vid.sha256}/file").status_code == 200
+
+    html = client.get("/library/images").text
+    assert 'id="imgType"' in html and 'id="imgSelectedTray"' in html and 'id="imgCopySelected"' in html
+
+
+def test_separate_keys_for_chirp_and_gemini_tts(tmp_path, monkeypatch):
+    seen_headers: list[dict[str, str]] = []
+    wav_b64 = base64.b64encode(_tiny_wav()).decode("ascii")
+
+    def fake_transport(url, headers, body, timeout):
+        seen_headers.append(dict(headers))
+        return 200, json.dumps({"audioContent": wav_b64}).encode("utf-8")
+
+    monkeypatch.setenv("GOOGLE_TTS_API_KEY", "chirp-trial-key")
+    monkeypatch.setenv("TUBEFORGE_GEMINI_TTS_KEY", "gemini-separate-key")
+    monkeypatch.delenv("TUBEFORGE_GEMINI_TTS_SA_JSON", raising=False)
+
+    client = g.GoogleTtsClient(tmp_path / "tts", transport=fake_transport, cap=lambda: 10000)
+    client.synthesize_chirp("नमस्ते")
+    client.synthesize("नमस्ते", g.VoiceConfig())
+
+    assert seen_headers[0]["x-goog-api-key"] == "chirp-trial-key"
+    assert seen_headers[1]["x-goog-api-key"] == "gemini-separate-key"
+
+
+def test_vertex_veo_client_polls_caches_and_uses_separate_key(tmp_path, monkeypatch):
+    calls: list[tuple[str, dict[str, str]]] = []
+    fake_mp4 = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 64
+
+    def fake_transport(url, headers, body, timeout):
+        calls.append((url, dict(headers)))
+        if url.endswith(":predictLongRunning"):
+            return 200, json.dumps({"name": "projects/p/locations/us-central1/operations/op-1"}).encode("utf-8")
+        return 200, json.dumps({
+            "done": True,
+            "response": {"videos": [{"bytesBase64Encoded": base64.b64encode(fake_mp4).decode("ascii")}]},
+        }).encode("utf-8")
+
+    monkeypatch.delenv("TUBEFORGE_VERTEX_VEO_SA_JSON", raising=False)
+    monkeypatch.setenv("TUBEFORGE_VERTEX_VEO_KEY", "veo-only-key")
+    monkeypatch.setenv("TUBEFORGE_VERTEX_VEO_PROJECT", "my-veo-proj")
+
+    img = tmp_path / "start.png"
+    Image.new("RGB", (64, 64), (10, 20, 30)).save(img)
+    client = VertexVeoClient(tmp_path / "veo-cache", transport=fake_transport, sleep=lambda _: None)
+    req = VeoRequest(image_path=img, prompt="mist rising on river", duration_seconds=8)
+
+    r1 = client.generate(req)
+    assert not r1.cached and r1.billed_seconds == 8 and r1.mp4_path.read_bytes() == fake_mp4
+    assert len(calls) == 2 and calls[0][1]["x-goog-api-key"] == "veo-only-key"
+
+    # Second identical call hits cache with zero API calls
+    r2 = client.generate(req)
+    assert r2.cached and r2.billed_seconds == 0 and len(calls) == 2

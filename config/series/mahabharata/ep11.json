@@ -69,14 +69,16 @@
       "lines": [
         1
       ],
-      "prompt": "{satyavati} rowing a wooden ferry boat across the wide river Yamuna at dawn, {parashara} seated serenely in the boat with his staff and kamandalu, soft golden morning reflection on water, tall vertical 9:16 portrait composition"
+      "prompt": "{satyavati} rowing a wooden ferry boat across the wide river Yamuna at dawn, {parashara} seated serenely in the boat with his staff and kamandalu, soft golden morning reflection on water, tall vertical 9:16 portrait composition",
+      "video_clip": "clips/mahabharata_ep11_s2_yamuna_ferry.mp4"
     },
     {
       "id": "s3",
       "lines": [
         2
       ],
-      "prompt": "thick luminous silver-gold mist rising over the river Yamuna around a small wooden boat, {parashara} raising a hand in blessing toward {satyavati}, petals and golden fragrance shimmer in the air, mystical and respectful, tall vertical 9:16 portrait composition"
+      "prompt": "thick luminous silver-gold mist rising over the river Yamuna around a small wooden boat, {parashara} raising a hand in blessing toward {satyavati}, petals and golden fragrance shimmer in the air, mystical and respectful, tall vertical 9:16 portrait composition",
+      "video_clip": "clips/mahabharata_ep11_s3_parashara_blessing.mp4"
     },
     {
       "id": "s4",
@@ -98,7 +100,8 @@
       "lines": [
         6
       ],
-      "prompt": "{vyasa} appearing in a sudden golden aura inside the grand Hastinapura palace hall, {satyavati_queen} and {bhishma} bowing with folded hands in deep reverence, warm temple lamps, awe-inspiring moment, tall vertical 9:16 portrait composition"
+      "prompt": "{vyasa} appearing in a sudden golden aura inside the grand Hastinapura palace hall, {satyavati_queen} and {bhishma} bowing with folded hands in deep reverence, warm temple lamps, awe-inspiring moment, tall vertical 9:16 portrait composition",
+      "video_clip": "clips/mahabharata_ep11_s6_vyasa_arrival.mp4"
     },
     {
       "id": "s7",

@@ -1,0 +1,69 @@
+{
+ "slug": "dsa-day01-complexity",
+ "title": "The First Complete DSA Course for the AI Era — Day 1: Time & Space Complexity",
+ "brand": "ProtoTech",
+ "topic": "DSA · Time & Space Complexity · AI Engineering",
+ "theme": "motion",
+ "script": "script.lf",
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "speaking_rate": 0.95,
+ "music": [
+  {
+   "file": "snoozy-beats-city-lights.mp3",
+   "licence": "CC BY 3.0 (operator-supplied, Audio Library listing)",
+   "credit": "Music: city lights by Snoozy Beats  https://soundcloud.com/snoozybeats\nLicense: Creative Commons — Attribution 3.0 Unported — CC BY 3.0\nFree Download / Stream: https://links.al/9my\nMusic promoted by Audio Library: https://links.al/youtube"
+  }
+ ],
+ "sfx_dir": "data/longform-tech/sfx",
+ "art": {},
+ "description_extra": "Daily 30-Day Series: DSA for the AI Era (Day 1 of 30). Companion codebase (CartPulse) & notes: GITHUB_NOTES_LINK_TO_ADD.\nSound effects: operator-approved library. Fonts: Inter, Caveat and JetBrains Mono (SIL Open Font License). Narration: AI voice (Google Cloud Text-to-Speech, Chirp 3 HD). Diagrams, code panes and motion graphics are rendered programmatically in code. Chat screens are illustrative mocks, not real transcripts.",
+ "thumbnail": {
+  "line1": "DSA FOR",
+  "line2": "THE AI ERA",
+  "from": "python",
+  "to": [
+   "javascript"
+  ],
+  "stamp": "DAY 1"
+ },
+ "youtube": {
+  "summary": "AI coding agents can write loops and syntax in seconds, so why do engineers still fail in production? Because AI does not know your traffic scale, memory budget, or latency limits. Welcome to Day 1 of the first complete 30-day DSA course built for the AI era: we learn Time & Space Complexity code-agnostically, show Pseudocode, Python, and JavaScript examples, catch a real O(n^2) AI-agent bug in our month-long CartPulse app, and connect Big-O directly to Transformer O(L^2) self-attention and KV-cache memory limits.",
+  "learn": [
+   "Why DSA still matters for system design and reviewing AI-agent pull requests",
+   "What Big-O, Omega, Theta, and Amortized complexity actually measure",
+   "The 5 production complexity classes: O(1), O(log n), O(n), O(n log n), O(n^2)",
+   "Space complexity: auxiliary memory, call-stack traps, and time-vs-space trade-offs",
+   "Fixing a real O(n^2) bug in Pseudocode, Python, and JavaScript",
+   "Old Engg -> AI Era update: why Transformer attention is O(L^2) and why KV-cache blows up GPU memory",
+   "How to prompt AI coding agents with complexity budgets and catch 3 silent PR red flags"
+  ],
+  "notes": "All code snippets are simplified illustrations in Pseudocode, Python, and JavaScript. Full 30-day curriculum is in docs/dsa-ai-era-series-plan.md.",
+  "hashtags": [
+   "#DSA",
+   "#AIEngineering",
+   "#BigO",
+   "#SystemDesign",
+   "#SoftwareEngineering"
+  ],
+  "tags": [
+   "dsa for ai era",
+   "data structures and algorithms",
+   "time and space complexity",
+   "big o notation explained",
+   "ai coding agents code review",
+   "python dsa",
+   "javascript dsa",
+   "pseudocode algorithms",
+   "transformer attention complexity",
+   "kv cache explained",
+   "software engineering 2026",
+   "system design basics",
+   "amortized complexity",
+   "learn dsa without leetcode",
+   "cartpulse dsa series"
+  ]
+ },
+ "end_screen": 10,
+ "sfx_library": "curated"
+}
