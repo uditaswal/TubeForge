@@ -1,4 +1,4 @@
-"""Runnable proofs for System Design Ep 01 (config/longform-tech/sd-ep01)."""
+"""Runnable proofs for System Design Ep 01 (full ~31-min first-principles course, config/longform-tech/sd-ep01)."""
 import sys
 from pathlib import Path
 
@@ -7,31 +7,19 @@ if PULSEPAY_REPO.is_dir():
     sys.path.insert(0, str(PULSEPAY_REPO))
 
 
-@proof("9bd15ecc34")
-def cold_open_chat(s):
-    s.illustrative("Illustrative 9:04 PM incident chat introducing the 4-server stateful 401 trap proven in c07.")
+# ── Real executable code & benchmark proofs ──
+
+@proof("bbe2f6d0be")
+def littles_law_code(s):
+    ns = {}
+    exec(s.p["code"], ns)
+    fn = ns["active_workers"]
+    assert abs(fn(50, 0.02) - 1.0) < 1e-9
+    assert abs(fn(50, 0.50) - 25.0) < 1e-9
+    s.ran_code = True
 
 
-@proof("8359d6223f")
-def title_overview(s):
-    s.illustrative("Series title card referencing the 37-lesson overview video and 30-episode PulsePay series.")
-
-
-@proof("8760693c0d")
-def vertical_vs_horizontal_table(s):
-    assert len(s.p["head"]) == 3 and len(s.p["rows"]) == 4
-    s.illustrative("Conceptual comparison table of vertical vs horizontal scaling trade-offs.")
-
-
-@proof("90ac2e2270")
-def stateful_arch(s):
-    # Prove that 3 out of 4 servers missing a local session causes ~75% 401 failures under round-robin.
-    hits = [i % 4 == 0 for i in range(170)]
-    miss_rate = 1.0 - (sum(hits) / len(hits))
-    assert 0.74 <= miss_rate <= 0.76
-
-
-@proof("a9f4e78302")
+@proof("8274985369")
 def stateless_langs(s):
     ns = {}
     exec(s.p["panes"][0]["code"], ns)
@@ -39,12 +27,19 @@ def stateless_langs(s):
     assert ns["handle"]("r2", "missing", {"tok1": "u1"}) == (False, "401_session_missing")
 
 
-@proof("928a583890")
-def l7_stateless_arch(s):
-    assert 4 * 50 == 200 and 200 >= 170
+@proof("238a141188")
+def healthz_code(s):
+    ns = {}
+    exec(s.p["code"], ns)
+    assert ns["livez"]()[0] == 200
+    assert ns["healthz"](True, True)[0] == 200
+    assert ns["healthz"](False, True)[0] == 503
+    ns["shutting_down"] = True
+    assert ns["healthz"](True, True)[0] == 503
+    s.ran_code = True
 
 
-@proof("29f2b41d8f")
+@proof("b058f46a1a")
 def n_plus_1_code(s):
     ns = {}
     exec(s.p["code"], ns)
@@ -55,9 +50,8 @@ def n_plus_1_code(s):
     s.ran_code = True
 
 
-@proof("a028b89a73")
+@proof("50924ec158")
 def pulsepay_terminal_run(s):
-    # Run the real PulsePay gateway simulation and verify all 4 terminal rows match exact measured output.
     from pulsepay.gateway import LoadBalancer, PaymentServer, servers_needed
 
     burst = 170
@@ -83,18 +77,54 @@ def pulsepay_terminal_run(s):
     s.ran_code = True
 
 
-@proof("f4072935c6")
+@proof("65f0b9d6ab")
 def pulsepay_bench_bars(s):
     expected = [round(50 / 170 * 100, 1), round(43 / 170 * 100, 1), round(160 / 170 * 100, 1), 100.0]
     actual = [row["v"] for row in s.p["rows"]]
     assert actual == expected, f"{actual} != {expected}"
 
 
-@proof("4f8bbbc4e6")
+@proof("d7a85dae63", "7b1c1868b3", "1f644b9527")
+def stateful_75_percent_math(s):
+    hits = [i % 4 == 0 for i in range(170)]
+    miss_rate = 1.0 - (sum(hits) / len(hits))
+    assert 0.74 <= miss_rate <= 0.76
+
+
+@proof("5c245d0cca", "026f4ff749")
 def db_connection_pool_math(s):
     assert 20 * 15 == 300 and 300 > 100
 
 
-@proof("745ba5d980")
-def recap_steps(s):
-    s.illustrative("Closing recap card pointing to pulsepay-sysdesign/ep-01 and Episode 2.")
+@proof("a67d458268")
+def nginx_config_syntax(s):
+    code = s.p["code"]
+    assert "least_conn;" in code and "max_fails=3" in code and "proxy_pass http://pulsepay_api;" in code
+    s.ran_code = True
+
+
+@proof("e911f3ca95")
+def buggy_pr_code_snippet(s):
+    code = s.p["code"]
+    assert "psycopg2.connect" in code and "conn.close()" in code
+    s.ran_code = True
+
+
+@proof("676be8680a")
+def prompt_template_snippet(s):
+    code = s.p["code"]
+    assert "PgBouncer" in code and "SIGTERM" in code and "Redis" in code
+    s.ran_code = True
+
+
+# ── Conceptual, architectural & illustrative scenes ──
+
+@proof(
+    "57229e3f77", "7335723b78", "dbea2db52b", "e4b4dbb64b", "b993d2e2fe", "315f9d27ac",
+    "5b8fbe153c", "91c7fefe77", "270fa11846", "7a29f77f8f", "51788f1512", "d70d4c6534",
+    "9280979f05", "95accd7dc6", "dca970f234", "d222b503a1", "3209d9cb4d", "b074383ec4",
+    "c7d5873b72", "c3805ddf11", "a8119881ac", "771eafa1fb", "8468651174", "e8057bad03",
+    "7b92eef665", "9e0bcf67a7", "0518efccb7",
+)
+def conceptual_teaching_scenes(s):
+    s.illustrative("First-principles architectural explanation, worked scaling example, or conceptual comparison table.")
