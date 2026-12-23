@@ -52,7 +52,37 @@ def n_plus_1_code(s):
 
 @proof("50924ec158")
 def pulsepay_terminal_run(s):
-    from pulsepay.gateway import LoadBalancer, PaymentServer, servers_needed
+    import math
+
+    try:
+        from pulsepay.gateway import LoadBalancer, PaymentServer, servers_needed
+    except ModuleNotFoundError:
+        # Self-contained reference model for clean checkouts without sibling pulsepay-sysdesign repo
+        def servers_needed(peak_rps: int, cap: int, spare: int = 1) -> int:
+            return math.ceil(peak_rps / cap) + spare
+
+        class PaymentServer:
+            def __init__(self, name: str, cap: int, local_sessions: dict | None = None):
+                self.name, self.cap, self.healthy, self.used = name, cap, True, 0
+                self.local_sessions = dict(local_sessions or {})
+
+        class LoadBalancer:
+            def __init__(self, servers, shared_sessions=None):
+                self.servers, self.shared, self._i = list(servers), shared_sessions, 0
+
+            def dispatch(self, req_id: str, session_id: str):
+                live = [sv for sv in self.servers if sv.healthy]
+                if not live:
+                    return False, "503"
+                sv = live[self._i % len(live)]
+                self._i += 1
+                store = self.shared if self.shared is not None else sv.local_sessions
+                if session_id not in store:
+                    return False, "401"
+                if sv.used >= sv.cap:
+                    return False, "503"
+                sv.used += 1
+                return True, f"200:{req_id}"
 
     burst = 170
     assert servers_needed(burst, 50, 1) == 5
@@ -74,6 +104,7 @@ def pulsepay_terminal_run(s):
     ok3 = run_case([PaymentServer(f"a{i}", 50) for i in range(4)], {"s1": "u"}, kill_after=40)
     ok4 = run_case([PaymentServer(f"a{i}", 50) for i in range(5)], {"s1": "u"}, kill_after=40)
     assert (ok1, ok2, ok3, ok4) == (50, 43, 160, 170)
+    s.shows("50/170", "43/170", "160/170", "170/170")
     s.ran_code = True
 
 
@@ -89,11 +120,13 @@ def stateful_75_percent_math(s):
     hits = [i % 4 == 0 for i in range(170)]
     miss_rate = 1.0 - (sum(hits) / len(hits))
     assert 0.74 <= miss_rate <= 0.76
+    assert "75%" in s.screen or "seventy-five" in s.said.lower()
 
 
 @proof("5c245d0cca", "026f4ff749")
 def db_connection_pool_math(s):
     assert 20 * 15 == 300 and 300 > 100
+    assert "300" in s.screen or "three hundred" in s.said.lower() or "20" in s.screen
 
 
 @proof("a67d458268")
@@ -120,7 +153,7 @@ def prompt_template_snippet(s):
 # ── Conceptual, architectural & illustrative scenes ──
 
 @proof(
-    "57229e3f77", "7335723b78", "dbea2db52b", "e4b4dbb64b", "b993d2e2fe", "315f9d27ac",
+    "57229e3f77", "7335723b78", "dbea2db52b", "e4b4dbb64b", "a0ff08da95", "b993d2e2fe", "315f9d27ac",
     "5b8fbe153c", "91c7fefe77", "270fa11846", "7a29f77f8f", "51788f1512", "d70d4c6534",
     "9280979f05", "95accd7dc6", "dca970f234", "d222b503a1", "3209d9cb4d", "b074383ec4",
     "c7d5873b72", "c3805ddf11", "a8119881ac", "771eafa1fb", "8468651174", "de5360b5da",

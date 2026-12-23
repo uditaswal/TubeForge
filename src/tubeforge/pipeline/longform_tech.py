@@ -497,11 +497,14 @@ DEFAULT_BED_BELOW_VOICE_DB = 28.0  # -28 dB below voice so BGM stays subtle acro
 
 
 def mix_audio(voice48: np.ndarray, timeline: dict, spec: dict, root: Path, music_roots: list[Path], work: Path, *, ffmpeg: str = "ffmpeg") -> dict:
+    import math
     import soundfile as sf
 
     from tubeforge.media import mix
     bed, used = build_bed(spec, music_roots, len(voice48) / 48000, timeline["chapters"], ffmpeg=ffmpeg)
     bed_db = float(spec.get("bed_below_voice_db", DEFAULT_BED_BELOW_VOICE_DB))
+    if not math.isfinite(bed_db) or bed_db < 0:
+        raise ValueError(f"bed_below_voice_db must be finite and >= 0 (got {bed_db!r})")
     mixed = mix.narration_mix(voice48, 48000, bed, ffmpeg=ffmpeg, bed_below_voice_db=bed_db)
     out = mixed.mix.copy()
     stereo = out.ndim == 2

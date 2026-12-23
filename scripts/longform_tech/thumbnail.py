@@ -89,16 +89,34 @@ SERIES_THUMB_THEMES = {
         "decor": "radial-gradient(60% 70% at 75% 45%,rgba(251,191,36,.14),transparent 70%)",
         "svg": "<svg class='bg-art' viewBox='0 0 1280 720'><circle cx='1040' cy='460' r='150' fill='none' stroke='rgba(245,242,232,.16)' stroke-width='2' stroke-dasharray='10 8'/></svg>",
     },
+    "blueprint": {
+        "bg": "#0a1330", "tx": "#f1f5f9", "accent": "#38bdf8", "muted": "#94a3b8",
+        "card": "rgba(15,29,68,.92)", "border": "#2a4580",
+        "decor": "linear-gradient(to right,rgba(120,160,255,.12) 1px,transparent 1px),linear-gradient(to bottom,rgba(120,160,255,.12) 1px,transparent 1px)",
+        "svg": "<svg class='bg-art' viewBox='0 0 1280 720'><rect x='840' y='110' width='340' height='260' rx='18' fill='none' stroke='rgba(56,189,248,.32)' stroke-width='2.5'/></svg>",
+    },
+    "motion": {
+        "bg": "#060a16", "tx": "#eef2fb", "accent": "#2dd4bf", "muted": "#9ab0d4",
+        "card": "rgba(12,22,41,.92)", "border": "#2d4562",
+        "decor": "radial-gradient(60% 70% at 80% 30%,rgba(45,212,191,.18),transparent 68%)",
+        "svg": "<svg class='bg-art' viewBox='0 0 1280 720'><circle cx='1030' cy='250' r='140' fill='none' stroke='rgba(45,212,191,.28)' stroke-width='2.5'/></svg>",
+    },
 }
 
 
 def series_page(t: dict, theme: str = "constellations") -> str:
     """Theme-matched 1280x720 thumbnail so each series has a distinct visual identity on the channel grid."""
-    pal = SERIES_THUMB_THEMES.get(theme, SERIES_THUMB_THEMES["constellations"])
-    grid_sz = "background-size:48px 48px;" if theme == "editorial-paper" else ""
-    kicker = t.get("kicker", "")
-    badge = t.get("badge", "")
-    metric = t.get("metric", "")
+    import html as _html
+
+    if theme not in SERIES_THUMB_THEMES:
+        raise ValueError(f"Unknown series thumbnail theme {theme!r}; expected one of {sorted(SERIES_THUMB_THEMES)}")
+    pal = SERIES_THUMB_THEMES[theme]
+    grid_sz = "background-size:48px 48px;" if theme in {"editorial-paper", "blueprint"} else ""
+    kicker = _html.escape(str(t.get("kicker", "")))
+    line1 = _html.escape(str(t.get("line1", "")))
+    line2 = _html.escape(str(t.get("line2", "")))
+    badge = _html.escape(str(t.get("badge", "")))
+    metric = _html.escape(str(t.get("metric", "")))
     return f"""<!doctype html><meta charset=utf-8><style>
 @font-face{{font-family:Inter;src:url(Inter-Variable.ttf)}}
 html,body{{margin:0;width:1280px;height:720px;background:{pal['bg']};color:{pal['tx']};overflow:hidden;font-family:Inter}}
@@ -109,7 +127,7 @@ h1{{position:absolute;left:64px;top:118px;margin:0;max-width:880px;font:900 122p
 h1 em{{font-style:normal;color:{pal['accent']}}}
 .pill{{position:absolute;left:64px;bottom:56px;padding:18px 30px;border-radius:18px;background:{pal['card']};border:3px solid {pal['border']};font:800 32px DejaVu Sans Mono,monospace;color:{pal['tx']};z-index:2}}
 .metric{{position:absolute;right:64px;bottom:56px;padding:18px 30px;border-radius:18px;background:{pal['accent']};color:{pal['bg']};font:900 44px Inter;z-index:2}}
-</style>{pal['svg']}<div class="kicker">{kicker}</div><h1>{t['line1']}<br><em>{t['line2']}</em></h1>{f'<div class="pill">{badge}</div>' if badge else ''}{f'<div class="metric">{metric}</div>' if metric else ''}"""
+</style>{pal['svg']}<div class="kicker">{kicker}</div><h1>{line1}<br><em>{line2}</em></h1>{f'<div class="pill">{badge}</div>' if badge else ''}{f'<div class="metric">{metric}</div>' if metric else ''}"""
 
 
 def main() -> int:

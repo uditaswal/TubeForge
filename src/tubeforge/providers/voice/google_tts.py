@@ -322,11 +322,12 @@ class GoogleTtsClient:
     def synthesize_chirp(self, text: str, voice: str = CHIRP_VOICE, language_code: str = CHIRP_LANGUAGE, speaking_rate: float = 1.0,
                          lexicon: dict[str, tuple[str, str]] | None = None,
                          *, normalize_tech_abbreviations: bool = True) -> Synthesis:
-        """One Chirp 3 HD line. Same key, cache, cap and ledger as ``synthesize``; billed per character of ``text``.
+        """One Chirp 3 HD line. Same key, cache, cap and ledger as ``synthesize``; billed per character of the spoken text sent to Google.
 
         For English (``en-*``), common uppercase tech abbreviations (``AI`` -> ``A I``, ``DSA`` -> ``D S A``, etc.)
         are spaced automatically via ``speech_text.prepare_chirp_english`` so scripts and captions stay clean.
-        Pronunciations come from the lexicon (default ``config/pronunciations.json``), never from bracket notes in the text."""
+        Pronunciations come from the lexicon (default ``config/pronunciations.json``), never from bracket notes in the text;
+        phrases explicitly present in the lexicon are not spaced so custom pronunciations still match."""
         text = text.strip()
         if _BRACKETS.search(text):
             raise GoogleTtsError("Chirp 3 HD does not read bracket notes such as [whisper]; put the pronunciation in config/pronunciations.json instead.")
@@ -336,14 +337,14 @@ class GoogleTtsClient:
             raise GoogleTtsError("Voice name may use letters, digits, dots, dashes and underscores (up to 80 characters).")
         if not 0.5 <= float(speaking_rate) <= 2.0:
             raise GoogleTtsError("Speaking rate must be between 0.5 and 2.0.")
+        lexicon = load_lexicon() if lexicon is None else lexicon
         if normalize_tech_abbreviations and language_code.split("-")[0].casefold() == "en":
             from tubeforge.media.speech_text import prepare_chirp_english
-            spoken = prepare_chirp_english(text)
+            spoken = prepare_chirp_english(text, exclude=lexicon.keys())
         else:
             spoken = text
         self._check_text(spoken)
         rate = round(float(speaking_rate), 3)
-        lexicon = load_lexicon() if lexicon is None else lexicon
         applied = applicable_pronunciations(spoken, lexicon)
         if len(applied) > 1:
             raise GoogleTtsError(f"This line has {len(applied)} pronunciation entries ({', '.join(p for p, _, _ in applied)}); Chirp 3 HD takes one per "

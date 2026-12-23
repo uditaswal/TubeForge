@@ -120,20 +120,46 @@ CHIRP_TECH_ABBREVIATIONS: frozenset[str] = frozenset({
 _CHIRP_ABBR_RE = re.compile(
     r"\b(" + "|".join(sorted(CHIRP_TECH_ABBREVIATIONS, key=len, reverse=True)) + r")\b"
 )
+_URL_OR_PATH_RE = re.compile(
+    r"(?:https?://\S+|(?<![A-Za-z0-9])(?:\./|/)[\w./-]+|(?:[\w.-]+/){2,}[\w.-]+|(?:[\w.-]+/)+[\w.-]+\.[A-Za-z0-9]{1,8})"
+)
 
 
-def prepare_chirp_english(text: str, *, extra_abbreviations: Iterable[str] = ()) -> str:
+def prepare_chirp_english(
+    text: str,
+    *,
+    extra_abbreviations: Iterable[str] = (),
+    exclude: Iterable[str] = (),
+) -> str:
     """Space uppercase English tech abbreviations for Google Chirp 3 HD (e.g. ``AI`` -> ``A I``, ``DSA`` -> ``D S A``).
 
     Applied only to the text sent to Chirp so captions, SRT, and scripts keep standard spelling.
-    Case-sensitive and idempotent: lowercase words and already-spaced forms are left untouched.
+    Case-sensitive and idempotent: lowercase words, URLs, file paths, and already-spaced forms are left untouched.
+    ``extra_abbreviations`` accepts uppercase alphabetic tokens (e.g. ``"GRPC"``); non-matching entries are ignored.
+    ``exclude`` lets caller-supplied lexicon phrases bypass spacing so custom pronunciations still match.
     """
     if not text:
         return text
     extras = {item.strip() for item in extra_abbreviations if item and item.strip().isupper() and item.strip().isalpha()}
-    if extras:
-        combined = CHIRP_TECH_ABBREVIATIONS | extras
+    excluded = {item.strip() for item in exclude if item and item.strip()}
+    if extras or excluded:
+        combined = (CHIRP_TECH_ABBREVIATIONS | extras) - excluded
+        if not combined:
+            return text
         pattern = re.compile(r"\b(" + "|".join(sorted(combined, key=len, reverse=True)) + r")\b")
     else:
         pattern = _CHIRP_ABBR_RE
-    return pattern.sub(lambda match: " ".join(match.group(1)), text)
+
+    def _space_segment(seg: str) -> str:
+        return pattern.sub(lambda match: " ".join(match.group(1)), seg)
+
+    out: list[str] = []
+    pos = 0
+    for m in _URL_OR_PATH_RE.finditer(text):
+        if m.start() > pos:
+            out.append(_space_segment(text[pos:m.start()]))
+        out.append(m.group(0))
+        pos = m.end()
+    if pos < len(text):
+        out.append(_space_segment(text[pos:]))
+    return "".join(out)

@@ -16,7 +16,11 @@
   }
  ],
  "sfx_dir": "data/longform-tech/sfx",
- "art": {},
+ "art": {
+  "memory-pyramid": "Observatory-midnight isometric memory latency pyramid: CPU Registers & L1 Cache (gold) -> L2/L3 Cache -> Main RAM -> NVMe SSD (emerald)",
+  "cache-line-vs-pointers": "Split observatory-midnight technical diagram: top contiguous emerald 64B cache-line blocks streaming into CPU die; bottom scattered coral heap nodes with pointer chasing",
+  "gpu-hbm-bottleneck": "Observatory-midnight GPU memory architecture: tall cyan HBM3 stacks feeding through a narrow golden bottleneck bridge into golden Tensor Cores and tiny emerald on-chip SRAM"
+ },
  "description_extra": "Companion GitHub Repo (CartPulse Day 2 — Python cache-locality & AoS-vs-SoA benchmarks, 1-page cheat sheet, 2 buggy AI PR audits & interactive quiz):\nhttps://github.com/uditaswal/cartpulse-dsa/tree/main/day-02\n\nPractice Problems (LeetCode — getting the answer is the easy part; any AI agent can write it in 5 seconds. Use these to test your contiguous-memory and cache-locality intuition):\n• Product of Array Except Self (#238): https://leetcode.com/problems/product-of-array-except-self/\n• Rotate Image (#48): https://leetcode.com/problems/rotate-image/\n• Set Matrix Zeroes (#73): https://leetcode.com/problems/set-matrix-zeroes/\n• Move Zeroes (#283): https://leetcode.com/problems/move-zeroes/\n\nSound effects: operator-approved library. Fonts: Inter, Caveat and JetBrains Mono (SIL Open Font License). Narration: AI voice (Google Cloud Text-to-Speech, Chirp 3 HD). Diagrams, code panes and motion graphics are rendered programmatically in code. Chat screens are illustrative mocks, not real transcripts.",
  "thumbnail": {
   "style": "series",

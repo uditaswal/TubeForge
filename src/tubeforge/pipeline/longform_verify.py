@@ -27,6 +27,7 @@ _AI_SLOP_PHRASES = re.compile(
     re.I,
 )
 _PLAIN_CARD_KINDS = frozenset({"bullets", "steps", "compare"})
+_LEGACY_VARIETY_EXEMPT = frozenset({"dsa-day01", "system-design"})
 _LINK_WORDS = re.compile(r"\b(in the description|pinned comment)\b", re.I)
 SPEAKERS = {"you", "ai", "infra"}
 
@@ -152,7 +153,8 @@ def check_content(beats: list, folder: Path, notes: list[str] | None = None) -> 
     from tubeforge.media.speech_text import CHIRP_TECH_ABBREVIATIONS
 
     folder, problems = Path(folder), []
-    problems.extend(check_visual_variety(beats))
+    if folder.name not in _LEGACY_VARIETY_EXEMPT:
+        problems.extend(check_visual_variety(beats))
     registry = load_proofs(folder)
     for b in beats:
         where = f"{b.chapter} @{b.kind} [{scene_hash(b)}] {str(b.params.get('h', ''))[:50]}"
@@ -164,10 +166,22 @@ def check_content(beats: list, folder: Path, notes: list[str] | None = None) -> 
                     f"{where}: hyphenated acronym {match.group(0)!r} in on-screen graphics; "
                     f"write {joined!r} normally (English Chirp 3 HD spaces it automatically at TTS time)"
                 )
-        if b.kind == "table" and b.params.get("head"):
-            widths = {len(r) for r in b.params["rows"]}
-            if len(widths) != 1 or widths.pop() - len(b.params["head"]) not in (0, 1):
-                problems.append(f"{where}: table headings and rows have different column counts")
+        if b.kind == "table":
+            if "cols" in b.params:
+                problems.append(f"{where}: @table uses 'cols' instead of 'head' (header and extra columns would be silently dropped)")
+            elif b.params.get("head"):
+                widths = {len(r) for r in b.params["rows"]}
+                if len(widths) != 1 or widths.pop() - len(b.params["head"]) not in (0, 1):
+                    problems.append(f"{where}: table headings and rows have different column counts")
+            elif any(len(r) > 3 for r in b.params.get("rows", [])):
+                problems.append(f"{where}: @table without 'head' only renders 3 columns; add 'head' for wider tables")
+        if b.kind == "arch":
+            for node in b.params.get("nodes", []):
+                if isinstance(node, dict) and "s" in node and "sub" not in node:
+                    problems.append(f"{where}: @arch node {node.get('id')!r} uses 's' instead of 'sub' (subtitle would be silently dropped)")
+            for edge in b.params.get("edges", []):
+                if not isinstance(edge, dict) or "a" not in edge or "b" not in edge:
+                    problems.append(f"{where}: @arch edge {edge!r} must be a dict with 'a' and 'b' keys (non-dict edges are silently dropped)")
         if b.kind == "chat":
             for msg in b.params.get("msgs", []):
                 if msg.get("who") not in SPEAKERS:

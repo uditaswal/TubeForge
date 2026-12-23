@@ -290,7 +290,85 @@ def test_visual_variety_and_ai_slop_guardrail_and_series_thumbnails(tmp_path):
     assert check_visual_variety(rich_beats) == []
 
     # Distinct series thumbnails render for every new theme
-    for theme_name in ("constellations", "editorial-paper", "circuit-obsidian", "chalkboard-studio"):
+    for theme_name in ("constellations", "editorial-paper", "circuit-obsidian", "chalkboard-studio", "blueprint", "motion"):
         assert theme_name in SERIES_THUMB_THEMES
         html = series_page({"kicker": "DAY 2", "line1": "HASH MAPS", "line2": "AT SCALE", "badge": "CartPulse", "metric": "O(1)"}, theme=theme_name)
         assert SERIES_THUMB_THEMES[theme_name]["bg"] in html and "HASH MAPS" in html
+
+    # HTML escaping and missing line1/line2 safety + unknown theme rejection
+    escaped = series_page({"kicker": "A & B", "line1": "n < 100", "badge": "<script>x</script>"}, theme="editorial-paper")
+    assert "A &amp; B" in escaped and "n &lt; 100" in escaped and "<script>" not in escaped
+    with pytest.raises(ValueError, match="Unknown series thumbnail theme"):
+        series_page({"line1": "X"}, theme="nonexistent-theme")
+
+
+def test_table_and_arch_schema_guards_prevent_silent_drops(tmp_path):
+    from tubeforge.pipeline.longform_tech import Beat
+    from tubeforge.pipeline.longform_verify import check_content
+
+    bad_table_cols = Beat(
+        index=0, chapter="c01", chapter_title="T", kind="table",
+        params={"h": "T", "cols": ["A", "B", "C", "D"], "rows": [["1", "2", "3", "4"]]},
+        chunks=[("Table text.", 0.0)],
+    )
+    bad_table_wide = Beat(
+        index=1, chapter="c01", chapter_title="T", kind="table",
+        params={"h": "T", "rows": [["1", "2", "3", "4"]]},
+        chunks=[("Wide table text.", 0.0)],
+    )
+    bad_arch = Beat(
+        index=2, chapter="c02", chapter_title="A", kind="arch",
+        params={"h": "A", "nodes": [{"id": "n1", "t": "N", "s": "dropped"}], "edges": [["n1", "n2", "e"]]},
+        chunks=[("Arch text.", 0.0)],
+    )
+    issues = check_content([bad_table_cols, bad_table_wide, bad_arch], tmp_path)
+    assert any("uses 'cols' instead of 'head'" in m for m in issues)
+    assert any("without 'head' only renders 3 columns" in m for m in issues)
+    assert any("uses 's' instead of 'sub'" in m for m in issues)
+    assert any("must be a dict with 'a' and 'b' keys" in m for m in issues)
+
+
+def test_committed_course_scripts_pass_content_gate_and_legacy_exempt():
+    from tubeforge.pipeline.longform_tech import parse_script
+    from tubeforge.pipeline.longform_verify import check_content
+
+    repo = Path(__file__).resolve().parents[1]
+    for slug in ("dsa-day02", "sd-ep01"):
+        folder = repo / "config" / "longform-tech" / slug
+        beats = parse_script(folder / "script.lf")
+        assert check_content(beats, folder) == [], f"{slug} failed check_content"
+
+    # Legacy scripts must not fail visual-variety gate
+    for legacy in ("dsa-day01", "system-design"):
+        folder = repo / "config" / "longform-tech" / legacy
+        if (folder / "script.lf").is_file():
+            beats = parse_script(folder / "script.lf")
+            issues = check_content(beats, folder)
+            assert not any("visual variety:" in m for m in issues), f"legacy {legacy} hit visual variety gate"
+
+
+def test_mix_audio_validates_bed_below_voice_db(tmp_path, monkeypatch):
+    import numpy as np
+    from tubeforge.pipeline import longform_tech as lf
+
+    monkeypatch.setattr(lf, "build_bed", lambda *a, **kw: (np.zeros(4800, dtype=np.float32), []))
+    for bad_db in (-28.0, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="bed_below_voice_db"):
+            lf.mix_audio(np.zeros(4800, dtype=np.float32), {"chapters": [], "sfx": []},
+                         {"bed_below_voice_db": bad_db, "sfx_dir": "sfx"}, tmp_path, [], tmp_path)
+
+
+def test_plans_hub_discovers_system_design_series_and_kit_contrast_fixes():
+    from tubeforge.api.plans_hub import discover_plans
+
+    repo = Path(__file__).resolve().parents[1]
+    plans = discover_plans(repo)
+    sd = [p for p in plans if p["path"].endswith("system-design-ai-era-series-plan.md")]
+    assert len(sd) == 1 and sd[0]["category"] == "series"
+
+    kit = (repo / "src/tubeforge/rendering/tech/longform_kit.html").read_text(encoding="utf-8")
+    assert ".theme-editorial-paper table.gt td{color:var(--tx)}" in kit
+    assert ".theme-editorial-paper .chat-msg.you{" in kit
+    assert ".theme-editorial-paper .big{" in kit
+    assert "p.kind==='queueing'" in kit
+    assert "c.startsWith('theme-')" in kit

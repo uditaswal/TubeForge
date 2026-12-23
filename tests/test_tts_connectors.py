@@ -395,3 +395,54 @@ def test_tts_lines_serves_a_cached_elevenlabs_line_without_a_key(tmp_path):
     assert result.returncode == 0, result.stdout + result.stderr
     assert "from cache (no call)" in result.stdout
     assert json.loads((out / "line1.json").read_text(encoding="utf-8"))["voice"] == "Viraj - Energetic, Clear Narrator"
+
+
+def test_prepare_chirp_english_preserves_urls_paths_and_punctuation_edges():
+    from tubeforge.media.speech_text import prepare_chirp_english
+
+    # URLs and file paths must not be corrupted by spacing
+    assert prepare_chirp_english("See https://example.com/API/AI/ID?URL=1 for API docs") == (
+        "See https://example.com/API/AI/ID?URL=1 for A P I docs"
+    )
+    assert prepare_chirp_english("Open docs/API/SQL_GUIDE.md for SQL") == (
+        "Open docs/API/SQL_GUIDE.md for S Q L"
+    )
+    # Punctuation, possessives, hyphens, and underscores
+    assert prepare_chirp_english("AI's AI-powered HTTP/2 UTF-8 API_KEY") == (
+        "A I's A I-powered H T T P/2 U T F-8 API_KEY"
+    )
+    # Explicit exclude keeps custom lexicon terms intact
+    assert prepare_chirp_english("API and AI", exclude={"API"}) == "API and A I"
+
+
+def test_chirp_english_expansion_overflow_locale_lexicon_and_cache_sharing(tmp_path):
+    fake = Fake(google_ok)
+    client = g.GoogleTtsClient(tmp_path, api_key=lambda: GOOGLE_KEY, transport=fake, clock=lambda: NOW, cap=lambda: 50_000)
+
+    # Expansion pushing past MAX_TEXT_CHARS must fail BEFORE transport or ledger write
+    with pytest.raises(g.GoogleTtsError, match="characters"):
+        client.synthesize_chirp("AI " * 1700, voice="en-US-Chirp3-HD-Charon", language_code="en-US", lexicon={})
+    assert fake.calls == []
+    assert client.ledger.month_total(NOW) == 0
+
+    # en-GB and en-IN normalize; fr-FR does not
+    client.synthesize_chirp("AI uses SQL", voice="en-GB-Chirp3-HD-Charon", language_code="en-GB", lexicon={})
+    client.synthesize_chirp("AI uses SQL", voice="en-IN-Chirp3-HD-Charon", language_code="en-IN", lexicon={})
+    client.synthesize_chirp("AI uses SQL", voice="fr-FR-Chirp3-HD-Charon", language_code="fr-FR", lexicon={})
+    sent = [json.loads(c["body"])["input"]["text"] for c in fake.calls]
+    assert sent == ["A I uses S Q L", "A I uses S Q L", "AI uses SQL"]
+
+    # Lexicon entry for "API" is excluded from spacing so custom_pronunciations still matches
+    client.synthesize_chirp("Call API with AI", voice="en-US-Chirp3-HD-Charon", language_code="en-US",
+                            lexicon={"API": ("ay-pee-eye", "ipa")})
+    body = json.loads(fake.calls[-1]["body"])["input"]
+    assert body["text"] == "Call API with A I"
+    assert body["custom_pronunciations"]["phrase"] == "API"
+
+    # Cache sharing between "AI" (normalize=True) and "A I" (normalize=False)
+    calls_before = len(fake.calls)
+    first = client.synthesize_chirp("AI", voice="en-US-Chirp3-HD-Charon", language_code="en-US", lexicon={})
+    second = client.synthesize_chirp("A I", voice="en-US-Chirp3-HD-Charon", language_code="en-US", lexicon={},
+                                     normalize_tech_abbreviations=False)
+    assert len(fake.calls) == calls_before + 1
+    assert first.cached is False and second.cached is True and second.wav == first.wav
