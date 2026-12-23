@@ -1,0 +1,30 @@
+{
+ "slug": "dsa-day02-cache",
+ "title": "Two O(n) Loops, 2.4x Slower & 24x More RAM — Why Big-O Lies (DSA Day 2)",
+ "source": {
+  "title": "ProtoTech long-form: DSA for the AI Era — Day 2: Memory Hierarchy, CPU Caches & Why Big-O Lies",
+  "channel": "ProtoTech",
+  "evidence": "cartpulse-dsa/day-02/bench.py real host run: 2000x2000 row-major 190.3 ms vs col-major 463.2 ms (2.4x); 500k list[dict] 42.9 ms / 91.7 MB vs array('q') 14.1 ms / 3.8 MB (3.1x faster, 24x less RAM)"
+ },
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "lines": [
+  "Two Python functions both have the exact same Big-O of n. So why is one two point four times slower and burning twenty-four times more RAM?",
+  "Because Big-O pretends all memory is equal. On real hardware, L1 cache takes one nanosecond, while Main RAM takes one hundred nanoseconds. A hundred-times cliff.",
+  "When you scan a two-thousand-by-two-thousand matrix row by row, every sixty-four-byte cache line hands you eight elements in a row. One hundred ninety milliseconds.",
+  "Swap those two loop lines to column-major and your CPU jumps across two thousand lists, breaking the hardware prefetcher. Four hundred sixty-three milliseconds.",
+  "Same trap with five hundred thousand prices: a list of dicts burns ninety-two megabytes of RAM; a contiguous array uses just three point eight megabytes. Twenty-four times smaller.",
+  "And modern AI GPUs hit this exact same memory wall during LLM decode. Watch Day Two of DSA for the AI Era, and run the CartPulse benchmark on GitHub."
+ ],
+ "scenes": "scenes.html",
+ "thumb": "thumb.html",
+ "music": {
+  "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3",
+  "licence": "Pixabay Content License (PoorArtistt), tier 1 in docs/music-library.md"
+ },
+ "art": {},
+ "description": "Two O(n) Python functions touch the exact same data — yet one runs 2.4x slower and another burns 24x more RAM.\n\nWatch the full Day 2 video on this channel: DSA for the AI Era — Day 2: Memory Hierarchy, CPU Caches & Why Big-O Lies.\n\nCompanion GitHub Repo (CartPulse Day 2 Python benchmark, 1-page cheat sheet, 2 buggy AI PR audits & quiz):\nhttps://github.com/uditaswal/cartpulse-dsa/tree/main/day-02\n\nPractice on LeetCode (getting the answer is the easy part — test your cache-locality intuition):\n• Product of Array Except Self (#238): https://leetcode.com/problems/product-of-array-except-self/\n• Rotate Image (#48): https://leetcode.com/problems/rotate-image/\n\nSynthetic narration: Google Cloud Text-to-Speech, Chirp 3 HD. Music: Pixabay (PoorArtistt), Pixabay Content License.\n\n#DSA #CPUCache #AIEngineering #Python #ComputerArchitecture #Shorts\n",
+ "thumbnail_alt": "WHY BIG-O LIES",
+ "brand": "ProtoTech",
+ "topic": "DSA · Day 2"
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "path": "data/longform-tech/dsa-day02/final.mp4",
+    "title": "The First Complete DSA Course for the AI Era — Day 2: Memory Hierarchy, CPU Caches & Why Big-O Lies",
+    "language": "en",
+    "description_file": "data/longform-tech/dsa-day02/description.txt",
+    "cover_file": "data/longform-tech/dsa-day02/thumbnail.png",
+    "timeline_file": "data/longform-tech/dsa-day02/timeline.json",
+    "notes": "Full 30m 47s (55,409 frames, 1080p30) first-principles DSA Day 2 episode on constellations theme (evolving Orion -> Ursa Major -> Cassiopeia -> Cygnus -> Lyra), -28 dB BGM (-14.72 LUFS, TP -2.14), 3 custom illustrations, real CartPulse Day 2 benchmarks (190.3 ms vs 463.2 ms; 91.7 MB vs 3.8 MB), quizzes.json, and companion repo https://github.com/uditaswal/cartpulse-dsa/tree/main/day-02."
+  }
+]
