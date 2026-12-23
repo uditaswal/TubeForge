@@ -16,6 +16,7 @@ reviewed Devanagari text, so rewriting it would break them.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 import re
 import unicodedata
 
@@ -98,3 +99,67 @@ def chunks(text: str, limit: int = DEFAULT_CHUNK_CHARS, *, minimum: int = MIN_CH
     if len(merged) > 1 and len(merged[-1]) < minimum and len(merged[-2]) + 1 + len(merged[-1]) <= limit:
         merged[-2:] = [merged[-2] + " " + merged[-1]]
     return merged
+
+
+# Operator-approved English Google Chirp 3 HD letter-by-letter tech abbreviations (23 Dec 2026).
+# Strictly uppercase standalone tokens; excludes acronyms pronounced as words (RAM, JSON, YAML, REST, RAG, DOM, CRUD, CORS, FIFO, LIFO, ACID).
+CHIRP_TECH_ABBREVIATIONS: frozenset[str] = frozenset({
+    # AI / ML & CS fundamentals
+    "AI", "ML", "DL", "LLM", "NLP", "RL", "GPU", "CPU", "TPU", "NPU",
+    "DSA", "DFS", "BFS", "DP", "BST", "DAG", "LRU", "LFU", "KV",
+    # Web, APIs & networking
+    "API", "HTTP", "HTTPS", "HTML", "CSS", "URL", "URI", "DNS", "IP",
+    "TCP", "UDP", "TLS", "SSL", "SSH", "FTP", "VPN", "CDN", "RPC", "JWT",
+    # Data, storage & systems
+    "SQL", "DB", "ORM", "ETL", "CSV", "XML", "UUID", "ID",
+    "OS", "VM", "SSD", "HDD", "IO", "GC", "TTL", "QPS", "RPS", "TPS", "SLA", "SLO", "SLI",
+    # Engineering & cloud workflow
+    "CLI", "SDK", "IDE", "UI", "UX", "CI", "CD", "PR", "QA", "SRE", "IAM",
+    "AWS", "GCP", "VPC", "EOF", "UTF",
+})
+_CHIRP_ABBR_RE = re.compile(
+    r"\b(" + "|".join(sorted(CHIRP_TECH_ABBREVIATIONS, key=len, reverse=True)) + r")\b"
+)
+_URL_OR_PATH_RE = re.compile(
+    r"(?:https?://\S+|(?<![A-Za-z0-9])(?:\./|/)[\w./-]+|(?:[\w.-]+/){2,}[\w.-]+|(?:[\w.-]+/)+[\w.-]+\.[A-Za-z0-9]{1,8})"
+)
+
+
+def prepare_chirp_english(
+    text: str,
+    *,
+    extra_abbreviations: Iterable[str] = (),
+    exclude: Iterable[str] = (),
+) -> str:
+    """Space uppercase English tech abbreviations for Google Chirp 3 HD (e.g. ``AI`` -> ``A I``, ``DSA`` -> ``D S A``).
+
+    Applied only to the text sent to Chirp so captions, SRT, and scripts keep standard spelling.
+    Case-sensitive and idempotent: lowercase words, URLs, file paths, and already-spaced forms are left untouched.
+    ``extra_abbreviations`` accepts uppercase alphabetic tokens (e.g. ``"GRPC"``); non-matching entries are ignored.
+    ``exclude`` lets caller-supplied lexicon phrases bypass spacing so custom pronunciations still match.
+    """
+    if not text:
+        return text
+    extras = {item.strip() for item in extra_abbreviations if item and item.strip().isupper() and item.strip().isalpha()}
+    excluded = {item.strip() for item in exclude if item and item.strip()}
+    if extras or excluded:
+        combined = (CHIRP_TECH_ABBREVIATIONS | extras) - excluded
+        if not combined:
+            return text
+        pattern = re.compile(r"\b(" + "|".join(sorted(combined, key=len, reverse=True)) + r")\b")
+    else:
+        pattern = _CHIRP_ABBR_RE
+
+    def _space_segment(seg: str) -> str:
+        return pattern.sub(lambda match: " ".join(match.group(1)), seg)
+
+    out: list[str] = []
+    pos = 0
+    for m in _URL_OR_PATH_RE.finditer(text):
+        if m.start() > pos:
+            out.append(_space_segment(text[pos:m.start()]))
+        out.append(m.group(0))
+        pos = m.end()
+    if pos < len(text):
+        out.append(_space_segment(text[pos:]))
+    return "".join(out)

@@ -53,6 +53,8 @@ jobs:
           python-version: "3.12"
       - name: pip-audit (runtime + optional extras)
         run: |
-          pip install pip-audit
+          pip install --upgrade pip pip-audit
           pip install -e ".[dev,reference-renderer]"
-          pip-audit --skip-editable --progress-spinner off
+          # CVE-2026-137940: Pillow 13.0.0 ImageMath INT32_MIN%-1 SIGFPE; no upstream fix yet;
+          # TubeForge does not use PIL.ImageMath. Remove once Pillow >13.0.0 releases.
+          pip-audit --skip-editable --progress-spinner off --ignore-vuln CVE-2026-137940

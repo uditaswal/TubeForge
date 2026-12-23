@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI WROTE O(n^2)</title>
+<style>
+@font-face{font-family:Inter;src:url(Inter-Variable.ttf);font-weight:100 900}
+*{box-sizing:border-box;margin:0}
+:root{--bg:#040714;--gold:#f5c96b;--red:#ff5d73;--grn:#4ade80}
+html,body{width:1080px;height:1920px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#162452,var(--bg) 72%);color:#fff;font-family:Inter,system-ui,sans-serif;position:relative}
+html:has(.land),body.land{width:1280px;height:720px}
+.kicker{position:absolute;top:160px;left:64px;right:64px;text-align:center;color:var(--gold);font:800 36px 'DejaVu Sans Mono',monospace;letter-spacing:.18em}
+h1{position:absolute;top:240px;left:64px;right:64px;text-align:center;font-size:158px;font-weight:900;line-height:.95;letter-spacing:-.045em;text-shadow:0 8px 30px #000}
+h1 span{display:block;color:var(--red)}
+.box{position:absolute;left:96px;right:96px;top:680px;padding:56px;border-radius:36px;background:rgba(12,20,44,.92);border:3px solid #2e457d;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+.row{display:flex;justify-content:space-between;align-items:baseline;margin:28px 0}
+.lbl{font:800 44px 'DejaVu Sans Mono',monospace;color:#b8c8e8}
+.val-bad{font:900 96px Inter;color:var(--red)}
+.val-good{font:900 96px Inter;color:var(--grn)}
+.speed{margin-top:34px;text-align:center;font:900 84px Inter;color:var(--gold)}
+.brand{position:absolute;left:70px;bottom:200px;color:var(--gold);font:700 36px 'DejaVu Sans Mono',monospace;letter-spacing:.15em}
+.land .kicker{top:56px;left:64px;text-align:left;font-size:28px}
+.land h1{top:116px;left:64px;right:auto;width:580px;text-align:left;font-size:108px}
+.land .box{left:670px;right:64px;top:96px;padding:38px}
+.land .lbl{font-size:30px}
+.land .val-bad,.land .val-good{font-size:66px}
+.land .speed{font-size:56px;margin-top:18px}
+.land .brand{left:64px;bottom:48px;font-size:26px}
+</style>
+</head>
+<body>
+<p class="kicker">DSA FOR THE AI ERA · DAY 1</p>
+<h1>AI WROTE <span>O(n²)</span></h1>
+<div class="box">
+  <div class="row"><span class="lbl">Nested loop</span><span class="val-bad">3.6 s</span></div>
+  <div class="row"><span class="lbl">Hash Set</span><span class="val-good">2.2 ms</span></div>
+  <div class="speed">1,651× FASTER</div>
+</div>
+<p class="brand">PROTOTECH · CARTPULSE</p>
+<script>if (location.hash === '#land') document.body.classList.add('land');</script>
+</body>
+</html>

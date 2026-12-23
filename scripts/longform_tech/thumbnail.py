@@ -64,6 +64,72 @@ h1 em{{font-style:normal;color:#FF2D20}}
 <div class="tos">{tos}</div>{f'<div class="stamp">{t["stamp"]}</div>' if t.get("stamp") else ''}<div class="tag">PROTOTECH</div>"""
 
 
+SERIES_THUMB_THEMES = {
+    "constellations": {
+        "bg": "#040714", "tx": "#f8fafc", "accent": "#f5c96b", "muted": "#9ab0d4",
+        "card": "rgba(14,22,46,.88)", "border": "#2d4375",
+        "decor": "radial-gradient(60% 70% at 78% 35%,rgba(245,201,107,.20),transparent 68%),radial-gradient(50% 60% at 20% 80%,rgba(88,48,148,.24),transparent 70%)",
+        "svg": "<svg class='bg-art' viewBox='0 0 1280 720'><g stroke='rgba(245,201,107,.35)' stroke-width='2' fill='none'><polyline points='760,110 920,140 840,290 980,340 1140,260 1190,460 950,510 840,290'/></g><g fill='#fff7e0'><circle cx='760' cy='110' r='6'/><circle cx='920' cy='140' r='5'/><circle cx='840' cy='290' r='7'/><circle cx='980' cy='340' r='6'/><circle cx='1140' cy='260' r='5'/><circle cx='1190' cy='460' r='6'/><circle cx='950' cy='510' r='5'/></g></svg>",
+    },
+    "editorial-paper": {
+        "bg": "#f5efe4", "tx": "#18181b", "accent": "#c2410c", "muted": "#57534e",
+        "card": "#fffdf8", "border": "#d6cbb8",
+        "decor": "linear-gradient(to right,rgba(120,104,80,.10) 1px,transparent 1px),linear-gradient(to bottom,rgba(120,104,80,.10) 1px,transparent 1px)",
+        "svg": "<svg class='bg-art' viewBox='0 0 1280 720'><circle cx='1060' cy='210' r='160' fill='none' stroke='rgba(194,65,12,.22)' stroke-width='2'/><line x1='860' y1='210' x2='1240' y2='210' stroke='rgba(24,24,27,.12)' stroke-width='1.5'/><line x1='1060' y1='20' x2='1060' y2='400' stroke='rgba(24,24,27,.12)' stroke-width='1.5'/></svg>",
+    },
+    "circuit-obsidian": {
+        "bg": "#090c0e", "tx": "#ecf4f1", "accent": "#10b981", "muted": "#8ea6a0",
+        "card": "rgba(16,22,26,.92)", "border": "#24353d",
+        "decor": "radial-gradient(55% 65% at 80% 50%,rgba(16,185,129,.18),transparent 70%)",
+        "svg": "<svg class='bg-art' viewBox='0 0 1280 720'><g stroke='rgba(16,185,129,.32)' stroke-width='3' fill='none'><polyline points='720,130 980,130 1050,200 1240,200'/><polyline points='780,580 1020,580 1090,510 1240,510'/></g><circle cx='980' cy='130' r='7' fill='#34d399'/><circle cx='1090' cy='510' r='7' fill='#fbbf24'/></svg>",
+    },
+    "chalkboard-studio": {
+        "bg": "#0f241d", "tx": "#f5f2e8", "accent": "#fbbf24", "muted": "#a7c4b8",
+        "card": "rgba(18,43,35,.92)", "border": "#2e5d4d",
+        "decor": "radial-gradient(60% 70% at 75% 45%,rgba(251,191,36,.14),transparent 70%)",
+        "svg": "<svg class='bg-art' viewBox='0 0 1280 720'><circle cx='1040' cy='460' r='150' fill='none' stroke='rgba(245,242,232,.16)' stroke-width='2' stroke-dasharray='10 8'/></svg>",
+    },
+    "blueprint": {
+        "bg": "#0a1330", "tx": "#f1f5f9", "accent": "#38bdf8", "muted": "#94a3b8",
+        "card": "rgba(15,29,68,.92)", "border": "#2a4580",
+        "decor": "linear-gradient(to right,rgba(120,160,255,.12) 1px,transparent 1px),linear-gradient(to bottom,rgba(120,160,255,.12) 1px,transparent 1px)",
+        "svg": "<svg class='bg-art' viewBox='0 0 1280 720'><rect x='840' y='110' width='340' height='260' rx='18' fill='none' stroke='rgba(56,189,248,.32)' stroke-width='2.5'/></svg>",
+    },
+    "motion": {
+        "bg": "#060a16", "tx": "#eef2fb", "accent": "#2dd4bf", "muted": "#9ab0d4",
+        "card": "rgba(12,22,41,.92)", "border": "#2d4562",
+        "decor": "radial-gradient(60% 70% at 80% 30%,rgba(45,212,191,.18),transparent 68%)",
+        "svg": "<svg class='bg-art' viewBox='0 0 1280 720'><circle cx='1030' cy='250' r='140' fill='none' stroke='rgba(45,212,191,.28)' stroke-width='2.5'/></svg>",
+    },
+}
+
+
+def series_page(t: dict, theme: str = "constellations") -> str:
+    """Theme-matched 1280x720 thumbnail so each series has a distinct visual identity on the channel grid."""
+    import html as _html
+
+    if theme not in SERIES_THUMB_THEMES:
+        raise ValueError(f"Unknown series thumbnail theme {theme!r}; expected one of {sorted(SERIES_THUMB_THEMES)}")
+    pal = SERIES_THUMB_THEMES[theme]
+    grid_sz = "background-size:48px 48px;" if theme in {"editorial-paper", "blueprint"} else ""
+    kicker = _html.escape(str(t.get("kicker", "")))
+    line1 = _html.escape(str(t.get("line1", "")))
+    line2 = _html.escape(str(t.get("line2", "")))
+    badge = _html.escape(str(t.get("badge", "")))
+    metric = _html.escape(str(t.get("metric", "")))
+    return f"""<!doctype html><meta charset=utf-8><style>
+@font-face{{font-family:Inter;src:url(Inter-Variable.ttf)}}
+html,body{{margin:0;width:1280px;height:720px;background:{pal['bg']};color:{pal['tx']};overflow:hidden;font-family:Inter}}
+body:before{{content:'';position:absolute;inset:0;background-image:{pal['decor']};{grid_sz}pointer-events:none}}
+.bg-art{{position:absolute;inset:0;width:1280px;height:720px;pointer-events:none}}
+.kicker{{position:absolute;left:64px;top:54px;font:800 28px DejaVu Sans Mono,monospace;letter-spacing:.18em;color:{pal['accent']};text-transform:uppercase;z-index:2}}
+h1{{position:absolute;left:64px;top:118px;margin:0;max-width:880px;font:900 122px/0.96 Inter;letter-spacing:-.025em;z-index:2}}
+h1 em{{font-style:normal;color:{pal['accent']}}}
+.pill{{position:absolute;left:64px;bottom:56px;padding:18px 30px;border-radius:18px;background:{pal['card']};border:3px solid {pal['border']};font:800 32px DejaVu Sans Mono,monospace;color:{pal['tx']};z-index:2}}
+.metric{{position:absolute;right:64px;bottom:56px;padding:18px 30px;border-radius:18px;background:{pal['accent']};color:{pal['bg']};font:900 44px Inter;z-index:2}}
+</style>{pal['svg']}<div class="kicker">{kicker}</div><h1>{line1}<br><em>{line2}</em></h1>{f'<div class="pill">{badge}</div>' if badge else ''}{f'<div class="metric">{metric}</div>' if metric else ''}"""
+
+
 def main() -> int:
     folder, out = Path(sys.argv[1]), Path(sys.argv[2])
     spec = json.loads((folder / "spec.json").read_text(encoding="utf-8"))
@@ -71,9 +137,14 @@ def main() -> int:
         work = Path(tmp)
         shutil.copy(frames.FONT, work / "Inter-Variable.ttf")
         t = spec["thumbnail"]
-        if t.get("to"):
+        if t.get("style") == "series":
+            html_out = series_page(t, theme=spec.get("theme", "constellations"))
+        elif t.get("to"):
             shutil.copytree(ROOT / "assets" / "longform-tech" / "logos", work / "logos")
-        (work / "thumb.html").write_text(logo_page(t) if t.get("to") else page(t), encoding="utf-8")
+            html_out = logo_page(t)
+        else:
+            html_out = page(t)
+        (work / "thumb.html").write_text(html_out, encoding="utf-8")
         with sync_playwright() as p:
             exe = shutil.which("chromium") or shutil.which("chromium-browser") or shutil.which("google-chrome")
             browser = p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()

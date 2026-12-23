@@ -20,6 +20,14 @@ _FIGURE = re.compile(
     r"twenty (ten|seventeen|twenty[- ]?\w*)|minutes?|hours?|pods?|trillion|million|thousands?)\b", re.I)
 _PROMISE = re.compile(r"\b(only one|never charg\w+|never double|cannot be booked|does not take (us|you) down|so one can fail)\b", re.I)
 _PLACEHOLDER = re.compile(r"\b[A-Z][A-Z_]{3,}_(TO_ADD|HERE|TBD)\b|\bTODO\b|\bTBD\b|\bFIXME\b|example\.com")
+_HYPHENATED_ACRONYM = re.compile(r"\b(?:[A-Z]-){1,5}[A-Z]\b")
+_AI_SLOP_PHRASES = re.compile(
+    r"\b(in today'?s fast[- ]paced world|let'?s dive (right )?in|game[- ]changer|without further ado|"
+    r"buckle up|in this video,? we will explore|unlock the power of)\b",
+    re.I,
+)
+_PLAIN_CARD_KINDS = frozenset({"bullets", "steps", "compare"})
+_LEGACY_VARIETY_EXEMPT = frozenset({"dsa-day01", "system-design"})
 _LINK_WORDS = re.compile(r"\b(in the description|pinned comment)\b", re.I)
 SPEAKERS = {"you", "ai", "infra"}
 
@@ -115,16 +123,65 @@ def load_proofs(folder: Path) -> dict:
     return registry
 
 
+def check_visual_variety(beats: list, *, max_plain_share: float = 0.35, min_distinct_kinds: int = 4) -> list[str]:
+    """Guard against cookie-cutter bullet slideshows and generic AI-slop phrasing (YPP originality hygiene)."""
+    problems: list[str] = []
+    for b in beats:
+        hit = _AI_SLOP_PHRASES.search(b.text)
+        if hit:
+            problems.append(f"{b.chapter} @{b.kind}: generic AI-cliché phrase {hit.group(0)!r} in narration; rewrite in concrete engineering prose")
+    if len(beats) < 8:
+        return problems
+    plain_count = sum(1 for b in beats if b.kind in _PLAIN_CARD_KINDS)
+    share = plain_count / len(beats)
+    if share > max_plain_share:
+        problems.append(
+            f"visual variety: {plain_count}/{len(beats)} scenes ({share:.0%}) are plain text cards ({', '.join(sorted(_PLAIN_CARD_KINDS))}); "
+            f"keep <= {max_plain_share:.0%} by mixing @arch, @code/@langs, @bench/@bars/@table, @term, or @chat"
+        )
+    distinct = {b.kind for b in beats}
+    if len(distinct) < min_distinct_kinds:
+        problems.append(
+            f"visual variety: only {len(distinct)} distinct scene kinds ({sorted(distinct)}); "
+            f"use at least {min_distinct_kinds} distinct kinds to avoid repetitive slideshow pacing"
+        )
+    return problems
+
+
 def check_content(beats: list, folder: Path, notes: list[str] | None = None) -> list[str]:
     """Facts, code and structure. Blocks voice (paid) and the frame render."""
+    from tubeforge.media.speech_text import CHIRP_TECH_ABBREVIATIONS
+
     folder, problems = Path(folder), []
+    if folder.name not in _LEGACY_VARIETY_EXEMPT:
+        problems.extend(check_visual_variety(beats))
     registry = load_proofs(folder)
     for b in beats:
         where = f"{b.chapter} @{b.kind} [{scene_hash(b)}] {str(b.params.get('h', ''))[:50]}"
-        if b.kind == "table" and b.params.get("head"):
-            widths = {len(r) for r in b.params["rows"]}
-            if len(widths) != 1 or widths.pop() - len(b.params["head"]) not in (0, 1):
-                problems.append(f"{where}: table headings and rows have different column counts")
+        screen_text = " ".join(_words(_content(b.params)))
+        for match in _HYPHENATED_ACRONYM.finditer(screen_text):
+            joined = match.group(0).replace("-", "")
+            if joined in CHIRP_TECH_ABBREVIATIONS:
+                problems.append(
+                    f"{where}: hyphenated acronym {match.group(0)!r} in on-screen graphics; "
+                    f"write {joined!r} normally (English Chirp 3 HD spaces it automatically at TTS time)"
+                )
+        if b.kind == "table":
+            if "cols" in b.params:
+                problems.append(f"{where}: @table uses 'cols' instead of 'head' (header and extra columns would be silently dropped)")
+            elif b.params.get("head"):
+                widths = {len(r) for r in b.params["rows"]}
+                if len(widths) != 1 or widths.pop() - len(b.params["head"]) not in (0, 1):
+                    problems.append(f"{where}: table headings and rows have different column counts")
+            elif any(len(r) > 3 for r in b.params.get("rows", [])):
+                problems.append(f"{where}: @table without 'head' only renders 3 columns; add 'head' for wider tables")
+        if b.kind == "arch":
+            for node in b.params.get("nodes", []):
+                if isinstance(node, dict) and "s" in node and "sub" not in node:
+                    problems.append(f"{where}: @arch node {node.get('id')!r} uses 's' instead of 'sub' (subtitle would be silently dropped)")
+            for edge in b.params.get("edges", []):
+                if not isinstance(edge, dict) or "a" not in edge or "b" not in edge:
+                    problems.append(f"{where}: @arch edge {edge!r} must be a dict with 'a' and 'b' keys (non-dict edges are silently dropped)")
         if b.kind == "chat":
             for msg in b.params.get("msgs", []):
                 if msg.get("who") not in SPEAKERS:
