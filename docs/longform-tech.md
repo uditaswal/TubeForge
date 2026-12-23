@@ -198,5 +198,25 @@ edit makes the proof stale; the failure message prints the new hash. Rules:
 audio faults. So before a video is reported as ready, also read the narration once against each scene trying to disprove it, listen
 to the voice where figures are spoken, and say what was not checked. The legacy projects have no proofs and must not be described as gate-verified until those proofs are added and checked.
 
-## Fixing a mispronounced word (14 Dec 2026)
-Chirp rejects `custom_pronunciations`, so change the spelling. Operator-approved: AI → "A I". On a finished video run `scripts/longform_tech/respell.py` (re-voices only chunks containing the word, stretches each to the old length, keeps the picture; `--borrow-chunk` splices a good take when a sentence-initial word keeps failing), then `make.py --stages audio,mux`. Originals are kept as `voice.before-<word>.wav` / `final.before-<word>.mp4`. For new scripts write the approved spelling in the script text.
+## Fixing a mispronounced word (14 Dec 2026; automated 23 Dec 2026)
+Chirp rejects `custom_pronunciations`, so change the spelling. Operator-approved: AI → "A I". English Chirp 3 HD (`GoogleTtsClient.synthesize_chirp(..., language_code="en-*")`) now automatically spaces common uppercase tech abbreviations (`AI` → `A I`, `DSA` → `D S A`, `API` → `A P I`, `CPU`, `GPU`, `LLM`, `SQL`, `CI`/`CD`, etc.) via `tubeforge.media.speech_text.prepare_chirp_english()` at TTS time so scripts, captions, and SRT stay clean. On an already-rendered video run `scripts/longform_tech/respell.py` (re-voices only chunks containing the word, stretches each to the old length, keeps the picture; `--borrow-chunk` splices a good take when a sentence-initial word keeps failing), then `make.py --stages audio,mux`. Originals are kept as `voice.before-<word>.wav` / `final.before-<word>.mp4`.
+
+## Series themes, thumbnails & anti-demonetization standard (23 Dec 2026)
+To avoid "Inauthentic / Repetitious Content" flags on YouTube and give each series its own visual identity:
+
+| Series / Video Type | Visual Theme (`spec.json "theme"`) | Thumbnail Style | Companion GitHub Repo |
+| --- | --- | --- | --- |
+| **Daily DSA for the AI Era** (`docs/dsa-ai-era-series-plan.md`) | `constellations` (12 stars morphing Orion → Ursa Major → Cassiopeia → Cygnus → Lyra) | `style: "series"` (observatory dark + gold stars) | `cartpulse-dsa` (**CartPulse** — e-commerce engine) |
+| **System Design for the AI Era** (`docs/system-design-ai-era-series-plan.md`) | `editorial-paper` (architecture deep dives) & `circuit-obsidian` (infra / internals) | `style: "series"` (warm daylight monograph or obsidian PCB) | `pulsepay-sysdesign` (**PulsePay** — distributed payments + AI fraud platform) |
+| **Standalone tech deep dives** | `chalkboard-studio`, `blueprint`, or `motion` | Theme-matched `style: "series"` or custom diagram | Video-specific runnable examples |
+
+Enforced automatically in `longform_verify.check_content()`:
+1. **Visual variety:** Plain text cards (`@bullets`, `@steps`, `@compare`) must stay ≤ 35% of scenes and full videos (≥ 8 beats) must use at least 4 distinct scene kinds (`@curve`, `@array`, `@route`, `@arch`, `@code`/`@langs`, `@bench`/`@bars`/`@table`, `@term`, `@chat`, `@image`). Legacy scripts (`dsa-day01`, `system-design`) are exempt.
+2. **Schema integrity:** `@table` must use `head` (not `cols`) when rendering >3 columns or column headers, and `@arch` nodes/edges must use `sub` and `{a, b}` dicts so data is never silently dropped.
+3. **No cliché AI-slop phrasing** (`"in today's fast-paced world"`, `"let's dive in"`, `"game-changer"`, `"buckle up"`, etc.).
+4. **No hyphenated tech acronyms in graphics** (`D-S-A`, `A-I`, `K-V` are rejected; write `DSA`, `AI`, `KV` normally).
+5. **Runnable proof gate:** Every code/table/benchmark scene executes real code in `proofs.py` (self-contained so clean checkouts pass without external repo mounts).
+
+Editorial & audio production standards (verified during render/review):
+- **Episode length & first-principles depth:** Full course episodes target **30–60 minutes** (~4,500–8,000 spoken words). Explain every term from first principles with an analogy, an animated visualizer (`@curve`, `@array`, `@route`) or custom illustration (`@image`), and runnable code.
+- **Subtle BGM volume:** Long-form narration bed defaults to **`-28 dB` below voice** (`DEFAULT_BED_BELOW_VOICE_DB = 28.0`, validated finite `>= 0`, configurable via `spec.json "bed_below_voice_db"`) so music never competes with speech over 30–60 minutes.

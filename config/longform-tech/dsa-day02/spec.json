@@ -1,0 +1,79 @@
+{
+ "slug": "dsa-day02-memory-caches",
+ "title": "The First Complete DSA Course for the AI Era — Day 2: Memory Hierarchy, CPU Caches & Why Big-O Lies",
+ "brand": "ProtoTech",
+ "topic": "DSA · Day 2 · Memory Hierarchy & CPU Caches",
+ "theme": "constellations",
+ "script": "script.lf",
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "speaking_rate": 0.95,
+ "music": [
+  {
+   "file": "snoozy-beats-city-lights.mp3",
+   "licence": "CC BY 3.0 (operator-supplied, Audio Library listing)",
+   "credit": "Music: city lights by Snoozy Beats  https://soundcloud.com/snoozybeats\nLicense: Creative Commons — Attribution 3.0 Unported — CC BY 3.0\nFree Download / Stream: https://links.al/9my\nMusic promoted by Audio Library: https://links.al/youtube"
+  }
+ ],
+ "sfx_dir": "data/longform-tech/sfx",
+ "art": {
+  "memory-pyramid": "Observatory-midnight isometric memory latency pyramid: CPU Registers & L1 Cache (gold) -> L2/L3 Cache -> Main RAM -> NVMe SSD (emerald)",
+  "cache-line-vs-pointers": "Split observatory-midnight technical diagram: top contiguous emerald 64B cache-line blocks streaming into CPU die; bottom scattered coral heap nodes with pointer chasing",
+  "gpu-hbm-bottleneck": "Observatory-midnight GPU memory architecture: tall cyan HBM3 stacks feeding through a narrow golden bottleneck bridge into golden Tensor Cores and tiny emerald on-chip SRAM"
+ },
+ "description_extra": "Companion GitHub Repo (CartPulse Day 2 — Python cache-locality & AoS-vs-SoA benchmarks, 1-page cheat sheet, 2 buggy AI PR audits & interactive quiz):\nhttps://github.com/uditaswal/cartpulse-dsa/tree/main/day-02\n\nPractice Problems (LeetCode — getting the answer is the easy part; any AI agent can write it in 5 seconds. Use these to test your contiguous-memory and cache-locality intuition):\n• Product of Array Except Self (#238): https://leetcode.com/problems/product-of-array-except-self/\n• Rotate Image (#48): https://leetcode.com/problems/rotate-image/\n• Set Matrix Zeroes (#73): https://leetcode.com/problems/set-matrix-zeroes/\n• Move Zeroes (#283): https://leetcode.com/problems/move-zeroes/\n\nSound effects: operator-approved library. Fonts: Inter, Caveat and JetBrains Mono (SIL Open Font License). Narration: AI voice (Google Cloud Text-to-Speech, Chirp 3 HD). Diagrams, code panes and motion graphics are rendered programmatically in code. Chat screens are illustrative mocks, not real transcripts.",
+ "thumbnail": {
+  "style": "series",
+  "kicker": "DAY 2 OF 34 · DSA",
+  "line1": "WHY BIG-O",
+  "line2": "LIES",
+  "badge": "CartPulse · Python",
+  "metric": "24× RAM"
+ },
+ "youtube": {
+  "summary": "Two O(n) algorithms touch the exact same 4,000,000 cells — so why is one 2.4x slower, and why does storing 500,000 numbers as Python dicts burn 24x more RAM than a contiguous array? Welcome to Day 2 of the First Complete DSA Course for the AI Era. We build intuition from silicon up: CPU Registers, L1/L2/L3 caches, Main RAM, 64-byte cache lines, spatial vs temporal locality, row-major vs column-major matrices, pointer chasing, AoS vs SoA columnar layouts, and why modern LLM inference is GPU HBM memory-bandwidth bound (FlashAttention & quantization). Every benchmark runs live in our CartPulse Python codebase.",
+  "learn": [
+   "Why two O(n) algorithms on the exact same data can differ by 2.4x to 10x in real runtime",
+   "The hardware memory latency pyramid: Registers (~0.3 ns), L1 (~1 ns), L2 (~4 ns), L3 (~15 ns), Main RAM (~100 ns), NVMe SSD (~50,000 ns)",
+   "How 64-byte cache lines, spatial locality, and the CPU hardware prefetcher work",
+   "Row-major vs column-major matrix scans proven live in CartPulse (190.3 ms vs 463.2 ms)",
+   "Pointer chasing & AoS vs SoA: why 500,000 dicts take 91.7 MB vs 3.8 MB for array('q') (24x less RAM, 3.1x faster)",
+   "Old Engg -> AI Era update: why GPU LLM decode is HBM memory-bandwidth bound, and how FlashAttention & quantization solve it",
+   "Auditing 2 real buggy AI coding-agent pull requests from CartPulse Day 2"
+  ],
+  "notes": "All CartPulse Day 2 benchmarks run locally for $0 in Python. Full 34-day curriculum is in docs/dsa-ai-era-series-plan.md.",
+  "links": [
+   {
+    "promise": "GitHub",
+    "url": "https://github.com/uditaswal/cartpulse-dsa/tree/main/day-02"
+   },
+   {
+    "promise": "LeetCode",
+    "url": "https://leetcode.com/problems/product-of-array-except-self/"
+   }
+  ],
+  "hashtags": [
+   "#DSA",
+   "#AIEngineering",
+   "#CPUCache",
+   "#ComputerArchitecture",
+   "#Python"
+  ],
+  "tags": [
+   "dsa for ai era",
+   "why big o lies",
+   "memory hierarchy explained",
+   "cpu cache l1 l2 l3 ram",
+   "cache line spatial locality",
+   "row major vs column major",
+   "array of structs vs struct of arrays",
+   "pointer chasing linked list vs array",
+   "gpu hbm bandwidth flashattention",
+   "python memory optimization array vs dict",
+   "cartpulse dsa series",
+   "ai coding agent code review"
+  ]
+ },
+ "end_screen": 10,
+ "sfx_library": "curated"
+}

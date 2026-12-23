@@ -1,0 +1,66 @@
+{
+  "video_slug": "dsa-day02-memory-caches",
+  "title": "DSA for the AI Era — Day 2: Memory Hierarchy & CPU Caches Quiz",
+  "quizzes": [
+    {
+      "chapter": "c01",
+      "question": "Roughly how much slower is fetching a byte from Main RAM (DRAM) compared to an L1 CPU cache hit?",
+      "options": [
+        "About 2x slower",
+        "About 10x slower",
+        "About 100x slower (~1 ns vs ~100 ns)",
+        "They are the same speed on modern CPUs"
+      ],
+      "answer_index": 2,
+      "explanation": "L1 cache responds in ~1 nanosecond while main DRAM takes ~100 nanoseconds — roughly a 100x latency cliff."
+    },
+    {
+      "chapter": "c02",
+      "question": "When a CPU reads index 0 of a contiguous array from RAM, what does it actually pull into L1 cache?",
+      "options": [
+        "Only the single byte at index 0",
+        "An entire 64-byte cache line containing index 0 and its immediate neighbors",
+        "The entire array regardless of size",
+        "Only the memory pointer"
+      ],
+      "answer_index": 1,
+      "explanation": "Modern CPUs load 64-byte cache lines, giving sequential neighbors (spatial locality) practically free L1 hits."
+    },
+    {
+      "chapter": "c03",
+      "question": "Why can two O(n) algorithms — row-major vs column-major traversal over the same 2D matrix — have drastically different real runtimes?",
+      "options": [
+        "Row-major visits fewer elements",
+        "Big-O ignores memory hierarchy, cache misses, and hardware prefetching",
+        "Column-major is actually O(n^2)",
+        "Python only optimizes row-major loops at compile time"
+      ],
+      "answer_index": 1,
+      "explanation": "Big-O counts abstract operations and treats every memory access as equal cost, hiding the 100x L1-vs-RAM gap."
+    },
+    {
+      "chapter": "c05",
+      "question": "Why does switching 500,000 numeric records from list[dict] (AoS) to a contiguous array('q') / NumPy buffer (SoA) cut both RAM and scan time?",
+      "options": [
+        "Packed contiguous values eliminate per-object dict headers, pointer chasing, and hash lookups",
+        "array('q') compresses integers using gzip",
+        "dicts cannot store integers larger than 255",
+        "SoA reduces time complexity from O(n) to O(log n)"
+      ],
+      "answer_index": 0,
+      "explanation": "Contiguous typed buffers pack raw 8-byte numbers side by side, shrinking RAM by ~24x and maximizing cache-line utilization."
+    },
+    {
+      "chapter": "c06",
+      "question": "What is the primary hardware bottleneck during single-user LLM token generation (decode phase)?",
+      "options": [
+        "GPU floating-point compute (FLOPs)",
+        "Disk read speed",
+        "GPU HBM memory bandwidth moving weights & KV-cache into fast on-chip SRAM",
+        "JSON serialization speed"
+      ],
+      "answer_index": 2,
+      "explanation": "Decode reads billions of weights per generated token, making HBM-to-SRAM memory bandwidth (not FLOPs) the true bottleneck — which is why FlashAttention and quantization matter."
+    }
+  ]
+}

@@ -23,6 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 _CONTENT_PLAN_NAMES = {
     "dsa-ai-era-series-plan.md",
+    "system-design-ai-era-series-plan.md",
     "mahabharata-shorts-series-plan.md",
     "system-design-video-plan.md",
     "longform-tech.md",
