@@ -123,7 +123,7 @@ def prompt_template_snippet(s):
     "57229e3f77", "7335723b78", "dbea2db52b", "e4b4dbb64b", "b993d2e2fe", "315f9d27ac",
     "5b8fbe153c", "91c7fefe77", "270fa11846", "7a29f77f8f", "51788f1512", "d70d4c6534",
     "9280979f05", "95accd7dc6", "dca970f234", "d222b503a1", "3209d9cb4d", "b074383ec4",
-    "c7d5873b72", "c3805ddf11", "a8119881ac", "771eafa1fb", "8468651174", "e8057bad03",
+    "c7d5873b72", "c3805ddf11", "a8119881ac", "771eafa1fb", "8468651174", "de5360b5da",
     "7b92eef665", "9e0bcf67a7", "0518efccb7",
 )
 def conceptual_teaching_scenes(s):
