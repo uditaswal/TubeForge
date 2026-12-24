@@ -1,0 +1,209 @@
+{
+  "series": "mahabharata",
+  "episode": 12,
+  "title": "धृतराष्ट्र, पांडु और विदुर का जन्म कैसे हुआ?",
+  "source": "K. M. Ganguli translation, Mahabharata Book 1 Adi Parva, Sambhava Parva (Project Gutenberg eBook 15474), section CVI (106). Following Satyavati's request to preserve the Kuru lineage, Maharshi Vyasa blesses Ambika (who shuts her eyes in fear, leading to the birth of mighty yet blind Dhritarashtra), Ambalika (who turns pale in fear, leading to the birth of noble pale Pandu), and finally a composed maidservant sent by Ambika (who greets Vyasa with calm reverence, leading to the birth of the wise Vidura, incarnation of Dharma).",
+  "thumbnail": {
+    "headline_devanagari": "तीन भाइयों का जन्म",
+    "headline_roman": "Dhritarashtra, Pandu & Vidura",
+    "still_id": "s6"
+  },
+  "lines": [
+    "महर्षि व्यास कुरु वंश बचाने को मान गए, पर उन्होंने कहा कि रानियों को एक वर्ष व्रत करना चाहिए।",
+    "सत्यवती ने राज्य की चिंता में शीघ्र अनुग्रह माँगा, और राजमहल में पहली भेंट रानी अंबिका से हुई।",
+    "तपस्वी व्यास की जटाएँ और तेजस्वी दृष्टि देख अंबिका भय से काँप गईं और उन्होंने अपनी आँखें बंद कर लीं।",
+    "व्यास ने कहा—पुत्र दस हजार हाथियों जितना बलशाली होगा, पर माँ के नेत्र बंद करने से वह नेत्रहीन जन्मेगा—धृतराष्ट्र।",
+    "तब सत्यवती ने छोटी रानी अंबालिका को भेजा, पर व्यास को देखते ही डर से उनका मुख पीला पड़ गया।",
+    "व्यास बोले—यह पुत्र अत्यंत पराक्रमी और यशस्वी होगा, पर उसका वर्ण पांडु अर्थात पीला होगा—राजकुमार पांडु।",
+    "एक दोषरहित उत्तराधिकारी की आशा में सत्यवती ने अंबिका को फिर भेजा, पर उन्होंने अपनी शांत दासी को आगे कर दिया।",
+    "दासी ने निडर होकर व्यास का आदर किया, और जन्मे धर्म के अवतार परम ज्ञानी विदुर—पर सिंहासन किसे मिला? नेक्स्ट पार्ट में देखें।"
+  ],
+  "captions": [
+    [
+      "Maharshi Vyasa vansh|bachane ko maan gaye,",
+      "par unhone kaha raniyon|ko ek varsh vrat karna",
+      "chahiye."
+    ],
+    [
+      "Satyavati ne rajya ki|chinta mein sheeghra",
+      "anugrah maanga, aur|pehli bhent rani Ambika",
+      "se hui."
+    ],
+    [
+      "Tapasvi Vyasa ki jata|aur tejasvi drishti dekh",
+      "Ambika bhay se kaamp|gayin aur aankhein band",
+      "kar leen."
+    ],
+    [
+      "Vyasa bole—putra das|hazar hathiyon jitna",
+      "balshali hoga, par|netraheen janmega—",
+      "Dhritarashtra."
+    ],
+    [
+      "Tab Satyavati ne chhoti|rani Ambalika ko bheja,",
+      "par Vyasa ko dekhte hi|unka mukh peela pad",
+      "gaya."
+    ],
+    [
+      "Vyasa bole—yeh putra|parakrami aur yashasvi",
+      "hoga, par uska varn|peela hoga—Rajkumar",
+      "Pandu."
+    ],
+    [
+      "Ek dosh-rahit putr ki|aasha mein Ambika ko",
+      "phir bheja, par unhone|apni shant daasi ko",
+      "bhej diya."
+    ],
+    [
+      "Daasi ne nidar aadar|kiya, aur janme param",
+      "gyani Vidura—par|sinhasan kise mila?",
+      "Next part mein dekhe."
+    ]
+  ],
+  "stills": [
+    {
+      "id": "s1",
+      "lines": [
+        0,
+        1
+      ],
+      "prompt": "{vyasa} speaking solemnly with raised hand to {satyavati_queen} inside the grand Hastinapura palace hall lit by warm brass oil lamps, carved sandstone pillars and hanging tapestries, respectful sacred mood, tall vertical 9:16 portrait composition"
+    },
+    {
+      "id": "s2",
+      "lines": [
+        2
+      ],
+      "prompt": "{ambika} standing inside a dimly lit royal palace chamber with warm flickering diya lamps, covering and tightly shutting her eyes in sudden awe and apprehension as a radiant golden glow from {vyasa} enters the doorway, dignified and respectful epic painting, tall vertical 9:16 portrait composition"
+    },
+    {
+      "id": "s3",
+      "lines": [
+        3
+      ],
+      "prompt": "a symbolic royal cradle draped in crimson and gold silk in Hastinapura palace with a majestic silhouette of ten thousand temple elephants faintly woven into golden tapestry behind it, warm ceremonial oil lamps, poignant and grand, no text, tall vertical 9:16 portrait composition"
+    },
+    {
+      "id": "s4",
+      "lines": [
+        4,
+        5
+      ],
+      "prompt": "{ambalika} in a pale saffron-yellow silk saree standing beside a carved palace pillar, her face turning pale with quiet trembling awe as the luminous ascetic silhouette of {vyasa} stands in the arched lamp-lit corridor, dignified painterly epic art, tall vertical 9:16 portrait composition"
+    },
+    {
+      "id": "s5",
+      "lines": [
+        6
+      ],
+      "prompt": "{ambika} speaking quietly in a moonlit palace balcony to a calm, poised young Indian palace maidservant in a simple clean cream-and-ochre cotton saree, gesturing respectfully toward the inner hall, warm lamp light, tall vertical 9:16 portrait composition"
+    },
+    {
+      "id": "s6",
+      "lines": [
+        7
+      ],
+      "prompt": "a serene dignified Indian palace maidservant bowing calmly with folded hands in namaste before {vyasa} in a golden lamp-lit sandstone chamber, {vyasa} raising his right hand in a luminous peaceful blessing as golden light fills the hall, uplifting reverent epic art, tall vertical 9:16 portrait composition"
+    }
+  ],
+  "overlays": [
+    {
+      "line": 0,
+      "kind": "citation",
+      "title": "ADI PARVA · SEC. 106",
+      "subtitle": "Sambhava Parva (Ganguli)"
+    },
+    {
+      "line": 3,
+      "kind": "lineage",
+      "title": "DHRITARASHTRA · PANDU",
+      "subtitle": "Born to Ambika and Ambalika"
+    },
+    {
+      "line": 7,
+      "kind": "term_card",
+      "title": "MAHATMA VIDURA",
+      "subtitle": "Incarnation of Dharma, wisest counsellor"
+    }
+  ],
+  "voice_directions": [
+    {
+      "line": 0,
+      "style": "solemn storyteller opening",
+      "rate": 0.98,
+      "pause_after_s": 0.55
+    },
+    {
+      "line": 1,
+      "style": "urgent, dignified narration",
+      "rate": 1.0,
+      "pause_after_s": 0.4
+    },
+    {
+      "line": 2,
+      "style": "dramatic, hushed tension",
+      "rate": 0.96,
+      "pause_after_s": 0.45
+    },
+    {
+      "line": 3,
+      "style": "prophetic, resonant reveal",
+      "rate": 0.95,
+      "pause_after_s": 0.5
+    },
+    {
+      "line": 4,
+      "style": "tense narrative beat",
+      "rate": 0.98,
+      "pause_after_s": 0.4
+    },
+    {
+      "line": 5,
+      "style": "prophetic, stately reveal",
+      "rate": 0.96,
+      "pause_after_s": 0.5
+    },
+    {
+      "line": 6,
+      "style": "intriguing twist in story",
+      "rate": 1.0,
+      "pause_after_s": 0.45
+    },
+    {
+      "line": 7,
+      "style": "reverent climax into cliffhanger",
+      "rate": 0.97,
+      "pause_after_s": 0.5
+    }
+  ],
+  "music": {
+    "bed": {
+      "licensed": "nu-flute"
+    },
+    "climax": {
+      "licensed": "big-drumming"
+    },
+    "end_theme": {
+      "licensed": "the-curtain-rises"
+    }
+  },
+  "cues": [
+    {
+      "line": 0,
+      "kind": "silence"
+    },
+    {
+      "line": 3,
+      "kind": "bell"
+    },
+    {
+      "line": 5,
+      "kind": "bell"
+    },
+    {
+      "line": 7,
+      "kind": "impact"
+    }
+  ],
+  "voice": "hi-IN-Chirp3-HD-Enceladus"
+}
