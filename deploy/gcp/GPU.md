@@ -1,6 +1,6 @@
 # GPU on GCP: when, what it costs, how to enable
 
-**Status: VERIFIED for VM creation and `nvidia-smi` only (26 Dec 2026 IST).** A Spot `g2-standard-8` test VM showed an NVIDIA L4 (23034 MiB, driver 580.196.07, CUDA 13.0) and was then deleted with its disk. All-regions GPU quota is now 1. PyTorch is not preinstalled in this image, and no model or video generation has been run.
+**Status: VERIFIED for one image-to-video test clip (26 Dec 2026 IST).** One Wan 2.2 TI2V-5B clip was generated on a Spot L4 and compared by sampled frames with the Veo clip from the same start frame and prompt. The VM `tubeforge-gpu-test` is STOPPED, not deleted; its 100 GB disk still bills.
 
 ## Do you need it?
 
@@ -21,11 +21,27 @@ The home server (i3-5005U, 3.75 GB RAM, Intel graphics) cannot run AI video mode
 | Same, Spot | [about $0.45/h](https://www.devzero.io/instances/gcp/g2-standard-8) | about $0.08-0.19 |
 | Veo 3.1 Lite 1080p | [about $0.08/s](https://replicate.com/google/veo-3.1-lite/readme) | about $0.40 |
 
-- The GPU clip costs assume 10-25 minutes per clip. That is an **estimate**: no L4 timing was found.
+- The clip costs in the table were estimated before the pilot at 10-25 minutes per clip; the pilot measured 26 minutes.
 - The only published figure: [Wan 2.2 TI2V-5B](https://github.com/Wan-Video/Wan2.2) (Apache 2.0, 24 GB minimum) makes a 5 s 720p clip in under 9 minutes on an RTX 4090, which is faster than an L4.
 - Setup, model download, idle time, disk and rejected clips are extra. A T4 (16 GB) is below the model's stated minimum.
 
 **Decision:** Mahabharata uses Veo. Consider a GPU only for a planned batch (dozens of clips), after a 2-hour Spot pilot records real minutes per clip and the quality is accepted next to Veo.
+
+## Measured pilot (one clip)
+
+`g2-standard-8` Spot, diffusers `WanImageToVideoPipeline` with CPU offload, 704x1280, 121 frames at 24 fps, 50 steps, seed 42.
+
+| Step | Time |
+|---|---|
+| Python packages | 3 min 14 s |
+| Weights download (32 GB cache) | 3 min 28 s |
+| Model load | 55 s |
+| Generation (denoise 21 min 19 s, then decode) | 26 min 13 s |
+| VM running, create to stopped | about 38 min |
+
+Peak GPU memory 17.2 GiB. The clip was not watched in motion. In sampled frames hands, faces and costumes held up; it did not show the requested camera push-in, golden petals or bow, which the Veo clip did.
+
+Estimated cost (third-party rate, billing not checked): about $0.20 per clip of GPU time against about $0.32 for a 4 s Veo Lite clip, at lower resolution. The 100 GB disk is about $12 a month, so keeping it only pays off above roughly 90 clips a month. Scripts and output are in `data/hosted/gpu-test/` of the main checkout (not in git). Restarting the stopped VM has not been tested.
 
 ## Enable it
 
