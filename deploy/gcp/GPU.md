@@ -1,6 +1,6 @@
 # GPU on GCP: when, what it costs, how to enable
 
-**Status: NOT STARTED.** No GPU VM exists, the all-regions GPU quota was 0 on 25 Dec 2026, and nothing below has been run.
+**Status: VERIFIED for VM creation and `nvidia-smi` only (26 Dec 2026 IST).** A Spot `g2-standard-8` test VM showed an NVIDIA L4 (23034 MiB, driver 580.196.07, CUDA 13.0) and was then deleted with its disk. All-regions GPU quota is now 1. PyTorch is not preinstalled in this image, and no model or video generation has been run.
 
 ## Do you need it?
 
