@@ -1,5 +1,7 @@
 # GCP predeployment review and operating plan
 
+> Written before deployment. For what exists now, read [ARCHITECTURE.md](ARCHITECTURE.md).
+
 Status: **IMPLEMENTED** planning; quota, estimates and deployment **NOT VERIFIED**. The local GCP worktree is behind `dev`; reconcile it after the active video work is complete. The active project is `tubeforge-prod-2026`, billing is linked, and the operator reports that a budget is set. Credit balance, expiry and service eligibility still need verification.
 
 ## 1. Prerequisites to resolve

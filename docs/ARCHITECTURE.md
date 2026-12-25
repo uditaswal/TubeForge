@@ -63,6 +63,10 @@ before a destination draft is prepared.
 | Operator review | Generations shows produced artifacts. Day review holds batch decisions and draft preparation. The Clips screen lets operators select individual candidates for an exact clip and rights review. [API workflow](operations/api-workflow.md) · [Day review storage](../src/tubeforge/db/batch_review.py) · [Clip rights](clips.md#clip-rights-review-on-the-migration-branch) |
 | Approved delivery | The separate publisher worker claims eligible destination jobs. The YouTube path supports private delivery and has fake-service coverage. Instagram account connection exists and delivery remains disabled. [Publisher worker](../src/tubeforge/publishing_worker/main.py) · [Platform integrations](operations/platform-integrations.md) |
 
+## Cloud (optional)
+
+Long-form renders can run on a GCP VM managed by Terraform, and Veo clips are Vertex AI calls. See [deploy/gcp/ARCHITECTURE.md](../deploy/gcp/ARCHITECTURE.md).
+
 ## Safety contracts
 
 - **Worker leases.** Claims expire unless renewed. The production worker uses
