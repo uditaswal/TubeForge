@@ -1,0 +1,61 @@
+{
+  "episode": "System Design for the AI Era — Ep 02: Networking for System Designers",
+  "title": "System Design Ep 02 Quiz — DNS, TCP/TLS, HTTP/2, HTTP/3 & gRPC",
+  "quizzes": [
+    {
+      "question": "PulsePay makes 20 sequential HTTPS calls across a 40 ms RTT link with 10 ms server work per call. If an AI agent uses bare requests.get() (fresh TCP + TLS 1.3 per call) instead of a warm Keep-Alive pool, how much total latency does it pay?",
+      "options": [
+        "1,000 ms vs 800 ms (barely noticeable)",
+        "2,600 ms fresh vs 1,000 ms warm Keep-Alive (2.6x slower)",
+        "400 ms fresh vs 200 ms Keep-Alive",
+        "Identical latency because TLS 1.3 is always 0-RTT"
+      ],
+      "answer_index": 1,
+      "explanation": "Each fresh TCP (1 RTT) + TLS 1.3 (1 RTT) + HTTP (1 RTT) + 10 ms work costs 130 ms; 20 calls = 2,600 ms. A warm Keep-Alive pool pays only 1 RTT + 10 ms = 50 ms per call, or 1,000 ms total."
+    },
+    {
+      "question": "Why does HTTP/2 still suffer from Head-of-Line (HoL) blocking on lossy 4G/5G mobile networks even though it multiplexes multiple streams on one connection?",
+      "options": [
+        "HTTP/2 only allows 6 streams per connection",
+        "HTTP/2 runs over TCP, and TCP enforces strict in-order byte delivery across the entire socket when a single packet is dropped",
+        "HTTP/2 does not compress headers",
+        "HTTP/2 closes the socket after every slow response"
+      ],
+      "answer_index": 1,
+      "explanation": "HTTP/2 fixes application-layer HoL blocking, but all streams share one TCP byte stream. One dropped TCP packet stalls every stream in the kernel receive buffer until retransmission arrives. HTTP/3 solves this with QUIC over UDP."
+    },
+    {
+      "question": "When is gRPC (Protobuf over HTTP/2) clearly preferable to REST (JSON over HTTP/1.1)?",
+      "options": [
+        "Public third-party webhook APIs consumed by curl and browsers",
+        "High-throughput internal microservice-to-microservice (East-West) calls needing compact binary payloads, strict schemas, and streaming",
+        "Serving static cacheable CDN images",
+        "Replacing DNS resolution"
+      ],
+      "answer_index": 1,
+      "explanation": "gRPC eliminates repeated JSON field names (3.31x smaller wire payloads — 58 B vs 192 B — in our PulsePay benchmark), enforces typed .proto contracts, and runs natively over multiplexed HTTP/2 streams — ideal for internal East-West RPCs."
+    },
+    {
+      "question": "You set a 24-hour DNS TTL on api.pulsepay.com to save DNS lookup cost. Then your primary region fails and you update the A record to a backup region IP. What happens?",
+      "options": [
+        "All clients switch instantly within 5 seconds",
+        "Resolvers and clients keep routing traffic to the dead IP for up to 24 hours until their cached TTL expires",
+        "TCP automatically re-resolves DNS on the first dropped packet",
+        "TLS 1.3 forces an immediate DNS refresh"
+      ],
+      "answer_index": 1,
+      "explanation": "DNS is a pull-based cache with no push invalidation. Until the cached TTL expires, resolvers keep serving the old IP. Production failover records typically use short TTLs (30-60s) or Anycast/BGP routing."
+    },
+    {
+      "question": "Your FastAPI SSE endpoint streams LLM tokens smoothly on localhost, but behind Nginx users wait 35 seconds and then see everything dumped at once or get HTTP 504. What is the root cause?",
+      "options": [
+        "SSE only works over UDP",
+        "Nginx enables proxy_buffering on by default (holding small chunks) and enforces a default proxy_read_timeout of 60s without keep-alive heartbeats",
+        "HTTP/2 forbids text/event-stream",
+        "DNS TTL expired mid-stream"
+      ],
+      "answer_index": 1,
+      "explanation": "Disable proxy buffering (proxy_buffering off / X-Accel-Buffering: no), use HTTP/1.1 upstream with an empty Connection header, configure an explicit streaming read timeout, and emit periodic SSE comment heartbeats."
+    }
+  ]
+}

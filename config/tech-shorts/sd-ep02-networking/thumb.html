@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>10ms CODE TOOK 2.6s</title>
+<style>
+@font-face{font-family:Inter;src:url(Inter-Variable.ttf);font-weight:100 900}
+*{box-sizing:border-box;margin:0}
+:root{--bg:#090c0e;--card:rgba(16,22,26,.94);--line:#24353d;--tx:#ecf4f1;--acc:#10b981;--cop:#f59e0b;--red:#f87171}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,sans-serif;position:relative;
+  background-image:radial-gradient(60% 50% at 80% 40%,rgba(16,185,129,.16),transparent 70%),linear-gradient(to right,rgba(16,185,129,.08) 1px,transparent 1px),linear-gradient(to bottom,rgba(16,185,129,.08) 1px,transparent 1px);background-size:100% 100%,64px 64px,64px 64px}
+html:has(.land),body.land{width:1280px;height:720px}
+.kicker{position:absolute;top:160px;left:64px;right:64px;text-align:center;color:var(--acc);font:800 36px 'DejaVu Sans Mono',monospace;letter-spacing:.18em}
+h1{position:absolute;top:240px;left:64px;right:64px;text-align:center;font-size:146px;font-weight:900;line-height:.95;letter-spacing:-.045em}
+h1 span{display:block;color:var(--red)}
+.box{position:absolute;left:96px;right:96px;top:700px;padding:56px;border-radius:36px;background:var(--card);border:4px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.row{display:flex;justify-content:space-between;align-items:baseline;margin:28px 0}
+.lbl{font:800 40px 'DejaVu Sans Mono',monospace;color:#8ea6a0}
+.val-bad{font:900 88px Inter;color:var(--red)}
+.val-good{font:900 88px Inter;color:var(--acc)}
+.speed{margin-top:30px;text-align:center;font:900 78px Inter;color:var(--cop)}
+.brand{position:absolute;left:70px;bottom:200px;color:var(--acc);font:800 36px 'DejaVu Sans Mono',monospace;letter-spacing:.15em}
+.land .kicker{top:56px;left:64px;text-align:left;font-size:28px}
+.land h1{top:116px;left:64px;right:auto;width:580px;text-align:left;font-size:98px}
+.land .box{left:670px;right:64px;top:96px;padding:38px}
+.land .lbl{font-size:28px}
+.land .val-bad,.land .val-good{font-size:62px}
+.land .speed{font-size:52px;margin-top:18px}
+.land .brand{left:64px;bottom:48px;font-size:26px}
+</style>
+</head>
+<body>
+<p class="kicker">SYSTEM DESIGN · EP 02</p>
+<h1>10ms CODE <span>TOOK 2.6s</span></h1>
+<div class="box">
+  <div class="row"><span class="lbl">Fresh TCP+TLS</span><span class="val-bad">2,600ms</span></div>
+  <div class="row"><span class="lbl">Keep-Alive</span><span class="val-good">1,000ms</span></div>
+  <div class="speed">2.6x FASTER</div>
+</div>
+<p class="brand">PROTOTECH · CIRCUIT OBSIDIAN</p>
+<script>if (location.hash === '#land') document.body.classList.add('land');</script>
+</body>
+</html>
