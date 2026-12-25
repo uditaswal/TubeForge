@@ -37,19 +37,18 @@ def _validate_job_id(value: str) -> str:
     return value
 
 
-def _import_downloaded_bundle(dest_dir: Path, config_rel: str, tubeforge_dir: Path) -> None:
-    """Import downloaded final.mp4 + thumbnail + description + timeline into local Generations DB."""
+def _import_downloaded_bundle(final_mp4: Path, sidecar_dir: Path, config_rel: str, tubeforge_dir: Path) -> None:
+    """Import the downloaded MP4 + thumbnail + description + timeline into local Generations DB."""
     spec_path = ROOT / config_rel / "spec.json"
     spec = json.loads(spec_path.read_text(encoding="utf-8")) if spec_path.is_file() else {}
-    final_mp4 = dest_dir / "final.mp4"
     entry: dict[str, object] = {
         "path": str(final_mp4.resolve()),
-        "title": spec.get("title") or dest_dir.name,
+        "title": spec.get("title") or final_mp4.stem,
         "language": (spec.get("language") or "en").split("-")[0],
         "notes": f"Rendered on GCP VM and imported via scripts/gcp/client.py ({config_rel}).",
     }
     for key, filename in (("description_file", "description.txt"), ("cover_file", "thumbnail.png"), ("timeline_file", "timeline.json")):
-        candidate = dest_dir / filename
+        candidate = sidecar_dir / filename
         if candidate.is_file():
             entry[key] = str(candidate.resolve())
 
@@ -65,7 +64,7 @@ def _import_downloaded_bundle(dest_dir: Path, config_rel: str, tubeforge_dir: Pa
             [sys.executable, str(ROOT / "scripts/import_videos.py"), str(manifest_path),
              "--db", f"sqlite:///{db_path.resolve()}",
              "--artifact-root", str(artifact_root.resolve()),
-             "--base", str(dest_dir.resolve())],
+             "--base", str(final_mp4.parent.resolve())],
             cwd=ROOT, env=env, check=True,
         )
     finally:
@@ -218,7 +217,16 @@ def main(argv: list[str] | None = None) -> int:
             source = f"{args.instance}:{remote_root}/{state['final']}"
             subprocess.run(base + ["scp", *iap_flags, source, str(dest)], check=True)
             print(f"Downloaded to {dest}")
-            bundle_dir = dest.parent
+            final_mp4 = dest
+            # Sidecars get their own folder so the import never picks up unrelated files beside the MP4.
+            sidecar_dir = dest.with_name(f"{dest.stem}_files")
+            if args.import_into is not None:
+                sidecar_dir.mkdir(exist_ok=True)
+                for key in ("thumbnail", "description", "timeline"):
+                    rel = state.get(key)
+                    if rel:
+                        src = f"{args.instance}:{remote_root}/{rel}"
+                        subprocess.run(base + ["scp", *iap_flags, src, str(sidecar_dir / Path(rel).name)], check=True)
         else:
             dest.mkdir(parents=True, exist_ok=True)
             for key in ("final", "thumbnail", "description", "timeline", "qa"):
@@ -228,11 +236,15 @@ def main(argv: list[str] | None = None) -> int:
                 src = f"{args.instance}:{remote_root}/{rel}"
                 subprocess.run(base + ["scp", *iap_flags, src, str(dest / Path(rel).name)], check=True)
             print(f"Downloaded bundle to {dest}")
-            bundle_dir = dest
+            final_mp4 = dest / Path(state["final"]).name
+            sidecar_dir = dest
 
         if args.import_into is not None:
-            _import_downloaded_bundle(bundle_dir, state.get("config", ""), args.import_into)
+            _import_downloaded_bundle(final_mp4, sidecar_dir, state.get("config", ""), args.import_into)
             print(f"Imported into {args.import_into}")
+
+        if state.get("gcs_error"):
+            print(f"warning: the render succeeded but the bucket backup failed: {state['gcs_error']}", file=sys.stderr)
 
         if args.stop_after_job:
             subprocess.run(base + ["instances", "stop", args.instance, *zone_flags], check=True)

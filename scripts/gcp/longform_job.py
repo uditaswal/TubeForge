@@ -224,14 +224,20 @@ def run(job: Path, config: Path, stages: str, *, isolated: bool = False, gcs_buc
                     )
                     if t_res.returncode != 0:
                         log.write(f"[gcp-job] warning: thumbnail.py exited {t_res.returncode}\n")
-            gcs_uri = None
+            gcs_uri = gcs_error = None
             if ok and gcs_bucket and "mux" in stage_list:
-                gcs_uri = sync_to_gcs(workdir, config.name, job.name, gcs_bucket, log)
+                # A failed backup must not turn a finished render into a failed job.
+                try:
+                    gcs_uri = sync_to_gcs(workdir, config.name, job.name, gcs_bucket, log)
+                except (OSError, RuntimeError, ValueError) as exc:
+                    gcs_error = str(exc)
+                    log.write(f"[gcp-job] warning: backup failed: {gcs_error}\n")
         state.update(
             status="completed" if ok else "failed",
             exit_code=result.returncode,
             finished_at=time.time(),
             gcs_uri=gcs_uri,
+            gcs_error=gcs_error,
             **collect_artifacts(workdir),
         )
         if result.returncode == 0 and not ok:

@@ -180,3 +180,52 @@ def test_longform_job_check_only_does_not_fail_when_gcs_bucket_set(tmp_path, mon
     assert rc == 0
     state = json.loads((job_dir / "status.json").read_text(encoding="utf-8"))
     assert state["status"] == "completed" and state["gcs_uri"] is None
+
+
+def test_longform_job_backup_failure_keeps_render_completed(tmp_path, monkeypatch):
+    root, cfg = _make_fake_repo(tmp_path)
+    monkeypatch.setattr(job_mod, "ROOT", root)
+    monkeypatch.setattr(job_mod, "JOBS", root / "data" / "gcp-jobs")
+    job_dir = job_mod.JOBS / ("f" * 32)
+    job_dir.mkdir(parents=True)
+
+    def fake_run(cmd, **kwargs):
+        if any("make.py" in str(c) for c in cmd):
+            (Path(cmd[3]) / "final.mp4").write_bytes(b"mp4")
+        return subprocess.CompletedProcess(cmd, 1 if "storage" in cmd else 0)
+
+    monkeypatch.setattr(job_mod.subprocess, "run", fake_run)
+    assert job_mod.run(job_dir, cfg, "mux", gcs_bucket="my-valid-bucket-123") == 0
+    state = json.loads((job_dir / "status.json").read_text(encoding="utf-8"))
+    assert state["status"] == "completed"
+    assert state["final"] == "data/longform-tech/demo-ep/final.mp4"
+    assert state["gcs_uri"] is None and "upload failed" in state["gcs_error"]
+
+
+def test_client_import_uses_chosen_mp4_name_and_own_sidecar_folder(tmp_path, monkeypatch):
+    state = {
+        "status": "completed",
+        "config": "config/longform-tech/demo-ep",
+        "final": "data/longform-tech/demo-ep/final.mp4",
+        "description": "data/longform-tech/demo-ep/description.txt",
+    }
+    (tmp_path / "thumbnail.png").write_bytes(b"unrelated")
+    imported: list[dict] = []
+
+    def fake_run(cmd, check=False, **kwargs):
+        if "scp" in cmd:
+            Path(cmd[-1]).write_bytes(b"data")
+        elif any("import_videos.py" in str(c) for c in cmd):
+            imported.extend(json.loads(Path(cmd[2]).read_text(encoding="utf-8")))
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(gcp_client.subprocess, "check_output", lambda cmd, text=True: json.dumps(state))
+    monkeypatch.setattr(gcp_client.subprocess, "run", fake_run)
+    dest = tmp_path / "myvideo.mp4"
+    assert gcp_client.main([
+        "--project", "proj-1", "--remote-root", "/home/u/tubeforge",
+        "download", "d" * 32, str(dest), "--import-into", str(tmp_path / "tf"),
+    ]) == 0
+    assert imported[0]["path"] == str(dest)
+    assert imported[0]["description_file"] == str(tmp_path / "myvideo_files" / "description.txt")
+    assert "cover_file" not in imported[0]
