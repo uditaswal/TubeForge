@@ -1,0 +1,30 @@
+{
+ "slug": "sd-ep02-networking",
+ "title": "Why 10ms Python Code Took 2.6 Seconds Over the Network — System Design Ep 02",
+ "source": {
+  "title": "ProtoTech long-form: System Design for the AI Era — Ep 02: Networking for System Designers (DNS, TCP/TLS, HTTP/2, HTTP/3 & gRPC)",
+  "channel": "ProtoTech",
+  "evidence": "pulsepay-sysdesign/ep-02/load_test.py benchmark: Fresh TCP+TLS 1.3 2,600 ms vs Keep-Alive warm pool 1,000 ms (2.60x faster); HTTP/1.1 750 ms vs HTTP/2 40 ms vs HTTP/3 QUIC 40 ms under packet loss; JSON 192 B vs Binary 58 B (3.31x smaller)"
+ },
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "lines": [
+  "Your Python API finishes in ten milliseconds. So why did twenty internal calls take two point six seconds in staging?",
+  "Because the AI agent called bare requests dot get in a loop — paying twenty fresh TCP and TLS handshakes instead of reusing one socket.",
+  "In our PulsePay local benchmark, a warm Keep-Alive pool slashed latency from two thousand six hundred milliseconds to one thousand — two point six times faster.",
+  "Add HTTP two multiplexing so fast calls stop waiting behind slow ones, and HTTP three QUIC keeps mobile streams moving when packets drop.",
+  "Inside your cluster, compact binary gRPC shrinks each payment payload from one hundred ninety-two bytes down to fifty-eight.",
+  "Watch Episode Two of System Design for the AI Era, and run the zero-cost PulsePay networking lab on GitHub."
+ ],
+ "scenes": "scenes.html",
+ "thumb": "thumb.html",
+ "music": {
+  "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3",
+  "licence": "Pixabay Content License (PoorArtistt), tier 1 in docs/music-library.md"
+ },
+ "art": {},
+ "description": "Your Python API takes 10 ms — so why did 20 internal calls stall for 2.6 seconds in production?\n\nWatch the full Episode 2 video on this channel: System Design for the AI Era — Ep 02: Networking for System Designers (DNS, TCP/TLS, HTTP/2, HTTP/3 & gRPC).\n\nCompanion GitHub Repo (PulsePay Ep 02 — $0 local Python networking benchmark, DNS TTL cache, Keep-Alive, HTTP/2 vs HTTP/3, JSON vs binary gRPC, 1-page cheat sheet, 2 AI PR audits & quiz):\nhttps://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-02\n\nPractice on LeetCode Design (getting the answer is the easy part — test your networking & proxy intuition):\n• Logger Rate Limiter (#359): https://leetcode.com/problems/logger-rate-limiter/\n• Design Hit Counter (#362): https://leetcode.com/problems/design-hit-counter/\n\nSynthetic narration: Google Cloud Text-to-Speech, Chirp 3 HD. Music: Pixabay (PoorArtistt), Pixabay Content License.\n\n#SystemDesign #Networking #BackendEngineering #AIEngineering #Python #Shorts\n",
+ "thumbnail_alt": "10ms CODE TOOK 2.6s",
+ "brand": "ProtoTech",
+ "topic": "System Design · Ep 02"
+}
