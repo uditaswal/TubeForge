@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 class Base(DeclarativeBase):
@@ -836,3 +836,53 @@ class ClipRevisionRecord(Base):
     state: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class ProductionRunRecord(Base):
+    """Per-video production telemetry run (duration, token/char/image/VM usage & estimated USD cost)."""
+
+    __tablename__ = "production_runs"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    slug: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(260), nullable=False, default="")
+    pipeline: Mapped[str] = mapped_column(String(40), nullable=False)
+    host: Mapped[str] = mapped_column(String(40), nullable=False, default="local")
+    vm_machine_type: Mapped[str | None] = mapped_column(String(64))
+    job_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="running")
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    total_duration_s: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    total_cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    total_input_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    total_output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    total_characters: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    total_images: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    total_audio_seconds: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    total_vm_seconds: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    meta_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+
+
+class ProductionStepRecord(Base):
+    """One measured stage inside a production run."""
+
+    __tablename__ = "production_steps"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[str] = mapped_column(String(64), ForeignKey("production_runs.id", ondelete="CASCADE"), nullable=False, index=True)
+    stage: Mapped[str] = mapped_column(String(48), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="completed")
+    provider: Mapped[str] = mapped_column(String(64), nullable=False, default="local")
+    model: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    duration_s: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    input_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    characters: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    images_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    audio_seconds: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    vm_seconds: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    cache_hits: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    estimated_cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    cost_basis: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    detail_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
