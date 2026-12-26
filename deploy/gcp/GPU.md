@@ -41,7 +41,7 @@ The home server (i3-5005U, 3.75 GB RAM, Intel graphics) cannot run AI video mode
 
 Peak GPU memory 17.2 GiB. The clip was not watched in motion. In sampled frames hands, faces and costumes held up; it did not show the requested camera push-in, golden petals or bow, which the Veo clip did.
 
-Estimated cost (third-party rate, billing not checked): about $0.20 per clip of GPU time against about $0.32 for a 4 s Veo Lite clip, at lower resolution. The 100 GB disk is about $12 a month, so keeping it only pays off above roughly 90 clips a month. Scripts and output are in `data/hosted/gpu-test/` of the main checkout (not in git). The VM no longer exists, so another test means creating one again.
+Estimated cost (third-party rate, billing not checked): about $0.20 per clip of GPU time against about $0.32 for a 4 s Veo Lite clip, at lower resolution. The 100 GB disk is about $12 a month, so keeping such a disk only pays off above roughly 90 clips a month. Scripts and output are in `data/hosted/gpu-test/` of the main checkout (not in git). The VM no longer exists, so another test means creating one again.
 
 ## Enable it
 
