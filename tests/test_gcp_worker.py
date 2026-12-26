@@ -222,10 +222,57 @@ def test_client_import_uses_chosen_mp4_name_and_own_sidecar_folder(tmp_path, mon
     monkeypatch.setattr(gcp_client.subprocess, "check_output", lambda cmd, text=True: json.dumps(state))
     monkeypatch.setattr(gcp_client.subprocess, "run", fake_run)
     dest = tmp_path / "myvideo.mp4"
+    tf_dir = tmp_path / "tf"
+    tf_dir.mkdir()
     assert gcp_client.main([
         "--project", "proj-1", "--remote-root", "/home/u/tubeforge",
-        "download", "d" * 32, str(dest), "--import-into", str(tmp_path / "tf"),
+        "download", "d" * 32, str(dest), "--import-into", str(tf_dir),
     ]) == 0
     assert imported[0]["path"] == str(dest)
     assert imported[0]["description_file"] == str(tmp_path / "myvideo_files" / "description.txt")
     assert "cover_file" not in imported[0]
+
+
+def test_client_import_uses_docker_safe_relative_artifact_root(tmp_path, monkeypatch):
+    state = {
+        "status": "completed",
+        "config": "config/longform-tech/demo-ep",
+        "final": "data/longform-tech/demo-ep/final.mp4",
+    }
+    import_calls: list[tuple[list[str], Path | None]] = []
+
+    def fake_run(cmd, check=False, cwd=None, **kwargs):
+        if "scp" in cmd:
+            Path(cmd[-1]).write_bytes(b"mp4")
+        elif any("import_videos.py" in str(c) for c in cmd):
+            import_calls.append((list(cmd), Path(cwd) if cwd else None))
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(gcp_client.subprocess, "check_output", lambda cmd, text=True: json.dumps(state))
+    monkeypatch.setattr(gcp_client.subprocess, "run", fake_run)
+    tf_dir = tmp_path / "tubeforge-dev"
+    tf_dir.mkdir()
+    assert gcp_client.main([
+        "--project", "proj-1", "--remote-root", "/home/u/tubeforge",
+        "download", "d" * 32, str(tmp_path / "bundle"), "--import-into", str(tf_dir),
+    ]) == 0
+    assert len(import_calls) == 1
+    cmd, cwd = import_calls[0]
+    assert cwd == tf_dir
+    idx = cmd.index("--artifact-root")
+    assert cmd[idx + 1] == "data/artifacts"
+
+
+def test_wan_generate_cli_defaults_and_terraform_dual_profiles():
+    from scripts.gcp import wan_generate
+
+    args = wan_generate.parse_args(["--image", "start.png", "--prompt", "camera push in", "--out", "clip.mp4", "--local-only"])
+    assert args.width == 704 and args.height == 1280 and args.frames == 121 and args.local_only is True
+
+    tf_dir = Path(__file__).resolve().parents[1] / "deploy" / "gcp" / "terraform"
+    for name in ("main.tf", "variables.tf", "vm_cpu.tf", "vm_gpu.tf", "startup.sh", "startup-gpu.sh", "terraform.tfvars.gpu.example"):
+        assert (tf_dir / name).is_file(), f"Missing {name}"
+    vars_text = (tf_dir / "variables.tf").read_text(encoding="utf-8")
+    for var_name in ("enable_cpu_vm", "enable_gpu_vm", "gpu_zone", "gpu_provisioning_model", "gpu_max_run_seconds"):
+        assert f'variable "{var_name}"' in vars_text
+

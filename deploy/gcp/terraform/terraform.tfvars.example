@@ -2,8 +2,15 @@ project_id  = "replace-with-project-id"
 bucket_name = "replace-with-globally-unique-bucket-name"
 region      = "asia-south1"
 zone        = "asia-south1-a"
-# Choose an available, quota-approved VM in the chosen zone.
+
+# Toggle which VM profile(s) Terraform manages (CPU-only, GPU-only, or both during migration):
+enable_cpu_vm = true
+enable_gpu_vm = false
+
+# CPU profile (n2-standard-8, Debian 13, 100 GB pd-balanced)
 machine_type = "n2-standard-8"
+boot_disk_gb = 100
+
 # Optional: use the account's actual billing currency, which may not be INR.
 # billing_account_id = "000000-000000-000000"
 # budget_currency    = "INR"
