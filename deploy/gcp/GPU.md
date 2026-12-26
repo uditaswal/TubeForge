@@ -1,6 +1,6 @@
 # GPU on GCP: when, what it costs, how to enable
 
-**Status: VERIFIED for one image-to-video test clip (26 Dec 2026 IST).** One Wan 2.2 TI2V-5B clip was generated on a Spot L4 and compared by sampled frames with the Veo clip from the same start frame and prompt. The VM `tubeforge-gpu-test` is STOPPED, not deleted; its 100 GB disk still bills.
+**Status: VERIFIED for one image-to-video test clip (26 Dec 2026 IST).** One Wan 2.2 TI2V-5B clip was generated on a Spot L4 and compared by sampled frames with the Veo clip from the same start frame and prompt. The VM `tubeforge-gpu-test` and its disk have since been removed (checked 26 Dec 2026).
 
 ## Do you need it?
 
@@ -41,7 +41,7 @@ The home server (i3-5005U, 3.75 GB RAM, Intel graphics) cannot run AI video mode
 
 Peak GPU memory 17.2 GiB. The clip was not watched in motion. In sampled frames hands, faces and costumes held up; it did not show the requested camera push-in, golden petals or bow, which the Veo clip did.
 
-Estimated cost (third-party rate, billing not checked): about $0.20 per clip of GPU time against about $0.32 for a 4 s Veo Lite clip, at lower resolution. The 100 GB disk is about $12 a month, so keeping it only pays off above roughly 90 clips a month. Scripts and output are in `data/hosted/gpu-test/` of the main checkout (not in git). Restarting the stopped VM has not been tested.
+Estimated cost (third-party rate, billing not checked): about $0.20 per clip of GPU time against about $0.32 for a 4 s Veo Lite clip, at lower resolution. The 100 GB disk is about $12 a month, so keeping it only pays off above roughly 90 clips a month. Scripts and output are in `data/hosted/gpu-test/` of the main checkout (not in git). The VM no longer exists, so another test means creating one again.
 
 ## Enable it
 
