@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from tubeforge.core.config import DatabaseConfig  # noqa: E402
 from tubeforge.db.repositories import ArtifactRepository, JobRepository  # noqa: E402
 from tubeforge.db.session import create_database  # noqa: E402
+from tubeforge.db.telemetry import sync_telemetry_file_to_db  # noqa: E402
 from tubeforge.reference import manual_import as mi  # noqa: E402
 
 
@@ -57,8 +58,14 @@ def main(argv: list[str] | None = None) -> int:
             backup = mi.backup_database(args.db)
             print(f"database backup: {backup}" if backup else "database backup: skipped (not a SQLite file)")
         results = mi.import_entries(runtime, entries, args.artifact_root, dry_run=args.dry_run, ffmpeg=args.ffmpeg, ffprobe=args.ffprobe, log=print)
-        for item in results:
+        for entry, item in zip(entries, results):
             print(f"{item.status:16} {item.title}" + (f"  [{item.job_id}]" if item.job_id else "") + (f"  {item.detail}" if item.detail else ""))
+            if not args.dry_run and item.job_id:
+                src_dir = entry.path if entry.path.is_dir() else entry.path.parent
+                for cand in (src_dir / "telemetry.json", src_dir.parent / "telemetry.json"):
+                    if cand.is_file():
+                        sync_telemetry_file_to_db(cand, database.session_factory, job_id=item.job_id)
+                        break
         return 1 if any(item.status == "failed" for item in results) else 0
     except mi.ImportProblem as error:
         print(f"error: {error}")

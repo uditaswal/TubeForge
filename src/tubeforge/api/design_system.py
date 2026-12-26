@@ -20,7 +20,7 @@ NAV_GROUPS: list[tuple[str, list[str]]] = [
     ("Make", ["studio", "plans", "batch", "references", "long-form", "clips"]),
     ("Review", ["generations"]),
     ("Publish", ["publishing", "scheduling", "accounts"]),
-    ("System", ["media", "images", "settings"]),
+    ("System", ["media", "images", "telemetry", "settings"]),
 ]
 
 # Recipe classes copied from design/guide.html (keep these in sync with the guide).

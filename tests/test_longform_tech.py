@@ -333,7 +333,7 @@ def test_committed_course_scripts_pass_content_gate_and_legacy_exempt():
     from tubeforge.pipeline.longform_verify import check_content
 
     repo = Path(__file__).resolve().parents[1]
-    for slug in ("dsa-day02", "sd-ep01", "sd-ep02"):
+    for slug in ("dsa-day02", "dsa-day03", "sd-ep01", "sd-ep02"):
         folder = repo / "config" / "longform-tech" / slug
         beats = parse_script(folder / "script.lf")
         assert check_content(beats, folder) == [], f"{slug} failed check_content"

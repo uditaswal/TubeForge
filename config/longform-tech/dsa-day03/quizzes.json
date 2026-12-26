@@ -1,0 +1,61 @@
+{
+  "episode": "DSA for the AI Era — Day 3: Bits, Numeric Representation & Quantization",
+  "title": "DSA Day 3 Quiz — Two's Complement, IEEE-754, Bitmasks & LLM Quantization",
+  "quizzes": [
+    {
+      "question": "In signed 32-bit two's complement arithmetic, what happens if you add 1 to 2,147,483,647 (INT32_MAX)?",
+      "options": [
+        "It saturates safely at 2,147,483,647",
+        "It wraps around to -2,147,483,648 (negative overflow)",
+        "It automatically promotes to IEEE-754 float64",
+        "It resets cleanly to 0"
+      ],
+      "answer_index": 1,
+      "explanation": "INT32_MAX is 0x7FFFFFFF (0 followed by thirty-one 1s). Adding 1 flips it to 0x80000000, whose sign bit is 1 — representing -2,147,483,648 in two's complement."
+    },
+    {
+      "question": "Why does 0.1 + 0.2 equal 0.30000000000000004 in both Python and JavaScript?",
+      "options": [
+        "Python and JavaScript use different CPU instructions",
+        "0.1 is a repeating binary fraction in base-2 and must be rounded to IEEE-754's 52-bit mantissa",
+        "JavaScript only has 16-bit floats",
+        "CPU caches drop the least significant bit"
+      ],
+      "answer_index": 1,
+      "explanation": "Just as 1/3 repeats endlessly in base-10 (0.3333...), 1/10 repeats endlessly in base-2. Rounding 0.1 and 0.2 to IEEE-754 binary64 introduces tiny rounding error, which is why money uses integer cents."
+    },
+    {
+      "question": "Why can 64-bit Snowflake order IDs silently get corrupted when sent as raw JSON numbers to a JavaScript frontend?",
+      "options": [
+        "JSON only allows 32-bit integers",
+        "JavaScript Number is IEEE-754 binary64, whose 53-bit significand loses exact integer precision above 2^53 - 1 (9,007,199,254,740,991)",
+        "UTF-8 drops digits past 15 characters",
+        "HTTP/2 truncates integer fields"
+      ],
+      "answer_index": 1,
+      "explanation": "Above 2^53, consecutive representable binary64 floats are 2 apart (then 4, 8...), so odd 64-bit IDs get silently rounded to even numbers! Always serialize 64-bit IDs as JSON strings."
+    },
+    {
+      "question": "How much raw GPU memory is needed to hold the weights of a 70-billion-parameter LLM in FP16 versus INT4?",
+      "options": [
+        "70 GB in FP16 vs 35 GB in INT4",
+        "140 GB in FP16 vs 35 GB in INT4 (4x smaller than FP16, 8x smaller than FP32)",
+        "280 GB in FP16 vs 140 GB in INT4",
+        "14 GB in FP16 vs 3.5 GB in INT4"
+      ],
+      "answer_index": 1,
+      "explanation": "70B parameters x 2 bytes (FP16) = 140 GB; 70B x 0.5 bytes (INT4) = 35 GB — letting a 70B model fit on a single high-VRAM GPU instead of a multi-GPU node."
+    },
+    {
+      "question": "Why does 1-bit binary quantization shrink a 1,536-dimensional FP32 vector by 32x while making similarity search dramatically faster?",
+      "options": [
+        "It deletes 97% of the dimensions",
+        "Each 32-bit float becomes 1 sign bit (6,144 B -> 192 B), and similarity reduces to hardware XOR + POPCNT (Hamming distance)",
+        "It uses gzip compression on JSON strings",
+        "It moves vectors from RAM to SSD"
+      ],
+      "answer_index": 1,
+      "explanation": "1,536 floats x 4 bytes = 6,144 B; 1,536 bits / 8 = 192 B (32x reduction). Comparing two binary vectors requires only bitwise XOR followed by CPU POPCNT (int.bit_count in Python)."
+    }
+  ]
+}

@@ -127,23 +127,75 @@ def trim(x: np.ndarray, rate: int, threshold: float = 0.008) -> np.ndarray:
 
 
 def synthesize(beats: list[Beat], spec: dict, work: Path, *, client=None, log=print) -> list[dict]:
-    """One Chirp 3 HD request per chunk; cached by text+voice+rate, so edits re-bill only the changed chunks."""
+    """Synthesize narration chunks via Chirp 3 HD or Vertex Gemini TTS; cached per chunk and writes voice-metrics.json."""
     folder = work / "voice"
     folder.mkdir(parents=True, exist_ok=True)
-    if spec.get("voice_engine") == "kokoro":
+    engine = str(spec.get("voice_engine") or "chirp").lower()
+    if engine == "kokoro":
         return _synthesize_kokoro(beats, spec, folder, log=log)
     if client is None:
         from tubeforge.providers.voice import google_tts as g
         client = g.GoogleTtsClient(g.default_root())
-    records, billed = [], 0
+    records, billed, in_tok, out_tok, cache_hits, audio_s = [], 0, 0, 0, 0, 0.0
+    used_model = spec.get("voice_model") or ("gemini-2.5-flash-tts" if engine == "gemini" else "chirp3-hd")
+    used_provider = "vertex-gemini-tts" if engine == "gemini" else "google-cloud-tts"
+    fallback_count = 0
     for beat in beats:
         for k, (text, pause) in enumerate(beat.chunks):
-            result = client.synthesize_chirp(text, voice=spec["voice"], language_code=spec["language"], speaking_rate=spec.get("speaking_rate", 1.0))
+            if engine == "gemini":
+                try:
+                    result = client.synthesize_vertex_gemini(
+                        text,
+                        voice=spec["voice"],
+                        language_code=spec["language"],
+                        model=spec.get("voice_model") or "gemini-2.5-flash-tts",
+                        style_prompt=spec.get("voice_prompt") or "",
+                    )
+                except Exception as exc:
+                    if spec.get("voice_fallback") == "chirp":
+                        fallback_count += 1
+                        log(f"voice: gemini chunk b{beat.index:03d}_{k} failed ({exc}); falling back to chirp3-hd")
+                        result = client.synthesize_chirp(
+                            text,
+                            voice=spec.get("chirp_voice") or spec["voice"],
+                            language_code=spec["language"],
+                            speaking_rate=spec.get("speaking_rate", 1.0),
+                        )
+                    else:
+                        raise
+            else:
+                result = client.synthesize_chirp(
+                    text,
+                    voice=spec["voice"],
+                    language_code=spec["language"],
+                    speaking_rate=spec.get("speaking_rate", 1.0),
+                )
             path = folder / f"b{beat.index:03d}_{k}.wav"
             path.write_bytes(result.audio if hasattr(result, "audio") else result.wav)
             billed += getattr(result, "characters", 0) or 0
+            in_tok += getattr(result, "input_tokens", 0) or 0
+            out_tok += getattr(result, "output_tokens", 0) or 0
+            audio_s += float(getattr(result, "audio_seconds", 0.0) or 0.0)
+            if getattr(result, "cached", False):
+                cache_hits += 1
             records.append({"beat": beat.index, "chunk": k, "text": text, "pause": pause, "wav": path.name})
-    log(f"voice: {len(records)} chunks, {billed} characters billed this run")
+    metrics = {
+        "engine": engine,
+        "provider": used_provider,
+        "model": used_model,
+        "chunks": len(records),
+        "characters": billed,
+        "input_tokens": in_tok,
+        "output_tokens": out_tok,
+        "cache_hits": cache_hits,
+        "audio_seconds": round(audio_s, 2),
+        "fallback_count": fallback_count,
+    }
+    (work / "voice-metrics.json").write_text(json.dumps(metrics, indent=1), encoding="utf-8")
+    if engine == "gemini":
+        log(f"voice: {len(records)} chunks ({used_model}), {in_tok} in / {out_tok} out tokens, {cache_hits} cached")
+    else:
+        log(f"voice: {len(records)} chunks, {billed} characters billed this run ({cache_hits} cached)")
     return records
 
 
