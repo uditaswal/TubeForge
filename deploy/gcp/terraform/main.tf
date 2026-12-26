@@ -65,46 +65,6 @@ resource "google_compute_firewall" "iap_ssh" {
   depends_on = [google_project_service.api]
 }
 
-resource "google_compute_instance" "dev" {
-  name         = var.name
-  machine_type = var.machine_type
-  zone         = var.zone
-  tags         = ["${var.name}-iap-ssh"]
-
-  boot_disk {
-    initialize_params {
-      image = "debian-cloud/debian-13"
-      size  = var.boot_disk_gb
-      type  = "pd-balanced"
-    }
-  }
-
-  network_interface {
-    network = var.network
-    dynamic "access_config" {
-      for_each = var.external_ip ? [1] : []
-      content {}
-    }
-  }
-
-  metadata = {
-    enable-oslogin         = "TRUE"
-    block-project-ssh-keys = "TRUE"
-  }
-  metadata_startup_script = file("${path.module}/startup.sh")
-
-  service_account {
-    email  = google_service_account.vm.email
-    scopes = ["https://www.googleapis.com/auth/cloud-platform"]
-  }
-  depends_on = [google_project_service.api]
-}
-
-output "instance_name" { value = google_compute_instance.dev.name }
-output "zone" { value = var.zone }
-output "bucket" { value = google_storage_bucket.artifacts.name }
-output "service_account" { value = google_service_account.vm.email }
-
 # Deny other SSH sources even when the default VPC has a broad SSH allow rule.
 # A higher-priority pre-existing VPC rule can still override these rules.
 resource "google_compute_firewall" "deny_other_ssh" {
@@ -117,6 +77,21 @@ resource "google_compute_firewall" "deny_other_ssh" {
   deny {
     protocol = "tcp"
     ports    = ["22"]
+  }
+  depends_on = [google_project_service.api]
+}
+
+# The default VPC permits RDP from the internet. These Linux VMs use IAP/SSH only.
+resource "google_compute_firewall" "deny_public_rdp" {
+  name          = "${var.name}-deny-public-rdp"
+  network       = var.network
+  direction     = "INGRESS"
+  priority      = 1100
+  source_ranges = ["0.0.0.0/0"]
+  target_tags   = ["${var.name}-iap-ssh"]
+  deny {
+    protocol = "tcp"
+    ports    = ["3389"]
   }
   depends_on = [google_project_service.api]
 }
@@ -151,17 +126,16 @@ resource "google_billing_budget" "alerts" {
   depends_on = [google_project_service.billing_budgets]
 }
 
-# The default VPC permits RDP from the internet. This Linux VM uses IAP/SSH only.
-resource "google_compute_firewall" "deny_public_rdp" {
-  name          = "${var.name}-deny-public-rdp"
-  network       = var.network
-  direction     = "INGRESS"
-  priority      = 1100
-  source_ranges = ["0.0.0.0/0"]
-  target_tags   = ["${var.name}-iap-ssh"]
-  deny {
-    protocol = "tcp"
-    ports    = ["3389"]
-  }
-  depends_on = [google_project_service.api]
+output "cpu_instance_name" {
+  value = var.enable_cpu_vm ? google_compute_instance.dev[0].name : null
 }
+output "gpu_instance_name" {
+  value = var.enable_gpu_vm ? google_compute_instance.gpu[0].name : null
+}
+output "instance_name" {
+  value = var.enable_gpu_vm ? google_compute_instance.gpu[0].name : (var.enable_cpu_vm ? google_compute_instance.dev[0].name : null)
+}
+output "zone" { value = var.zone }
+output "gpu_zone" { value = var.enable_gpu_vm ? (var.gpu_zone != "" ? var.gpu_zone : var.zone) : null }
+output "bucket" { value = google_storage_bucket.artifacts.name }
+output "service_account" { value = google_service_account.vm.email }

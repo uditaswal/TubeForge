@@ -1,72 +1,56 @@
-# GPU on GCP: when, what it costs, how to enable
+# GPU on GCP: when, what it costs, how to run Wan 2.2
 
-**Status: VERIFIED for one image-to-video test clip (26 Dec 2026 IST).** One Wan 2.2 TI2V-5B clip was generated on a Spot L4 and compared by sampled frames with the Veo clip from the same start frame and prompt. The VM `tubeforge-gpu-test` and its disk have since been removed (checked 26 Dec 2026).
+**Status: VERIFIED (26 Dec 2026 IST).**
+- **26 Dec pilot:** One Wan 2.2 TI2V-5B clip generated on a Spot L4 (`tubeforge-gpu-test`, since deleted) and compared by sampled frames with Veo.
+- **26 Dec permanent Terraform GPU VM (`tubeforge-gpu`):** Provisioned via unified Terraform (`deploy/gcp/terraform/vm_gpu.tf`, `enable_gpu_vm = true`) in `asia-south1-b` (Spot `g2-standard-8`, NVIDIA L4 23,034 MiB, driver `580.196.07`, `200 GB` `pd-balanced`, **4-hour `max_run_duration` auto-stop cap**). Preloaded with TubeForge repo (`94426e2`), `.venv`, `data/music/` (`287 MB`), `models/` (`176 MB`), episode `art/` (`91 MB`), official Google Chrome (`/usr/bin/chromium`), `~/wan/venv`, `~/wan/wan_generate.py`, and full `Wan-AI/Wan2.2-TI2V-5B-Diffusers` weights (`32 GB` cached offline). Old CPU VM `tubeforge-dev` + 100 GB disk destroyed; `tubeforge-gpu` stopped (`TERMINATED`, ₹0/hr compute).
 
 ## Do you need it?
 
 | Work | Use | GPU? |
 |---|---|---|
-| Long-form tech, Kahani, Shorts (Chromium + FFmpeg) | Home server, or the CPU VM when too slow | No |
-| Narration | Google Chirp | No |
-| Mahabharata hero clips | Veo API | No |
-| Many AI video clips from an open model, or control over the model | GPU VM | Yes |
+| Long-form tech, Kahani, Shorts (Chromium + FFmpeg) | Home server, or GCP VM when faster 8 vCPUs are needed | No (CPU-bound) |
+| Narration | Google Chirp / Vertex Gemini TTS | No |
+| Mahabharata hero clips (small volume) | Veo API | No |
+| Many AI video clips from an open model (Wan 2.2), or full model control | `tubeforge-gpu` (L4 24 GB) | Yes |
 
 The home server (i3-5005U, 3.75 GB RAM, Intel graphics) cannot run AI video models.
 
-## Numbers
+## Numbers (USD & approx. INR @ ~₹85/USD)
 
-| Option | Price (third-party, check before spending) | One 5 s clip |
+| Option | Rate (check GCP Billing for exact INR) | One 4–5 s clip |
 |---|---|---|
-| `g2-standard-8` (L4, 24 GB) on demand | [about $0.89/h](https://sparecores.com/server/gcp/g2-standard-8) | about $0.15-0.37 |
-| Same, Spot | [about $0.45/h](https://www.devzero.io/instances/gcp/g2-standard-8) | about $0.08-0.19 |
-| Veo 3.1 Lite 1080p | [about $0.08/s](https://replicate.com/google/veo-3.1-lite/readme) | about $0.40 |
+| `g2-standard-8` (L4, 24 GB) Spot | ~\$0.45/h (**~₹38–40/h**) | ~\$0.15–0.20 (**~₹13–17**) |
+| `g2-standard-8` (L4, 24 GB) On-Demand | ~\$0.89/h (**~₹75–80/h**) | ~\$0.30–0.40 (**~₹25–34**) |
+| Veo 3.1 Lite 1080p API | ~\$0.08/s | ~\$0.32–0.40 (**~₹27–34**) |
+| `200 GB` `pd-balanced` disk (stopped or running) | ~\$20–24/mo (**~₹1,700–2,100/mo**, ~₹57–70/day) | Fixed monthly cost while VM exists |
 
-- The clip costs in the table were estimated before the pilot at 10-25 minutes per clip; the pilot measured 26 minutes.
-- The only published figure: [Wan 2.2 TI2V-5B](https://github.com/Wan-Video/Wan2.2) (Apache 2.0, 24 GB minimum) makes a 5 s 720p clip in under 9 minutes on an RTX 4090, which is faster than an L4.
-- Setup, model download, idle time, disk and rejected clips are extra. A T4 (16 GB) is below the model's stated minimum.
+- **Pilot timing (`g2-standard-8` Spot, `704x1280`, 121 frames @ 24 fps, 50 steps):** load 55s, generate 26m 13s, peak VRAM 17.2 GiB.
+- **Bootstrap timing (`tubeforge-gpu`):** pip install 135s, 32 GB Wan weights download 183s (~5m 18s total); `131 GB` free on the 200 GB disk.
 
-**Decision:** Mahabharata uses Veo. Consider a GPU only for a planned batch (dozens of clips), after a 2-hour Spot pilot records real minutes per clip and the quality is accepted next to Veo.
+## Running Wan 2.2 on `tubeforge-gpu`
 
-## Measured pilot (one clip)
+1. Start `tubeforge-gpu` (auto-stops after 4 hours max, or stop manually right after):
+   ```bash
+   python3 scripts/gcp/client.py --project tubeforge-prod-2026 --zone asia-south1-b --instance tubeforge-gpu start
+   ```
+2. Copy your start image + prompt and run `~/wan/wan_generate.py` (`--local-only` uses the cached 32 GB weights offline):
+   ```bash
+   gcloud compute scp --project tubeforge-prod-2026 --zone asia-south1-b --tunnel-through-iap \
+     start.png prompt.txt tubeforge-gpu:~/wan/
 
-`g2-standard-8` Spot, diffusers `WanImageToVideoPipeline` with CPU offload, 704x1280, 121 frames at 24 fps, 50 steps, seed 42.
+   gcloud compute ssh tubeforge-gpu --project tubeforge-prod-2026 --zone asia-south1-b --tunnel-through-iap \
+     --command '~/wan/venv/bin/python ~/wan/wan_generate.py --image ~/wan/start.png --prompt-file ~/wan/prompt.txt --out ~/wan/clip.mp4 --local-only'
+   ```
+3. Download the generated clip and **stop the VM**:
+   ```bash
+   gcloud compute scp --project tubeforge-prod-2026 --zone asia-south1-b --tunnel-through-iap \
+     tubeforge-gpu:~/wan/clip.mp4 ./clip.mp4
 
-| Step | Time |
-|---|---|
-| Python packages | 3 min 14 s |
-| Weights download (32 GB cache) | 3 min 28 s |
-| Model load | 55 s |
-| Generation (denoise 21 min 19 s, then decode) | 26 min 13 s |
-| VM running, create to stopped | about 38 min |
+   python3 scripts/gcp/client.py --project tubeforge-prod-2026 --zone asia-south1-b --instance tubeforge-gpu stop
+   ```
 
-Peak GPU memory 17.2 GiB. The clip was not watched in motion. In sampled frames hands, faces and costumes held up; it did not show the requested camera push-in, golden petals or bow, which the Veo clip did.
+## Managing via Terraform
 
-Estimated cost (third-party rate, billing not checked): about $0.20 per clip of GPU time against about $0.32 for a 4 s Veo Lite clip, at lower resolution. The 100 GB disk is about $12 a month, so keeping such a disk only pays off above roughly 90 clips a month. Scripts and output are in `data/hosted/gpu-test/` of the main checkout (not in git). The VM no longer exists, so another test means creating one again.
-
-## Enable it
-
-1. Console > Billing. If the account is a **free trial**, upgrade it: [trials cannot add GPUs](https://docs.cloud.google.com/free). After upgrading, spend beyond the credit is charged to you.
-2. Console > Billing > Budgets & alerts: create a budget. It alerts; it does not stop spending.
-3. Console > IAM & Admin > Quotas: request **GPUs (all regions) = 1**. `NVIDIA L4 GPUs` and its preemptible quota in `asia-south1` are already 1. Wait for the approval email.
-4. Create the VM (Spot, stops itself after 2 hours, IAP-only SSH through the existing tag):
-
-```bash
-gcloud compute instances create tubeforge-gpu --project tubeforge-prod-2026 --zone asia-south1-a \
-  --machine-type g2-standard-8 --provisioning-model SPOT --instance-termination-action STOP \
-  --max-run-duration 2h --maintenance-policy TERMINATE \
-  --image-project deeplearning-platform-release --image-family common-cu129-ubuntu-2404-nvidia-580 \
-  --boot-disk-size 200GB --boot-disk-type pd-balanced --metadata install-nvidia-driver=True \
-  --tags tubeforge-dev-iap-ssh --no-service-account --no-scopes
-```
-
-5. Check the GPU:
-
-```bash
-gcloud compute ssh tubeforge-gpu --project tubeforge-prod-2026 --zone asia-south1-a --tunnel-through-iap --command nvidia-smi
-```
-
-6. When finished, delete it so the 200 GB disk stops billing:
-
-```bash
-gcloud compute instances delete tubeforge-gpu --project tubeforge-prod-2026 --zone asia-south1-a
-```
+The VM is declared in [terraform/vm_gpu.tf](terraform/vm_gpu.tf) (`enable_gpu_vm = true` in `terraform.tfvars`).
+- **If `asia-south1-b` has a Spot stockout:** change `gpu_zone` to `"asia-south1-a"` or `"asia-south1-c"` (or switch `gpu_provisioning_model = "STANDARD"` for on-demand) and run `terraform apply`.
+- **To stop the 200 GB disk charge completely** when you won't use GCP for weeks: set `enable_gpu_vm = false` and run `terraform apply` (destroys only the VM + disk; keeps the GCS bucket, SA, and IAP firewall rules).
