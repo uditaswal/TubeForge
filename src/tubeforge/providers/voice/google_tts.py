@@ -40,6 +40,11 @@ GEMINI_KEY_ENV = "TUBEFORGE_GEMINI_TTS_KEY"
 GEMINI_SA_ENV = "TUBEFORGE_GEMINI_TTS_SA_JSON"
 GEMINI_PROJECT_ENV = "TUBEFORGE_GEMINI_TTS_PROJECT"
 GEMINI_LEGACY_FALLBACK_ENV = "TUBEFORGE_GEMINI_ALLOW_LEGACY_KEY"
+VERTEX_KEY_ENV = "TUBEFORGE_VERTEX_VEO_KEY"
+VERTEX_PROJECT_ENV = "TUBEFORGE_VERTEX_VEO_PROJECT"
+VERTEX_LOCATION_ENV = "TUBEFORGE_VERTEX_VEO_LOCATION"
+VERTEX_GEMINI_TTS_MODEL = "gemini-2.5-flash-tts"
+DEFAULT_TECH_GEMINI_PROMPT = "Clear, confident software engineering narrator: crisp articulation, steady natural pace, emphasize key technical concepts cleanly."
 TERMS_URL = "https://cloud.google.com/terms/service-terms"
 PRICING_URL = "https://cloud.google.com/text-to-speech/pricing"
 DEFAULT_CAP = 20_000
@@ -242,6 +247,25 @@ class Synthesis:
     wav: bytes
     cached: bool
     characters: int
+    input_tokens: int = 0
+    output_tokens: int = 0
+    audio_seconds: float = 0.0
+    provider_model: str = ""
+
+
+def _pcm_to_wav(pcm_bytes: bytes, sample_rate: int = 24000, channels: int = 1, sample_width: int = 2) -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as out:
+        out.setnchannels(channels)
+        out.setsampwidth(sample_width)
+        out.setframerate(sample_rate)
+        out.writeframes(pcm_bytes)
+    return buf.getvalue()
+
+
+def vertex_gemini_cache_key(text: str, voice: str, language_code: str, model: str, style_prompt: str) -> str:
+    blob = json.dumps(["vertex-gemini-tts", model, voice, language_code, style_prompt, text], ensure_ascii=False)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:32]
 
 
 def decode_wav(wav: bytes) -> tuple[np.ndarray, int]:
@@ -371,6 +395,112 @@ class GoogleTtsClient:
                 "pronunciations": [{"phrase": p, "encoding": e, "pronunciation": pr} for p, pr, e in applied]}
         return self._store(key, wav, needed, now, meta)
 
+    def synthesize_vertex_gemini(
+        self,
+        text: str,
+        *,
+        voice: str = "Charon",
+        language_code: str = "en-US",
+        model: str = VERTEX_GEMINI_TTS_MODEL,
+        style_prompt: str = DEFAULT_TECH_GEMINI_PROMPT,
+        normalize_tech_abbreviations: bool = True,
+    ) -> Synthesis:
+        """Synthesize speech via Vertex AI regional Gemini TTS (``TUBEFORGE_VERTEX_VEO_KEY``).
+
+        Cached by request hash; returns 24 kHz mono LINEAR16 WAV plus exact ``usageMetadata`` token counts.
+        """
+        import time as _time
+
+        text = text.strip()
+        if _BRACKETS.search(text):
+            raise GoogleTtsError("Gemini TTS text should not contain bracket markup.")
+        if not _LANG.match(language_code):
+            raise GoogleTtsError("Language must look like en-US or hi-IN.")
+        # Accept either bare Gemini voice name ("Charon") or Chirp-style name ("en-US-Chirp3-HD-Charon")
+        voice_name = voice.split("-Chirp3-HD-")[-1].strip()
+        if not _NAME.match(voice_name):
+            raise GoogleTtsError("Voice name is invalid.")
+        if not _NAME.match(model):
+            raise GoogleTtsError("Model name is invalid.")
+        if normalize_tech_abbreviations and language_code.split("-")[0].casefold() == "en":
+            from tubeforge.media.speech_text import prepare_chirp_english
+            spoken = prepare_chirp_english(text)
+        else:
+            spoken = text
+        self._check_text(spoken)
+        prompt_text = (style_prompt or "").strip()[:300]
+        key = vertex_gemini_cache_key(spoken, voice_name, language_code, model, prompt_text)
+        cached = self._cached(key)
+        if cached is not None:
+            return cached
+
+        api_key = (os.environ.get(VERTEX_KEY_ENV) or "").strip()
+        project = (os.environ.get(VERTEX_PROJECT_ENV) or "").strip()
+        location = (os.environ.get(VERTEX_LOCATION_ENV) or "us-central1").strip()
+        if not api_key or not project:
+            raise GoogleTtsKeyMissing(f"Vertex Gemini TTS requires {VERTEX_KEY_ENV} and {VERTEX_PROJECT_ENV}.")
+        needed = len(spoken)
+        now = self._check_cap(needed)
+
+        url = f"https://{location}-aiplatform.googleapis.com/v1/projects/{project}/locations/{location}/publishers/google/models/{model}:generateContent"
+        user_msg = f"{prompt_text}\n\nSpeak the following text verbatim without adding or skipping words:\n{spoken}" if prompt_text else spoken
+        body = json.dumps({
+            "contents": [{"role": "user", "parts": [{"text": user_msg}]}],
+            "generationConfig": {
+                "responseModalities": ["AUDIO"],
+                "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice_name}}},
+            },
+        }, ensure_ascii=False).encode("utf-8")
+        headers = {"content-type": "application/json; charset=utf-8", "x-goog-api-key": api_key}
+
+        last_err: tuple[int, bytes] | None = None
+        payload_bytes = b""
+        for attempt in range(3):
+            status, payload_bytes = self._transport(url, headers, body, max(self.timeout, 90.0))
+            if status == 200:
+                last_err = None
+                break
+            last_err = (status, payload_bytes)
+            if status in (429, 500, 502, 503, 504) and attempt < 2:
+                _time.sleep(1.5 * (attempt + 1))
+                continue
+            break
+        if last_err is not None:
+            raise GoogleTtsError(self._failure(last_err[0], last_err[1], api_key))
+
+        try:
+            doc = json.loads(payload_bytes)
+            part = doc["candidates"][0]["content"]["parts"][0]["inlineData"]
+            raw = base64.b64decode(part["data"], validate=True)
+            mime = str(part.get("mimeType") or "")
+        except (ValueError, KeyError, IndexError, TypeError) as error:
+            raise GoogleTtsError("Vertex Gemini TTS answered without usable audio.") from error
+
+        if raw[:4] == b"RIFF":
+            wav = raw
+        else:
+            rate_match = re.search(r"rate=(\d+)", mime)
+            rate = int(rate_match.group(1)) if rate_match else 24000
+            wav = _pcm_to_wav(raw, sample_rate=rate)
+        decode_wav(wav)
+
+        usage = doc.get("usageMetadata") or {}
+        in_tok = int(usage.get("promptTokenCount") or 0)
+        out_tok = int(usage.get("candidatesTokenCount") or 0)
+        secs = _seconds(wav)
+        meta = {
+            "provider": "vertex-gemini-tts",
+            "api": "aiplatform generateContent",
+            "model": model,
+            "voice": voice_name,
+            "language": language_code,
+            "characters": needed,
+            "input_tokens": in_tok,
+            "output_tokens": out_tok,
+            "seconds": secs,
+        }
+        return self._store(key, wav, needed, now, meta, input_tokens=in_tok, output_tokens=out_tok, audio_seconds=secs, provider_model=model)
+
     @staticmethod
     def _check_text(text: str) -> None:
         if not text:
@@ -380,7 +510,18 @@ class GoogleTtsClient:
 
     def _cached(self, key: str) -> Synthesis | None:
         path = self.cache_dir / f"{key}.wav"
-        return Synthesis(path.read_bytes(), True, 0) if path.is_file() else None
+        if not path.is_file():
+            return None
+        wav = path.read_bytes()
+        secs = _seconds(wav)
+        model = ""
+        sidecar = self.cache_dir / f"{key}.json"
+        if sidecar.is_file():
+            try:
+                model = str(json.loads(sidecar.read_text(encoding="utf-8")).get("model") or "")
+            except (OSError, ValueError):
+                pass
+        return Synthesis(wav, True, 0, 0, 0, secs, model)
 
     def _secret(self) -> str:
         secret = (self._key() or "").strip()
@@ -446,17 +587,31 @@ class GoogleTtsClient:
     def _post_audio(self, body: bytes, secret: str) -> bytes:
         return self._post_audio_headers(body, {"content-type": "application/json; charset=utf-8", "x-goog-api-key": secret}, secret)
 
-    def _store(self, key: str, wav: bytes, needed: int, now: datetime, meta: dict | None = None) -> Synthesis:
+    def _store(
+        self,
+        key: str,
+        wav: bytes,
+        needed: int,
+        now: datetime,
+        meta: dict | None = None,
+        *,
+        input_tokens: int = 0,
+        output_tokens: int = 0,
+        audio_seconds: float | None = None,
+        provider_model: str = "",
+    ) -> Synthesis:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         path = self.cache_dir / f"{key}.wav"
         tmp = path.with_suffix(".tmp")
         tmp.write_bytes(wav)
         tmp.replace(path)
+        secs = _seconds(wav) if audio_seconds is None else audio_seconds
+        model = provider_model or (str(meta.get("model") or "") if meta else "")
         if meta is not None:                                         # sidecar: metadata only, never the key
             sidecar = self.cache_dir / f"{key}.json"
             sidecar.write_text(json.dumps({**meta, "created": now.isoformat(timespec="seconds")}, ensure_ascii=False, indent=1), encoding="utf-8")
         self.ledger.add(needed, now)
-        return Synthesis(wav, False, needed)
+        return Synthesis(wav, False, needed, input_tokens, output_tokens, secs, model)
 
     def list_voices(self, language_code: str = "hi-IN") -> list[dict]:
         """The voices Google reports for a language. Not billed and not counted: this is how a key is checked without spending characters."""

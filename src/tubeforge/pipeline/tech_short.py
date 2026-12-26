@@ -96,7 +96,11 @@ def load_spec(path: Path) -> Spec:
     for key in ("slug", "title", "voice", "language", "lines", "scenes", "thumb", "music", "art", "description"):
         if key not in data:
             raise TechShortError(f"spec is missing '{key}'")
-    if not _VOICE.match(data["voice"]):
+    engine = str(data.get("voice_engine") or "chirp").lower()
+    if engine == "gemini":
+        if not isinstance(data["voice"], str) or not data["voice"].strip():
+            raise TechShortError("voice must be a non-empty Gemini voice name such as Charon")
+    elif not _VOICE.match(data["voice"]):
         raise TechShortError("voice must be a Chirp 3 HD name such as en-US-Chirp3-HD-Charon (Cloud Text-to-Speech, not Gemini)")
     if not 4 <= len(data["lines"]) <= 20 or any(not isinstance(x, str) or not x.strip() or len(x) > 400 for x in data["lines"]):
         raise TechShortError("lines: 4-20 non-empty strings of at most 400 characters")
@@ -134,16 +138,47 @@ def write_wav(path: Path, samples: np.ndarray, rate: int) -> None:
 
 
 def synthesize(spec: Spec, work: Path, client=None) -> list[tuple[np.ndarray, int]]:
-    """One Chirp 3 HD request per line (billed per character; a cached line costs nothing)."""
+    """Synthesize lines via Chirp 3 HD or Vertex Gemini TTS (cached per line) and save voice-metrics.json."""
     if client is None:
         from tubeforge.providers.voice import google_tts as g
         client = g.GoogleTtsClient(g.default_root())
+    engine = str(spec.data.get("voice_engine") or "chirp").lower()
+    model = spec.data.get("voice_model") or ("gemini-2.5-flash-tts" if engine == "gemini" else "chirp3-hd")
     clips = []
+    billed = in_tok = out_tok = cache_hits = 0
+    audio_s = 0.0
     for i, text in enumerate(spec.lines, 1):
-        result = client.synthesize_chirp(text, voice=spec.data["voice"], language_code=spec.data["language"], speaking_rate=1.0)
+        if engine == "gemini":
+            result = client.synthesize_vertex_gemini(
+                text,
+                voice=spec.data["voice"],
+                language_code=spec.data["language"],
+                model=model,
+                style_prompt=spec.data.get("voice_prompt") or "",
+            )
+        else:
+            result = client.synthesize_chirp(text, voice=spec.data["voice"], language_code=spec.data["language"], speaking_rate=1.0)
         path = work / f"line{i:02d}.wav"
         path.write_bytes(result.audio if hasattr(result, "audio") else result.wav)
+        billed += getattr(result, "characters", 0) or 0
+        in_tok += getattr(result, "input_tokens", 0) or 0
+        out_tok += getattr(result, "output_tokens", 0) or 0
+        audio_s += float(getattr(result, "audio_seconds", 0.0) or 0.0)
+        if getattr(result, "cached", False):
+            cache_hits += 1
         clips.append(read_wav(path))
+    metrics = {
+        "engine": engine,
+        "provider": "vertex-gemini-tts" if engine == "gemini" else "google-cloud-tts",
+        "model": model,
+        "lines": len(clips),
+        "characters": billed,
+        "input_tokens": in_tok,
+        "output_tokens": out_tok,
+        "cache_hits": cache_hits,
+        "audio_seconds": round(audio_s, 2),
+    }
+    (work / "voice-metrics.json").write_text(json.dumps(metrics, indent=1), encoding="utf-8")
     return clips
 
 
@@ -285,8 +320,13 @@ def write_bundle(spec: Spec, work: Path, stills_sheet: Path | None = None) -> Pa
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(work / "final.mp4"), "-vf", "fps=1/8.3,scale=270:-1,tile=5x2", "-frames:v", "1", str(sheet)], check=True)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(sheet), "-q:v", "3", str(bundle / "storyboard.jpg")], check=True)
     d = spec.data
+    engine = str(d.get("voice_engine") or "chirp").lower()
+    voice_label = d["voice"].split("-Chirp3-HD-")[-1]
+    provider_label = f"Vertex Gemini TTS ({d.get('voice_model') or 'gemini-2.5-flash-tts'})" if engine == "gemini" else "Google Cloud TTS Chirp 3 HD"
     script = {"title": d["title"], "language": d["language"], "narration": spec.lines,
-              "voice": {"provider": "google-cloud-text-to-speech", "model": "chirp3-hd", "voice": d["voice"]},
+              "voice": {"provider": "vertex-gemini-tts" if engine == "gemini" else "google-cloud-text-to-speech",
+                        "model": d.get("voice_model") or ("gemini-2.5-flash-tts" if engine == "gemini" else "chirp3-hd"),
+                        "voice": d["voice"]},
               "art": "Codex-generated accent pictures; other scenes are rendered cards",
               "music": d["music"], "producer": "pipeline/tech_short.py (docs/tech-short.md)",
               "status": "Technical checks only; not listened to or approved by a person."}
@@ -300,10 +340,13 @@ def write_manifest(spec: Spec, work: Path, qa: dict) -> Path:
     d = spec.data
     (work / "description.txt").write_text(strip_credit(d["description"]), encoding="utf-8")
     loud = qa["loudness"]
-    manifest = {"videos": [{"path": str((work / "bundle").resolve()), "title": f"Tech Short: {d['title']} ({d['voice'].split('-Chirp3-HD-')[1]} voice)",
+    engine = str(d.get("voice_engine") or "chirp").lower()
+    voice_label = d["voice"].split("-Chirp3-HD-")[-1]
+    provider_label = f"Vertex Gemini TTS ({d.get('voice_model') or 'gemini-2.5-flash-tts'})" if engine == "gemini" else "Google Cloud TTS Chirp 3 HD"
+    manifest = {"videos": [{"path": str((work / "bundle").resolve()), "title": f"Tech Short: {d['title']} ({voice_label} voice)",
                             "language": d["language"].split("-")[0], "description_file": str((work / "description.txt").resolve()),
-                            "notes": (f"Tech Short, pipeline/tech_short.py. Google Cloud TTS Chirp 3 HD "
-                                      f"{d['voice']}, Codex accent pictures, quiet bed ({d['music']['licence']}), {loud['input_i']} LUFS / TP {loud['input_tp']}, "
+                            "notes": (f"Tech Short, pipeline/tech_short.py. {provider_label} "
+                                      f"{d['voice']}, quiet bed ({d['music']['licence']}), {loud['input_i']} LUFS / TP {loud['input_tp']}, "
                                       f"{qa['video']['duration']:.1f} s 1080x1920. QA {qa['status']} (measured checks only); nobody has listened or reviewed. "
                                       "Unpublished review copy.")}]}
     path = work / "manifest.json"
@@ -325,34 +368,71 @@ def import_to_generations(manifest: Path, repo_root: Path, *, dry_run: bool = Fa
 
 def run(spec_path: Path, out: Path, *, music_roots: list[Path], stages: tuple[str, ...] = ("audio", "art", "frames", "mux", "thumbs", "bundle"),
         max_images: int = MAX_IMAGES, ffmpeg: str = "ffmpeg", log=print) -> dict:
+    from tubeforge.pipeline import telemetry as tel
+
     spec = load_spec(spec_path)
     work = Path(out).resolve()
     work.mkdir(parents=True, exist_ok=True)
+    engine = str(spec.data.get("voice_engine") or "chirp").lower()
+    tracker = tel.RunTracker(
+        work,
+        slug=str(spec.data["slug"]),
+        title=str(spec.data["title"]),
+        pipeline="tech-short",
+        meta={"spec": str(spec_path), "voice_engine": engine, "voice": spec.data["voice"]},
+    )
     if "audio" in stages and not (work / "timeline.json").is_file():
-        clips = synthesize(spec, work)
-        voice, rate, timeline = build_timeline(spec.lines, clips)
-        write_wav(work / "voice.wav", voice, rate)
-        (work / "timeline.json").write_text(json.dumps(timeline, indent=1), encoding="utf-8")
-        log(f"voice {timeline['voice_end']:.1f}s, total {timeline['total']:.1f}s")
+        v_provider = "vertex-gemini-tts" if engine == "gemini" else "google-cloud-tts"
+        v_model = spec.data.get("voice_model") or ("gemini-2.5-flash-tts" if engine == "gemini" else "chirp3-hd")
+        with tracker.step("voice", provider=v_provider, model=v_model) as st:
+            clips = synthesize(spec, work)
+            voice, rate, timeline = build_timeline(spec.lines, clips)
+            write_wav(work / "voice.wav", voice, rate)
+            (work / "timeline.json").write_text(json.dumps(timeline, indent=1), encoding="utf-8")
+            if (work / "voice-metrics.json").is_file():
+                vm = json.loads((work / "voice-metrics.json").read_text(encoding="utf-8"))
+                st.provider = vm.get("provider", v_provider)
+                st.model = vm.get("model", v_model)
+                st.characters = int(vm.get("characters", 0))
+                st.input_tokens = int(vm.get("input_tokens", 0))
+                st.output_tokens = int(vm.get("output_tokens", 0))
+                st.cache_hits = int(vm.get("cache_hits", 0))
+                st.audio_seconds = float(vm.get("audio_seconds", timeline["voice_end"]))
+                st.estimated_cost_usd, st.cost_basis = tel.estimate_voice_cost(
+                    model=st.model, characters=st.characters, input_tokens=st.input_tokens, output_tokens=st.output_tokens,
+                )
+            log(f"voice {timeline['voice_end']:.1f}s, total {timeline['total']:.1f}s")
     timeline = json.loads((work / "timeline.json").read_text(encoding="utf-8"))
     if "art" in stages:
-        log(f"art: {draw_art(spec, work / 'art', max_images=max_images)}")
+        with tracker.step("art", provider="codex-image", model="image-gen") as st:
+            drawn = draw_art(spec, work / "art", max_images=max_images)
+            st.images_count = len(drawn) if isinstance(drawn, dict) else 0
+            st.estimated_cost_usd, st.cost_basis = tel.estimate_image_cost(st.images_count, "codex-image")
+            log(f"art: {drawn}")
     page = frames.stage_page(spec.folder / spec.data["scenes"], work, "scenes.html", _tokens(spec))
     if "frames" in stages and not (work / "video.mp4").is_file():
-        log(f"frames: {frames.render_frames(page, timeline, work / 'video.mp4', ffmpeg=ffmpeg)}")
+        with tracker.step("frames", provider="local", model="chromium-ffmpeg-1080x1920") as st:
+            n = frames.render_frames(page, timeline, work / "video.mp4", ffmpeg=ffmpeg)
+            st.detail = {"frames": n}
+            log(f"frames: {n}")
     if "mux" in stages:
-        voice, rate = read_wav(work / "voice.wav")
-        report = master_audio(voice, rate, find_music(spec.data["music"]["file"], music_roots), work, ffmpeg=ffmpeg)
-        finish.mux(work / "video.mp4", work / "master.wav", work / "final.mp4", ffmpeg=ffmpeg)
-        (work / "audio-report.json").write_text(json.dumps(report, indent=1, default=str), encoding="utf-8")
+        with tracker.step("mux", provider="local", model="tubeforge-media-mix-mux") as st:
+            voice, rate = read_wav(work / "voice.wav")
+            report = master_audio(voice, rate, find_music(spec.data["music"]["file"], music_roots), work, ffmpeg=ffmpeg)
+            finish.mux(work / "video.mp4", work / "master.wav", work / "final.mp4", ffmpeg=ffmpeg)
+            (work / "audio-report.json").write_text(json.dumps(report, indent=1, default=str), encoding="utf-8")
+            st.audio_seconds = float(timeline["total"])
     if "thumbs" in stages:
-        frames.render_thumbnails(frames.stage_page(spec.folder / spec.data["thumb"], work, "thumb.html", _tokens(spec)), work)
+        with tracker.step("thumbs", provider="local", model="chromium-thumb"):
+            frames.render_thumbnails(frames.stage_page(spec.folder / spec.data["thumb"], work, "thumb.html", _tokens(spec)), work)
     qa = {}
     if (work / "final.mp4").is_file():
         qa = check_final(work / "final.mp4", spec, timeline, ffmpeg=ffmpeg)
         (work / "qa.json").write_text(json.dumps(qa, indent=1), encoding="utf-8")
         log(f"QA {qa['status']}: " + "; ".join(f"{c['check']} {c['status']}" for c in qa["checks"]))
     if "bundle" in stages and qa and (work / "thumbnail.png").is_file():
-        write_bundle(spec, work)
-        write_manifest(spec, work, qa)
+        with tracker.step("bundle", provider="local", model="reference-bundle"):
+            write_bundle(spec, work)
+            write_manifest(spec, work, qa)
+    tracker.finish("completed" if qa.get("status") in (None, "PASS") else "failed")
     return {"work": str(work), "qa": qa.get("status")}

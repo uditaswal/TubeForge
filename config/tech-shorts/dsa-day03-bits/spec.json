@@ -1,0 +1,33 @@
+{
+ "slug": "dsa-day03-bits",
+ "title": "Why 0.1 + 0.2 Breaks Money & How INT4 Shrinks a 70B LLM by 8x (DSA Day 3)",
+ "source": {
+  "title": "ProtoTech long-form: DSA for the AI Era — Day 3: Bits, Numeric Representation & Quantization Foundations",
+  "channel": "ProtoTech",
+  "evidence": "cartpulse-dsa/day-03/bench.py real run: 200k SKU flags dict 53.43 MB vs 1-byte bitmask 0.21 MB (261x less RAM); 70B LLM FP32 280 GB -> INT4 35 GB (8x); 1,536-dim vector FP32 6,144 B -> 1-bit binary 192 B (32x)"
+ },
+ "voice_engine": "gemini",
+ "voice_model": "gemini-2.5-flash-tts",
+ "voice": "Charon",
+ "voice_prompt": "Brisk, energetic YouTube Shorts tech narrator speaking at a lively 160 words per minute with tight pacing and no long pauses.",
+ "language": "en-US",
+ "lines": [
+  "In Python and JavaScript, zero point one plus zero point two is not zero point three. And adding one cent past twenty-one point four seven million dollars in a thirty-two-bit column flips it negative.",
+  "Why? Computers store finite binary bits. Zero point one repeats forever in base two, and signed thirty-two-bit integers wrap at two to the thirty-first power.",
+  "That same bit math saves huge RAM. In CartPulse, eight SKU flags took fifty-three megabytes as dicts, versus zero point two megabytes in a one-byte bitmask. Two hundred sixty-one times smaller.",
+  "And bit packing powers modern AI. A seventy-billion LLM shrinks from two hundred eighty gigabytes in thirty-two-bit floats down to thirty-five gigabytes in four-bit integers.",
+  "Even better: one-bit binary quantization shrinks fifteen-hundred-dimensional vectors thirty-two times, turning cosine math into hardware XOR and POPCNT.",
+  "Watch Day Three of DSA for the AI Era, and run the CartPulse lab on GitHub."
+ ],
+ "scenes": "scenes.html",
+ "thumb": "thumb.html",
+ "music": {
+  "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3",
+  "licence": "Pixabay Content License (PoorArtistt), tier 1 in docs/music-library.md"
+ },
+ "art": {},
+ "description": "Why does 0.1 + 0.2 fail in Python & JavaScript, and how does bit-packing shrink 200k SKU flags 261x and a 70B LLM 8x?\n\nWatch the full Day 3 video on this channel: DSA for the AI Era — Day 3: Bits, Numeric Representation & Quantization Foundations.\n\nCompanion GitHub Repo (CartPulse Day 3 Python benchmark, 1-page cheat sheet, 2 buggy AI PR audits & quiz):\nhttps://github.com/uditaswal/cartpulse-dsa/tree/main/day-03\n\nPractice on LeetCode (getting the answer is the easy part — test your bit-level intuition):\n• Number of 1 Bits (#191): https://leetcode.com/problems/number-of-1-bits/\n• Hamming Distance (#461): https://leetcode.com/problems/hamming-distance/\n\nSynthetic narration: Google Vertex AI Gemini TTS (gemini-2.5-flash-tts). Music: Pixabay (PoorArtistt), Pixabay Content License.\n\n#DSA #Bits #Quantization #AIEngineering #Python #Shorts\n",
+ "thumbnail_alt": "261x LESS RAM",
+ "brand": "ProtoTech",
+ "topic": "DSA · Day 3"
+}

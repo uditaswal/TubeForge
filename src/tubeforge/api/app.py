@@ -1462,6 +1462,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_image_library_routes(app, runtime)
     from tubeforge.api.plans_hub import register_plans_routes
     register_plans_routes(app, runtime)
+    from tubeforge.api.telemetry_ui import register_telemetry_routes
+    register_telemetry_routes(app, runtime)
     from tubeforge.api.reference_intake import register_reference_routes
     register_reference_routes(app, runtime, application_settings, routing_policy)
     from tubeforge.api.long_form import register_long_form_routes

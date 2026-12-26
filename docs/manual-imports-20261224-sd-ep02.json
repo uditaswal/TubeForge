@@ -1,0 +1,13 @@
+{
+ "videos": [
+  {
+   "path": "data/longform-tech/sd-ep02/final.mp4",
+   "title": "System Design for the AI Era — Ep 02: Networking for System Designers (DNS, TCP/TLS, HTTP/2, HTTP/3 & gRPC)",
+   "language": "en",
+   "description_file": "data/longform-tech/sd-ep02/description.txt",
+   "cover_file": "data/longform-tech/sd-ep02/thumbnail.png",
+   "timeline_file": "data/longform-tech/sd-ep02/timeline.json",
+   "notes": "System Design for the AI Era (Ep 02 of 30 — Full 38m 16s First-Principles Cut): 47 beats, 15 distinct scene kinds (@arch, @bench, @chat, @code, @compare, @curve, 4 custom circuit-obsidian illustrations, @langs, @pointer, @route, @stat, @steps, @table, @term, @title), circuit-obsidian theme, -28 dB BGM, Chirp 3 HD Charon 0.95x (34,893 chars), rendered on GCP VM tubeforge-dev (n2-standard-8, auto-stopped), proofs.py PASS, QA PASS (-14.74 LUFS / -2.17 dBTP, 1920x1080 @ 30fps, 2295.8s, CRF 16.0). Companion GitHub repo: https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-02. Unpublished review copy."
+  }
+ ]
+}

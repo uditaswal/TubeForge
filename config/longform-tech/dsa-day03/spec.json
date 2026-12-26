@@ -1,0 +1,84 @@
+{
+ "slug": "dsa-day03-bits-quantization",
+ "title": "The First Complete DSA Course for the AI Era — Day 3: Bits, Numeric Representation & Quantization Foundations",
+ "brand": "ProtoTech",
+ "topic": "DSA · Day 3 · Bits & Quantization",
+ "theme": "constellations",
+ "script": "script.lf",
+ "voice_engine": "gemini",
+ "voice_model": "gemini-2.5-flash-tts",
+ "voice": "Charon",
+ "chirp_voice": "en-US-Chirp3-HD-Charon",
+ "voice_fallback": "chirp",
+ "voice_prompt": "Crisp, engaging software engineering educator speaking at an upbeat 155 words per minute with clear articulation of binary math, technical acronyms, and minimal dead air.",
+ "language": "en-US",
+ "speaking_rate": 0.95,
+ "bed_below_voice_db": 28.0,
+ "music": [
+  {
+   "file": "snoozy-beats-city-lights.mp3",
+   "licence": "CC BY 3.0 (operator-supplied, Audio Library listing)",
+   "credit": "Music: city lights by Snoozy Beats  https://soundcloud.com/snoozybeats\nLicense: Creative Commons — Attribution 3.0 Unported — CC BY 3.0\nFree Download / Stream: https://links.al/9my\nMusic promoted by Audio Library: https://links.al/youtube"
+  }
+ ],
+ "sfx_dir": "data/longform-tech/sfx",
+ "art": {
+  "twos-complement-odometer": "Observatory constellations illustration of two's complement 32-bit signed integer wrap-around as a golden astrolabe dial crossing a coral overflow seam from INT32_MAX to INT32_MIN",
+  "ieee754-float-precision-gaps": "Observatory constellations illustration of IEEE-754 sign-exponent-mantissa hardware bits connected to a logarithmic number line with widening precision gaps",
+  "bitmask-flags-packing": "Observatory constellations illustration comparing 8 bulky dark-violet dict objects compacted into one luminous 8-bit golden bitmask register swept by a parallel cyan beam",
+  "llm-quantization-funnel": "Observatory constellations illustration of wide FP32/FP16 neural network weight ribbons compressed through a golden prism into compact emerald INT4 streams entering a single GPU chip"
+ },
+ "description_extra": "Companion GitHub Repo (CartPulse Day 3 — runnable $0 Python bitmask, IEEE-754 float drift & AI quantization benchmark, 1-page cheat sheet, 2 buggy AI PR audits & interactive quiz):\nhttps://github.com/uditaswal/cartpulse-dsa/tree/main/day-03\n\nPrevious Episode:\nDSA for the AI Era — Day 2: Memory Hierarchy, CPU Caches & Why Big-O Lies in Practice.\n\nPractice Problems (LeetCode — getting the answer is the easy part; any AI agent can write it in 5 seconds. Use these to test your bit-level, two's complement & hardware POPCNT intuition):\n• Number of 1 Bits (#191): https://leetcode.com/problems/number-of-1-bits/\n• Hamming Distance (#461): https://leetcode.com/problems/hamming-distance/\n• Single Number (#136): https://leetcode.com/problems/single-number/\n• Sum of Two Integers (#371): https://leetcode.com/problems/sum-of-two-integers/\n• Reverse Bits (#190): https://leetcode.com/problems/reverse-bits/\n• Full Day 3 Guide on GitHub: https://github.com/uditaswal/cartpulse-dsa/blob/main/day-03/LEETCODE.md\n\nSound effects: operator-approved library. Fonts: Inter, Caveat and JetBrains Mono (SIL Open Font License). Narration: AI voice (Google Vertex AI Gemini TTS / Cloud TTS). Diagrams, code panes and motion graphics are rendered programmatically in code. Chat screens are illustrative mocks, not real transcripts.",
+ "thumbnail": {
+  "style": "series",
+  "kicker": "DAY 3 · DSA FOR THE AI ERA",
+  "line1": "BITS &",
+  "line2": "QUANTIZATION",
+  "badge": "CartPulse · Python Lab",
+  "metric": "261× RAM"
+ },
+ "youtube": {
+  "summary": "Why does 0.1 + 0.2 fail in Python and JavaScript, why does adding 1 cent to $21.47M flip a 32-bit SQL column negative, and how do old-school bit tricks shrink a 70-billion-parameter LLM by 8x and 1,536-dim search vectors by 32x? Welcome to Day 3 of DSA for the AI Era. We build bits, two's complement, IEEE-754 floats, bitmask packing, hardware POPCNT, BF16 vs FP16, INT8/INT4 LLM quantization, and 1-bit binary vector search from first principles — proved with a $0 local CartPulse Python benchmark.",
+  "learn": [
+   "Binary, bytes, unsigned vs signed two's complement, and why INT32_MAX + 1 wraps to -2,147,483,648",
+   "IEEE-754 floating-point bits (sign, exponent, mantissa), why 0.1 + 0.2 fails, and why JS truncates 64-bit Snowflake IDs above 2^53",
+   "Packing 8 SKU boolean flags into 1 byte: shrinking 200,000 CartPulse SKUs from 53.43 MB to 0.21 MB (261x less RAM)",
+   "Essential bitwise operations (&, |, ^, ~, shifts) and hardware POPCNT (int.bit_count) for fast Hamming distance",
+   "Old Engg -> AI Era Update: FP32 vs FP16 vs BF16 vs INT8 vs INT4 quantization (70B LLM: 280 GB -> 35 GB)",
+   "1-bit binary embedding quantization (6,144 B -> 192 B, 32x smaller) and auditing 2 buggy AI pull requests"
+  ],
+  "notes": "All CartPulse benchmarks run locally for $0 in pure Python. Full 34-day curriculum is in docs/dsa-ai-era-series-plan.md.",
+  "links": [
+   {
+    "promise": "GitHub",
+    "url": "https://github.com/uditaswal/cartpulse-dsa/tree/main/day-03"
+   },
+   {
+    "promise": "LeetCode",
+    "url": "https://leetcode.com/problems/number-of-1-bits/"
+   }
+  ],
+  "hashtags": [
+   "#DSA",
+   "#Quantization",
+   "#AIEngineering",
+   "#ComputerScience",
+   "#Python"
+  ],
+  "tags": [
+   "dsa for ai era",
+   "bits and numeric representation",
+   "twos complement explained",
+   "ieee 754 floating point explained",
+   "why 0.1 plus 0.2 is not 0.3",
+   "bitmask packing python",
+   "llm quantization fp16 bf16 int8 int4",
+   "binary quantization vector search hamming",
+   "cartpulse dsa",
+   "ai coding agents pr review",
+   "backend engineering 2026"
+  ]
+ },
+ "end_screen": 10,
+ "sfx_library": "curated"
+}

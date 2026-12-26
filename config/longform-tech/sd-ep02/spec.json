@@ -1,0 +1,80 @@
+{
+ "slug": "sd-ep02-networking",
+ "title": "System Design for the AI Era — Ep 02: Networking for System Designers (DNS, TCP/TLS, HTTP/2, HTTP/3 & gRPC)",
+ "brand": "ProtoTech",
+ "topic": "System Design · Ep 02 · Networking",
+ "theme": "circuit-obsidian",
+ "script": "script.lf",
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "speaking_rate": 0.95,
+ "bed_below_voice_db": 28.0,
+ "music": [
+  {
+   "file": "snoozy-beats-city-lights.mp3",
+   "licence": "CC BY 3.0 (operator-supplied, Audio Library listing)",
+   "credit": "Music: city lights by Snoozy Beats  https://soundcloud.com/snoozybeats\nLicense: Creative Commons — Attribution 3.0 Unported — CC BY 3.0\nFree Download / Stream: https://links.al/9my\nMusic promoted by Audio Library: https://links.al/youtube"
+  }
+ ],
+ "sfx_dir": "data/longform-tech/sfx",
+ "art": {
+  "dns-phonebook-hierarchy": "Circuit-obsidian editorial illustration of DNS resolution hierarchy from browser cache to recursive resolver, root, TLD, and authoritative nameservers with a fast cached return path",
+  "tcp-tls-handshake-toll": "Circuit-obsidian editorial illustration comparing congested fresh TCP and TLS handshake toll gates against a fast open emerald HTTP Keep-Alive express channel",
+  "http2-multiplex-highway": "Circuit-obsidian editorial illustration comparing HTTP/1.1 head-of-line blocking, HTTP/2 single-pipe multiplexing with TCP stall, and HTTP/3 QUIC independent parallel lanes",
+  "api-gateway-sse-stream": "Circuit-obsidian editorial illustration of an edge API Gateway terminating TLS, fanning out compact binary gRPC pulses to internal microservices, and streaming unbuffered SSE LLM tokens"
+ },
+ "description_extra": "Companion GitHub Repo (PulsePay Ep 02 — runnable $0 Python networking benchmark, DNS TTL cache, TCP/TLS vs Keep-Alive, HTTP/2 vs HTTP/3, JSON vs binary gRPC lab, 1-page cheat sheet, 2 AI PR audits & interactive quiz):\nhttps://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-02\n\nPrevious Episode:\nSystem Design for the AI Era — Ep 01: From 1 Server to 100k RPS (PulsePay) — stateless servers, L4 vs L7 load balancers, N+1 capacity, and PgBouncer.\n\nPractice Problems (LeetCode Design & Networking-Adjacent — getting the answer is the easy part; any AI agent can write it in 5 seconds. Use these to test whether you can spot real bottlenecks, handshake overhead, and proxy traps):\n• Logger Rate Limiter (#359): https://leetcode.com/problems/logger-rate-limiter/\n• Design Hit Counter (#362): https://leetcode.com/problems/design-hit-counter/\n• Design HashMap (#706): https://leetcode.com/problems/design-hashmap/\n• LRU Cache (#146): https://leetcode.com/problems/lru-cache/\n• Full Ep 02 Practice Guide on GitHub: https://github.com/uditaswal/pulsepay-sysdesign/blob/main/ep-02/LEETCODE.md\n\nSound effects: operator-approved library. Fonts: Inter, Caveat and JetBrains Mono (SIL Open Font License). Narration: AI voice (Google Cloud Text-to-Speech, Chirp 3 HD). Diagrams, code panes and motion graphics are rendered programmatically in code. Chat screens are illustrative mocks, not real transcripts.",
+ "thumbnail": {
+  "style": "series",
+  "kicker": "EP 02 · SYSTEM DESIGN",
+  "line1": "DNS · TCP",
+  "line2": "→ HTTP/3",
+  "badge": "PulsePay · Python Lab",
+  "metric": "2.6x FASTER"
+ },
+ "youtube": {
+  "summary": "Your Python checkout logic takes 10 milliseconds — so why did 20 internal API calls stall for 2.6 seconds in production? Welcome to Episode 2 of System Design for the AI Era. We demystify every networking layer a backend engineer actually needs from zero: DNS resolution and TTL failover traps, TCP 3-way and TLS 1.3 handshakes, HTTP Keep-Alive connection pools, HTTP/1.1 vs HTTP/2 multiplexing vs HTTP/3 QUIC over UDP, REST vs gRPC vs GraphQL, API Gateways, and the AI Era SSE token-streaming traps behind Nginx — all proven with a runnable $0 Python benchmark in PulsePay.",
+  "learn": [
+   "DNS resolution from zero: browser cache, recursive resolver, root/TLD/authoritative servers, and stale-TTL failover traps",
+   "TCP 3-way handshake + TLS 1.3 handshake round-trip math — and why bare requests.get() slows 20 calls from 1,000 ms to 2,600 ms",
+   "HTTP Keep-Alive connection pools, ephemeral port exhaustion (TIME_WAIT), and explicit connect/read timeouts",
+   "HTTP/1.1 head-of-line blocking vs HTTP/2 binary multiplexing vs HTTP/3 QUIC independent UDP streams under mobile packet loss",
+   "REST JSON vs gRPC Protobuf binary framing (192 B vs 58 B — 3.31x smaller) vs GraphQL trade-offs",
+   "Reverse proxies, API Gateways, East-West vs North-South traffic, and fixing Nginx SSE buffering & 504 timeouts for LLM token streaming"
+  ],
+  "notes": "All PulsePay networking benchmarks run locally for $0 in pure Python. Full 30-episode roadmap is in docs/system-design-ai-era-series-plan.md.",
+  "links": [
+   {
+    "promise": "GitHub",
+    "url": "https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-02"
+   },
+   {
+    "promise": "LeetCode",
+    "url": "https://leetcode.com/problems/logger-rate-limiter/"
+   }
+  ],
+  "hashtags": [
+   "#SystemDesign",
+   "#Networking",
+   "#BackendEngineering",
+   "#AIEngineering",
+   "#Python"
+  ],
+  "tags": [
+   "system design for ai era",
+   "networking for system design",
+   "dns tcp tls explained",
+   "http2 vs http3 quic",
+   "head of line blocking explained",
+   "grpc vs rest vs graphql",
+   "http keep alive connection pooling",
+   "api gateway vs reverse proxy",
+   "sse streaming llm nginx buffering",
+   "pulsepay system design",
+   "backend engineering 2026",
+   "distributed systems python"
+  ]
+ },
+ "end_screen": 10,
+ "sfx_library": "curated"
+}

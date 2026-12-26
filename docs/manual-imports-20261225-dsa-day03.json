@@ -1,0 +1,13 @@
+{
+ "videos": [
+  {
+   "path": "data/longform-tech/dsa-day03/final.mp4",
+   "title": "The First Complete DSA Course for the AI Era — Day 3: Bits, Numeric Representation & Quantization Foundations",
+   "language": "en",
+   "description_file": "data/longform-tech/dsa-day03/description.txt",
+   "cover_file": "data/longform-tech/dsa-day03/thumbnail.png",
+   "timeline_file": "data/longform-tech/dsa-day03/timeline.json",
+   "notes": "DSA for the AI Era (Day 3 of 34 — Full 31m 26s First-Principles Cut): 39 beats, 15 distinct scene kinds, constellations theme, 4 custom illustrations, -28 dB BGM, Vertex Gemini TTS (gemini-2.5-flash-tts Charon: 10,647 in / 46,436 out tokens, ~$0.47), rendered locally on home server, proofs.py PASS, QA PASS (-14.49 LUFS / -2.15 dBTP, 1920x1080 @ 30fps, 1886.4s, CRF 16.0). Companion GitHub repo: https://github.com/uditaswal/cartpulse-dsa/tree/main/day-03. Unpublished review copy."
+  }
+ ]
+}
