@@ -1,0 +1,11 @@
+[
+  {
+    "path": "data/series/mahabharata/ep12/final.mp4",
+    "title": "धृतराष्ट्र, पांडु और विदुर का जन्म कैसे हुआ? (Mahabharata Ep 12)",
+    "language": "hi",
+    "description_file": "data/series/mahabharata/ep12/description.txt",
+    "cover_file": "data/series/mahabharata/ep12/thumb_1080x1920.jpg",
+    "timeline_file": "data/series/mahabharata/ep12/work/timeline.json",
+    "notes": "Rendered on GCP VM (tubeforge-dev, n2-standard-8) in ~60s with Google Chirp 3 HD Hindi (hi-IN-Chirp3-HD-Enceladus, 825 chars), 30 fps, 1080x1920, 59.87s, -14.3 LUFS, TP -4.5, QA PASS; contact sheet and Devanagari thumbnail inspected. Source: Ganguli Adi Parva Sec. 106."
+  }
+]
