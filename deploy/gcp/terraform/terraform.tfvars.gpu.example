@@ -1,0 +1,21 @@
+project_id  = "replace-with-project-id"
+bucket_name = "replace-with-globally-unique-bucket-name"
+region      = "asia-south1"
+zone        = "asia-south1-a"
+
+# GPU-only profile (NVIDIA L4 24 GB + 8 vCPU + 200 GB pd-balanced)
+# Set enable_cpu_vm = true temporarily if migrating data from tubeforge-dev first.
+enable_cpu_vm = false
+enable_gpu_vm = true
+
+gpu_name               = "tubeforge-gpu"
+gpu_zone               = "asia-south1-b" # Or asia-south1-a / asia-south1-c depending on L4 Spot stock
+gpu_machine_type       = "g2-standard-8"
+gpu_boot_disk_gb       = 200
+gpu_provisioning_model = "SPOT"   # SPOT (~50% cheaper) or STANDARD (on-demand)
+gpu_max_run_seconds    = 14400    # Auto-stop safety cap: 4 hours (0 disables)
+
+# Optional: use the account's actual billing currency, which may not be INR.
+# billing_account_id = "000000-000000-000000"
+# budget_currency    = "INR"
+# budget_amount      = 28000

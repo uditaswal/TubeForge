@@ -53,19 +53,20 @@ def _import_downloaded_bundle(final_mp4: Path, sidecar_dir: Path, config_rel: st
             entry[key] = str(candidate.resolve())
 
     db_path = tubeforge_dir / "data" / "tubeforge.db"
-    artifact_root = tubeforge_dir / "data" / "artifacts"
     with tempfile.NamedTemporaryFile("w", suffix=".json", encoding="utf-8", delete=False) as mf:
         json.dump([entry], mf, indent=2)
         manifest_path = Path(mf.name)
     try:
         env = os.environ.copy()
         env["PYTHONPATH"] = f"{ROOT}:{ROOT / 'src'}"
+        # Run with cwd=tubeforge_dir and repo-relative --artifact-root data/artifacts
+        # so the Docker web container (/app/data/artifacts/...) resolves stored paths.
         subprocess.run(
             [sys.executable, str(ROOT / "scripts/import_videos.py"), str(manifest_path),
              "--db", f"sqlite:///{db_path.resolve()}",
-             "--artifact-root", str(artifact_root.resolve()),
+             "--artifact-root", "data/artifacts",
              "--base", str(final_mp4.parent.resolve())],
-            cwd=ROOT, env=env, check=True,
+            cwd=tubeforge_dir, env=env, check=True,
         )
     finally:
         manifest_path.unlink(missing_ok=True)
@@ -75,7 +76,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--project", default=os.environ.get("TUBEFORGE_GCP_PROJECT", ""))
     p.add_argument("--zone", default=os.environ.get("TUBEFORGE_GCP_ZONE", "asia-south1-a"))
-    p.add_argument("--instance", default=os.environ.get("TUBEFORGE_GCP_INSTANCE", "tubeforge-dev"))
+    p.add_argument("--instance", default=os.environ.get("TUBEFORGE_GCP_INSTANCE", "tubeforge-gpu"))
     p.add_argument("--remote-root", default=os.environ.get("TUBEFORGE_GCP_REMOTE_ROOT", ""),
                    help="absolute path to the VM checkout (no spaces)")
     p.add_argument("--gcs-bucket", default=os.environ.get("TUBEFORGE_GCP_BUCKET", ""),
