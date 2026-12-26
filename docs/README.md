@@ -4,6 +4,7 @@ Start with the [project README](../readme.md). Current operational guides are li
 
 - [Set up and operate TubeForge](SETUP.md)
 - [Architecture overview and diagrams](ARCHITECTURE.md)
+- [GCP and Terraform architecture](../deploy/gcp/ARCHITECTURE.md), [render VM setup](../deploy/gcp/README.md), [GPU: when, cost, how to enable](../deploy/gcp/GPU.md)
 - [Video Creation Guide (CLI, Dashboard & Google AI Pro workflow)](VIDEO_CREATION_GUIDE.md)
 - [Archived historical plans, preflights & handoffs](archive/)
 - [Runner deployment and integrations](architecture-integrations.md)

@@ -1,0 +1,10 @@
+project_id  = "replace-with-project-id"
+bucket_name = "replace-with-globally-unique-bucket-name"
+region      = "asia-south1"
+zone        = "asia-south1-a"
+# Choose an available, quota-approved VM in the chosen zone.
+machine_type = "n2-standard-8"
+# Optional: use the account's actual billing currency, which may not be INR.
+# billing_account_id = "000000-000000-000000"
+# budget_currency    = "INR"
+# budget_amount      = 28000
