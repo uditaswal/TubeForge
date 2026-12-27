@@ -10,6 +10,15 @@ PYTHONPATH=src .venv-benchmark/bin/python scripts/import_videos.py docs/manual-i
 PYTHONPATH=src .venv-benchmark/bin/python scripts/import_videos.py --remove <job_id> --yes                       # undo one entry
 ```
 
+File-based publishing drafts automatically add their staged video to Generations. To backfill existing publications and completed production runs:
+
+```bash
+PYTHONPATH=src .venv-benchmark/bin/python scripts/import_videos.py --backfill --runs-root build --dry-run
+PYTHONPATH=src .venv-benchmark/bin/python scripts/import_videos.py --backfill --runs-root build
+```
+
+Repeat `--runs-root` for each production output directory; only completed runs with `telemetry.json` are discovered. Missing finals are reported. The publication scan uses stored staged files; missing files are reported. Review dry-run output before importing. Backfill links matching telemetry when available and never approves or publishes a video.
+
 The dashboard reads the database on every request, so entries show immediately; no restart. Run it with the worker idle.
 Imported artifact paths are stored relative to the repository root so the dashboard container can open them.
 
@@ -35,9 +44,8 @@ folder (`final.mp4`, `cover.jpg`, `storyboard.jpg`, `script.json`, `timeline.jso
 * **Nothing is invented.** Unknown facts are marked: language `und`, audience "Manual insert (not available)", angle "Manual insert: details not
   available" (or your `notes`), and `script.json` / `timeline.json` carry `"manual_insert": true` plus a `not_available` list. Artifact provenance
   records `manual_insert` and the source path.
-* `created_at` is the video's own date; `updated_at` is the import time so the entry appears in the dashboard's 50-newest list. Like any job it
-  scrolls out of that list as newer jobs arrive; it stays in the database.
-* The video is hard-linked into `data/artifacts/<job_id>/` when on the same disk (no second copy), otherwise copied.
+* `created_at` is the video's own date; `updated_at` is the import time. Search and Load more reach older entries.
+* The verified video is copied into `data/artifacts/<job_id>/`.
 
 ## Safety
 

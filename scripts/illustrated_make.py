@@ -42,7 +42,7 @@ def main() -> int:
     if a.stills.startswith("folder:"):
         provider = images.FolderProvider(Path(a.stills.split(":", 1)[1]))
     elif a.stills == "codex":
-        provider = images.CodexImageProvider(max_images=a.max_images or len(plan.scenes))
+        provider = images.CatalogedProvider(images.CodexImageProvider(max_images=a.max_images or len(plan.scenes)))
     else:
         provider = images.PlaceholderProvider()
     music = None

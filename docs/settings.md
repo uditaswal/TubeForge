@@ -164,3 +164,7 @@ to the three variants of “आठ”, and adds a 140 ms pause between comma-sep
 clauses. The original script remains the caption and alignment input. The audio
 provenance records `hindi-pronunciation-v1`, and the changed video needs exact
 review before delivery.
+
+## Publishing: how a video becomes public
+
+**Settings → Publishing** (stored in `data/publishing/release-mode.json`, not in the settings database): *Only with my password* (default) or *Unlisted, then public after 24 hours*. Turning the second on asks for your password. A missing or damaged file means password. Details: [vidiq-publishing.md](vidiq-publishing.md#how-a-video-becomes-public).

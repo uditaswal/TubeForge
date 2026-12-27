@@ -230,13 +230,15 @@ def app(tmp_path, monkeypatch):
 
 def test_routes_status_config_and_preview_without_a_key(app, tmp_path, monkeypatch):
     monkeypatch.setattr(runtime_settings, "_shared", runtime_settings.RuntimeSettings(tmp_path / "isolated-settings.json"))   # not the live data/config file
+    for name in (g.GEMINI_SA_ENV, g.GEMINI_KEY_ENV, g.GEMINI_LEGACY_FALLBACK_ENV):
+        monkeypatch.delenv(name, raising=False)
     status = app.get("/api/google-tts").json()
     assert status["key"] == "not set" and status["enabled"] is False and status["config"]["voice_name"] == "Schedar" and status["usage"]["month_characters"] == 0
     assert app.put("/api/google-tts/config", json={"language_code": "x", "model_name": "m", "voice_name": "v", "prompt": "p", "speaking_rate": 1}).status_code == 422
     ok = app.put("/api/google-tts/config", json={"language_code": "hi-IN", "model_name": "m1", "voice_name": "Puck", "prompt": "Calm.", "speaking_rate": 1.1})
     assert ok.status_code == 200 and ok.json()["config"]["voice_name"] == "Puck"
     refused = app.post("/api/google-tts/preview")
-    assert refused.status_code == 409 and "GOOGLE_TTS_API_KEY is not set" in refused.json()["detail"]
+    assert refused.status_code == 409 and "Gemini TTS requires TUBEFORGE_GEMINI_TTS_SA_JSON" in refused.json()["detail"]
     page = app.get("/settings").text
     assert "Voice: Google (preview)" in page and "Play sample" in page and "Save voice" in page
     env = app.get("/api/runtime-settings/reference").json()["environment"]
@@ -252,6 +254,8 @@ def test_preview_returns_audio_then_the_cached_sample_and_the_cap_answers_429_an
 
     monkeypatch.setattr(g, "urllib_transport", transport)
     monkeypatch.setenv("GOOGLE_TTS_API_KEY", KEY)
+    monkeypatch.delenv(g.GEMINI_SA_ENV, raising=False)
+    monkeypatch.setenv(g.GEMINI_KEY_ENV, KEY)
     first = app.post("/api/google-tts/preview")
     assert first.status_code == 200 and first.headers["content-type"] == "audio/wav" and first.headers["x-google-cached"] == "0" and int(first.headers["x-google-characters"]) > 0
     assert calls[0][0] == g.ENDPOINT and calls[0][1]["x-goog-api-key"] == KEY

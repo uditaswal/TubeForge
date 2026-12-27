@@ -1,0 +1,67 @@
+{
+  "slug": "dsa-day04",
+  "title": "One line made it 422x slower: list.pop(0)",
+  "brand": "ProtoTech",
+  "topic": "DSA",
+  "long_video": {
+    "title": "DSA for the AI Era — Day 4: Arrays and Amortized Resizing",
+    "url": "",
+    "note": ""
+  },
+  "short_video": {
+    "title": "One Line Made It 422x Slower: list.pop(0)",
+    "url": ""
+  },
+  "slides": [
+    {
+      "kind": "cover",
+      "headline": "One line.\n422x slower.",
+      "body": "Draining 200,000 orders with list.pop(0) versus a deque."
+    },
+    {
+      "kind": "compare",
+      "headline": "Measured locally",
+      "rows": [
+        [
+          "list.pop(0)",
+          "11,742.8 ms"
+        ],
+        [
+          "deque",
+          "27.8 ms"
+        ]
+      ],
+      "source": "Pure Python benchmark; your timings will differ"
+    },
+    {
+      "kind": "stat",
+      "headline": "Why it is slow",
+      "body": "An array is one row of equal boxes. Remove the first item and every other item shifts left."
+    },
+    {
+      "kind": "compare",
+      "headline": "10,000 appends: copies",
+      "rows": [
+        [
+          "Grow by one",
+          "49,995,000"
+        ],
+        [
+          "Double",
+          "16,383"
+        ]
+      ],
+      "body": "Growing in proportion is why append is amortized O(1).",
+      "source": "Counted by the Day 4 dynamic array"
+    },
+    {
+      "kind": "code",
+      "headline": "The small fix",
+      "body": "q = deque(orders)\nwhile q:\n    charge(q.popleft())"
+    },
+    {
+      "kind": "cta",
+      "headline": "Watch on ProtoTech"
+    }
+  ]
+}

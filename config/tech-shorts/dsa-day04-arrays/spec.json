@@ -1,0 +1,33 @@
+{
+ "slug": "dsa-day04-arrays",
+ "title": "One Line Made It 422x Slower: list.pop(0) (DSA Day 4)",
+ "source": {
+  "title": "ProtoTech long-form: DSA for the AI Era — Day 4: Arrays and Amortized Resizing",
+  "channel": "ProtoTech",
+  "evidence": "cartpulse-dsa/day-04/bench.py real run: drain 200,000 orders list.pop(0) 11,742.8 ms vs deque 27.8 ms; 10,000 appends copy 16,383 (doubling) vs 49,995,000 (one slot)"
+ },
+ "voice_engine": "gemini",
+ "voice_model": "gemini-2.5-flash-tts",
+ "voice": "Charon",
+ "voice_prompt": "Brisk, energetic YouTube Shorts tech narrator speaking at a lively 160 words per minute with tight pacing and no long pauses.",
+ "language": "en-US",
+ "lines": [
+  "One innocent line can freeze your order worker on sale night. Pop zero, inside a loop. It passes every test.",
+  "An array has no gaps. Remove the first item, and every other item shuffles one place forward. Every single time.",
+  "We measured two hundred thousand orders. The list was about 400 times slower than a deque.",
+  "Appending is different. When the array is full, it doubles, so ten thousand appends copy fewer than twenty thousand items.",
+  "The fix is small. Use a deque, and take from the left in constant time.",
+  "Watch Day Four of DSA for the AI Era, and run the CartPulse lab on GitHub."
+ ],
+ "scenes": "scenes.html",
+ "thumb": "thumb.html",
+ "music": {
+  "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3",
+  "licence": "Pixabay Content License (PoorArtistt), tier 1 in docs/music-library.md"
+ },
+ "art": {},
+ "description": "One line, orders.pop(0), made draining 200,000 orders about 422x slower than a deque in our local run.\n\nWatch the full Day 4 video on this channel: DSA for the AI Era — Day 4: Arrays, Dynamic Arrays & Amortized Resizing.\n\nCode, cheat sheet, PR audits and quiz:\nhttps://github.com/uditaswal/cartpulse-dsa/tree/main/day-04\n\nSynthetic narration: Google Vertex AI Gemini TTS (gemini-2.5-flash-tts). Music: Pixabay (PoorArtistt), Pixabay Content License.\n\n#DSA #Arrays #Python #AIEngineering #Shorts\n",
+ "thumbnail_alt": "422x SLOWER",
+ "brand": "ProtoTech",
+ "topic": "DSA · Day 4"
+}

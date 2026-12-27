@@ -22,7 +22,7 @@ class ManualPublishService:
         self.session_factory = session_factory
         self.review_repository = review_repository or BatchReviewRepository(session_factory)
 
-    def create_draft(self, asset_id: str, destination_metadata: dict[str, dict[str, object]], *, source_review_identity: str | None = None, dispatch_preferences: dict | None = None, expected_destination_identities: dict[str, str] | None = None) -> PublishJobRecord:
+    def create_draft(self, asset_id: str, destination_metadata: dict[str, dict[str, object]], *, source_review_identity: str | None = None, dispatch_preferences: dict | None = None, expected_destination_identities: dict[str, str] | None = None, standing_unlisted: dict[str, bool] | None = None) -> PublishJobRecord:
         if not destination_metadata:
             raise ValueError("select at least one destination")
         now = datetime.now(UTC)
@@ -57,7 +57,15 @@ class ManualPublishService:
                         raise ValueError("destination platform does not support publishing")
                     self._validate_metadata(account.platform, metadata)
                     metadata = dict(metadata)
-                    if account.platform == "youtube":
+                    if account.platform == "youtube" and standing_unlisted is not None:
+                        # Operator's standing approval covers unlisted uploads only.
+                        if metadata.get("visibility") != "unlisted":
+                            raise ValueError("the standing approval covers unlisted uploads only")
+                        if set(standing_unlisted) != {"contains_synthetic_media", "made_for_kids"} or any(type(v) is not bool for v in standing_unlisted.values()):
+                            raise ValueError("state made-for-kids and AI-disclosure values")
+                        metadata.update(standing_unlisted)
+                        metadata["disclosure_review"] = {"source": "standing_unlisted", "contains_synthetic_media": standing_unlisted["contains_synthetic_media"]}
+                    elif account.platform == "youtube":
                         disclosure = reviewed_youtube_disclosure(session, asset, self.review_repository)
                         if disclosure.get("thumbnail_sha256") is not None and metadata.get("thumbnail_sha256") != disclosure["thumbnail_sha256"]:
                             raise ValueError("the selected thumbnail does not match the clip review")
@@ -119,7 +127,7 @@ class ManualPublishService:
                 if not isinstance(patch, dict) or set(patch) - allowed:
                     raise ValueError('edit description, title and tags only')
                 metadata = json.loads(row.metadata_json)
-                candidate = {key: value for key, value in metadata.items() if key in {'title', 'caption', 'tags', 'hashtags', 'visibility', 'thumbnail_sha256', 'confirm_public'}}
+                candidate = {key: value for key, value in metadata.items() if key in {'title', 'caption', 'tags', 'hashtags', 'visibility', 'thumbnail_sha256', 'confirm_public', 'video_format', 'srt_sha256', 'srt_language'}}
                 candidate.update(patch)
                 self._validate_metadata(row.platform, candidate)
                 pending.append((row, {**metadata, **patch}))
@@ -171,13 +179,21 @@ class ManualPublishService:
             for delivery in deliveries:
                 if delivery.platform not in supported_platforms:
                     raise ValueError("selected destination has no live publisher worker")
-                if delivery.platform == "youtube" and json.loads(delivery.metadata_json).get("visibility", "private") != "private":
-                    raise ValueError("only private YouTube posts are supported")
+                if delivery.platform == "youtube":
+                    visibility = json.loads(delivery.metadata_json).get("visibility", "private")
+                    if visibility not in {"private", "unlisted"}:
+                        raise ValueError("YouTube posts upload as private or unlisted; going public is a separate approved step")
+                    if visibility == "unlisted" and scheduled_for:
+                        raise ValueError("an unlisted video cannot be scheduled; upload first, then approve a time")
                 if delivery.platform == "instagram" and delivery.account_id not in confirmed_public_accounts:
                     raise ValueError("explicit confirmation is required for each public Instagram post")
                 if delivery.platform not in {"youtube", "instagram"}:
                     raise ValueError("destination platform does not support publishing")
-                if delivery.platform == "youtube":
+                standing = json.loads(delivery.metadata_json).get("disclosure_review", {})
+                if delivery.platform == "youtube" and standing.get("source") == "standing_unlisted":
+                    if json.loads(delivery.metadata_json).get("visibility") != "unlisted":
+                        raise ValueError("the standing approval covers unlisted uploads only")
+                elif delivery.platform == "youtube":
                     disclosure = reviewed_youtube_disclosure(session, asset, self.review_repository)
                     metadata = json.loads(delivery.metadata_json)
                     if disclosure.get("thumbnail_sha256") is not None and metadata.get("thumbnail_sha256") != disclosure["thumbnail_sha256"]:
@@ -230,7 +246,7 @@ class ManualPublishService:
 
     @staticmethod
     def _validate_metadata(platform: str, metadata: dict[str, object]) -> None:
-        allowed = {"caption", "title", "tags", "hashtags", "visibility", "thumbnail_sha256"} if platform == "youtube" else {"caption", "hashtags", "confirm_public"}
+        allowed = {"caption", "title", "tags", "hashtags", "visibility", "thumbnail_sha256", "video_format", "srt_sha256", "srt_language"} if platform == "youtube" else {"caption", "hashtags", "confirm_public"}
         if set(metadata) - allowed:
             raise ValueError("unsupported destination metadata field")
         caption = metadata.get("caption")
@@ -253,6 +269,11 @@ class ManualPublishService:
         if thumbnail is not None and (platform != "youtube" or not isinstance(thumbnail, str) or len(thumbnail) != 64 or any(c not in "0123456789abcdef" for c in thumbnail)):
             raise ValueError("thumbnail reference is invalid")
         if platform == "youtube":
+            if metadata.get("video_format", "short") not in {"short", "video"}:
+                raise ValueError("video format must be short or video")
+            srt, language = metadata.get("srt_sha256"), metadata.get("srt_language")
+            if (srt is None) != (language is None) or (srt is not None and (not isinstance(srt, str) or len(srt) != 64 or not isinstance(language, str) or not 2 <= len(language) <= 10)):
+                raise ValueError("captions reference is invalid")
             if metadata.get("visibility", "private") not in {"private", "unlisted", "public"}:
                 raise ValueError("YouTube visibility is invalid")
             title = metadata.get("title")

@@ -14,7 +14,7 @@ PYTHONPATH=src .venv-benchmark/bin/python scripts/tech_short/make_short.py confi
 ```
 - `--stills` draws one still per scene and a contact sheet (`build/<slug>/sheet.png`) and stops: look at it before the long render (about 4-5 min of frames).
 - `--stages audio art frames mux thumbs bundle` runs only some stages. Finished stages are skipped, so a re-run after a failure repeats nothing paid.
-- `--import-into DEV_CHECKOUT` tracks the finished bundle in that checkout's Generations, only when the measured checks PASS (see below).
+- A complete bundle whose measured checks PASS is tracked automatically in the current checkout’s Generations. `--import-into DEV_CHECKOUT` selects a different checkout.
 - Outputs in `build/<slug>/`: `final.mp4`, `thumbnail.png` (1080x1920), `thumbnail_16x9.png`, `qa.json`, `audio-report.json`, `timeline.json`, `bundle/`, `manifest.json`, `description.txt`.
 - One heavy job at a time; Chromium uses a unique profile folder (`chrome-techshort-*`) that is removed afterwards. Check `pgrep -af chrome-techshort` after a failure.
 

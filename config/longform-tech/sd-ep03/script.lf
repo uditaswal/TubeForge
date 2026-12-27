@@ -1,0 +1,395 @@
+# ProtoTech long form: System Design for the AI Era — Ep 03: latency, the slow tail and capacity (English, 16:9, blackboard).
+
+## c00 | The average that lied
+
+# proof: hook_dash
+@stat {"big": "198 ms", "sub": "average response time: the dashboard is *green*"}
+Your dashboard is green. The average response takes under a fifth of a second.
+
+# proof: hook_customer
+@compare {"left": {"h": "The dashboard", "tone": "grn", "items": ["Average 198 ms", "Everything green"]}, "right": {"h": "The customer", "tone": "red", "items": ["\"Your site is frozen.\""]}, "at": ["different", "customer"]}
+And a customer just wrote, your site is frozen.
+Who is lying? Nobody. They are looking at different things.
+Today we learn to see what that customer sees. Then we size a system for it.
+
+# proof: title
+@title {"kicker": "EPISODE 3 · SYSTEM DESIGN FOR THE AI ERA", "h": "Latency and the *Slow Tail*", "sub": "Speed, percentiles, fan-out, waiting, capacity and the bill", "items": ["Six ideas", "One small shop: PulsePay", "Napkin maths you can repeat"], "at": ["Six", "PulsePay", "way"]}
+Six ideas. One small shop, PulsePay, all the way through.
+
+## c01 | How slow is slow?
+
+# proof: pen
+@compare {"left": {"h": "Pen on your desk", "tone": "grn", "items": ["About 1 second"]}, "right": {"h": "Pen from another city", "tone": "red", "items": ["Days"]}, "at": ["pen", "city"]}
+You drop your pen. You pick it up. About one second.
+Now you need a pen from a shop in another city. That takes days.
+
+# proof: stretch
+@formula {"title": "Stretch time so we can feel it", "terms": [{"text": "1 nanosecond", "tone": "cy", "at": "gap"}, {"text": "→"}, {"text": "1 second", "tone": "grn", "at": "second"}]}
+A computer has the same gap. We just cannot feel it, because both are tiny.
+So let's stretch time. One nanosecond becomes one second.
+
+# proof: ladder_near
+@spectrum {"title": "Stretched time: near the processor", "left": "instant", "right": "minutes", "markers": [{"label": "Cache: ½ second", "position": 6, "at": "cache"}, {"label": "Memory: under 2 minutes", "position": 82, "at": "memory"}]}
+Reading from the processor's closest cache takes about half a second.
+Reading from main memory takes about a hundred nanoseconds. In our stretched world, under two minutes.
+
+# proof: ladder_far
+@scorecard {"title": "Stretched time: farther away", "rows": ["SSD random read", "Round trip, same data centre", "California ↔ Netherlands"], "criteria": ["Under a day", "Days or more"], "stamps": [{"row": 0, "col": 0, "value": "pass", "at": "four"}, {"row": 1, "col": 1, "value": "neutral", "at": "six"}, {"row": 2, "col": 1, "value": "fail", "at": "five"}]}
+A random read from a solid state drive takes around sixteen microseconds. That is more than four hours.
+A round trip inside one data centre takes around half a millisecond. Almost six days.
+A round trip from California to the Netherlands and back takes about a hundred and fifty milliseconds.
+In stretched time, that is nearly five years.
+
+# proof: distance
+@stat {"big": "Distance beats speed", "sub": "old, rounded textbook figures: the *gaps* are what matter"}
+These are old, rounded textbook figures. Your hardware will differ. The gaps are what matter.
+
+# proof: trips
+@scale {"title": "Twenty calls, one after another", "items": [{"label": "Same building: 10 ms", "value": 10, "at": "Count"}, {"label": "Across an ocean: 3 s", "value": 3000, "at": "ocean"}]}
+So here is the first rule. Count your trips before you tune your code.
+PulsePay's checkout calls another service twenty times, one after another.
+Twenty short trips inside a building is ten milliseconds. Fine.
+Twenty trips across an ocean is three whole seconds. Same code. Same servers.
+
+# proof: fewer
+@pointer {"h": "The fix is not a faster processor", "items": [{"t": "Fewer trips", "at": "Fewer"}, {"t": "Shorter trips", "at": "shorter"}, {"t": "Trips made together", "at": "together"}]}
+The fix is not a faster processor. Fewer trips, shorter trips, or trips made together.
+
+# proof: waterfall
+@toy {"mode": "lane", "title": "One checkout, one call at a time", "lanes": [{"label": "Price", "item": "10 ms", "at": "Price", "duration": 1}, {"label": "Stock", "item": "waits", "at": "stock", "duration": 1}, {"label": "Offers", "item": "waits", "at": "offers", "duration": 1}, {"label": "Fraud", "item": "waits", "at": "fraud", "duration": 1}]}
+Let's watch that checkout once.
+Price first. Then stock. Then offers. Then the fraud check. Each one waits for the one before.
+It is like a shopper who buys one item, walks home, and walks back for the next.
+
+# proof: parallel
+@formula {"title": "Four independent calls of 10 ms each", "terms": [{"text": "in a row: 40 ms", "tone": "red", "at": "timeline"}, {"text": "→"}, {"text": "together: about 10 ms", "tone": "grn", "at": "together"}]}
+So the engineer's first move is to draw the calls on a timeline.
+If a call does not need the answer before it, they can run together.
+Ten milliseconds four times in a row is forty. Four at the same moment is about ten.
+But notice the word about. Running together means you now wait for the slowest one.
+Keep that thought. It comes back in chapter three, and it bites.
+
+# proof: batching
+@analogy {"title": "Batching", "object": "A shopping list", "mappings": [{"everyday": "Twenty walks to the shop", "technical": "Twenty calls", "at": "calls"}, {"everyday": "One walk with a list", "technical": "One batch call", "at": "instead"}]}
+The second move is batching. Ask for twenty prices in one call, not twenty calls.
+One trip instead of twenty. The server does a little more work. The network does far less.
+The third move is moving the answer closer. That is what caching does, and it gets its own episode.
+
+## c02 | The average hides people
+
+# proof: restaurant
+@toy {"mode": "buckets", "title": "A hundred tables", "buckets": ["Food in 0.1 s", "Food in 5 s"], "items": [{"label": "98 tables", "bucket": 0, "at": "Ninety"}, {"label": "2 tables", "bucket": 1, "at": "Two"}]}
+A restaurant serves a hundred tables.
+Ninety eight get food in a tenth of a second. Silly fast, stay with me.
+Two tables wait five seconds.
+The average is about two tenths of a second. It sounds great.
+Ask those two tables how great it sounds.
+
+# proof: lineup
+@evidence {"type": "bar", "title": "Everyone in one line, fastest to slowest", "data": [{"label": "Median · table 50", "value": 0.1}, {"label": "P99 · table 99", "value": 5}], "source": "Invented restaurant example, seconds", "annotations": [{"type": "circle", "x": 68, "y": 50, "at": "nine"}]}
+So line everyone up, from fastest to slowest.
+Walk to the middle. That wait is the median, also called P fifty. A tenth of a second.
+Walk to number ninety nine. That wait is P ninety nine. Five seconds.
+
+# proof: p99_means
+@stat {"big": "P99", "sub": "99 of every 100 requests were *at least this fast*"}
+P ninety nine means this. Ninety nine out of a hundred were at least this fast.
+One in a hundred was slower, or just as slow.
+This is called a percentile.
+
+# proof: million
+@formula {"title": "One in a hundred is not small", "terms": [{"text": "1,000,000 requests a day", "tone": "cy", "at": "million"}, {"text": "×"}, {"text": "1%", "tone": "amb", "at": "those"}, {"text": "="}, {"text": "10,000 slow ones", "tone": "red", "at": "ten"}]}
+And one in a hundred is not small. A busy shop serving a million requests a day has ten thousand of those.
+Often they are your best customers. More items in the cart means more work, and a longer wait.
+
+# proof: watch_two
+@scorecard {"title": "What to watch", "rows": ["Average", "P50", "P99"], "criteria": ["Tells you the truth"], "stamps": [{"row": 0, "col": 0, "value": "fail", "at": "two"}, {"row": 1, "col": 0, "value": "pass", "at": "fifty"}, {"row": 2, "col": 0, "value": "pass", "at": "bad"}]}
+So watch two numbers. P fifty for the normal day. P ninety nine for the bad moment.
+
+# proof: merge_trap
+@arch {"h": "Do not average percentiles", "nodes": [{"id": "a", "t": "Server A", "sub": "its own P99", "x": 16, "y": 30, "w": 260, "tone": "cy"}, {"id": "b", "t": "Server B", "sub": "its own P99", "x": 16, "y": 70, "w": 260, "tone": "cy"}, {"id": "m", "t": "Merge raw timings", "sub": "then take P99", "x": 66, "y": 50, "w": 340, "tone": "grn"}], "edges": [{"a": "a", "b": "m", "t": "timings"}, {"a": "b", "b": "m", "t": "timings"}], "at": ["Server", "B's", "Merge"]}
+One trap. You cannot average percentiles from different servers.
+Server A's P ninety nine and server B's P ninety nine do not average into the fleet's P ninety nine.
+Merge the raw timings, or merge histograms, and then take the percentile.
+
+# proof: ten_list
+@evidence {"type": "bar", "title": "Ten requests, sorted (ms)", "data": [{"label": "1", "value": 90}, {"label": "2", "value": 100}, {"label": "3", "value": 100}, {"label": "4", "value": 110}, {"label": "5", "value": 110}, {"label": "6", "value": 120}, {"label": "7", "value": 120}, {"label": "8", "value": 130}, {"label": "9", "value": 140}, {"label": "10", "value": 3000}], "source": "Invented request times", "annotations": [{"type": "circle", "x": 88, "y": 35, "at": "three"}]}
+Let's do one by hand, with ten requests. No library needed.
+The times in milliseconds are ninety, one hundred, one hundred, one hundred and ten, one hundred and ten.
+Then one hundred and twenty, one hundred and twenty, one hundred and thirty, one hundred and forty, and three thousand.
+
+# proof: ten_mean
+@formula {"title": "The average of those ten", "terms": [{"text": "4,020 ms", "tone": "cy", "at": "Add"}, {"text": "÷"}, {"text": "10", "tone": "cy", "at": "ten"}, {"text": "="}, {"text": "402 ms", "tone": "red", "at": "four"}]}
+Add them and divide by ten. You get about four hundred milliseconds.
+Look at the list again. Not one person waited four hundred milliseconds.
+Nine waited far less. One waited seven times longer.
+The average describes a customer who does not exist.
+
+# proof: ten_median
+@formula {"title": "The middle of those ten", "terms": [{"text": "110", "tone": "cy", "at": "fifth"}, {"text": "and"}, {"text": "120", "tone": "cy", "at": "sixth"}, {"text": "→"}, {"text": "median 115 ms", "tone": "grn", "at": "fifteen"}]}
+The median sits between the fifth and sixth tile. A hundred and fifteen. That one is real.
+
+# proof: histogram
+@evidence {"type": "bar", "title": "Count requests into buckets", "data": [{"label": "<50 ms", "value": 30}, {"label": "<100", "value": 45}, {"label": "<200", "value": 18}, {"label": "<500", "value": 5}, {"label": "slower", "value": 2}], "source": "Invented counts", "annotations": [{"type": "circle", "x": 86, "y": 70, "at": "cheap"}]}
+With millions of requests you do not keep every number. You drop each one into a bucket.
+Under fifty milliseconds. Under a hundred. Under two hundred. Under five hundred. And so on.
+Counting buckets is cheap, and buckets from many servers can be added together.
+That is why monitoring tools keep histograms.
+
+# proof: bucket_width
+@spectrum {"title": "The catch is precision", "left": "wide buckets: rough", "right": "narrow near your target: sharp", "markers": [{"label": "Put edges near the numbers you care about", "position": 78, "at": "edges"}]}
+The catch is precision. If your bucket is wide, your percentile is only a rough answer.
+Put bucket edges near the numbers you care about.
+
+## c03 | One slow helper slows everyone
+
+# proof: friend
+@compare {"left": {"h": "One friend", "tone": "grn", "items": ["Usually quick", "Slow 1 time in 100"]}, "right": {"h": "A hundred friends", "tone": "amb", "items": ["Wait for every reply"]}, "at": ["friend", "hundred"]}
+Ask one friend to reply. Usually they are quick. Once in a hundred times, they are slow.
+Now plan a trip with a hundred friends. You cannot book until every single one replies.
+How often are you stuck waiting?
+
+# proof: guess
+@stat {"big": "63%", "sub": "of the time, *at least one* of 100 friends is slow", "count": true}
+Not one percent. About sixty three percent.
+
+# proof: why63
+@formula {"title": "All hundred must be quick", "terms": [{"text": "0.99 × … 100 times", "tone": "cy", "at": "chance"}, {"text": "≈"}, {"text": "0.37 all quick", "tone": "grn", "at": "seven"}, {"text": "→"}, {"text": "0.63 someone slow", "tone": "red", "at": "slow"}]}
+Here is why. The chance one friend is quick is ninety nine in a hundred.
+All hundred must be quick. So multiply zero point nine nine by itself a hundred times.
+You get about zero point three seven. The rest of the time, someone is slow.
+
+# proof: tail_name
+@evidence {"type": "quote", "title": "Tail latency amplification", "text": "The Tail at Scale", "source": "Jeffrey Dean and Luiz André Barroso, Communications of the ACM, 2013", "annotations": [{"type": "underline", "x": 30, "y": 45, "tone": "grn", "at": "famous"}]}
+Engineers call this tail latency amplification.
+Dean and Barroso made it famous in a paper called The Tail at Scale.
+
+# proof: page
+@chaos {"title": "One page, many calls", "nodes": ["Cart", "Price", "Offers", "Stock", "Fraud"], "steps": [{"node": 0, "label": "cart", "at": "cart"}, {"node": 1, "label": "price", "at": "price"}, {"node": 2, "label": "offers: slow", "fail": true, "at": "offers"}, {"node": 4, "label": "the page waits", "at": "page"}]}
+Your page does the same thing. It asks for the cart, the price, the offers, the stock, the fraud score.
+
+# proof: twenty
+@formula {"title": "Twenty independent calls", "terms": [{"text": "1 − 0.99²⁰", "tone": "cy", "at": "twenty"}, {"text": "≈"}, {"text": "18% of page loads", "tone": "red", "at": "eighteen"}]}
+With twenty such calls, about eighteen percent of page loads hit at least one slow one.
+That is if each call is slow independently. Real slowness often comes in bunches, so measure.
+
+# proof: options
+@analogy {"title": "Three honest options", "object": "Waiting for friends", "mappings": [{"everyday": "Invite fewer", "technical": "Fewer calls or a cache", "at": "fewer"}, {"everyday": "Leave at eight anyway", "technical": "A deadline", "at": "deadline"}, {"everyday": "Ask a second friend", "technical": "A hedged request", "at": "second"}]}
+What can you do? Three honest options.
+First, ask fewer helpers. Join the calls, or cache the answer.
+Second, set a deadline. If offers are late, show the page without offers.
+Third, for safe reads, send a second request when the first one is slow, and take whichever answers first.
+
+# proof: hedge
+@trace {"lines": ["ask server A", "A is slow: also ask server B", "use the first answer"], "steps": [{"line": 0, "state": ["waiting on A"], "at": "called"}, {"line": 1, "state": ["waiting on A", "waiting on B"], "at": "load"}, {"line": 2, "state": ["B answered"], "at": "few"}]}
+That is called a hedged request. It costs extra load, so send it only for the slow few.
+
+# proof: no_hedge_pay
+@compare {"left": {"h": "A safe read", "tone": "grn", "items": ["Fine to ask twice"]}, "right": {"h": "A payment", "tone": "red", "items": ["Two requests can mean two charges"]}, "at": ["never", "charges"]}
+And never do it blindly on a payment. Two requests can mean two charges.
+
+# proof: budget
+@evidence {"type": "bar", "title": "A 300 ms budget for checkout", "data": [{"label": "Cart", "value": 60}, {"label": "Price", "value": 40}, {"label": "Fraud", "value": 80}, {"label": "Everything else", "value": 120}], "source": "Our chosen budget, not a standard", "annotations": [{"type": "circle", "x": 85, "y": 55, "at": "twenty"}]}
+A deadline works like pocket money.
+Say the checkout page gets three hundred milliseconds. That is our choice, not a law.
+The cart takes sixty. Price takes forty. The fraud check takes eighty.
+That leaves a hundred and twenty for everything else.
+
+# proof: pass_deadline
+@chaos {"title": "Pass the remaining time down", "nodes": ["Page: 300 ms", "Cart: 240 left", "Price: 200 left", "Fraud: 120 left"], "steps": [{"node": 0, "label": "start", "at": "Pass"}, {"node": 1, "label": "cart done", "at": "call"}, {"node": 2, "label": "price done", "at": "deep"}, {"node": 3, "label": "stop when time is gone", "at": "stop"}]}
+Pass the remaining time down with each call. Then a service deep inside knows when to stop.
+Without that, a service keeps working on an answer that nobody is waiting for.
+Wasted work on a busy system makes the next request slower too.
+
+# proof: must_have
+@toy {"mode": "buckets", "title": "Sort your calls", "buckets": ["Must have", "Nice to have"], "items": [{"label": "Price", "bucket": 0, "at": "price"}, {"label": "You may also like", "bucket": 1, "at": "like"}]}
+Then sort your calls into two lists. Must have, and nice to have.
+The price is must have. The you may also like shelf is nice to have.
+If the shelf is late, hide it. The customer still pays. Nobody writes to support about a missing shelf.
+
+## c04 | The queue you did not plan
+
+# proof: coffee
+@arch {"h": "How many are inside?", "nodes": [{"id": "in", "t": "Arrivals", "sub": "2 people a second", "x": 14, "y": 50, "w": 260, "tone": "cy"}, {"id": "shop", "t": "Coffee shop", "sub": "5 seconds each", "x": 50, "y": 50, "w": 280, "tone": "amb"}, {"id": "n", "t": "10 inside", "sub": "2 × 5", "x": 85, "y": 50, "w": 220, "tone": "grn"}], "edges": [{"a": "in", "b": "shop", "t": "walk in"}, {"a": "shop", "b": "n", "t": "at any moment"}], "at": ["People", "order", "Ten"]}
+People walk into a coffee shop. Two every second. Each order takes five seconds.
+How many people are inside, waiting or being served?
+Ten. Two a second, times five seconds.
+
+# proof: little
+@formula {"title": "Little's Law", "terms": [{"text": "in flight", "tone": "cy", "at": "flight"}, {"text": "="}, {"text": "arrivals per second", "tone": "grn", "at": "arrivals"}, {"text": "×"}, {"text": "time spent", "tone": "amb", "at": "time"}]}
+In flight equals arrivals per second times time spent.
+This is Little's Law. It holds for any stable queue, whatever the shape of the traffic.
+
+# proof: calm
+@formula {"title": "PulsePay on a good day", "terms": [{"text": "200 a second", "tone": "grn", "at": "Two"}, {"text": "×"}, {"text": "0.05 s", "tone": "amb", "at": "fifty"}, {"text": "="}, {"text": "10 in flight", "tone": "cy", "at": "ten"}]}
+Now PulsePay. Two hundred checkouts arrive every second. Each takes fifty milliseconds.
+Two hundred times zero point zero five is ten. Ten requests in flight. Easy.
+
+# proof: slow_db
+@formula {"title": "The database slows down", "terms": [{"text": "200 a second", "tone": "grn", "at": "Two"}, {"text": "×"}, {"text": "2 s", "tone": "red", "at": "seconds"}, {"text": "="}, {"text": "400 in flight", "tone": "red", "at": "four"}]}
+Now the database gets slow. Each request takes two seconds. Traffic has not changed.
+Two hundred times two is four hundred. Four hundred in flight.
+You have one hundred workers. Where do the other three hundred go?
+
+# proof: queue_grows
+@evidence {"type": "line", "title": "People waiting", "data": [{"label": "0 s", "value": 0}, {"label": "15 s", "value": 2250}, {"label": "30 s", "value": 4500}, {"label": "45 s", "value": 6750}, {"label": "60 s", "value": 9000}], "source": "200 arrive and 50 finish each second", "annotations": [{"type": "circle", "x": 88, "y": 22, "at": "nine"}]}
+A hundred workers, two seconds each, can finish only fifty requests a second.
+Two hundred arrive. So the queue grows by a hundred and fifty every second.
+In one minute, nine thousand people are waiting.
+
+# proof: slow_down
+@stat {"big": "Slow is the new down", "sub": "nothing crashed, nobody deployed: *one thing got slower*"}
+Nothing crashed. Nobody deployed. One thing got slower, and everything behind it piled up.
+
+# proof: protect
+@pointer {"h": "Protect yourself", "items": [{"t": "A timeout on every call", "at": "timeout"}, {"t": "A cap on the queue", "at": "Cap"}, {"t": "A fast no when full", "at": "quickly"}]}
+So protect yourself. Put a timeout on every call. Cap the queue.
+When the queue is full, say no quickly. A fast no is kinder than a slow maybe.
+
+# proof: retry
+@trace {"lines": ["send request", "wait 3 s, give up", "send it again"], "steps": [{"line": 0, "state": ["1 copy in the queue"], "at": "request"}, {"line": 1, "state": ["1 copy in the queue"], "at": "gives"}, {"line": 2, "state": ["1 copy in the queue", "its twin"], "at": "twin"}]}
+Now break it harder. The customers get impatient.
+A request waits three seconds, gives up, and tries again.
+The first try may still be sitting in your queue. Now it has a twin.
+
+# proof: storm
+@scale {"title": "A retry storm", "items": [{"label": "1 try: 1× work", "value": 1, "at": "every"}, {"label": "3 tries: 3× work", "value": 3, "at": "three"}]}
+If every request is tried three times, a struggling service receives three times the work.
+This is called a retry storm. The help makes the fire bigger.
+
+# proof: retry_rules
+@scorecard {"title": "Retry without making it worse", "rows": ["Retry only a few times", "Wait longer each try", "Add randomness", "Same key for money"], "criteria": ["Do it"], "stamps": [{"row": 0, "col": 0, "value": "pass", "at": "few"}, {"row": 1, "col": 0, "value": "pass", "at": "longer"}, {"row": 2, "col": 0, "value": "pass", "at": "randomness"}, {"row": 3, "col": 0, "value": "pass", "at": "money"}]}
+So retry only a few times. Wait longer between each try. Add a little randomness.
+The randomness matters. Without it, everyone returns at the same moment.
+For anything that moves money, send the same request key each time.
+Then the server can say, I have already done this one.
+
+# proof: chairs
+@formula {"title": "Ten database connections", "terms": [{"text": "10 chairs", "tone": "cy", "at": "queue"}, {"text": "÷"}, {"text": "0.1 s each", "tone": "amb", "at": "tenth"}, {"text": "="}, {"text": "100 queries a second", "tone": "grn", "at": "hundred"}]}
+There is one more hidden queue. The database connection pool.
+It is a row of chairs. Say ten chairs, and each query holds one for a tenth of a second.
+Little's Law again. Ten divided by zero point one is a hundred queries a second.
+That is the ceiling, however large the server is.
+
+# proof: chairs_slow
+@formula {"title": "The same ten chairs, slow queries", "terms": [{"text": "10 chairs", "tone": "cy", "at": "ceiling"}, {"text": "÷"}, {"text": "1 s each", "tone": "red", "at": "second"}, {"text": "="}, {"text": "10 queries a second", "tone": "red", "at": "ten"}]}
+A query that slows to one second drops the ceiling to ten a second.
+So when requests hang, look at how long the chairs are held before you buy more servers.
+
+## c05 | How many servers?
+
+# proof: napkin
+@stat {"big": "10M", "sub": "requests a day: *how many servers?*"}
+An interviewer says, ten million requests a day. How many servers?
+Do not guess. Use a napkin.
+
+# proof: per_second
+@formula {"title": "From a day to a second", "terms": [{"text": "10,000,000", "tone": "cy", "at": "million"}, {"text": "÷"}, {"text": "86,400 s", "tone": "amb", "at": "thousand"}, {"text": "≈"}, {"text": "116 a second", "tone": "grn", "at": "sixteen"}]}
+A day has about eighty six thousand seconds. Ten million divided by that is about a hundred and sixteen a second.
+
+# proof: peak
+@formula {"title": "Plan for the peak", "terms": [{"text": "116", "tone": "cy", "at": "people"}, {"text": "× 3 ="}, {"text": "about 350 a second", "tone": "red", "at": "fifty"}]}
+But people do not arrive evenly. Lunch and evenings are busy.
+Assume the peak is three times the average. That is an assumption, so say it out loud.
+Now we need about three hundred and fifty requests a second.
+
+# proof: one_server
+@formula {"title": "What one server can do", "terms": [{"text": "20 at once", "tone": "cy", "at": "twenty"}, {"text": "÷"}, {"text": "0.1 s", "tone": "amb", "at": "tenth"}, {"text": "="}, {"text": "200 a second", "tone": "grn", "at": "two"}]}
+Say one server handles twenty requests at once, and each takes a tenth of a second.
+Little's Law, turned around. Twenty divided by zero point one is two hundred a second.
+
+# proof: three
+@toy {"mode": "buckets", "title": "Two carry the load, one is spare", "buckets": ["Server 1", "Server 2", "Spare"], "items": [{"label": "200 a second", "bucket": 0, "at": "Three"}, {"label": "200 a second", "bucket": 1, "at": "two"}, {"label": "ready", "bucket": 2, "at": "spare"}]}
+Three hundred and fifty divided by two hundred is under two. So two servers carry the load.
+Then add one spare, because one of them will fail on your busiest day.
+Three servers.
+
+# proof: lose_one
+@chaos {"title": "Lose one and check", "nodes": ["Server 1", "Server 2", "Server 3"], "steps": [{"node": 0, "label": "server 1 fails", "fail": true, "at": "Lose"}, {"node": 1, "label": "200 a second", "at": "two"}, {"node": 2, "label": "200 a second", "at": "peak"}]}
+Check it. Lose one, and two still carry the peak.
+Then test it for real. A napkin finds the size of the problem. A load test finds the truth.
+
+# proof: hot
+@spectrum {"title": "How full is the server?", "left": "idle", "right": "100% busy", "markers": [{"label": "waits climb sharply", "position": 92, "at": "sharply"}]}
+Do not run servers at a hundred percent. As they fill up, the wait climbs sharply.
+
+# proof: storage_day
+@formula {"title": "Storage, same napkin", "terms": [{"text": "10M", "tone": "cy", "at": "napkin"}, {"text": "×"}, {"text": "2 KB", "tone": "amb", "at": "two"}, {"text": "="}, {"text": "20 GB a day", "tone": "grn", "at": "twenty"}]}
+Use the same napkin for storage.
+Say each request leaves a two kilobyte record. That is an assumption too.
+Ten million times two kilobytes is twenty gigabytes a day.
+
+# proof: storage_year
+@scale {"title": "A year of records", "items": [{"label": "1 copy: 7.3 TB", "value": 7.3, "at": "seven"}, {"label": "3 copies: 22 TB", "value": 21.9, "at": "three"}]}
+Over a year it is about seven terabytes. Keep three copies, and it is about twenty two.
+Indexes and logs add more, and you would measure how much.
+Now you know something useful before writing code.
+One small database will not hold a year of this without a plan.
+
+# proof: interview
+@scorecard {"title": "What the interviewer is testing", "rows": ["Perfect arithmetic", "Assumptions said out loud", "The number that changes the design"], "criteria": ["Matters"], "stamps": [{"row": 0, "col": 0, "value": "neutral", "at": "arithmetic"}, {"row": 1, "col": 0, "value": "pass", "at": "assumptions"}, {"row": 2, "col": 0, "value": "pass", "at": "design"}]}
+An interviewer is not testing your arithmetic. They want to see your assumptions.
+Say each one. Round generously. Then say which number would change your design.
+Here the storage number matters most. It tells you to decide early what to delete or move to cheap storage.
+
+## c06 | The bill nobody drew
+
+# proof: meter
+@analogy {"title": "A water meter on the exit pipe", "object": "Water meter", "mappings": [{"everyday": "Water coming in", "technical": "Data in: usually free", "at": "into"}, {"everyday": "Water going out", "technical": "Data out: metered", "at": "out"}]}
+Data coming into the cloud is usually free. Data going out to the internet is metered.
+It is like a water meter on the exit pipe.
+
+# proof: bytes
+@formula {"title": "What PulsePay sends", "terms": [{"text": "50 KB", "tone": "cy", "at": "fifty"}, {"text": "×"}, {"text": "10M requests", "tone": "cy", "at": "million"}, {"text": "="}, {"text": "500 GB a day", "tone": "amb", "at": "hundred"}]}
+PulsePay sends fifty kilobytes with each of those ten million requests.
+That is five hundred gigabytes a day. About fifteen thousand a month.
+
+# proof: bill
+@evidence {"type": "bar", "title": "Monthly data-out bill (US dollars)", "data": [{"label": "15,000 GB", "value": 1317}, {"label": "3,000 GB compressed", "value": 261}], "source": "US list price, about $0.09/GB, first 100 GB free; checked Dec 2026", "annotations": [{"type": "circle", "x": 30, "y": 35, "at": "thirteen"}]}
+At a United States list price near nine cents a gigabyte, that is roughly thirteen hundred dollars a month.
+Prices change and differ by region. Check today's page before you quote it.
+Now compress the responses, and suppose they shrink five times.
+Three thousand gigabytes. About two hundred and sixty dollars.
+
+# proof: five_assumed
+@toy {"mode": "buckets", "title": "Not everything shrinks", "buckets": ["Often shrinks well", "Already compressed"], "items": [{"label": "JSON text", "bucket": 0, "at": "JSON"}, {"label": "Photos", "bucket": 1, "at": "Pictures"}]}
+The five is an assumption. Text such as JSON often shrinks well. Pictures that are already compressed do not.
+
+# proof: bytes_cost
+@stat {"big": "Bytes cost money", "sub": "every month, so price it *before* you launch"}
+So send fewer fields. Compress text. Put large static files behind a content delivery network.
+And price it before you launch, not after the invoice.
+
+# proof: other_meters
+@scorecard {"title": "Other meters to check", "rows": ["To the internet", "Between zones", "Through a managed gateway"], "criteria": ["Can be charged"], "stamps": [{"row": 0, "col": 0, "value": "pass", "at": "internet"}, {"row": 1, "col": 0, "value": "pass", "at": "zones"}, {"row": 2, "col": 0, "value": "pass", "at": "gateway"}]}
+The exit to the internet is not the only meter.
+Many providers also charge for traffic between zones, and for traffic through a managed gateway.
+So two chatty services placed in different zones can cost money on every single call.
+Spreading across zones is still a good idea, because it keeps you alive when one fails.
+The point is to know you are paying, and to keep the chatter small.
+
+# proof: logs
+@formula {"title": "Logs are bytes too", "terms": [{"text": "10M requests", "tone": "cy", "at": "logs"}, {"text": "×"}, {"text": "5 lines", "tone": "amb", "at": "five"}, {"text": "="}, {"text": "50M lines a day", "tone": "red", "at": "fifty"}]}
+And watch your logs. They leave your servers too, and you pay to move and store them.
+If every request writes five lines, ten million requests write fifty million lines a day.
+Keep the errors. Sample the ordinary successes.
+
+## c07 | Back to the frozen customer
+
+# proof: back
+@compare {"left": {"h": "The dashboard", "tone": "grn", "items": ["The average was fine"]}, "right": {"h": "The customer", "tone": "red", "items": ["In the slow tail"]}, "at": ["average", "tail"]}
+Remember the green dashboard and the frozen customer?
+The average was fine. Their request was in the slow tail.
+It made many calls, and only one had to be slow.
+When one service slowed down, requests piled into a queue.
+
+# proof: recap
+@scorecard {"title": "Now you can see it", "rows": ["Watch P99", "Count your trips", "Set deadlines", "Cap your queues", "Keep a spare", "Price the bytes"], "criteria": ["Done"], "stamps": [{"row": 0, "col": 0, "value": "pass", "at": "Watch"}, {"row": 1, "col": 0, "value": "pass", "at": "Count"}, {"row": 2, "col": 0, "value": "pass", "at": "Set"}, {"row": 3, "col": 0, "value": "pass", "at": "Cap"}, {"row": 4, "col": 0, "value": "pass", "at": "spare"}, {"row": 5, "col": 0, "value": "pass", "at": "price"}]}
+Now you can see it. Watch P ninety nine. Count your trips. Set deadlines. Cap your queues.
+Size for the peak, keep a spare, and price the bytes.
+
+# proof: your_turn
+@stat {"big": "Your turn", "sub": "30 independent calls, each slow 1 in 100: how often does the page hit *at least one*?"}
+Your turn. A page makes thirty independent calls, each slow one time in a hundred.
+How often does the page hit at least one slow call? Work it out before you look in the comments.
+Next episode, we stop asking the same question twice. Caching.

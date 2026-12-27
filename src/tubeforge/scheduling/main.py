@@ -8,6 +8,7 @@ import uuid
 
 from tubeforge.core.config import load_settings
 from tubeforge.core.runtime import create_runtime
+from tubeforge.db.busy import is_database_busy
 from tubeforge.scheduling.service import SchedulerService
 
 
@@ -22,7 +23,13 @@ def main() -> None:
     signal.signal(signal.SIGINT, stop); signal.signal(signal.SIGTERM, stop)
     try:
         while not stopping:
-            results = scheduler.tick()
+            try:
+                results = scheduler.tick()
+            except Exception as error:
+                if not is_database_busy(error):
+                    raise
+                logging.warning("database is busy; the scheduler will retry")
+                results = []
             for result in results: logging.info("scheduler run: %s", result)
             time.sleep(settings.scheduler.poll_seconds)
     finally:

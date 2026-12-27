@@ -266,10 +266,13 @@ class JobRepository:
                 raise KeyError(f"job not found: {job_id}")
             return _job_from_record(record)
 
-    def list_recent(self, *, limit: int = 50) -> list[PipelineJob]:
+    def list_recent(self, *, limit: int = 50, offset: int = 0, search: str = "") -> list[PipelineJob]:
         """Return a bounded newest-first view for the private local dashboard."""
         with self._session_factory() as session:
-            rows = session.scalars(select(PipelineJobRecord).order_by(PipelineJobRecord.updated_at.desc(), PipelineJobRecord.id.desc()).limit(limit))
+            query = select(PipelineJobRecord)
+            if search:
+                query = query.where(PipelineJobRecord.request_json.icontains(search, autoescape=True))
+            rows = session.scalars(query.order_by(PipelineJobRecord.updated_at.desc(), PipelineJobRecord.id.desc()).offset(offset).limit(limit))
             return [_job_from_record(row) for row in rows]
 
     def recent_channel_angles(self, job: PipelineJob, *, limit: int = 12) -> list[dict[str, object]]:
@@ -670,7 +673,7 @@ class TopicRepository:
             session.add_all(records)
         return [_topic_from_record(item) for item in records]
 
-    def list(self, *, status: str | None = None, limit: int = 200, account_id: str | None | object = _ALL_ACCOUNTS) -> list[Topic]:
+    def list(self, *, status: str | None = None, limit: int | None = 200, account_id: str | None | object = _ALL_ACCOUNTS) -> list[Topic]:
         with self._session_factory() as session:
             query = select(TopicRecord)
             if status:

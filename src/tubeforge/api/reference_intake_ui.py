@@ -71,5 +71,5 @@ loadHistory();setInterval(()=>{if(!document.hidden){loadHistory();loadDetail();}
 
 
 def render_reference_html(username=None):
-    content=wrap_studio_page('references',username,'Reference videos',MAIN)
+    content=wrap_studio_page('references',username,'Workspace / Reference videos',MAIN)
     return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reference videos · TubeForge</title><style>#selectedReference.collapsed>:not(.keep){display:none}.reference-grid{display:grid;align-items:start;gap:20px;grid-template-columns:minmax(280px,340px) minmax(0,1fr)}.reference-form{grid-column:1;grid-row:1}.reference-history{grid-column:1;grid-row:2}.reference-detail{grid-column:2;grid-row:1/3}@media (max-width:1000px){.reference-grid{grid-template-columns:1fr}.reference-form,.reference-history,.reference-detail{grid-column:auto;grid-row:auto}.reference-form{order:1}.reference-detail{order:2}.reference-history{order:3}}</style></head><body>'+content+'<script>'+SCRIPT+STUDIO_STATIC_MENU_SCRIPT+'</script></body></html>'

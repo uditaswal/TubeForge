@@ -1,0 +1,45 @@
+## c00 | Scene sampler
+@sketch {"elements": [{"type": "icon", "name": "server", "x": 35, "y": 40, "at": "server"}, {"type": "text", "text": "Service", "x": 35, "y": 68, "at": "service"}]}
+A server becomes our service.
+
+@sketch {"keep": true, "elements": [{"type": "cross", "x": 35, "y": 40, "at": "fails"}]}
+Now it fails.
+
+@sketch {"keep": true, "elements": [{"type": "check", "x": 70, "y": 40, "at": "fixed"}]}
+The backup is fixed.
+
+@evidence {"type": "bar", "title": "Invented counts", "data": [{"label": "A", "value": 2}, {"label": "B", "value": 4}], "source": "Illustrative values", "annotations": [{"type": "circle", "x": 65, "y": 55, "at": "larger"}]}
+The second bar is larger.
+
+@evidence {"type": "quote", "title": "Illustrative quote", "text": "Keep examples small.", "source": "Demo text", "annotations": [{"type": "underline", "x": 50, "y": 45, "tone": "grn", "at": "small"}]}
+Keep examples small.
+
+@scorecard {"title": "Choices", "rows": ["A", "B"], "criteria": ["Simple", "Fast"], "stamps": [{"row": 0, "col": 0, "value": "pass", "at": "simple"}, {"row": 1, "col": 1, "value": "fail", "at": "slow"}]}
+A is simple. B is slow.
+
+@analogy {"title": "A familiar map", "object": "Phone contacts", "mappings": [{"everyday": "Name", "technical": "Domain", "at": "name"}, {"everyday": "Number", "technical": "Address", "at": "number"}]}
+A name points to a number.
+
+@toy {"mode": "lane", "title": "Two lanes", "lanes": [{"label": "First", "item": "Car A", "at": "first", "duration": 1}, {"label": "Second", "item": "Car B", "at": "second", "duration": 1}]}
+The first car moves. The second follows.
+
+@toy {"mode": "buckets", "title": "Route items", "buckets": ["A", "B"], "items": [{"label": "Smith", "bucket": 0, "at": "Smith"}, {"label": "Khan", "bucket": 1, "at": "Khan"}]}
+Smith goes left. Khan goes right.
+
+@toy {"mode": "balance", "title": "Account state", "steps": [{"state": "Balance: 100", "outcome": "Ready", "at": "ready"}, {"state": "Balance: 0", "outcome": "Withdrawal", "tone": "red", "at": "withdrawal"}]}
+The account is ready. A withdrawal changes the balance.
+
+@trace {"lines": ["record request", "send reply"], "steps": [{"line": 0, "state": ["recorded"], "at": "record"}, {"line": 1, "state": ["recorded", "reply sent"], "at": "reply"}], "fail": {"at": "lost", "target": "reply", "label": "lost"}}
+Record the request. Send the reply. The reply is lost.
+
+@scale {"title": "Area shows relative size", "items": [{"label": "Small", "value": 1, "at": "small"}, {"label": "Large", "value": 16, "at": "large"}]}
+A small square beside a large square.
+
+@formula {"title": "Build an equation", "terms": [{"text": "total", "tone": "cy", "at": "total"}, {"text": "="}, {"text": "base", "tone": "grn", "at": "base"}, {"text": "+"}, {"text": "extra", "tone": "amb", "at": "extra"}]}
+The total combines base and extra.
+
+@spectrum {"title": "Choose a position", "left": "Flexible", "right": "Strict", "markers": [{"label": "Example", "position": 35, "at": "example"}]}
+Place this example along the spectrum.
+
+@chaos {"title": "Walk and break", "nodes": ["Client", "Service", "Store"], "steps": [{"node": 0, "label": "Request starts", "at": "starts"}, {"node": 1, "label": "Service fails", "fail": true, "at": "fails"}, {"node": 2, "label": "Store checked", "at": "checked"}]}
+The request starts. The service fails. The store is checked.

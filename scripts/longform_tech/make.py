@@ -211,9 +211,9 @@ def main() -> int:
             from tubeforge.pipeline import quizzes as qz
             placed = qz.resolve(json.loads((a.folder / "quiz.json").read_text(encoding="utf-8"))["quizzes"], timeline["words"], timeline["total"],
                                 timeline["total"] - timeline.get("end_screen", 0))
-            (work / "quizzes.md").write_text(qz.markdown(spec["title"], placed), encoding="utf-8")
+            (work / "quiz.md").write_text(qz.markdown(spec["title"], placed), encoding="utf-8")
             (work / "quizzes.csv").write_text(qz.csv_text(placed), encoding="utf-8")
-            print(f"quizzes -> {work / 'quizzes.md'} ({len(placed)} at {', '.join(qz.stamp(p['t']) for p in placed)})")
+            print(f"quizzes -> {work / 'quiz.md'} ({len(placed)} at {', '.join(qz.stamp(p['t']) for p in placed)})")
     tracker.finish("completed")
     return 0
 

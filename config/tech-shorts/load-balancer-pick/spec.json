@@ -1,0 +1,30 @@
+{
+ "slug": "load-balancer-pick",
+ "title": "How a Load Balancer Picks a Server",
+ "source": {
+  "title": "Official NGINX and AWS Elastic Load Balancing documentation",
+  "channel": "ProtoTech",
+  "evidence": "docs/vidiq/briefs/load-balancer-short/brief.md: technical numbers table, read 26 Dec 2026"
+ },
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "lines": [
+  "Three servers. One request. Who gets it?",
+  "A load balancer decides. The simplest rule is round robin: server one, two, three, then back to one. In NGINX, weighted round robin is the default.",
+  "But what if one server is slow? Least connections sends the next request to the server with the fewest active ones.",
+  "What if a server dies? Health checks take it out of rotation. Not instantly. With default settings, an AWS Application Load Balancer checks every thirty seconds, and waits for two failures.",
+  "One more split. A layer four balancer routes connections without reading your request. Layer seven reads it, so it can route by path or header.",
+  "So one dead server does not have to be an outage, as long as a healthy one is left to take the work."
+ ],
+ "scenes": "scenes.html",
+ "thumb": "thumb.html",
+ "music": {
+  "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3",
+  "licence": "Pixabay Content License (PoorArtistt), tier 1 in docs/music-library.md"
+ },
+ "art": {},
+ "description": "What is a load balancer and how does it decide where your request goes? Round robin, least connections, health checks, and Layer 4 vs Layer 7.\n\nSynthetic narration: Google Cloud Text-to-Speech, Chirp 3 HD. Music: Pixabay (PoorArtistt), Pixabay Content License.\n\n#SystemDesign #BackendEngineering #Shorts\n",
+ "thumbnail_alt": "WHO GETS IT?",
+ "brand": "ProtoTech",
+ "topic": "System Design"
+}

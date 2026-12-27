@@ -1,0 +1,39 @@
+{
+ "episode": "System Design for the AI Era — Ep 03: Latency, the Slow Tail and Capacity",
+ "title": "System Design Ep 03 Quiz — latency and capacity",
+ "quizzes": [
+  {
+   "question": "A page makes 100 independent calls, each slow 1 time in 100. About how often does the page hit at least one slow call?",
+   "options": [
+    "1%",
+    "10%",
+    "63%",
+    "100%"
+   ],
+   "answer_index": 2,
+   "explanation": "All 100 must be quick: 0.99^100 is about 0.37, so about 63% of pages hit a slow one."
+  },
+  {
+   "question": "200 requests arrive each second and each now takes 2 seconds. How many are in flight if nothing is refused?",
+   "options": [
+    "100",
+    "200",
+    "400",
+    "2,000"
+   ],
+   "answer_index": 2,
+   "explanation": "Little's Law: 200 per second x 2 seconds = 400."
+  },
+  {
+   "question": "Ten database connections, each query holds one for 0.1 s. What is the ceiling?",
+   "options": [
+    "10 queries a second",
+    "100 queries a second",
+    "1,000 queries a second",
+    "It depends only on server size"
+   ],
+   "answer_index": 1,
+   "explanation": "10 / 0.1 = 100 queries a second."
+  }
+ ]
+}

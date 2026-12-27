@@ -152,6 +152,8 @@ pipeline:
     scene_max_duration_seconds: 3.0
     minimum_free_bytes: 500000000
   youtube:
+    # videos.insert has its own bucket since June 2026: 100 uploads a day by default (docs/vidiq-publishing-t1.md).
+    upload_quota_units: 100
     enabled: false
     dry_run: true
 worker:

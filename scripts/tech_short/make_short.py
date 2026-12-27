@@ -45,10 +45,10 @@ def main(argv=None) -> int:
         return 0
     result = ts.run(a.spec, a.out, music_roots=roots, stages=tuple(a.stages), max_images=a.max_images)
     print(result)
-    if a.import_into and result["qa"] == "PASS":
-        print(ts.import_to_generations(a.out.resolve() / "manifest.json", a.import_into.resolve()))
+    if result["qa"] == "PASS" and "bundle" in a.stages and (a.out / "manifest.json").is_file():
+        print(ts.import_to_generations(a.out.resolve() / "manifest.json", (a.import_into or Path.cwd()).resolve()))
     elif a.import_into:
-        print("not imported: QA did not PASS")
+        print("not imported: a passing QA result and complete bundle are required")
     return 0 if result["qa"] in (None, "PASS") else 1
 
 

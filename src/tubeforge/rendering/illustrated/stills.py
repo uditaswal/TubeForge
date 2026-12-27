@@ -33,9 +33,11 @@ class _Budget:
 def scene_requests(plan: IllustratedPlan) -> list[ImageRequest]:
     out = []
     for number, scene in enumerate(plan.scenes, 1):
-        digest = hashlib.sha256(scene.image_prompt.encode("utf-8")).hexdigest()[:12]
+        from tubeforge.assets.image_catalog import design_prompt, design_references
+        prompt, designs = design_prompt(scene.image_prompt)
+        digest = hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:12]
         ident = f"scene{number:02d}"
-        out.append(ImageRequest(ident, "scene", scene.image_prompt, digest, f"{ident}.png"))
+        out.append(ImageRequest(ident, "scene", prompt, digest, f"{ident}.png", design_references(designs)))
     return out
 
 

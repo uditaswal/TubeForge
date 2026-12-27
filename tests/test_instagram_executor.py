@@ -44,7 +44,7 @@ class Remote:
         return httpx.Response(200, json={"id": "media-9", "permalink": "https://www.instagram.com/reel/x/", "caption": instagram_full_caption(META), "owner": {"id": "1784"}})
 
 
-def _setup(tmp_path: Path, remote: Remote):
+def _setup(tmp_path: Path, remote: Remote, *, submit: bool = True):
     database = create_database(DatabaseConfig(url=f"sqlite:///{tmp_path / 'ig.db'}"))
     Base.metadata.create_all(database.engine)
     stage = tmp_path / "staging"
@@ -58,23 +58,58 @@ def _setup(tmp_path: Path, remote: Remote):
     with database.session_factory.begin() as session:
         session.add(PublishingAssetRecord(id="asset", sha256=digest, staged_path=str(path), source_job_id="job", size_bytes=len(content), duration_seconds=30, width=1080, height=1920, state="ready", created_at=now))
         session.add(SocialAccountRecord(id="ig", platform="instagram", display_name="@x", external_account_id="1784", auth_type="oauth", credential_ciphertext=cipher.encrypt({"token": "tok", "token_type": "instagram_long_lived"}), scopes_json="[]", token_expires_at=None, status="connected", capabilities_json='["upload_video"]', is_default=False, disabled=False, last_validated_at=now, created_at=now, updated_at=now))
-    adapter = AccountInstagramAdapter(httpx.Client(transport=httpx.MockTransport(remote)), poll_seconds=0, sleep=lambda _: None)
+    adapter = AccountInstagramAdapter(httpx.Client(transport=httpx.MockTransport(remote)))
     executor = DeliveryExecutor(database.session_factory, DeliveryQueue(database.session_factory), cipher, stage, {"instagram": adapter})
     draft = ManualPublishService(database.session_factory)
     post = draft.create_draft("asset", {"ig": dict(META)})
-    draft.submit(post.id, reviewed_identity=draft.review_identity(post.id), actor="operator", supported_platforms={"instagram"}, confirmed_public_accounts=frozenset({"ig"}))
+    if submit:
+        draft.submit(post.id, reviewed_identity=draft.review_identity(post.id), actor="operator", supported_platforms={"instagram"}, confirmed_public_accounts=frozenset({"ig"}))
     return database, executor, draft, post, cipher
 
 
-def test_legacy_instagram_adapter_is_refused_before_any_remote_call(tmp_path: Path) -> None:
+def _drain(executor, database) -> str:
+    """Run the worker until it has nothing to do; container checks are due at once."""
+    for _ in range(8):
+        with database.session_factory.begin() as session:
+            session.scalar(select(DestinationDeliveryRecord)).next_retry_at = None
+        if executor.run_once("worker") is None:
+            break
+    with database.session_factory() as session:
+        return session.scalar(select(DestinationDeliveryRecord)).state
+
+
+def _published(remote: Remote) -> int:
+    return sum(call == "POST media_publish" for call in remote.calls)
+
+
+def test_upload_stops_at_a_container_then_publishes_once(tmp_path: Path) -> None:
     remote = Remote()
-    database, executor, draft, post, _ = _setup(tmp_path, remote)
+    database, executor, *_ = _setup(tmp_path, remote)
     try:
-        assert executor.run_once("worker") is not None
-        with database.session_factory() as session:
-            row = session.scalar(select(DestinationDeliveryRecord))
-            assert row.state == "failed"
-            assert "separate container" in row.error_message
+        executor.run_once("worker")
+        assert _published(remote) == 0
+        assert _drain(executor, database) == "published"
+        assert _published(remote) == 1
+    finally:
+        database.dispose()
+
+
+def test_lost_publish_reply_is_never_sent_again(tmp_path: Path) -> None:
+    remote = Remote(publish_ok=False)
+    database, executor, *_ = _setup(tmp_path, remote)
+    try:
+        assert _drain(executor, database) == "unknown_outcome"
+        assert _drain(executor, database) == "unknown_outcome"
+        assert _published(remote) == 1
+    finally:
+        database.dispose()
+
+
+def test_draft_without_approval_never_reaches_instagram(tmp_path: Path) -> None:
+    remote = Remote()
+    database, executor, draft, post, _ = _setup(tmp_path, remote, submit=False)
+    try:
+        assert executor.run_once("worker") is None
         assert remote.calls == []
     finally:
         database.dispose()

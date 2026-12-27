@@ -65,10 +65,11 @@ def cmd_check(args) -> int:
 
 
 def provider_for(name: str, args) -> images.ImageProvider:
+    # Generated pictures go through the library: prompt and character metadata are saved and nothing is drawn twice.
     if name == "codex-sheet":
-        return images.SheetImageProvider(codex=args.codex, max_images=args.max_images, workers=args.workers)
+        return images.CatalogedProvider(images.SheetImageProvider(codex=args.codex, max_images=args.max_images, workers=args.workers))
     if name == "codex":
-        return images.CodexImageProvider(codex=args.codex, max_images=args.max_images)
+        return images.CatalogedProvider(images.CodexImageProvider(codex=args.codex, max_images=args.max_images))
     return images.PlaceholderProvider() if name == "placeholder" else images.FolderProvider()
 
 

@@ -15,6 +15,8 @@ from tubeforge.providers.voice import google_tts as gtts
 _MAIN_HTML = '''<main>
 <div class="studio-page-head"><div><h1>Settings</h1><p class="sub">Values you can change without a restart. A change applies to the next job. Everything else stays in <code>config/*.yaml</code>.</p></div></div>
 <p id="settingsStatus" class="sub" role="status" aria-live="polite">Loading settings…</p>
+<section class="panel" id="releaseSettings"><h2>Publishing: how a video becomes public</h2><p class="sub">Videos always upload as unlisted first. With automatic release, reviewing each one inside its 24 hours is your responsibility. The choice applies to uploads made after you save it.</p><p id="releaseState" role="status" aria-live="polite">Loading…</p><div class="setting-row"><label>Release rule <select id="releaseMode"><option value="password">Only with my password</option><option value="auto_after_24h">Unlisted, then public after 24 hours</option></select></label><label id="releasePasswordLabel" hidden>Your password <input id="releasePassword" type="password" autocomplete="current-password"></label><button id="releaseSave" type="button" disabled>Save</button></div></section>
+<section class="panel" id="vidiqSettings"><h2>vidIQ</h2><p class="sub">Research, writing and scoring only. The balance and briefs are saved local records; this page makes no vidIQ calls.</p><p id="vidiqState" role="status" aria-live="polite">Loading…</p><button type="button" id="vidiqToggle" disabled>Loading…</button><div id="vidiqBriefs"></div></section>
 <div id="settingsGroups"></div>
 <section class="panel" id="pipelinesPanel"><h2>Video pipelines (read-only)</h2><p class="sub">Every kind of video TubeForge makes, how a job picks it, and which stages it shares. A new look is added as a renderer that reuses the shared stages; it never copies them.</p><p id="pipelineStatus" class="sub" role="status" aria-live="polite">Loading…</p><div id="pipelineList"></div></section>
 <section class="panel"><h2>Recent changes</h2><ul id="settingsAudit" class="audit"></ul></section>
@@ -98,6 +100,29 @@ async function loadPipelines(){const holder=document.querySelector('#pipelineLis
     const shared=Object.entries(data.shared_stages).map(([stage,keys])=>stage+': '+keys.length).join(' · ');
     status.textContent=data.pipelines.length+' pipelines. Shared stages used by: '+shared+'.'}
   catch(e){status.textContent='Could not load the pipeline list: '+e.message}}
+async function loadReleaseMode(){
+  const state=document.querySelector('#releaseState'),mode=document.querySelector('#releaseMode'),save=document.querySelector('#releaseSave'),password=document.querySelector('#releasePassword'),label=document.querySelector('#releasePasswordLabel');
+  let current;
+  const show=data=>{current=data.mode;mode.value=data.mode;password.value='';label.hidden=true;save.disabled=true;
+    state.textContent=data.mode==='auto_after_24h'?'Automatic release is ON since '+new Date(data.since).toLocaleString()+'. New uploads go public after 24 hours.':'Password needed for every public release.'};
+  mode.onchange=()=>{label.hidden=!(mode.value==='auto_after_24h'&&current!=='auto_after_24h');save.disabled=mode.value===current};
+  save.onclick=async()=>{save.disabled=true;state.textContent='Saving…';try{show(await call('POST','/api/settings/release-mode',{mode:mode.value,password:password.value}))}catch(e){state.textContent='Not changed: '+e.message;save.disabled=false}};
+  try{show(await call('GET','/api/settings/release-mode'))}catch(e){state.textContent='Could not load the release rule: '+e.message}
+}
+loadReleaseMode();
+async function loadVidiq(){
+  const state=document.querySelector('#vidiqState'),toggle=document.querySelector('#vidiqToggle'),briefs=document.querySelector('#vidiqBriefs');
+  toggle.disabled=true;
+  try{
+    const data=await call('GET','/api/settings/vidiq');
+    state.textContent=(data.enabled?'On.':'Off. No vidIQ calls until enabled.')+(data.balance?' Last recorded balance: '+data.balance.credits+' credits ('+data.balance.date+').':' No balance recorded.');
+    toggle.textContent=data.enabled?'Disable vidIQ':'Enable vidIQ';toggle.disabled=false;
+    toggle.onclick=async()=>{toggle.disabled=true;state.textContent='Saving…';try{await call('POST','/api/publishing/control/vidiq',{enabled:!data.enabled});await loadVidiq()}catch(e){state.textContent='Not changed: '+e.message;toggle.disabled=false}};
+    briefs.replaceChildren(...data.briefs.map(b=>{const details=el('details'),pre=el('pre',b.text);pre.dataset.document='';pre.dataset.documentName=b.name+'-brief';details.append(el('summary','Brief: '+b.name),pre);return details}));
+    if(!data.briefs.length)briefs.append(el('p','No saved brief yet.','sub'));
+  }catch(e){state.textContent='Could not load vidIQ settings: '+e.message;toggle.textContent='Unavailable';}
+}
+loadVidiq();
 loadGoogleVoice();
 loadReference();
 loadPipelines();

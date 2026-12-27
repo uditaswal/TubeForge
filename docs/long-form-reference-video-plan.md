@@ -5,7 +5,7 @@ Planning branch: `codex/long-form-reference-plan`.
 
 This is an implementation specification, not a claim that long-form production works today. Current focus and open items are in `docs/HANDOFF.md`; this versioned document defines tasks and acceptance. No live generation, paid service, upload or deployment is authorized by this plan. No reference URL was supplied for this planning task.
 
-Design references: [editorial/prompt proposal](long-form-editorial-proposal.md), [LF0 local acceptance evidence](long-form-lf0-acceptance.md). These define the new profile without enabling live generation.
+Design references: [editorial/prompt proposal](long-form-editorial-proposal.md), [LF0 local acceptance evidence](archive/long-form-lf0-acceptance.md). These define the new profile without enabling live generation.
 
 ## 1. Intended result
 
@@ -26,7 +26,7 @@ All paths below are repository-relative. Recheck these observations after rebasi
 | Short schema | `rendering/shorts/schema.py`: ShortsTopic has 6–20 scenes and hook/loop/CTA constraints; v8 request validator requires portrait and at most 90 seconds | Keep Shorts unchanged; do not apply its word count, loop ending or scene ceiling to long-form |
 | Reference URL | Generated requests forbid `source_url`; source_clip requires it (`domain/contracts.py`) | Separate reference-intake contract with immutable provenance; do not misuse source_clip |
 | Existing clip workflow | `pipeline/orchestrator.py` source-clip branch downloads media and selects audio-energy highlights | Reuse safe acquisition primitives where appropriate, but original-script adaptation is a different operation |
-| Landscape | `rendering/animated_landscape.py`; short PHP benchmark in `docs/video-direction-review.md` explicitly does not enable retired production | Reuse tested teaching primitives; prove native landscape composition, long-duration memory use and real workflow integration |
+| Landscape | `rendering/animated_landscape.py`; short PHP benchmark in `docs/archive/video-direction-review.md` explicitly does not enable retired production | Reuse tested teaching primitives; prove native landscape composition, long-duration memory use and real workflow integration |
 | Prompts/runners | `providers/content/prompts.py`, `youtube_skills.py`, host runners; Codex prompt build uses 60,000-character ceiling; Claude default/config 90,000; Claude request envelope limit 65,536 bytes | Measure complete input/schema/output envelopes. A character limit is neither a token budget nor an output allowance. Audit both runners, protocol, sockets, timeouts and reservations |
 | Claude budget | `src/tubeforge/claude_budget.py`: defaults 40 calls / $8 per rolling 24h, $1.50 per call; environment can override | Preserve caps; report effective values. Local dollar accounting does not reveal subscription allowance |
 | Approval/recovery | Existing durable jobs, source/scene hashes, leases, exact reviewed artifacts and stage checkpoints | Extend dependency keys for reference, profile, chapter, voice and renderer identities; keep fencing/cancellation/atomic promotion |

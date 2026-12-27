@@ -9,7 +9,7 @@ import sqlite3
 from pathlib import Path
 
 from scripts.series.episode_spec import ROOT, load_episode
-from tubeforge.assets.image_catalog import ImageCatalog, prompt_hash
+from tubeforge.assets.image_catalog import ImageCatalog, design_prompt, matching_designs, prompt_hash
 from tubeforge.docu.images import CatalogedProvider, CodexImageProvider
 from tubeforge.docu.storyboard import ImageRequest
 
@@ -31,6 +31,7 @@ def make_requests(stills, bible):
         prompt = (f"{bible['style'].strip()} Scene: {subject.strip()}. "
                   + (f"Characters (keep their look exactly): {cast} " if cast else '')
                   + f"9:16 vertical, no text in image. Avoid: {', '.join(bible['negative'])}.")
+        prompt, _ = design_prompt(prompt)
         result.append(ImageRequest(still['id'], 'scene', prompt, hashlib.sha256(prompt.encode()).hexdigest(), still['id'] + '.png'))
     return result
 
@@ -137,7 +138,7 @@ def main():
     for request, state in plan:
         if state == 'exists':
             catalog.add(folder / request.filename, {'source': 'ai', 'provider': 'codex', 'model': 'codex',
-                        'prompt': request.prompt, 'topic': 'mahabharata', 'used_by': [provider.used_by]})
+                        'prompt': request.prompt, 'topic': 'mahabharata', 'character': ', '.join(d['name'] for d in matching_designs(request.prompt, catalog)) or None, 'used_by': [provider.used_by]})
             continue
         if any((folder / (request.id + ext)).exists() for ext in ('.jpg', '.jpeg', '.webp')):
             raise FileExistsError(f'Alternate image already exists for {request.id}; preserve it before continuing')

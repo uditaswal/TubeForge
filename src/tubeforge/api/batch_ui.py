@@ -14,7 +14,7 @@ _MAIN_HTML = '''<main>
 <p class="sub">One markdown file, one short per heading. Re-importing skips identical IDs and reports conflicts.</p>
 <form id="batchForm">
 <div id="dropZone" class="planbox" aria-label="Markdown plan: paste it here or drop a file onto this box">
-<textarea id="batchText" required spellcheck="false" aria-label="Markdown plan" placeholder="Paste your plan here, or drop a .md file onto this box.&#10;&#10;## My short&#10;```yaml&#10;title: Why caching is hard&#10;concept: Explain cache invalidation with one real outage&#10;```&#10;&#10;Small mistakes (a missing id, a wrong length, an unknown field) are fixed for you and listed below."></textarea>
+<textarea id="batchText" data-document data-document-name="batch-plan" required spellcheck="false" aria-label="Markdown plan" placeholder="Paste your plan here, or drop a .md file onto this box.&#10;&#10;## My short&#10;```yaml&#10;title: Why caching is hard&#10;concept: Explain cache invalidation with one real outage&#10;```&#10;&#10;Small mistakes (a missing id, a wrong length, an unknown field) are fixed for you and listed below."></textarea>
 <div class="planbar"><button type="button" id="chooseFile" class="small secondary">Choose a file…</button><input id="batchFile" type="file" hidden accept=".md,.markdown,text/markdown,text/plain">
 <label class="inline" for="batchPlan">Plan ID <input id="batchPlan" value="default" pattern="[a-z0-9\\-]{1,80}" required></label>
 <label class="inline" for="scriptMode">Scripts <select id="scriptMode"><option value="">As set in each short</option><option value="assist">Assist: the writer fits and checks my script</option><option value="exact">Exact: use my script word for word</option></select></label>

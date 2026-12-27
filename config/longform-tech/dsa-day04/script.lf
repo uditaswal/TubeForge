@@ -1,0 +1,231 @@
+# ProtoTech long form: "DSA for the AI Era — Day 4: Arrays and Amortized Resizing" (English, 16:9, constellations).
+
+## c00 | The order queue that froze the flash sale
+
+# proof: hook_chat
+@chat {"h": "Flash sale night: the order worker falls behind", "msgs": [{"who": "infra", "t": "ALERT: order queue is growing and the worker is at 100% CPU."}, {"who": "you", "t": "We only changed one line. It passed every test."}, {"who": "ai", "t": "The new line is orders.pop(0). It works correctly."}]}
+It is flash sale night at CartPulse. Orders are pouring in, and the worker that charges them is falling behind. Nobody deployed a new feature. The code passes every test. The agent that wrote it says it works correctly, and it is right. It does work. It just does far more work than anyone asked for, and you only see it when the queue gets long.
+
+# proof: hook_stat
+@stat {"big": "422×", "sub": "slower to drain 200,000 orders with list.pop(0) than with a *deque*"}
+We measured it. Draining two hundred thousand orders from the front of a Python list took almost twelve seconds. The same job with the right structure took under thirty milliseconds. That is about four hundred times slower, from one innocent looking line.
+
+# proof: title
+@title {"kicker": "DAY 4 OF 34 · DSA FOR THE AI ERA", "h": "Arrays & *Amortized Resizing*", "sub": "What sits under every list, buffer and token batch", "items": ["Why indexing is instant", "How a list grows", "Where the hidden O(n) lives"], "at": ["indexing", "grows", "hidden"]}
+Welcome to Day Four of Data Structures and Algorithms for the AI Era. Today is about the structure you use more than any other, the array. We will see why indexing is instant, how a list grows when it runs out of room, and where the hidden expensive steps are.
+
+## c01 | An array is a row of equal boxes
+
+# proof: lockers
+@analogy {"title": "A corridor of numbered lockers", "object": "School lockers", "mappings": [{"everyday": "Same width each", "technical": "Equal-sized slots", "at": "width"}, {"everyday": "Side by side", "technical": "One unbroken block", "at": "side"}, {"everyday": "Walk straight to 500", "technical": "Index is computed: O(1)", "at": "straight"}]}
+Picture a school corridor full of lockers. Every locker has the same width. They stand side by side, with no gaps. If someone says locker five hundred, you do not open the first four hundred and ninety nine. You walk straight to it, because you can work out where it is. That single habit, working out the position instead of searching for it, is the whole idea of an array.
+
+# proof: row
+@array {"h": "CartPulse order IDs, side by side in memory", "cells": [901, 902, 903, 904, 905, 906, 907, 908], "steps": [{"at": "first", "highlight": [0], "caption": "index 0: the first box"}, {"at": "sixth", "highlight": [5], "caption": "index 5: jump straight there"}, {"at": "never", "highlight": [5], "caption": "boxes 0 to 4 were never read"}]}
+Here are eight order numbers, stored one after another. The first one sits at index zero. Now ask for the sixth one, which is index five. The computer does not walk along the row. It jumps. The boxes before it are never read, and that is why the jump costs the same whether the row has eight boxes or eight million.
+
+# proof: address
+@code {"title": "where is item i?", "lang": "py", "code": "def address(start, index, slot_bytes):\n    return start + index * slot_bytes\n\n# 8-byte slots starting at address 1000\nfifth = address(1000, 5, 8)", "hl": [[2, "multiply"], [5, "forty"]]}
+The rule is one line of arithmetic. Take the address where the row starts. Multiply the index by the size of one box, then add. With eight byte boxes starting at address one thousand, index five is at one thousand and forty. One multiply and one add. That is what engineers mean by constant time, written as O of one. The work does not grow with the size of the array.
+
+# proof: refs
+@arch {"h": "A Python list stores *references*, side by side", "nodes": [{"id": "l", "t": "list", "sub": "row of 8-byte references", "x": 18, "y": 50, "w": 320, "tone": "cy"}, {"id": "a", "t": "order object A", "sub": "lives elsewhere", "x": 70, "y": 25, "w": 300, "tone": "amb"}, {"id": "c", "t": "order object B", "sub": "lives elsewhere", "x": 70, "y": 75, "w": 300, "tone": "amb"}], "edges": [{"a": "l", "b": "a", "t": "slot 0"}, {"a": "l", "b": "c", "t": "slot 1"}], "at": ["list", "object", "elsewhere"]}
+One detail matters for Python and JavaScript. A Python list does not hold your objects inside its row. It holds references, which are addresses, all the same size. That is why one list can mix numbers, strings and orders. The row stays regular, so indexing stays instant. The objects themselves may live elsewhere, and visiting them can still be slow, which is the cache lesson from Day Two.
+
+# proof: costs
+@table {"h": "What is cheap, and what is not, on a plain array", "head": ["Operation", "Cost", "Why"], "rows": [["Read or write a[i]", "O(1)", "computed address"], ["Search for a value", "O(n)", "may look at every box"], ["Insert at the front", "O(n)", "everything shifts right"], ["Delete at the front", "O(n)", "everything shifts left"]], "at": ["read", "search", "insert", "delete"]}
+So here is the honest price list. Read or write by index, and it is instant. Search for a value you do not know the index of, and you may look at every box. Insert at the front, and everything behind has to move right. Delete from the front, and everything has to move left. The array is brilliant at knowing where things are, and poor at making room.
+
+## c02 | What happens when the row is full
+
+# proof: full
+@toy {"mode": "balance", "title": "A static array has a fixed number of slots", "steps": [{"state": "4 slots", "outcome": "4 used: full", "at": "four"}, {"state": "Order 5 arrives", "outcome": "No free slot", "tone": "red", "at": "fifth"}, {"state": "Past the end?", "outcome": "Neighbour's memory", "tone": "red", "at": "neighbour"}]}
+A static array is born with a fixed number of slots. Here there are four, and all four are used. Now a fifth order arrives. You cannot simply write past the end, because the memory next door may belong to a neighbour. So the only safe move is to find a bigger row somewhere else.
+
+# proof: moving
+@image {"img": "moving-to-bigger-row", "cap": "Growing an array is moving house: a bigger place, every box carried across, then the old place is given back."}
+Think of moving house because the family grew. You find a bigger place. Then you carry every single box across, one at a time. Then you give the old place back. Moving is expensive, and the cost depends on how much you own. An array that grows does exactly this. It gets a bigger block, copies every element across, and frees the old block.
+
+# proof: copy_steps
+@array {"h": "Grow: allocate, copy, then append", "cells": ["A", "B", "C", "D", "", "", "", ""], "steps": [{"at": "allocate", "cells": ["", "", "", "", "", "", "", ""], "caption": "a new block with 8 slots"}, {"at": "copy", "cells": ["A", "B", "C", "D", "", "", "", ""], "highlight": [0, 1, 2, 3], "caption": "4 copies"}, {"at": "finally", "cells": ["A", "B", "C", "D", "E", "", "", ""], "highlight": [4], "caption": "1 write, 3 slots spare"}]}
+Three steps. First, allocate a new block, here with eight slots. Second, copy the four old items across, which costs four operations. And finally, write the new item into the fifth slot. Three slots are now spare, so the next three appends cost almost nothing. A list that does this for you is called a dynamic array. Python calls it a list, JavaScript calls it an array, Java calls it an array list.
+
+# proof: dynamic_code
+@code {"title": "cartpulse/arrays.py — growth in six lines", "lang": "py", "code": "class DynamicArray:\n    def __init__(self):\n        self.slots, self.size, self.copies = [None], 0, 0\n\n    def append(self, value):\n        if self.size == len(self.slots):\n            bigger = [None] * (2 * len(self.slots))\n            bigger[: self.size] = self.slots\n            self.copies += self.size\n            self.slots = bigger\n        self.slots[self.size] = value\n        self.size += 1", "hl": [[6, "full"], [7, "double"], [9, "count"], [11, "write"]]}
+Here is the whole mechanism in our repository. The array keeps a block of slots, a size, and for teaching, a counter of copies. On append, check if the block is full. If it is, make a new block of double the size, move the old items, and count them. Then write the value. Notice that the size you see and the capacity underneath are two different numbers.
+
+## c03 | Why append is still called O(1)
+
+# proof: question
+@toy {"mode": "buckets", "title": "O(1), yet one append can copy everything?", "buckets": ["Cheap: most appends", "Costly: a rare few"], "items": [{"label": "one write", "bucket": 0, "at": "append"}, {"label": "copy everything", "bucket": 1, "at": "copy"}, {"label": "happens rarely", "bucket": 1, "at": "rarely"}]}
+Now a fair question. If one append can copy the whole array, how can anyone call append constant time? The answer is in how rarely it happens.
+
+# proof: double_table
+@table {"h": "Doubling: copies happen less and less often", "head": ["Append number", "Old capacity", "New capacity", "Copies"], "rows": [["2", "1", "2", "1"], ["3", "2", "4", "2"], ["5", "4", "8", "4"], ["9", "8", "16", "8"], ["17", "16", "32", "16"]], "at": ["second", "third", "fifth", "ninth", "seventeenth"]}
+Start with one slot and double. The second append copies one item. The third copies two. The fifth copies four. The ninth copies eight, and the seventeenth copies sixteen. Each expensive append is twice as big as the last one, but it also buys twice as many cheap appends.
+
+# proof: coins
+@analogy {"title": "Saving for the next move", "object": "A coin jar", "mappings": [{"everyday": "Coins set aside", "technical": "Each cheap append", "at": "aside"}, {"everyday": "The jar pays", "technical": "The next big copy", "at": "pay"}, {"everyday": "Bill shared out", "technical": "Amortized O(1)", "at": "amortized"}]}
+An everyday way to see it. Every time you append cheaply, you put a couple of coins aside. When the big move comes, the jar already holds enough to pay for it. Spread the bill over every append, and each one carries a small, fixed share. That average over a whole sequence is called the amortized cost. It is not luck, and it is not the average over random inputs. It is a guarantee about the total.
+
+# proof: bound
+@bench {"h": "Elements copied while appending 10,000 orders", "max": 20000, "rows": [{"n": "appends", "v": 10000, "tone": "grn", "label": "10,000"}, {"n": "copies with doubling", "v": 16383, "tone": "amb", "label": "16,383"}, {"n": "bound: twice the appends", "v": 20000, "tone": "cy", "label": "20,000"}], "src": "cartpulse-dsa/day-04/bench.py"}
+Here is the proof in numbers. Ten thousand appends with doubling copied sixteen thousand three hundred and eighty three elements in total. That is under twenty thousand, which is twice the number of appends. The same stays true at any size. So the total work grows in a straight line, and each append costs a constant amount on average.
+
+# proof: one_slot
+@bench {"h": "Grow by *one slot* instead and watch it explode", "max": 49995000, "rows": [{"n": "double when full", "v": 16383, "tone": "grn", "label": "16,383"}, {"n": "grow by one slot", "v": 49995000, "tone": "red", "label": "49,995,000"}], "src": "cartpulse-dsa/day-04/bench.py"}
+Now change one rule. Grow by a single slot each time, which sounds thrifty. Every append now copies everything that came before. Ten thousand appends cause almost fifty million copies. That is quadratic growth. Ten times more orders would mean about a hundred times more copying. The lesson is that growth must be proportional to the size you already have, not a fixed step.
+
+# proof: cpython
+@term {"title": "what CPython really does (measured here)", "lines": [{"cmd": "python3  # watch list capacity while appending"}, {"out": "capacity after growth: 4, 8, 16, 24, 32, 40, 52, 64, 76"}]}
+Does real Python double? No. We watched the memory size of a list while appending, and the capacity went four, eight, sixteen, twenty four, thirty two, then up in gentler steps. CPython grows by roughly one eighth extra plus a little, which wastes less memory than doubling. Growth is still proportional, so append stays amortized constant. Other languages pick other factors. The factor changes the memory you waste and how often you copy, not the big picture.
+
+# proof: spike
+@compare {"left": {"h": "Total work: fine", "tone": "grn", "items": ["amortized O(1) per append", "great for throughput"]}, "right": {"h": "One request: can spike", "tone": "amb", "items": ["a single append may copy everything", "matters for tail latency"]}, "at": ["throughput", "spike"]}
+One warning for latency. Amortized is a promise about the total, which is great for throughput. It is not a promise about each request. The unlucky request that triggers a large copy will feel a spike. If you know the final size in advance, allocate it once and the spike never happens.
+
+# proof: presize
+@langs {"h": "Know the size? *Allocate once*", "panes": [{"lang": "py", "file": "python", "code": "def totals(orders):\n    out = [0] * len(orders)\n    for i, order in enumerate(orders):\n        out[i] = order\n    return out", "hl": [2]}, {"lang": "js", "file": "javascript", "code": "function totals(orders) {\n  const out = new Float64Array(orders.length);\n  orders.forEach((o, i) => { out[i] = o; });\n  return out;\n}", "hl": [2]}], "note": "Same result, no growth steps"}
+In Python, create the list at its final length and fill it by index. In JavaScript, a typed array takes its length up front. For most code, plain append is perfectly fine and easier to read. Reach for this when the size is large and known, or when a latency budget is tight.
+
+## c04 | The front of the line is the expensive end
+
+# proof: cinema
+@array {"h": "Removing the *first* item moves everyone else", "cells": ["A", "B", "C", "D", "E", "F"], "steps": [{"at": "leaves", "cells": ["", "B", "C", "D", "E", "F"], "highlight": [0], "caption": "A is served and leaves"}, {"at": "shuffles", "cells": ["B", "C", "D", "E", "F", ""], "highlight": [0, 1, 2, 3, 4], "caption": "5 items shift left"}, {"at": "again", "cells": ["C", "D", "E", "F", "", ""], "highlight": [0, 1, 2, 3], "caption": "next time, 4 shift"}]}
+Imagine a row of chairs in a waiting room where the rule is that chair one must always be filled. When the first person leaves, everybody shuffles one seat up. Then the next one leaves, and everybody shuffles again. Five moves, then four, then three. That is exactly what removing from the front of an array does, because the array must stay packed, with no gaps.
+
+# proof: sum_moves
+@scale {"title": "Draining from the front: about n² / 2 moves", "items": [{"label": "100 orders: ~5,000 moves", "value": 5000, "at": "squared"}, {"label": "200 orders: ~20,000 moves", "value": 20000, "at": "Twice"}]}
+Drain the whole queue that way and add up the moves. It comes to about half of n squared. Twice as many orders means about four times the work. That is why your tests passed. With a hundred orders nobody can tell. With two hundred thousand, the worker stops keeping up.
+
+# proof: pop_code
+@code {"title": "the line that passed every test", "lang": "py", "code": "def drain(queue):\n    done = []\n    while queue:\n        done.append(queue.pop(0))\n    return done", "hl": [[4, "zero"]]}
+Here is the line. Pop with index zero, inside a loop. It reads naturally, it returns orders in the right order, and it is quadratic. A coding agent writes this often, because on a small example it is correct.
+
+# proof: deque_code
+@code {"title": "the fix: a queue built for both ends", "lang": "py", "code": "from collections import deque\n\ndef drain(orders):\n    queue, done = deque(orders), []\n    while queue:\n        done.append(queue.popleft())\n    return done", "hl": [[1, "deck"], [6, "left"]]}
+The fix is a deque, said like deck, short for double ended queue. Taking from the left is constant time, because nothing else has to move. In JavaScript, the built in shift method has the same trap on large arrays in the general case, so keep a head index, or use a ring buffer. Ring buffers get their own day.
+
+# proof: bench_term
+@term {"title": "python3 day-04/bench.py (real local run)", "lines": [{"cmd": "python3 day-04/bench.py"}, {"out": "20,000 orders : list.pop(0) 88.8 ms | deque.popleft() 2.1 ms"}, {"out": "200,000 orders: list.pop(0) 11,742.8 ms | deque.popleft() 27.8 ms"}]}
+Now the measurement on our server. At twenty thousand orders the list takes about ninety milliseconds and the deque about two milliseconds. You might never notice. At two hundred thousand, ten times more orders, the list takes almost twelve seconds. Far more than ten times longer. The deque takes under thirty milliseconds. Your numbers will differ, and timing moves with load. The shape of the curve is the point.
+
+# proof: middle
+@array {"h": "Inserting in the middle shifts the tail", "cells": [10, 20, 30, 40, 50, ""], "steps": [{"at": "insert", "highlight": [2], "caption": "insert 25 at index 2"}, {"at": "shift", "cells": [10, 20, "", 30, 40, 50], "highlight": [3, 4, 5], "caption": "3 items move right"}, {"at": "drop", "cells": [10, 20, 25, 30, 40, 50], "highlight": [2], "caption": "then write"}]}
+The middle has the same problem, just smaller. To insert at index two, everything from there to the end must shift right, and only then can you drop the new value in. Once in a while this is harmless. Inside a loop over a large list, it becomes the whole runtime. The end of the array is the cheap place to add and remove.
+
+## c05 | Slices look free. They are copies
+
+# proof: photocopy
+@analogy {"title": "A slice is a photocopy, not a bookmark", "object": "Pointing into a book", "mappings": [{"everyday": "A photocopy", "technical": "items[100:] copies references", "at": "photocopy"}, {"everyday": "A bookmark", "technical": "A start index, no copy", "at": "bookmark"}]}
+In Python, slicing a list feels like pointing at part of it. It is really a photocopy. You get a new list, with every reference in that range copied across. A bookmark is different. It is just a number that says where you are, and it costs nothing to move.
+
+# proof: slice_bad
+@code {"title": "batching that copies the rest every time", "lang": "py", "code": "def batches(items, size=100):\n    out = []\n    while items:\n        out.append(items[:size])\n        items = items[size:]\n    return out", "hl": [[5, "remainder"]]}
+Here is a batching loop that looks tidy. Take the first hundred, then replace the list with the remainder. That remainder is a full copy, made again on every batch. The total copying grows with the square of the list length divided by the batch size.
+
+# proof: slice_good
+@code {"title": "walk an index instead", "lang": "py", "code": "def batches(items, size=100):\n    out = []\n    for start in range(0, len(items), size):\n        out.append(items[start:start + size])\n    return out", "hl": [[3, "bookmark"]]}
+Walk a bookmark instead. Each item is now copied exactly once, into its own batch. Same output, straight line cost. When you need to look without copying at all, Python has memory view for raw bytes, and JavaScript typed arrays have subarray.
+
+# proof: slice_count
+@table {"h": "Elements copied: 100,000 items in batches of 100", "head": ["Approach", "Elements copied"], "rows": [["re-slice the remainder", "about 50 million"], ["walk an index", "100,000"]], "at": ["fifty", "hundred"]}
+For a hundred thousand items in batches of a hundred, re slicing the remainder copies around fifty million elements in total. Walking an index copies each item once, a hundred thousand. Same result, about five hundred times less copying.
+
+## c06 | Filter in one pass with two markers
+
+# proof: cancelled
+@array {"h": "Remove cancelled orders: the *slow* way shifts again and again", "cells": ["A", "x", "B", "x", "C", "x"], "steps": [{"at": "first", "cells": ["A", "B", "x", "C", "x", ""], "highlight": [1, 2, 3, 4], "caption": "delete one: 4 items move"}, {"at": "second", "cells": ["A", "B", "C", "x", "", ""], "highlight": [2, 3], "caption": "delete the next: 2 move"}]}
+Here is a job that looks harmless. Some orders were cancelled, marked with a cross, and we want them gone. The obvious loop deletes each one as it finds it. The first delete moves everything behind it. The second delete moves much of the same data again. One delete is fine. Thousands of deletes, each dragging the tail along, is the same quadratic trap wearing different clothes.
+
+# proof: shelf
+@analogy {"title": "Tidying one shelf in a single walk", "object": "A messy shelf", "mappings": [{"everyday": "Reading hand", "technical": "Visits every item once", "at": "reads"}, {"everyday": "Resting hand", "technical": "Next free place", "at": "free"}, {"everyday": "Keepers slide in", "technical": "Filtered in place", "at": "keep"}]}
+Picture someone tidying a shelf in a single walk. One hand reads each item, from left to right. The other hand rests on the next free place. If the item is worth keeping, it goes into the free place, and that hand moves on. If it is rubbish, only the reading hand moves. One walk along the shelf, and everything you keep ends up packed at the front.
+
+# proof: two_markers
+@array {"h": "A read marker and a *write* marker", "cells": ["A", "x", "B", "x", "C", "x"], "steps": [{"at": "start", "highlight": [0], "caption": "keep A: write = 1"}, {"at": "skip", "highlight": [1], "caption": "skip x: write stays 1"}, {"at": "slides", "cells": ["A", "B", "B", "x", "C", "x"], "highlight": [1], "caption": "keep B: write = 2"}, {"at": "last", "cells": ["A", "B", "C", "x", "C", "x"], "highlight": [2], "caption": "keep C: write = 3, then cut the tail"}]}
+Watch it on the row. At the start, read and write both point at A. We keep it, so both move on. Next is a cross. We skip it, and the write marker stays where it is. Then B slides into that free place. The last keeper, C, moves up too. Finally we cut off everything after the write marker. Each item was read once and written at most once.
+
+# proof: compact_code
+@code {"title": "filter in place, one pass", "lang": "py", "code": "def compact(orders):\n    write = 0\n    for order in orders:\n        if order != 'x':\n            orders[write] = order\n            write += 1\n    del orders[write:]\n    return orders", "hl": [[2, "marker"], [5, "keep"], [7, "cut"]]}
+In code it is small. Start the write marker at zero. Walk the list. When you keep an order, store it at the marker and move the marker. At the end, cut the tail once. The work grows in a straight line with the number of orders, and no second list is needed. A list comprehension does the same job and is easier to read. It builds a new list, which is usually a fair price.
+
+# proof: two_uses
+@table {"h": "Where two markers show up", "head": ["Task", "What the write marker does"], "rows": [["remove cancelled orders", "keeps the live ones"], ["remove duplicates in sorted data", "keeps the first of each"], ["merge two sorted lists", "fills the output in order"]], "at": ["cancelled", "duplicates", "merging"]}
+This pattern is worth knowing by shape. Removing cancelled orders, removing duplicates from sorted data, and merging two sorted lists all move markers forward and never go back. It returns on Day Fourteen, when we study two pointers and sliding windows properly.
+
+## c07 | The scan hiding inside one small word
+
+# proof: guest_list
+@analogy {"title": "Is this order already processed?", "object": "A doorman's guest list", "mappings": [{"everyday": "Read names top down", "technical": "x in list: scans", "at": "list"}, {"everyday": "Jump to one place", "technical": "x in set: hashes", "at": "set"}]}
+One more trap lives in a single short word, the word in. Imagine a doorman with a long guest list. To check a name, they read from the top until they find it. That is what in does on a list. A set works differently. It computes where the value should be, and looks only there.
+
+# proof: scan_code
+@code {"title": "same answer, very different work", "lang": "py", "code": "def new_orders(incoming, done):\n    seen = set(done)\n    return [o for o in incoming if o not in seen]", "hl": [[2, "set"], [3, "membership"]]}
+Suppose we filter incoming orders against the ones already done. If done stays a list, every incoming order may scan the whole of it. Turn it into a set first. Building the set is one pass, and after that each membership check is constant time on average. A set uses extra memory to buy that speed. Hash tables, which make it possible, get their own episode on Day Nine.
+
+# proof: scan_math
+@table {"h": "Worst case comparisons: 10,000 incoming, 10,000 done", "head": ["done is a", "Work"], "rows": [["list", "about 100 million comparisons"], ["set", "about 10,000 lookups"]], "at": ["hundred", "lookups"]}
+Ten thousand incoming orders, checked against ten thousand finished ones that never match, can take a hundred million comparisons with a list. With a set, about ten thousand lookups. These are counts in the worst case, not timings. Run it on your own data before you quote a speed.
+
+## c08 | The memory you pay for and do not use
+
+# proof: suitcase
+@stat {"big": "size ≠ capacity", "sub": "spare slots are memory you *reserved*, not memory you use"}
+Spare room is not free. A growing array keeps slots it has not used yet, rather like a suitcase bought a size up. The number of items is the size. The number of slots is the capacity. Monitoring often shows capacity, while you are thinking about size.
+
+# proof: tradeoff
+@spectrum {"title": "Choosing the growth factor", "left": "fewer copies", "right": "less spare memory", "markers": [{"label": "Bigger factor", "position": 18, "at": "bigger"}, {"label": "Smaller factor", "position": 82, "at": "smaller"}]}
+Choosing the growth factor is a trade. A bigger factor means fewer copies and more empty space. A smaller factor wastes less and copies more often. There is no perfect number. That is why different languages choose differently, and why all of them still grow in proportion.
+
+# proof: after_spike
+@array {"h": "After a spike, the room can stay large", "cells": ["A", "B", "C", "D", "E", "F", "G", "H"], "steps": [{"at": "sale", "caption": "during the sale: 8 used of 8"}, {"at": "quiet", "cells": ["A", "B", "", "", "", "", "", ""], "highlight": [0, 1], "caption": "items removed, slots may remain"}, {"at": "rebuild", "cells": ["A", "B", "", "", "", "", "", ""], "highlight": [0, 1], "caption": "a fresh copy sized to fit frees the rest"}]}
+Think about the night after the sale. During the rush, a buffer grew very large. When things are quiet, the items are gone, but the large block may still be held. Some structures shrink by themselves, at their own thresholds, and some do not. If memory matters, check rather than assume. The simple fix is to rebuild, by copying the survivors into a new structure that fits them. In a long running worker, that can matter more than speed.
+
+## c09 | Arrays inside AI systems
+
+# proof: tokens
+@arch {"h": "A prompt becomes an *array of token IDs*", "nodes": [{"id": "t", "t": "text", "sub": "your prompt", "x": 14, "y": 50, "w": 240, "tone": "cy"}, {"id": "i", "t": "token IDs", "sub": "a row of integers", "x": 40, "y": 50, "w": 260, "tone": "amb"}, {"id": "m", "t": "model", "sub": "reads the row by index", "x": 68, "y": 50, "w": 300, "tone": "grn"}], "edges": [{"a": "t", "b": "i", "t": "tokenize"}, {"a": "i", "b": "m", "t": "batch"}], "at": ["text", "integers", "model"]}
+Now the A I side. Your text is turned into a row of integers called token IDs. That row is an array. The model reads it by position, and it grows by one every time a new token is generated. So the two questions from today come straight back. How do we pack many rows together, and what happens when a row keeps growing?
+
+# proof: padding
+@array {"h": "Batches are rectangles, so short rows are *padded*", "cells": ["7", "3", "9", "4", "2", "8", "pad", "pad"], "groups": [{"label": "prompt A: 6 tokens", "cells": [0, 1, 2, 3, 4, 5], "tone": "var(--grn)"}, {"label": "padding", "cells": [6, 7], "tone": "var(--amb)"}], "steps": [{"at": "rectangle", "highlight": [], "caption": "every row in a batch has the same length"}, {"at": "empty", "highlight": [6, 7], "caption": "padding does no useful work"}]}
+Hardware likes a neat rectangle, so in a simple batch every row is padded to the length of the longest one. These empty slots hold memory and take part in the arithmetic, while doing nothing useful. Grouping requests of similar length is a cheap way to waste less. It is the same idea as not booking a large van to move one chair.
+
+# proof: pad_math
+@scale {"title": "Invented batch: 100, 200, 300, 1,000 tokens", "items": [{"label": "Real: 1,600 tokens", "value": 1600, "at": "hundred"}, {"label": "Padded: 4,000 slots", "value": 4000, "at": "thousand"}]}
+Take four requests of one hundred, two hundred, three hundred and one thousand tokens. Padded to the longest, the batch has four thousand slots, and only sixteen hundred are real. Sixty per cent of that rectangle is padding. These are invented sizes, but the arithmetic is the same for yours.
+
+# proof: paged
+@image {"img": "paged-cache-blocks", "cap": "Paged attention keeps a model's growing memory in small fixed blocks, found through a table, instead of one big reserved stretch."}
+The second problem is growth. While a model writes an answer, it keeps a memory of earlier tokens, called the K V cache. Nobody knows in advance how long the answer will be. Reserving one huge row for the worst case wastes memory, and growing by copying is slow. A system called v L L M borrowed an old operating system trick. Cut the memory into small fixed blocks, and keep a table that says which block holds which part.
+
+# proof: block_table
+@array {"h": "A block table: logical order, scattered storage", "cells": ["block 7", "block 2", "block 9", "free"], "steps": [{"at": "first", "highlight": [0], "caption": "tokens 0-15 live in block 7"}, {"at": "next", "highlight": [1], "caption": "tokens 16-31 live in block 2"}, {"at": "partly", "highlight": [2], "caption": "only the last block is partly filled"}]}
+The table is itself a small array. The first run of tokens lives in one block, the next run in a completely different one, and lookup is still just arithmetic. Divide the position by the block size to find the entry, and the remainder is the offset. Nothing big ever has to be copied, and only the last block of each answer is partly filled. These block numbers are made up to show the shape.
+
+# proof: lookup
+@code {"title": "finding token number i in paged memory", "lang": "py", "code": "BLOCK = 16\n\ndef locate(table, i):\n    return table[i // BLOCK], i % BLOCK\n\nwhere = locate([7, 2, 9], 20)", "hl": [[4, "divide"]]}
+In code it is two operations on an index. Integer divide picks the block, and the remainder picks the slot inside it. Token twenty lands in the second block, at offset four. You will see this same trick in operating systems, in databases, and in double ended queues. Arrays of small arrays are everywhere.
+
+## c10 | Tell your agent, then check it
+
+# proof: prompt
+@compare {"left": {"h": "Vague prompt", "tone": "red", "items": ["Process the order queue", "Make it clean"]}, "right": {"h": "Engineering prompt", "tone": "grn", "items": ["Consume from the front in O(1)", "State the cost of every step in the loop", "Test with a large queue"]}, "at": ["vague", "better"]}
+So what do you tell the agent? A vague prompt says, process the order queue and make it clean. A better one says what matters. Orders are consumed from the front, so that step must be constant time. State the cost of every operation inside the loop. And add a test with a large queue, because small tests hide this whole family of bugs.
+
+# proof: flags
+@table {"h": "Three red flags in an AI written pull request", "head": ["You see", "Ask"], "rows": [["pop(0) or shift() in a loop", "why not a deque or a head index?"], ["x = x[n:] in a loop", "why copy the rest each time?"], ["append inside a tight latency path", "is the size known up front?"]], "at": ["front", "slices", "latency"]}
+When you review, look for three things. Removal from the front inside a loop. A list that slices itself smaller on every pass. And growth inside a latency sensitive path when the final size was known all along. None of these fails a unit test. All of them show up under load.
+
+# proof: recap
+@pointer {"h": "Today in four lines", "items": [{"t": "Index: computed, so O(1)", "at": "computed"}, {"t": "Growth: proportional, so amortized O(1)", "at": "proportional"}, {"t": "Front and middle: shifting, so O(n)", "at": "shifting"}, {"t": "Slices: copies", "at": "copies"}]}
+Four lines to keep. Indexing is computed, so it is instant. Growth is proportional, so append is amortized constant. Removing at the front or inserting in the middle means shifting, so it grows with the size. And slices are copies.
+
+# proof: github
+@steps {"h": "Your hands-on kit on GitHub (cartpulse-dsa, day-04)", "items": [{"t": "Run bench.py and watch the gap grow", "at": "benchmark"}, {"t": "Fix the two pull request audits", "at": "audits"}, {"t": "Take the quiz and read the cheat sheet", "at": "quiz"}, {"t": "Practise the linked array problems", "at": "practice"}]}
+Everything is in the cartpulse D S A repository, in the day four folder. Run the benchmark and watch the gap grow on your own machine. Fix the two pull request audits. Take the quiz, keep the cheat sheet, and try the practice problems linked in the description. Getting a passing answer is the easy part. Explaining what each line costs is the skill.
+
+# proof: next
+@stat {"big": "Next", "sub": "*Linked lists*: cheap splicing, expensive walking"}
+Next time, the opposite trade. Linked lists make inserting cheap and finding expensive. We will see why that sounds better than it usually is. Thank you for watching, and happy auditing.

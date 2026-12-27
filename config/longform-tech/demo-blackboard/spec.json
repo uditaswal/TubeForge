@@ -1,0 +1,11 @@
+{
+  "slug": "demo-blackboard",
+  "title": "Blackboard scene demo",
+  "brand": "ProtoTech",
+  "topic": "Teaching primitives",
+  "script": "script.lf",
+  "theme": "blackboard",
+  "hud": false,
+  "art": {},
+  "music": []
+}

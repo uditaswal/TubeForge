@@ -57,35 +57,28 @@ def test_draft_metadata_accepts_only_a_sha256_thumbnail_reference_for_youtube():
         ManualPublishService._validate_metadata("instagram", {"caption": "x", "thumbnail_sha256": "a" * 64})
 
 
-def test_youtube_adapter_sets_the_staged_thumbnail_best_effort(tmp_path):
-    import httpx
-    from tubeforge.providers.publishing.account_youtube import AccountYouTubeAdapter
-
+def test_youtube_adapter_sends_only_the_unchanged_staged_thumbnail(tmp_path):
     import hashlib
+    import httpx
+    from tubeforge.providers.publishing.account_youtube import AccountYouTubeAdapter, _thumbnail_content
+
     thumbnail = b"\xff\xd8jpeg"
     digest = hashlib.sha256(thumbnail).hexdigest()
     (tmp_path / "thumbnails").mkdir()
     (tmp_path / "thumbnails" / f"{digest}.jpg").write_bytes(thumbnail)
+    video = tmp_path / ("c" * 64 + ".mp4")
+    assert _thumbnail_content(video, digest) == thumbnail and _thumbnail_content(video, "d" * 64) is None
     seen = []
 
     def handler(request):
-        seen.append((request.url.path, request.url.params.get("videoId")))
+        seen.append((request.url.path, request.url.params.get("videoId"), request.headers["content-type"]))
         return httpx.Response(200, json={})
 
     adapter = AccountYouTubeAdapter(httpx.Client(transport=httpx.MockTransport(handler)))
-    video = tmp_path / ("c" * 64 + ".mp4")
-    adapter._apply_thumbnail("vid123", "token", video, {"thumbnail_sha256": digest})
-    adapter._apply_thumbnail("vid123", "token", video, {})  # no thumbnail chosen
-    adapter._apply_thumbnail("vid123", "token", video, {"thumbnail_sha256": "d" * 64})  # not staged
-    assert seen == [("/upload/youtube/v3/thumbnails/set", "vid123")]
+    adapter.set_thumbnail(remote_id="vid123", credential={"token": "t"}, content=thumbnail)
+    assert seen == [("/upload/youtube/v3/thumbnails/set", "vid123", "image/jpeg")]
     (tmp_path / "thumbnails" / f"{digest}.jpg").write_bytes(b"changed")
-    adapter._apply_thumbnail("vid123", "token", video, {"thumbnail_sha256": digest})
-    assert len(seen) == 1
-
-    def failing(request):
-        raise httpx.ConnectError("down")
-
-    AccountYouTubeAdapter(httpx.Client(transport=httpx.MockTransport(failing)))._apply_thumbnail("v", "t", video, {"thumbnail_sha256": digest})
+    assert _thumbnail_content(video, digest) is None
 
 
 def test_shorts_thumbnail_is_1080x1920_with_key_content_inside_the_safe_region():

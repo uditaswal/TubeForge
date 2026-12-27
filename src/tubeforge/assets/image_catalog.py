@@ -28,13 +28,14 @@ from typing import Any, Iterable
 
 SOURCES = ("ai", "stock", "upload")
 MEDIA_TYPES = ("image", "video")
+CATEGORIES = ("mahabharat", "tech", "other")
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 VIDEO_EXTENSIONS = {".mp4", ".mov", ".webm", ".mkv"}
 MEDIA_EXTENSIONS = IMAGE_EXTENSIONS | VIDEO_EXTENSIONS
 THUMB_SIZE = 320
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 _COLUMNS = ("sha256", "path", "width", "height", "source", "provider", "model", "prompt", "prompt_hash", "search_query", "source_url",
-            "licence", "creator", "attribution", "tags", "topic", "created_at", "used_by", "original_name", "media_type", "duration_seconds")
+            "licence", "creator", "attribution", "tags", "topic", "created_at", "used_by", "original_name", "media_type", "duration_seconds", "category", "character")
 
 
 def canonical_asset_name(series: str, episode: int | str, scene_id: str, slug: str, ext: str) -> str:
@@ -124,6 +125,8 @@ class ImageRecord:
     original_name: str | None = None
     media_type: str = "image"
     duration_seconds: float | None = None
+    category: str = "other"
+    character: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -168,10 +171,17 @@ class ImageCatalog:
             " attribution TEXT, tags TEXT NOT NULL DEFAULT '[]', topic TEXT, created_at TEXT NOT NULL, used_by TEXT NOT NULL DEFAULT '[]',"
             " original_name TEXT, media_type TEXT NOT NULL DEFAULT 'image', duration_seconds REAL)")
         existing_cols = {r[1] for r in connection.execute("PRAGMA table_info(images)").fetchall()}
-        if "media_type" not in existing_cols:
-            connection.execute("ALTER TABLE images ADD COLUMN media_type TEXT NOT NULL DEFAULT 'image'")
-        if "duration_seconds" not in existing_cols:
-            connection.execute("ALTER TABLE images ADD COLUMN duration_seconds REAL")
+        for column, definition in (("media_type", "TEXT NOT NULL DEFAULT 'image'"), ("duration_seconds", "REAL"),
+                                   ("category", "TEXT NOT NULL DEFAULT 'other'"), ("character", "TEXT")):
+            if column not in existing_cols:
+                try:
+                    connection.execute(f"ALTER TABLE images ADD COLUMN {column} {definition}")
+                except sqlite3.OperationalError as error:   # another request added it first
+                    if "duplicate column" not in str(error):
+                        raise
+        if "category" not in existing_cols:
+            connection.execute("UPDATE images SET category=CASE WHEN lower(coalesce(topic,'') || ' ' || tags || ' ' || coalesce(original_name,'')) LIKE '%mahabharat%' THEN 'mahabharat' WHEN lower(coalesce(topic,'') || ' ' || tags || ' ' || coalesce(original_name,'')) LIKE '%tech%' THEN 'tech' ELSE 'other' END")
+        connection.execute("CREATE TABLE IF NOT EXISTS character_designs (name TEXT PRIMARY KEY COLLATE NOCASE, category TEXT NOT NULL, description TEXT NOT NULL, fixed_traits TEXT NOT NULL, reference_sha256s TEXT NOT NULL)")
         connection.execute("CREATE INDEX IF NOT EXISTS images_prompt_hash ON images(prompt_hash)")
         return connection
 
@@ -234,7 +244,8 @@ class ImageCatalog:
                 source_url=meta.get("source_url"), licence=meta.get("licence"), creator=meta.get("creator"), attribution=meta.get("attribution"),
                 tags=_clean_tags(meta.get("tags")), topic=meta.get("topic"), created_at=datetime.now(UTC).isoformat(timespec="seconds"),
                 used_by=_clean_tags_keep_case(meta.get("used_by")), original_name=meta.get("original_name") or source_file.name,
-                media_type=media_type, duration_seconds=duration_seconds)
+                media_type=media_type, duration_seconds=duration_seconds,
+                category=category_for(meta.get("category") or meta.get("topic") or " ".join([str(meta.get("original_name") or source_file.name), *(_clean_tags(meta.get("tags")))])), character=meta.get("character"))
             values = record.as_dict()
             values["tags"] = json.dumps(record.tags)
             values["used_by"] = json.dumps(record.used_by)
@@ -244,7 +255,7 @@ class ImageCatalog:
     @staticmethod
     def _fill(record: ImageRecord, meta: dict[str, Any]) -> dict[str, Any]:
         updates: dict[str, Any] = {}
-        for key in ("provider", "model", "prompt", "search_query", "source_url", "licence", "creator", "attribution", "topic"):
+        for key in ("provider", "model", "prompt", "search_query", "source_url", "licence", "creator", "attribution", "topic", "character"):
             if meta.get(key) and not getattr(record, key):
                 updates[key] = meta[key]
         if updates.get("prompt"):
@@ -276,7 +287,7 @@ class ImageCatalog:
         return _row(row) if row else None
 
     @staticmethod
-    def _where(text, tags, source, topic, media_type=None) -> tuple[str, list]:
+    def _where(text, tags, source, topic, media_type=None, category=None) -> tuple[str, list]:
         clauses, args = [], []
         if source:
             clauses.append("source=?")
@@ -284,6 +295,9 @@ class ImageCatalog:
         if media_type:
             clauses.append("media_type=?")
             args.append(media_type)
+        if category:
+            clauses.append("category=?")
+            args.append(category)
         if topic:
             clauses.append("lower(topic)=?")
             args.append(topic.lower())
@@ -298,19 +312,45 @@ class ImageCatalog:
         return (("WHERE " + " AND ".join(clauses)) if clauses else ""), args
 
     def find(self, text: str | None = None, tags: Iterable[str] | str | None = None, source: str | None = None, topic: str | None = None,
-             limit: int = 200, offset: int = 0, media_type: str | None = None) -> list[ImageRecord]:
+             limit: int = 200, offset: int = 0, media_type: str | None = None, category: str | None = None) -> list[ImageRecord]:
         """Filter by free text (prompt, query, topic, tags, creator, licence, name), all ``tags``, ``source``, ``topic``, and ``media_type``."""
-        where, args = self._where(text, tags, source, topic, media_type)
+        where, args = self._where(text, tags, source, topic, media_type, category)
         with self._db() as connection:
             rows = connection.execute(f"SELECT * FROM images {where} ORDER BY created_at DESC, sha256 LIMIT ? OFFSET ?",
                                       (*args, max(1, min(limit, 1000000)), max(0, offset))).fetchall()
         return [_row(row) for row in rows]
 
     def count(self, text: str | None = None, tags: Iterable[str] | str | None = None, source: str | None = None, topic: str | None = None,
-              media_type: str | None = None) -> int:
-        where, args = self._where(text, tags, source, topic, media_type)
+              media_type: str | None = None, category: str | None = None) -> int:
+        where, args = self._where(text, tags, source, topic, media_type, category)
         with self._db() as connection:
             return connection.execute(f"SELECT count(*) FROM images {where}", args).fetchone()[0]
+
+    def designs(self) -> list[dict[str, Any]]:
+        with self._db() as connection:
+            rows = connection.execute("SELECT * FROM character_designs ORDER BY name COLLATE NOCASE").fetchall()
+        return [{**dict(row), "fixed_traits": json.loads(row["fixed_traits"]),
+                 "reference_sha256s": json.loads(row["reference_sha256s"])} for row in rows]
+
+    def save_design(self, data: dict[str, Any]) -> dict[str, Any]:
+        name = str(data.get("name", "")).strip()
+        category = data.get("category")
+        description = str(data.get("description", "")).strip()
+        traits = data.get("fixed_traits")
+        refs = data.get("reference_sha256s")
+        if not name or len(name) > 120 or category not in CATEGORIES or len(description) > 4000:
+            raise ValueError("A name and valid category are required; description must be at most 4000 characters")
+        if not isinstance(traits, list) or len(traits) > 50 or any(not isinstance(x, str) or not x.strip() or len(x) > 500 for x in traits):
+            raise ValueError("Fixed traits must be a list of nonempty text values")
+        if not isinstance(refs, list) or len(refs) > 50 or any(not isinstance(x, str) or not _SHA.fullmatch(x) for x in refs):
+            raise ValueError("Reference images must be SHA-256 identifiers")
+        with self._db() as connection:
+            for sha in refs:
+                row = connection.execute("SELECT media_type FROM images WHERE sha256=?", (sha,)).fetchone()
+                if row is None or row["media_type"] != "image":
+                    raise ValueError("Each reference must be an image in the media library")
+            connection.execute("INSERT INTO character_designs VALUES (?, ?, ?, ?, ?) ON CONFLICT(name) DO UPDATE SET category=excluded.category, description=excluded.description, fixed_traits=excluded.fixed_traits, reference_sha256s=excluded.reference_sha256s", (name, category, description, json.dumps([x.strip() for x in traits], ensure_ascii=False), json.dumps(list(dict.fromkeys(refs)))))
+        return next(d for d in self.designs() if d["name"].casefold() == name.casefold())
 
     def mark_used(self, sha: str, who: str) -> ImageRecord | None:
         """Record that job/video ``who`` used this image. Idempotent."""
@@ -378,3 +418,45 @@ def _merge(left: list[str], right: list[str]) -> list[str]:
         if item not in out:
             out.append(item)
     return out
+
+
+# Finished videos carry no category, so it is read from the title. Hindi Mahabharata
+# episodes and tech titles rarely contain the words "mahabharat" or "tech".
+_MAHABHARAT = re.compile(r"mahabharat|महाभारत|shantanu|शंतनु|bhishma|भीष्म|devavrata|देवव्रत|"
+                         r"गंगा अपने बच्चों|आठवें (?:पुत्र|बच्चे)")
+_TECH = re.compile(r"(?<![a-z])(?:tech|system design|dsa|software|code|git|php|docker|server|api|apis|"
+                   r"database|python|laravel|rust|railway|observability|jwts?|obsidian|copilot|"
+                   r"log line|apps?|windows)(?![a-z])")
+
+
+def category_for(value: str) -> str:
+    value = str(value).casefold()
+    if _MAHABHARAT.search(value):
+        return "mahabharat"
+    if _TECH.search(value):
+        return "tech"
+    return "other"
+
+
+def matching_designs(text: str, catalog: ImageCatalog | None = None) -> list[dict[str, Any]]:
+    return [d for d in (catalog or ImageCatalog()).designs()
+            if re.search(r"(?<!\w)" + re.escape(d["name"]) + r"(?!\w)", text, re.IGNORECASE)]
+
+
+def design_references(designs: list[dict[str, Any]], catalog: ImageCatalog | None = None) -> tuple[str, ...]:
+    """Library files of the saved reference pictures, to attach to the image tool (at most four)."""
+    catalog = catalog or ImageCatalog()
+    paths: list[str] = []
+    for sha in dict.fromkeys(sha for design in designs for sha in design["reference_sha256s"]):
+        record = catalog.get(sha)
+        if record and catalog.abs_path(record).is_file():
+            paths.append(str(catalog.abs_path(record).resolve()))
+    return tuple(paths[:4])
+
+
+def design_prompt(text: str, catalog: ImageCatalog | None = None) -> tuple[str, list[dict[str, Any]]]:
+    designs = matching_designs(text, catalog)
+    if not designs:
+        return text, designs
+    details = [f"{d['name']} ({d['category']}): {d['description']}; fixed traits: {', '.join(d['fixed_traits'])}; reference image SHA-256: {', '.join(d['reference_sha256s']) or 'none'}" for d in designs]
+    return text + "\nCharacter designs (preserve these fixed traits):\n" + "\n".join(details), designs

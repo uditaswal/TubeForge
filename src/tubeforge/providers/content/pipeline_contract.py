@@ -46,7 +46,7 @@ def kahani_contract() -> str:
         "the narration names a person who is not cast in that scene, or who has no art; the narration speaks of a baby or child and no cast figure shows one; "
         f"a scene of more than {rules.LONG_SCENE_ERROR} words stays on one picture with no beat (more than {rules.LONG_SCENE_WARN} is warned): split it or add a beat; "
         "a line says people wake or rise while they are shown lying down; a figure's eyes are closed while standing; a figure would reach into the caption band. "
-        "Vary figures, poses, places and times between consecutive scenes; two scenes that look the same are flagged. Cast every person the story names, and only stored characters (the ART_BRIEF lists them).",
+        "Vary figures, poses, places and times between consecutive scenes; two scenes that look the same are flagged. Cast every person the story names, and only stored characters (the ART_BRIEF lists them). Respect saved character descriptions and fixed traits when describing the picture.",
         "ACCURACY AND RESPECT (mandatory). Ground every scene in the supplied SOURCES and name the edition or translation you follow in `sources` (an unlabelled television adaptation is not a source; say plainly when a critical edition was not consulted). "
         "Never invent dialogue, facts, dates or sources; mark traditional attributions as such; retell speeches in your own words unless a source says they are verbatim. "
         "Treat gods, saints, death, grief and coercion with dignity and no spectacle of violence. Hindi only, numbers as words, no quotation marks, no greeting, no ellipsis.",

@@ -12,6 +12,8 @@ from tubeforge.security.oauth_redirect import valid_oauth_redirect
 SCOPES = (
     "https://www.googleapis.com/auth/youtube.upload",
     "https://www.googleapis.com/auth/youtube.readonly",
+    # Caption upload and later edits (schedule, cancel) need this one.
+    "https://www.googleapis.com/auth/youtube.force-ssl",
 )
 
 

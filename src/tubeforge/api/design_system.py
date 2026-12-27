@@ -19,7 +19,7 @@ STATIC_PREFIX = "/static/ui"
 NAV_GROUPS: list[tuple[str, list[str]]] = [
     ("Make", ["studio", "plans", "batch", "references", "long-form", "clips"]),
     ("Review", ["generations"]),
-    ("Publish", ["publishing", "scheduling", "accounts"]),
+    ("Publish", ["publishing", "release", "scheduling", "accounts"]),
     ("System", ["media", "images", "telemetry", "settings"]),
 ]
 

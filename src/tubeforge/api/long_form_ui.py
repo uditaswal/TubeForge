@@ -539,7 +539,7 @@ SCRIPT = r"""
 
 
 def render_long_form_html(username=None):
-    content = wrap_studio_page('long-form', username, 'Long-form scripts', MAIN)
+    content = wrap_studio_page('long-form', username, 'Workspace / Long-form scripts', MAIN)
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             '<title>Long-form scripts · TubeForge</title><style>' + LAYOUT_CSS + '</style></head>'

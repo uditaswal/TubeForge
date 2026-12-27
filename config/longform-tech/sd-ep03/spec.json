@@ -1,0 +1,66 @@
+{
+ "slug": "sd-ep03-latency",
+ "title": "System Design for the AI Era — Ep 03: Latency, the Slow Tail and Capacity",
+ "brand": "ProtoTech",
+ "topic": "System Design · Ep 03 · Latency",
+ "theme": "editorial-paper",
+ "teaching_quality": true,
+ "script": "script.lf",
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "speaking_rate": 0.95,
+ "bed_below_voice_db": 28.0,
+ "art": {},
+ "music": [
+  {
+   "file": "snoozy-beats-city-lights.mp3",
+   "licence": "CC BY 3.0 (operator-supplied, Audio Library listing)",
+   "credit": "Music: city lights by Snoozy Beats  https://soundcloud.com/snoozybeats\nLicense: Creative Commons — Attribution 3.0 Unported — CC BY 3.0\nFree Download / Stream: https://links.al/9my\nMusic promoted by Audio Library: https://links.al/youtube"
+  }
+ ],
+ "end_screen": 10,
+ "sfx_dir": "data/longform-tech/sfx",
+ "sfx_library": "curated",
+ "thumbnail": {
+  "style": "series",
+  "kicker": "EP 03 · SYSTEM DESIGN",
+  "line1": "P99",
+  "line2": "LATENCY",
+  "badge": "The slow tail",
+  "metric": "1% → 63%"
+ },
+ "youtube": {
+  "summary": "Your dashboard is green and a customer says the site is frozen. Both are true. Episode 3 of System Design for the AI Era follows one small shop, PulsePay, through latency, the slow tail and capacity.",
+  "learn": [
+   "Latency numbers, and why to count round trips first",
+   "P50 and P99, and why the average hides real people",
+   "Tail latency: 100 calls that are each slow 1% of the time",
+   "Deadlines, hedged requests, Little's Law and retry storms",
+   "Napkin capacity planning and the data-transfer bill"
+  ],
+  "notes": "Figures are rounded textbook values or stated assumptions; measure your own system. Cloud prices change and differ by region.",
+  "links": [],
+  "hashtags": [
+   "#SystemDesign",
+   "#Latency",
+   "#BackendEngineering",
+   "#SRE",
+   "#AIEngineering"
+  ],
+  "tags": [
+   "system design for ai era",
+   "latency explained",
+   "p99 latency",
+   "tail latency",
+   "the tail at scale",
+   "percentiles p50 p99",
+   "littles law",
+   "capacity planning",
+   "retry storm",
+   "hedged requests",
+   "system design interview",
+   "backend engineering 2026"
+  ]
+ },
+ "description_extra": "Sources:\nLatency figures (old, rounded textbook values): https://gist.github.com/jboner/2841832\nTail at scale, and hedged requests: Dean and Barroso, \"The Tail at Scale\", CACM 2013 — https://research.google/pubs/the-tail-at-scale/\nLittle's Law (in flight = arrival rate x time in system): https://en.wikipedia.org/wiki/Little%27s_law\nAWS free allowance of 100 GB data transfer out a month: https://aws.amazon.com/ec2/pricing/on-demand/"
+}

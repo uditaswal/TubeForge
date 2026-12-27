@@ -10,6 +10,7 @@ import uuid
 
 from tubeforge.core.config import load_settings
 from tubeforge.core.runtime import create_runtime
+from tubeforge.db.busy import is_database_busy
 from tubeforge.workers.service import WorkerService
 
 
@@ -45,11 +46,19 @@ def main() -> None:
         pass
     try:
         while not stopping:
-            intake = runtime.reference_intakes.run_once(worker.worker_id, cancelled=lambda: stopping)
-            if stopping: break
-            writing = runtime.long_form_writing.run_once(worker.worker_id, cancelled=lambda: stopping)
-            if stopping: break
-            result = worker.run_once()
+            try:
+                intake = runtime.reference_intakes.run_once(worker.worker_id, cancelled=lambda: stopping)
+                if stopping: break
+                writing = runtime.long_form_writing.run_once(worker.worker_id, cancelled=lambda: stopping)
+                if stopping: break
+                result = worker.run_once()
+            except Exception as error:
+                if not is_database_busy(error):
+                    raise
+                # Anything claimed stays fenced by its lease and is recovered, exactly as after a restart.
+                logging.getLogger("tubeforge.worker").warning("database is busy; retrying", extra={"event": "database_busy"})
+                time.sleep(5)
+                continue
             if result is None and intake is None and writing is None:
                 time.sleep(2)
     finally:

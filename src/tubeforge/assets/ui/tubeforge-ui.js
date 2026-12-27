@@ -13,6 +13,48 @@
 (function () {
   "use strict";
 
+  // Attach to explicitly marked Markdown views, including views inserted after page load.
+  function documentActions(view) {
+    if (view.dataset.documentReady) return;
+    view.dataset.documentReady = "true";
+    var bar = document.createElement("div"), copy = document.createElement("button"), download = document.createElement("button"), status = document.createElement("span");
+    bar.className = "tf-document-actions";
+    copy.type = download.type = "button";
+    copy.className = download.className = "small secondary";
+    copy.textContent = "Copy"; download.textContent = "Download";
+    status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
+    function content() { return view.matches("textarea, input") ? view.value : view.textContent; }
+    copy.addEventListener("click", async function () {
+      copy.disabled = true; status.textContent = "Copying…";
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("Clipboard unavailable");
+        await navigator.clipboard.writeText(content()); status.textContent = "Copied.";
+      } catch (_) { status.textContent = "Could not copy. Select the text and copy it manually."; }
+      finally { copy.disabled = false; }
+    });
+    download.addEventListener("click", function () {
+      var url;
+      try {
+        url = URL.createObjectURL(new Blob([content()], {type: "text/markdown;charset=utf-8"}));
+        var link = document.createElement("a"); link.href = url;
+        link.download = (view.dataset.documentName || "document").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/\.md$/i, "") + ".md";
+        document.body.append(link); link.click(); link.remove();
+        status.textContent = "Download started.";
+      } catch (_) { status.textContent = "Could not start the download."; }
+      finally { if (url) setTimeout(function () { URL.revokeObjectURL(url); }, 1000); }
+    });
+    bar.append(copy, download, status); view.before(bar);
+  }
+  function scanDocuments(root) {
+    if (root.nodeType !== 1) return;
+    if (root.matches("[data-document]")) documentActions(root);
+    root.querySelectorAll("[data-document]").forEach(documentActions);
+  }
+  scanDocuments(document.body);
+  new MutationObserver(function (records) {
+    records.forEach(function (record) { record.addedNodes.forEach(scanDocuments); });
+  }).observe(document.body, {childList: true, subtree: true});
+
   var theme = document.querySelector("[data-theme-select]");
   if (theme) {
     theme.value = document.documentElement.dataset.theme || "black";
