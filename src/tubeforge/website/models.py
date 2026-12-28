@@ -45,9 +45,8 @@ class EpisodeSourceBundle:
     language: str
     series_id: str
     series_title: str
-    episode_number: int | None
-    module_id: str
-    module_title: str
+    category: str
+    episode_number: int
     config_dir: Path
     work_dir: Path | None
     spec: dict[str, Any]
@@ -61,23 +60,23 @@ class EpisodeSourceBundle:
     article_override_md: str | None = None
     youtube_video_id: str | None = None
     youtube_url: str | None = None
-    youtube_playlist_url: str | None = None
+    youtube_playlist_id: str | None = None
     github_repo_url: str | None = None
     github_code_path: str | None = None
-    github_notes_url: str | None = None
+    github_links: list[dict[str, str]] = field(default_factory=list)
     github_lab_url: str | None = None
     github_quiz_url: str | None = None
     thumbnail_ref: str | None = None
     quizzes_raw: dict[str, Any] | None = None
     difficulty: str = "intermediate"
     prerequisites: list[str] = field(default_factory=list)
-    related_previous: list[str] = field(default_factory=list)
-    related_next: list[str] = field(default_factory=list)
     related_articles: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
     summary: str = ""
     learning_objectives: list[str] = field(default_factory=list)
+    publish_at: str = ""
     base_url: str = "https://prototech.co.in"
+    repo_root: Path | None = None
 
     @property
     def article_url(self) -> str:
@@ -93,38 +92,48 @@ class EpisodeSourceBundle:
 
 @dataclass(frozen=True)
 class LabConfig:
+    """Website lab manifest conforming to ``prototech-content/schemas/lab.schema.json``."""
+
     lab_id: str
     title: str
-    learning_objective: str
-    instructions: list[str]
+    description: str
     component_id: str
     config: dict[str, Any]
-    github_lab_url: str
+    external_url: str
+    source_url: str
     article_slug: str
     episode_id: str
     placement_after_section: str
     supported_by_website: bool
-    contract_status: str
+    instructions: list[str] = field(default_factory=list)
+
+    def to_manifest_dict(self) -> dict[str, Any]:
+        """Serialize strictly to ``schemas/lab.schema.json`` (additionalProperties: false)."""
+        base: dict[str, Any] = {
+            "schema": 1,
+            "id": self.lab_id,
+            "title": self.title,
+            "description": self.description,
+        }
+        if self.supported_by_website:
+            base["component"] = self.component_id
+            base["config"] = self.config
+            if self.source_url:
+                base["source"] = self.source_url
+        else:
+            base["externalUrl"] = self.external_url
+            if self.source_url and self.source_url != self.external_url:
+                base["source"] = self.source_url
+        return base
 
     def to_dict(self) -> dict[str, Any]:
-        return {
-            "lab_id": self.lab_id,
-            "title": self.title,
-            "learning_objective": self.learning_objective,
-            "instructions": list(self.instructions),
-            "component_id": self.component_id,
-            "config": self.config,
-            "github_lab_url": self.github_lab_url,
-            "article_slug": self.article_slug,
-            "episode_id": self.episode_id,
-            "placement_after_section": self.placement_after_section,
-            "supported_by_website": self.supported_by_website,
-            "contract_status": self.contract_status,
-        }
+        return self.to_manifest_dict()
 
 
 @dataclass(frozen=True)
 class ComponentRequest:
+    """Pending website component development request stored locally in TubeForge's bundle."""
+
     request_id: str
     component_id: str
     title: str
@@ -146,50 +155,35 @@ class ComponentRequest:
 @dataclass(frozen=True)
 class QuizQuestion:
     question_id: str
-    question_type: str
     prompt: str
     options: list[str]
-    correct_indices: list[int]
+    answer: int
     explanation: str
-    concept_tag: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.question_id,
-            "type": self.question_type,
             "prompt": self.prompt,
             "options": list(self.options),
-            "correct_indices": list(self.correct_indices),
+            "answer": self.answer,
             "explanation": self.explanation,
-            "concept_tag": self.concept_tag,
         }
 
 
 @dataclass(frozen=True)
 class QuizDefinition:
+    """Website quiz manifest conforming to ``prototech-content/schemas/quiz.schema.json``."""
+
     quiz_id: str
-    episode_id: str
-    article_slug: str
     title: str
-    language: str
     questions: list[QuizQuestion]
-    passing_score: int = 70
-    external_exercises: list[dict[str, str]] = field(default_factory=list)
-    github_quiz_url: str = ""
-    contract_status: str = "provisional_unverified"
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "quiz_id": self.quiz_id,
-            "episode_id": self.episode_id,
-            "article_slug": self.article_slug,
+            "schema": 1,
+            "id": self.quiz_id,
             "title": self.title,
-            "language": self.language,
-            "passing_score": self.passing_score,
             "questions": [q.to_dict() for q in self.questions],
-            "external_exercises": list(self.external_exercises),
-            "github_quiz_url": self.github_quiz_url,
-            "contract_status": self.contract_status,
         }
 
 
@@ -202,6 +196,7 @@ class ContentBundle:
     course_id: str
     contract_status: str
     contract_verified: bool
+    contract_fingerprint: str
     article_frontmatter: dict[str, Any]
     article_markdown: str
     labs: list[LabConfig] = field(default_factory=list)
@@ -210,5 +205,6 @@ class ContentBundle:
     course_manifest: dict[str, Any] = field(default_factory=dict)
     course_episode_entry: dict[str, Any] = field(default_factory=dict)
     youtube_pending: bool = True
-    editorial_overrides: list[str] = field(default_factory=list)
+    is_authored_article: bool = False
+    editorial_overrides: dict[str, Any] = field(default_factory=dict)
     source_paths: dict[str, str] = field(default_factory=dict)

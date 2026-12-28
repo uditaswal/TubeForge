@@ -1,9 +1,10 @@
-"""Interactive lab configuration builder and pending component-request generator.
+"""Interactive lab manifest builder and pending component-request generator.
 
-Evaluates whether an educational video benefits from browser-based interactive labs embedded directly
-in its companion article, reuses existing GitHub labs rather than duplicating standalone labs, and
-emits structured component requests whenever a required interactive component is not yet implemented
-in the authoritative ``prototech-content`` registry.
+Conforms strictly to ``prototech-content/schemas/lab.schema.json``:
+- Supported components emit ``{schema, id, title, description, component, config, [source]}``.
+- Unsupported components emit ``{schema, id, title, description, externalUrl, [source]}`` PLUS a
+  structured local ``ComponentRequest`` (kept outside ``prototech-content/labs/``) so the article
+  remains schema-valid and publishable without waiting for new website code.
 """
 from __future__ import annotations
 
@@ -24,7 +25,6 @@ _DOMAIN_KEYWORDS: dict[str, tuple[str, ...]] = {
 
 
 def detect_domain(source: EpisodeSourceBundle) -> str:
-    """Infer the primary technical domain for lab suitability."""
     explicit = str(source.spec.get("website", {}).get("domain") or "").strip().lower()
     if explicit:
         return explicit
@@ -44,7 +44,7 @@ def _slugify(value: str) -> str:
     return cleaned or "lab"
 
 
-def _github_lab_fallback(source: EpisodeSourceBundle, override: str = "") -> str:
+def _github_fallback_url(source: EpisodeSourceBundle, override: str = "") -> str:
     if override.strip():
         return override.strip()
     if source.github_lab_url:
@@ -55,103 +55,109 @@ def _github_lab_fallback(source: EpisodeSourceBundle, override: str = "") -> str
 
 
 def _default_labs_for_episode(source: EpisodeSourceBundle, domain: str) -> list[dict[str, Any]]:
-    """Build domain-grounded default lab specs when ``spec.json`` does not declare explicit ``website.labs``."""
     haystack = f"{source.slug} {source.title} {source.summary}".lower()
-    github_url = _github_lab_fallback(source)
+    github_url = _github_fallback_url(source)
     if "latency" in haystack or "p99" in haystack or "tail" in haystack:
         return [
             {
                 "lab_id": f"{source.slug}-tail-fanout",
                 "title": "Tail Latency Fan-Out & Hedged Request Simulator",
-                "learning_objective": "Observe how a 1% slow backend call compounds across fan-out requests and how hedged requests cut P99 latency without hiding real work.",
+                "description": (
+                    "Observe how a 1% slow backend call compounds across fan-out requests and how "
+                    "hedged reads cut P99 latency at the cost of bounded extra load."
+                ),
                 "instructions": [
-                    "Start with 100 downstream calls and a 1% slow-call probability to reproduce the 63% slow-page rate.",
-                    "Lower the fan-out count or slow-call rate to see which change reduces user-visible P99 faster.",
-                    "Enable hedged requests with a P95 trigger delay and compare tail latency against extra backend load.",
+                    "Start with 100 downstream calls and a 1% slow-call probability to reproduce the 63.4% slow-page rate.",
+                    "Lower the fan-out count or slow-call rate to compare which lever reduces user-visible P99 faster.",
+                    "Enable hedged reads after a P95 trigger delay and compare tail latency against extra backend load.",
                 ],
                 "component_id": "tail-latency-fanout-sim",
-                "placement_after_section": "One Slow Helper Slows Everyone (Tail Amplification)",
-                "github_lab_url": github_url,
+                "placement_after_section": "One Slow Helper Slows Everyone",
+                "external_url": github_url,
                 "config": {
-                    "fanout_calls": {"default": 100, "min": 1, "max": 200, "step": 1},
-                    "slow_call_probability_pct": {"default": 1.0, "min": 0.1, "max": 10.0, "step": 0.1},
-                    "fast_latency_ms": {"default": 100, "min": 10, "max": 500},
-                    "slow_latency_ms": {"default": 3000, "min": 500, "max": 10000},
-                    "hedged_request_enabled": {"default": False},
-                    "hedge_delay_ms": {"default": 150, "min": 20, "max": 1000},
-                    "sample_requests": [90, 100, 100, 110, 110, 120, 120, 130, 140, 3000],
+                    "fanoutCalls": 100,
+                    "slowCallProbabilityPct": 1.0,
+                    "fastLatencyMs": 100,
+                    "slowLatencyMs": 3000,
+                    "hedgedReadEnabled": False,
+                    "hedgeDelayMs": 150,
                 },
                 "component_request": {
                     "domain": "system-design",
                     "required_inputs": [
-                        {"name": "fanout_calls", "type": "integer", "range": [1, 200], "default": 100},
-                        {"name": "slow_call_probability_pct", "type": "number", "range": [0.1, 10.0], "default": 1.0},
-                        {"name": "fast_latency_ms", "type": "integer", "range": [10, 500], "default": 100},
-                        {"name": "slow_latency_ms", "type": "integer", "range": [500, 10000], "default": 3000},
-                        {"name": "hedged_request_enabled", "type": "boolean", "default": False},
-                        {"name": "hedge_delay_ms", "type": "integer", "range": [20, 1000], "default": 150},
+                        {"name": "fanoutCalls", "type": "integer", "range": [1, 200], "default": 100},
+                        {"name": "slowCallProbabilityPct", "type": "number", "range": [0.1, 10.0], "default": 1.0},
+                        {"name": "fastLatencyMs", "type": "integer", "range": [10, 500], "default": 100},
+                        {"name": "slowLatencyMs", "type": "integer", "range": [500, 10000], "default": 3000},
+                        {"name": "hedgedReadEnabled", "type": "boolean", "default": False},
+                        {"name": "hedgeDelayMs", "type": "integer", "range": [20, 1000], "default": 150},
                     ],
                     "controls": [
                         "Fan-out call count slider",
                         "Slow-call probability (%) slider",
-                        "Hedged request toggle + hedge trigger delay input",
-                        "Run 1,000-page Monte Carlo trial button",
+                        "Hedged read toggle + hedge delay input",
+                        "Run 1,000-page trial button",
                     ],
                     "algorithm_spec": (
                         "Compute analytical slow-page probability 1 - (1 - p)^N; simulate 1,000 pages drawing N "
-                        "independent call latencies (fast vs slow), reporting P50/P95/P99 and extra request load "
-                        "when a hedged retry fires after hedge_delay_ms."
+                        "independent call latencies, reporting mean, P50, P95, P99 and extra read overhead when "
+                        "hedged reads fire after hedgeDelayMs."
                     ),
                     "expected_outputs": [
-                        "Analytical probability of at least one slow call (e.g. 63.4% at N=100, p=1%)",
-                        "Mean vs P50 vs P99 latency comparison bar chart",
-                        "Backend load overhead percentage when hedged requests are active",
+                        "Analytical slow-page probability (e.g. 63.4% at N=100, p=1%)",
+                        "Mean vs P50 vs P99 latency comparison chart",
+                        "Extra backend load percentage when hedged reads are enabled",
                     ],
                 },
             },
             {
                 "lab_id": f"{source.slug}-littles-law-queue",
                 "title": "Little's Law, Connection Pool Ceiling & Retry Storm Explorer",
-                "learning_objective": "Calculate in-flight concurrency (L = lambda * W), find database pool saturation ceilings, and observe how unjittered retries multiply traffic during a slowdown.",
+                "description": (
+                    "Compare steady-state concurrency (L = lambda * W), database pool throughput ceilings, "
+                    "and constant-rate overload backlog growth with and without jittered retries."
+                ),
                 "instructions": [
-                    "Set arrival rate to 200 req/s and latency to 0.1 s, then increase latency to 2.0 s to see in-flight work jump from 20 to 400.",
-                    "Test a 10-connection pool at 0.1 s query time to verify the 100 queries/s ceiling.",
-                    "Turn on retries without backoff vs exponential backoff with jitter and compare effective load.",
+                    "Set arrival rate to 200 req/s and service time to 0.05 s (10 in flight), then raise service time to 2.0 s to see why 400 steady-state workers would be needed.",
+                    "Cap workers at 100 (50 completions/s) to observe constant-rate overload backlog growth of 150 req/s (9,000 queued requests per minute).",
+                    "Test a 10-connection pool at 0.1 s vs 1.0 s query time and compare unjittered vs jittered retries.",
                 ],
                 "component_id": "littles-law-queue-sim",
                 "placement_after_section": "Little's Law, Connection Pools, and Retry Storms",
-                "github_lab_url": github_url,
+                "external_url": github_url,
                 "config": {
-                    "arrival_rate_rps": {"default": 200, "min": 10, "max": 2000, "step": 10},
-                    "service_time_seconds": {"default": 0.1, "min": 0.01, "max": 5.0, "step": 0.05},
-                    "db_pool_connections": {"default": 10, "min": 1, "max": 200, "step": 1},
-                    "retry_multiplier": {"default": 3, "min": 1, "max": 6, "step": 1},
-                    "backoff_strategy": {"default": "none", "options": ["none", "fixed", "exponential_jitter"]},
+                    "arrivalRateRps": 200,
+                    "serviceTimeSeconds": 0.05,
+                    "workerCount": 100,
+                    "dbPoolConnections": 10,
+                    "retryAttempts": 3,
+                    "backoffStrategy": "none",
                 },
                 "component_request": {
                     "domain": "system-design",
                     "required_inputs": [
-                        {"name": "arrival_rate_rps", "type": "number", "range": [10, 2000], "default": 200},
-                        {"name": "service_time_seconds", "type": "number", "range": [0.01, 5.0], "default": 0.1},
-                        {"name": "db_pool_connections", "type": "integer", "range": [1, 200], "default": 10},
-                        {"name": "retry_multiplier", "type": "integer", "range": [1, 6], "default": 3},
-                        {"name": "backoff_strategy", "type": "enum", "values": ["none", "fixed", "exponential_jitter"]},
+                        {"name": "arrivalRateRps", "type": "number", "range": [10, 2000], "default": 200},
+                        {"name": "serviceTimeSeconds", "type": "number", "range": [0.01, 5.0], "default": 0.05},
+                        {"name": "workerCount", "type": "integer", "range": [1, 1000], "default": 100},
+                        {"name": "dbPoolConnections", "type": "integer", "range": [1, 200], "default": 10},
+                        {"name": "retryAttempts", "type": "integer", "range": [1, 6], "default": 3},
+                        {"name": "backoffStrategy", "type": "enum", "values": ["none", "fixed", "exponential_jitter"]},
                     ],
                     "controls": [
                         "Arrival rate (req/s) slider",
                         "Service time (seconds) slider",
-                        "Database connection pool size input",
+                        "Worker count and DB pool size inputs",
                         "Retry strategy selector (none / fixed / exponential with jitter)",
                     ],
                     "algorithm_spec": (
-                        "Compute L = arrival_rate_rps * service_time_seconds and pool ceiling C = db_pool_connections / "
-                        "service_time_seconds; mark system saturated when arrival_rate_rps > C and plot queue depth "
-                        "growth over 60 seconds with and without retry amplification and jitter."
+                        "Compute steady-state concurrency required L = arrivalRateRps * serviceTimeSeconds, "
+                        "maximum worker completion rate workerCount / serviceTimeSeconds, DB pool ceiling "
+                        "dbPoolConnections / serviceTimeSeconds, and constant-rate overload backlog growth over 60 seconds."
                     ),
                     "expected_outputs": [
-                        "In-flight requests (L) and DB pool throughput ceiling (queries/s)",
-                        "Saturation warning badge and queue backlog curve over time",
-                        "Effective amplified RPS under retry storm vs bounded jittered retries",
+                        "Steady-state in-flight concurrency vs actual worker/pool capacity",
+                        "Overload backlog growth in queued requests per minute",
+                        "Effective traffic multiplier under unjittered vs jittered retries",
                     ],
                 },
             },
@@ -162,15 +168,15 @@ def _default_labs_for_episode(source: EpisodeSourceBundle, domain: str) -> list[
             {
                 "lab_id": f"{source.slug}-visualizer",
                 "title": f"{source.title} — Step-by-Step Visualizer",
-                "learning_objective": "Step through the episode's data structure layout and operations with editable inputs.",
+                "description": "Step through the episode's data structure layout and operations with editable inputs.",
                 "instructions": [
-                    "Edit the sample input array or keys and step forward one operation at a time.",
-                    "Compare memory access count and operation complexity against the naive baseline.",
+                    "Edit the sample input array and step forward one operation at a time.",
+                    "Compare memory access count against the naive baseline.",
                 ],
-                "component_id": "dsa-step-visualizer",
+                "component_id": "sorting-visualizer",
                 "placement_after_section": "How It Works Under the Hood",
-                "github_lab_url": github_url,
-                "config": {"mode": "step_array", "initial_input": [4, 7, 1, 9, 2], "show_memory_offsets": True},
+                "external_url": github_url,
+                "config": {"algorithm": "bubble", "values": [4, 7, 1, 9, 2]},
             }
         ]
 
@@ -179,15 +185,12 @@ def _default_labs_for_episode(source: EpisodeSourceBundle, domain: str) -> list[
             {
                 "lab_id": f"{source.slug}-ai-calculator",
                 "title": f"{source.title} — Model Memory & Token Estimator",
-                "learning_objective": "Explore how context length, batch size and quantization change memory and latency.",
-                "instructions": [
-                    "Adjust parameter count, precision bits and context window size.",
-                    "Inspect weight memory vs KV-cache footprint.",
-                ],
+                "description": "Explore how context length, batch size, and quantization change memory and latency.",
+                "instructions": ["Adjust parameter count, precision bits, and context window size."],
                 "component_id": "ai-memory-calculator",
                 "placement_after_section": "Capacity and Memory Trade-Offs",
-                "github_lab_url": github_url,
-                "config": {"params_billions": 8, "precision_bits": 16, "context_tokens": 8192, "batch_size": 4},
+                "external_url": github_url,
+                "config": {"paramsBillions": 8, "precisionBits": 16, "contextTokens": 8192, "batchSize": 4},
             }
         ]
 
@@ -196,15 +199,12 @@ def _default_labs_for_episode(source: EpisodeSourceBundle, domain: str) -> list[
             {
                 "lab_id": f"{source.slug}-interactive-sim",
                 "title": f"{source.title} — Interactive Request Flow Simulator",
-                "learning_objective": "Adjust workload parameters and observe latency, throughput and bottleneck shifts.",
-                "instructions": [
-                    "Modify arrival traffic and failure rate to inspect how the architecture responds.",
-                    "Compare baseline configuration against the hardened design from the episode.",
-                ],
+                "description": "Adjust workload parameters and observe latency, throughput, and bottleneck shifts.",
+                "instructions": ["Modify arrival traffic and failure rate to inspect how the architecture responds."],
                 "component_id": f"{domain}-flow-sim",
                 "placement_after_section": "Architecture & Trade-Offs",
-                "github_lab_url": github_url,
-                "config": {"rps": 100, "failure_rate_pct": 1.0, "timeout_ms": 500},
+                "external_url": github_url,
+                "config": {"rps": 100, "failureRatePct": 1.0, "timeoutMs": 500},
             }
         ]
 
@@ -215,7 +215,7 @@ def build_labs(
     source: EpisodeSourceBundle,
     contract: WebsiteContract,
 ) -> tuple[list[LabConfig], list[ComponentRequest]]:
-    """Build validated interactive lab configs and pending component requests for unsupported components."""
+    """Build schema-valid website lab manifests and local pending component requests."""
     website_cfg = source.spec.get("website", {})
     if website_cfg.get("interactive_labs") is False:
         return [], []
@@ -233,31 +233,33 @@ def build_labs(
     for idx, item in enumerate(raw_labs, start=1):
         if not isinstance(item, dict):
             continue
-        lab_id = _slugify(str(item.get("lab_id") or f"{source.slug}-lab-{idx}"))
+        lab_id = _slugify(str(item.get("lab_id") or item.get("id") or f"{source.slug}-lab-{idx}"))
         if lab_id in seen_ids:
             continue
         seen_ids.add(lab_id)
-        component_id = _slugify(str(item.get("component_id") or f"{domain}-sim"))
-        github_lab_url = _github_lab_fallback(source, str(item.get("github_lab_url") or ""))
+        component_id = _slugify(str(item.get("component_id") or item.get("component") or f"{domain}-sim"))
+        external_url = _github_fallback_url(
+            source, str(item.get("external_url") or item.get("externalUrl") or item.get("github_lab_url") or "")
+        )
+        source_url = str(item.get("source") or "").strip() or (source.github_repo_url or "")
         supported = contract.is_component_supported(component_id)
         instructions = [str(x).strip() for x in item.get("instructions", []) if str(x).strip()]
-        if not instructions:
-            instructions = ["Run the scenario with the default values, then vary one input at a time."]
         cfg = item.get("config") if isinstance(item.get("config"), dict) else {}
+        desc = str(item.get("description") or item.get("learning_objective") or source.summary or source.title).strip()
 
         lab = LabConfig(
             lab_id=lab_id,
             title=str(item.get("title") or f"{source.title} Lab {idx}").strip(),
-            learning_objective=str(item.get("learning_objective") or source.summary or source.title).strip(),
-            instructions=instructions,
+            description=desc,
             component_id=component_id,
             config=cfg,
-            github_lab_url=github_lab_url,
+            external_url=external_url,
+            source_url=source_url,
             article_slug=source.slug,
             episode_id=source.episode_id,
             placement_after_section=str(item.get("placement_after_section") or "Interactive Walkthrough").strip(),
             supported_by_website=supported,
-            contract_status=contract.status,
+            instructions=instructions,
         )
         labs.append(lab)
 
@@ -281,15 +283,15 @@ def build_labs(
                     component_id=component_id,
                     title=str(req_meta.get("title") or lab.title),
                     domain=str(req_meta.get("domain") or domain),
-                    educational_objective=lab.learning_objective,
+                    educational_objective=lab.description,
                     required_inputs=req_inputs,
                     controls=controls,
                     algorithm_spec=str(
                         req_meta.get("algorithm_spec")
-                        or f"Deterministic browser-side simulation for {lab.title}; mirrors the reference GitHub lab."
+                        or f"Deterministic browser-side simulation for {lab.title}."
                     ),
                     expected_outputs=expected,
-                    fallback_github_url=github_lab_url,
+                    fallback_github_url=external_url,
                     requested_by_episode=source.episode_id,
                     article_slug=source.slug,
                 )

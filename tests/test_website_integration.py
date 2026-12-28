@@ -1,4 +1,4 @@
-"""Scoped integration tests for ProtoTech website settings, description links, Generations details, and CLI."""
+"""Scoped integration tests for ProtoTech website settings, description compatibility, Generations UI, and CLI."""
 from __future__ import annotations
 
 import json
@@ -7,13 +7,14 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from tubeforge.api.app import create_app
+from tubeforge.api.app import DASHBOARD_HTML, create_app
 from tubeforge.core import runtime_settings
 from tubeforge.core.config import AppConfig, AuthConfig, DatabaseConfig, Settings
 from tubeforge.db.models import Base
 from tubeforge.db.repositories import ArtifactRepository, JobRepository
 from tubeforge.db.session import create_database
 from tubeforge.pipeline import longform_tech as lf
+from tubeforge.pipeline import longform_verify as verify
 from tubeforge.reference import generation_extras as gx
 from tubeforge.reference import manual_import as mi
 from tubeforge.website.publisher import PublishPolicy
@@ -41,30 +42,49 @@ def test_runtime_settings_website_overrides_reach_publish_policy(tmp_path: Path,
     assert policy.max_retries == 5
 
 
-def test_longform_description_includes_companion_article_and_github_links_without_breaking_legacy():
+def test_longform_description_preserves_legacy_with_youtube_links_and_adds_resources_only_for_website():
     timeline = {"total": 900.0, "chapters": [{"t": 0.0, "title": "Intro"}, {"t": 120.0, "title": "Tail latency"}]}
 
+    # Major 7 regression: legacy spec WITH populated youtube.links and NO website block must stay identical!
     legacy_spec = {
-        "youtube": {"summary": "Plain summary.", "learn": ["Item 1"], "hashtags": ["#Tech"]},
+        "youtube": {
+            "summary": "Legacy summary.",
+            "learn": ["Item 1"],
+            "links": [{"promise": "repo", "url": "https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-02"}],
+            "hashtags": ["#Tech"],
+        },
+        "description_extra": "Code: https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-02",
     }
     legacy_desc = lf.description(legacy_spec, timeline)
     assert "Resources\n" not in legacy_desc
     assert "Chapters\n0:00 Intro\n2:00 Tail latency" in legacy_desc
+    assert verify.check_publish([], legacy_spec, legacy_desc) == []
 
+    # Spec WITH website block appends Resources once cleanly
     linked_spec = {
         "youtube": {"summary": "Latency deep dive.", "learn": ["P99"], "hashtags": ["#SystemDesign"]},
         "website": {
+            "article_label": "Companion article",
             "article_url": "https://prototech.co.in/articles/sd-ep03-latency",
+            "github_label": "Companion GitHub folder (Ep 03 — Python labs forthcoming)",
             "github_url": "https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-03",
         },
     }
     linked_desc = lf.description(linked_spec, timeline)
     assert "Resources\n" in linked_desc
-    assert "Companion article & interactive lab: https://prototech.co.in/articles/sd-ep03-latency" in linked_desc
-    assert "GitHub code, labs & exercises: https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-03" in linked_desc
+    assert linked_desc.count("https://prototech.co.in/articles/sd-ep03-latency") == 1
+    assert linked_desc.count("https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-03") == 1
+    assert "Companion GitHub folder (Ep 03 — Python labs forthcoming)" in linked_desc
 
 
-def test_generations_details_exposes_companion_article_and_bundle(tmp_path: Path):
+def test_make_py_keeps_website_stage_opt_in():
+    from scripts.longform_tech import make as make_mod
+
+    assert "website" not in make_mod.ALL
+    assert "describe" in make_mod.ALL
+
+
+def test_generations_details_exposes_companion_article_and_bundle_and_ui_json_download(tmp_path: Path):
     from types import SimpleNamespace
 
     db_url = f"sqlite:///{tmp_path / 'db.sqlite'}"
@@ -90,12 +110,16 @@ def test_generations_details_exposes_companion_article_and_bundle(tmp_path: Path
     assert job_id
 
     article = tmp_path / "article.md"
-    article.write_text("---\ntitle: SD Ep 03\n---\n\n# Latency, the Slow Tail and Capacity\n\nBody text.\n", encoding="utf-8")
+    article.write_text("---\nschema: 1\nid: sd-ep03-latency\n---\n\n## Latency, the Slow Tail and Capacity\n\nBody text.\n", encoding="utf-8")
     bundle = tmp_path / "bundle.json"
     bundle.write_text(json.dumps({"slug": "sd-ep03-latency", "article_url": "https://prototech.co.in/articles/sd-ep03-latency"}), encoding="utf-8")
 
     attached = gx.attach(runtime, job_id, {"website_article": article, "website_bundle": bundle}, tmp_path / "artifacts")
     assert [a.action for a in attached] == ["attached", "attached"]
+
+    # Nit regression: Generations JS exposes button for bundle-only jobs and sets .json download extension
+    assert "j.artifacts.includes('website_bundle')" in DASHBOARD_HTML
+    assert "text.dataset.documentExt='json'" in DASHBOARD_HTML
 
     settings = Settings(
         app=AppConfig(name="TubeForge test", environment="test"),
@@ -118,17 +142,34 @@ def test_generations_details_exposes_companion_article_and_bundle(tmp_path: Path
     database.dispose()
 
 
-def test_website_content_cli_generate_preview_dry_run_and_blocked_publish(tmp_path: Path, capsys):
+def test_website_content_cli_generate_readonly_validate_preview_dry_run_and_blocked_publish(tmp_path: Path, capsys):
     from scripts.website_content_cli import main as cli_main
     from tests.test_website_content import _make_sample_episode
 
-    cfg, work = _make_sample_episode(tmp_path)
+    cfg, work = _make_sample_episode(tmp_path, with_authored_article=True)
     export_dir = tmp_path / "website-out"
 
     rc = cli_main(["--export-dir", str(export_dir), "generate", "--config", str(cfg), "--work", str(work)])
     assert rc == 0
     gen_out = json.loads(capsys.readouterr().out)
     assert gen_out["validation"]["ok"] is True
+
+    # Capture byte snapshot before running CLI validate -> must be 100% byte-identical after validate!
+    before = {
+        p.relative_to(export_dir).as_posix(): p.read_bytes()
+        for p in sorted(export_dir.rglob("*"))
+        if p.is_file()
+    }
+    rc = cli_main(["--export-dir", str(export_dir), "validate", "sd-ep03-latency"])
+    assert rc == 0
+    val_out = json.loads(capsys.readouterr().out)
+    assert val_out["ok"] is True
+    after = {
+        p.relative_to(export_dir).as_posix(): p.read_bytes()
+        for p in sorted(export_dir.rglob("*"))
+        if p.is_file()
+    }
+    assert before == after
 
     rc = cli_main(["--export-dir", str(export_dir), "preview", "sd-ep03-latency"])
     assert rc == 0

@@ -1,33 +1,29 @@
-# Latency, the Slow Tail, and Capacity Planning
-
 Your monitoring dashboard is green. Mean response time is 198 milliseconds. Yet a paying customer opens a support ticket saying checkout is frozen.
 
-Both observations are true at the same time. Mean latency hides extreme outliers, multi-service fan-out multiplies rare slowdowns into common user pain, and once a single dependency slows down, queues and uncoordinated retries can turn a small hiccup into a full outage.
+Both observations are true at the same time. Mean latency hides extreme outliers, multi-service fan-out multiplies rare slowdowns into common user pain, and once a single dependency slows down, queues and uncoordinated retries can turn a small hiccup into an outage.
 
-This guide works through latency, percentiles, tail amplification, Little's Law, back-of-the-envelope capacity sizing, and cloud egress costs using one concrete running system (**PulsePay**, an illustrative checkout service). Every formula below can be recomputed by hand or verified in Python.
+This guide works through latency, percentiles, tail amplification, Little's Law, back-of-the-envelope capacity sizing, and cloud egress costs using one concrete illustrative checkout service (**PulsePay**). Every formula below can be recomputed by hand or verified in Python.
 
 ## Prerequisites
 
 - Familiarity with HTTP request/response lifecycles and calling downstream services or databases.
 - Basic comfort with reading short Python snippets and simple probability ($p^n$).
 
----
-
 ## 1. Distance Beats CPU Speed: Count Round Trips First
 
-Engineers often start performance work by profiling application code when the real bottleneck is physical distance. Hardware numbers shift across generations, so memorizing exact microsecond constants is less useful than internalizing the **orders of magnitude** between them.
+Engineers often start performance work by profiling application code when the real bottleneck is physical distance. Hardware constants shift across generations, so memorizing exact microsecond figures matters less than internalizing the **orders of magnitude** separating local memory, storage, and networks.
 
-Using classic rounded textbook figures (Jeff Dean's latency reference) stretched by a factor of $10^9$ so that **1 nanosecond = 1 second**:
+Using the classic rounded textbook reference (*Latency Numbers Every Programmer Should Know*, Jeff Dean / `jboner/2841832`) stretched by a factor of $10^9$ so that **1 nanosecond = 1 second**:
 
-| Operation | Rounded Textbook Latency | Human Scale (`1 ns -> 1 s`) |
+| Operation | Rounded Reference Latency | Human Scale (`1 ns -> 1 s`) |
 | --- | --- | --- |
 | L1 CPU cache reference | ~0.5 ns | ~0.5 seconds |
 | Main memory (RAM) read | ~100 ns | ~1 minute 40 seconds |
-| SSD random read | ~16 us | ~4.4 hours |
+| SSD random read (classic table, 4 KB) | ~150 us *(modern NVMe ~16 us)* | ~41.7 hours *(~4.4 hours on modern NVMe)* |
 | Round trip inside one datacenter | ~0.5 ms | ~5.8 days |
 | Round trip California <-> Netherlands | ~150 ms | ~4.75 years |
 
-The gap between RAM and a cross-region network call is more than six orders of magnitude.
+*(Note: the companion video uses the rounded modern-NVMe illustrative figure of ~16 us / ~4.4 stretched hours, while the classic 2012 reference table lists 150 us / ~41.7 stretched hours. On either hardware generation, the jump from RAM to disk and from disk to a cross-region network call spans multiple orders of magnitude.)*
 
 ### Why Serial Calls Break Checkout
 
@@ -51,9 +47,7 @@ Before micro-optimizing CPU loops, apply three structural moves in order:
 
 1. **Fewer round trips (batching):** Ask for 20 item prices in one batch request instead of 20 individual calls.
 2. **Parallelize independent calls:** Run calls that do not depend on each other concurrently, while remembering you now wait for the *slowest* dependency.
-3. **Shorter trips (locality & caching):** Keep chatty services in the same region/zone and cache read-heavy answers closer to the caller.
-
----
+3. **Shorter trips (locality and caching):** Keep chatty services in the same region or zone and cache read-heavy answers closer to the caller.
 
 ## 2. Why Averages Lie — and How Percentiles Tell the Truth
 
@@ -80,13 +74,13 @@ At scale, **1% is not small**: on 1,000,000 requests per day, the slowest 1% equ
 1. **Averaging percentiles across servers:** You cannot average Server A's P99 and Server B's P99 to get the fleet P99. Store raw samples or **mergeable histograms** with fixed bucket boundaries, sum the bucket counts across hosts, and compute percentiles from the merged histogram.
 2. **Coarse histogram buckets:** If your buckets jump directly from `100 ms` to `1,000 ms`, your estimated P99 inside that range is guesswork. Place narrow bucket edges near your SLO threshold (for example `150 ms`, `200 ms`, `250 ms`, `300 ms`).
 
----
-
 ## 3. One Slow Helper Slows Everyone (Tail Amplification)
 
 When a single user request fans out to $N$ independent downstream calls, each of which has probability $p$ of being slow (say, exceeding its P99), the user only gets a fast page if **every single call** is fast:
 
-$$P(\text{at least one slow call}) = 1 - (1 - p)^N$$
+$$
+P(\text{at least one slow call}) = 1 - (1 - p)^N
+$$
 
 ```python
 def slow_page_probability(fanout_calls: int, slow_prob: float = 0.01) -> float:
@@ -97,7 +91,7 @@ print(f"30 calls:  {slow_page_probability(30):.1%}")   # 26.0%
 print(f"100 calls: {slow_page_probability(100):.1%}")  # 63.4%
 ```
 
-With 100 independent calls each slow just 1% of the time, **about 63% of user page loads hit at least one slow backend call**. Jeffrey Dean and Luiz Andre Barroso documented this phenomenon in *"The Tail at Scale"* (Communications of the ACM, 2013). In real systems, failures are often correlated (shared locks, GC pauses, noisy neighbors), so always measure empirically rather than trusting independence blindly.
+With 100 independent calls each slow just 1% of the time, **about 63% of user page loads hit at least one slow backend call**. Jeffrey Dean and Luiz Andre Barroso documented this phenomenon in *"The Tail at Scale"* (Communications of the ACM, 2013). In real systems, slowdowns are often correlated (shared locks, garbage-collection pauses, noisy neighbors), so measure empirically rather than assuming independence.
 
 ```mermaid
 flowchart LR
@@ -112,47 +106,42 @@ flowchart LR
 
 | Defense | How It Works | Trade-Off / Safety Rule |
 | --- | --- | --- |
-| **Fewer calls & caching** | Collapse fan-out or read from cache | Adds cache invalidation complexity |
-| **Propagated deadlines & graceful degradation** | Assign a top-level budget (e.g., `300 ms`), pass *remaining* time downstream, and drop nice-to-have calls (like "You may also like") if late | Requires classifying every dependency as *must-have* vs *nice-to-have*; prevents deep services from doing wasted work after the caller already gave up |
-| **Hedged requests** | If a read has not replied after a short delay (e.g., P95), fire a duplicate read to a second replica and accept whichever responds first | Adds extra load (keep it small by hedging only the slow tail) and **never hedge non-idempotent writes like charging a card** |
+| **Fewer calls and caching** | Collapse fan-out or read from cache | Adds cache invalidation complexity |
+| **Propagated deadlines and graceful degradation** | Assign a top-level budget (for example `300 ms`), pass *remaining* time downstream, and drop nice-to-have calls (like "You may also like") if late | Requires classifying every dependency as *must-have* vs *nice-to-have*; prevents deep services from doing wasted work after the caller already gave up |
+| **Hedged requests** | If a read has not replied after a short delay (for example P95), fire a duplicate read to a second replica and accept whichever responds first | Adds extra load (keep it small by hedging only the slow tail) and **never hedge non-idempotent writes like charging a card** |
 
-<!-- prototech-lab: sd-ep03-latency-tail-fanout component=tail-latency-fanout-sim -->
-### Interactive Lab: Tail Latency Fan-Out & Hedged Request Simulator
+### Interactive Lab: Tail Latency Fan-Out and Hedged Request Simulator
 
-**Learning objective:** Observe how a 1% slow backend call compounds across fan-out requests and how hedged requests cut P99 latency without hiding real work.
+This browser simulator is queued as a pending ProtoTech website component (`tail-latency-fanout-sim`). Its companion folder in GitHub (`pulsepay-sysdesign/ep-03`) tracks the episode's forthcoming runnable Python labs.
 
-Try the following:
-- Start with 100 downstream calls and a 1% slow-call probability to reproduce the 63% slow-page rate.
-- Lower the fan-out count or slow-call rate to see which change reduces user-visible P99 faster.
-- Enable hedged requests with a P95 trigger delay and compare tail latency against extra backend load.
-
-Interactive browser component queued for ProtoTech website integration — run the companion lab locally via GitHub: [https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-03](https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-03)
-
----
+::lab{id="sd-ep03-latency-tail-fanout"}
 
 ## 4. Little's Law, Connection Pools, and Retry Storms
 
-Nothing crashes, nobody deploys, traffic does not even double — yet a system collapses completely. The mechanism behind almost every cascading slowdown is **Little's Law**:
+Nothing crashes, nobody deploys, and traffic does not even double — yet a service collapses. To understand why, separate two regimes: **steady-state concurrency** (where Little's Law applies) and **overload backlog growth** (where arrivals exceed maximum completion throughput).
 
-$$L = \lambda \times W$$
+In any **stable, steady-state** queue where the average completion rate matches the arrival rate:
+
+$$
+L = \lambda \times W
+$$
 
 Where:
 - $L$ = average number of requests **in flight** (being served or waiting)
 - $\lambda$ = arrival rate (requests per second)
 - $W$ = average time spent in the system (seconds)
 
-### Watching a Slow Database Create a 9,000-Person Queue
+### From Steady State to a 9,000-Request Backlog in One Minute
 
 Assume PulsePay handles `200 req/s` across `100` application workers:
 
-- **Normal day (`W = 0.05 s`):** $L = 200 \times 0.05 = 10$ requests in flight. `100` workers handle it effortlessly.
-- **Database slows down (`W = 2.0 s`), same `200 req/s` traffic:** $L = 200 \times 2.0 = 400$ requests in flight.
-- With `100` workers each taking `2.0 s`, maximum completion throughput drops to `100 / 2.0 = 50 req/s`.
-- Because `200 req/s` still arrive while only `50 req/s` finish, the queue grows by **`150` requests every second** — reaching **9,000 waiting customers in one minute**.
+- **Normal steady state (`W = 0.05 s`):** $L = 200 \times 0.05 = 10$ requests in flight. `100` workers handle it with wide headroom.
+- **Database slows down (`W = 2.0 s`), same `200 req/s` traffic:** To keep serving `200 req/s` in steady state at `2.0 s` each, Little's Law says you would need $L = 200 \times 2.0 = 400$ requests concurrently in flight.
+- **What actually happens with only `100` workers (overload):** The system is no longer in steady state. `100` workers taking `2.0 s` each cap completions at `100 / 2.0 = 50 req/s`. Under a constant-rate approximation (assuming arrivals keep coming at `200 req/s` with no timeouts or load shedding), the queue accumulates **`150` requests every second** — **`9,000` queued requests** of backlog growth after 60 seconds.
 
 ### Hidden Queue: The Database Connection Pool Ceiling
 
-A database connection pool acts like a fixed row of chairs. Using Little's Law in reverse ($\lambda_{\max} = L_{\text{pool}} / W_{\text{query}}$):
+A database connection pool acts like a fixed row of chairs. Applying Little's Law in reverse at full utilization ($\lambda_{\max} = L_{\text{pool}} / W_{\text{query}}$):
 
 - `10` connections holding queries for `0.1 s` -> ceiling is **`100 queries/s`**, regardless of how many CPU cores your application servers have.
 - If a missing index slows that query to `1.0 s`, your ceiling collapses to **`10 queries/s`**.
@@ -175,19 +164,11 @@ Production guardrails for queues and retries:
 - **Cap queue depth** and shed load fast (`429`/`503`): a fast "no" is kinder than a 30-second timeout that drags down healthy callers.
 - **Limit retry counts**, apply **exponential backoff with jitter** so clients do not wake up in lockstep, and attach an **idempotency key** to every payment or state-mutating request.
 
-<!-- prototech-lab: sd-ep03-latency-littles-law-queue component=littles-law-queue-sim -->
-### Interactive Lab: Little's Law, Connection Pool Ceiling & Retry Storm Explorer
+### Interactive Lab: Little's Law, Connection Pool Ceiling and Retry Storm Explorer
 
-**Learning objective:** Calculate in-flight concurrency ($L = \lambda W$), find database pool saturation ceilings, and observe how unjittered retries multiply traffic during a slowdown.
+This browser simulator is queued as a pending ProtoTech website component (`littles-law-queue-sim`). Its companion folder in GitHub (`pulsepay-sysdesign/ep-03`) tracks the episode's forthcoming runnable Python labs.
 
-Try the following:
-- Set arrival rate to 200 req/s and latency to 0.1 s, then increase latency to 2.0 s to see in-flight work jump from 20 to 400.
-- Test a 10-connection pool at 0.1 s query time to verify the 100 queries/s ceiling.
-- Turn on retries without backoff vs exponential backoff with jitter and compare effective load.
-
-Interactive browser component queued for ProtoTech website integration — run the companion lab locally via GitHub: [https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-03](https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-03)
-
----
+::lab{id="sd-ep03-latency-littles-law-queue"}
 
 ## 5. Back-of-the-Envelope Capacity Planning (State Every Assumption)
 
@@ -206,9 +187,7 @@ Suppose PulsePay expects **10,000,000 requests per day**:
 
 Notice which number forces an architectural decision early: **3 servers** is easy, while **22 TB/year** means you must plan retention policies, archival to object storage, or partitioning before launch. Always follow napkin estimates with a real load test.
 
----
-
-## 6. The Bill Nobody Drew: Cloud Egress & Telemetry Costs
+## 6. The Bill Nobody Drew: Cloud Egress and Telemetry Costs
 
 Cloud ingress (data coming in) is usually free. **Egress (data leaving to the internet)** is metered like a water meter on the exit pipe.
 
@@ -230,15 +209,13 @@ print("Uncompressed 15,000 GB:", estimate_monthly_egress_usd(15_000))  # $1,317.
 print("5x compressed 3,000 GB:", estimate_monthly_egress_usd(3_000))   # $261.00
 ```
 
-Enabling gzip/Brotli compression on verbose JSON (an illustrative 5x ratio — already-compressed images/video will not shrink similarly) drops that line item from roughly **`$1,317/month`** to **`$261/month`**.
+Enabling gzip or Brotli compression on verbose JSON (an illustrative 5x ratio — already-compressed images or video will not shrink similarly) drops that line item from roughly **`$1,317/month`** to **`$261/month`**.
 
 ### Hidden Meters Engineers Miss
 
 - **Cross-Availability-Zone (cross-AZ) traffic:** Spreading replicas across zones protects availability, but chatty microservices crossing AZ boundaries on every RPC can quietly generate large monthly bills.
 - **Managed NAT gateways and load balancers:** Often meter per gigabyte processed in addition to hourly fees.
 - **High-volume logs:** Writing 5 log lines per request across 10M daily requests produces **50,000,000 log lines/day** that you pay to ship, index, and store. Keep 100% of errors and slow-tail traces; sample routine `200 OK` logs.
-
----
 
 ## Engineering Checklist
 
@@ -249,48 +226,22 @@ Enabling gzip/Brotli compression on verbose JSON (an illustrative 5x ratio — a
 - Bound retries with exponential backoff + jitter and idempotency keys on state changes.
 - Price egress, cross-AZ chatter, and log volume *before* launch.
 
----
-
 ## Practice Questions
 
-1. **A page makes 100 independent calls, each slow 1 time in 100. About how often does the page hit at least one slow call?**
-   - A. 1%
-   - B. 10%
-   - C. 63%
-   - D. 100%
+::quiz{id="sd-ep03-latency-quiz"}
 
-   **Answer (C):** All 100 calls must be quick: $0.99^{100} \approx 0.37$, so roughly 63% of page loads encounter at least one slow call.
-
-2. **200 requests arrive each second and each now takes 2 seconds. How many requests are in flight if nothing is refused?**
-   - A. 100
-   - B. 200
-   - C. 400
-   - D. 2,000
-
-   **Answer (C):** By Little's Law, $L = 200\text{ req/s} \times 2\text{ s} = 400$ requests in flight.
-
-3. **A database pool has 10 connections and each query holds a connection for 0.1 s. What is the throughput ceiling?**
-   - A. 10 queries/s
-   - B. 100 queries/s
-   - C. 1,000 queries/s
-   - D. It depends only on server CPU size
-
-   **Answer (B):** Ceiling $= 10 / 0.1\text{ s} = 100$ queries/s, regardless of how large the application servers are.
-
-4. **Take-home calculation:** If a checkout page makes **30** independent calls, each slow 1% of the time, what share of page loads hit at least one slow call? Compute $1 - 0.99^{30}$ and compare it to 20 calls (`~18%`) and 100 calls (`~63%`).
-
----
+**Take-home calculation:** If a checkout page makes **30** independent calls, each slow 1% of the time, what share of page loads hit at least one slow call? Compute $1 - 0.99^{30}$ (`~26.0%`) and compare it to 20 calls (`~18.2%`) and 100 calls (`~63.4%`).
 
 ## References and Original Sources
 
-- [Latency Numbers Every Programmer Should Know (rounded textbook reference)](https://gist.github.com/jboner/2841832)
-- [Jeffrey Dean & Luiz Andre Barroso, "The Tail at Scale", Communications of the ACM, 2013](https://research.google/pubs/the-tail-at-scale/)
+- [Latency Numbers Every Programmer Should Know (classic rounded textbook reference)](https://gist.github.com/jboner/2841832)
+- [Jeffrey Dean and Luiz Andre Barroso, "The Tail at Scale", Communications of the ACM, 2013](https://research.google/pubs/the-tail-at-scale/)
 - [Little's Law](https://en.wikipedia.org/wiki/Little%27s_law)
 - [AWS EC2 On-Demand Pricing (100 GB/month free data transfer out allowance)](https://aws.amazon.com/ec2/pricing/on-demand/)
 - [AWS Data Transfer Pricing Index (us-east-1, checked Dec 2026)](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/current/us-east-1/index.json)
 
-## Companion Code & Related ProtoTech Articles
+## Companion Repository and Series Context
 
-- **Companion GitHub repository (`pulsepay-sysdesign`):** [https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-03](https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-03)
-- **Previous in series:** System Design Ep 02 — Networking: DNS, TCP/TLS, HTTP/2, HTTP/3 & gRPC
-- **Next in series:** System Design Ep 04 — Caching at Scale: Redis, Eviction, Stampedes & Request Coalescing
+- **Companion GitHub folder (`pulsepay-sysdesign/ep-03`, Python labs forthcoming):** [https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-03](https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-03)
+- **Previous episode in series:** System Design Ep 02 — Networking: DNS, TCP/TLS, HTTP/2, HTTP/3 and gRPC
+- **Next episode in series:** System Design Ep 04 — Caching at Scale: Redis, Eviction, Stampedes and Request Coalescing

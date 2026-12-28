@@ -35,9 +35,11 @@
     download.addEventListener("click", function () {
       var url;
       try {
-        url = URL.createObjectURL(new Blob([content()], {type: "text/markdown;charset=utf-8"}));
+        var ext = (view.dataset.documentExt || "md").replace(/[^a-zA-Z0-9]+/g, "") || "md";
+        var mime = view.dataset.documentMime || "text/markdown;charset=utf-8";
+        url = URL.createObjectURL(new Blob([content()], {type: mime}));
         var link = document.createElement("a"); link.href = url;
-        link.download = (view.dataset.documentName || "document").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/\.md$/i, "") + ".md";
+        link.download = (view.dataset.documentName || "document").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(new RegExp("\\." + ext + "$", "i"), "") + "." + ext;
         document.body.append(link); link.click(); link.remove();
         status.textContent = "Download started.";
       } catch (_) { status.textContent = "Could not start the download."; }

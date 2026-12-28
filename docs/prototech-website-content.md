@@ -8,15 +8,15 @@ Existing GitHub project repositories (`pulsepay-sysdesign`, `cartpulse-dsa`), ru
 
 | Module | Responsibility |
 | --- | --- |
-| `contract.py` | Loads authoritative `prototech-content` docs (`AGENTS.md`, `CONTENT_PUBLISHING_GUIDE.md`), JSON schemas, and the supported interactive lab component registry. Falls back to a clearly marked provisional contract and hard-blocks remote publishing until verified. |
-| `models.py` | Typed source bundle, lab config, pending component request, quiz, and content bundle contracts. |
-| `article.py` | Builds structured YAML frontmatter + independent educational Markdown (never raw transcripts, never JS/HTML/MDX). Preserves manual `editorial_overrides` and `<!-- prototech:manual-start --> ... <!-- prototech:manual-end -->` blocks across re-exports. |
-| `labs.py` | Evaluates lab suitability by domain (System Design, DSA, AI, Networking, Databases), generates JSON configs referencing `component_id` and existing GitHub labs, and creates structured `ComponentRequest` files when a required component is not yet supported. |
-| `quizzes.py` | Converts existing `quizzes.json` into validated website quiz JSON while referencing larger coding/PR-audit exercises in GitHub without modifying them. |
-| `courses.py` | Maintains Learn course manifests (`system-design-ai-era`, `dsa-ai-era`, `ai-engineering`) with conflict-safe concurrent merging (`merge_course_manifest`), reusing existing courses and never duplicating full articles or notes. |
-| `validator.py` | Runs 13 quality-control checks (schema, sources, code fences, placeholders, secret patterns, no-JS/HTML/MDX, YouTube honesty, GitHub links, Markdown depth, lab fallback/requests, quiz answers/explanations, course refs, duplicate IDs). Failures stay in `review_queue`. |
-| `exporter.py` | Discovers episode artifacts, writes local bundles under `data/website-content/<slug>/`, attaches real YouTube IDs post-upload, previews pending bundles, and lists historical backfill candidates. |
-| `publisher.py` | Least-privilege Git commit adapter (`dry-run`, `publish`, `retry`). Hard-blocks if `website.publishing_enabled` is off, contract is unverified, validation failed, approval is missing, or YouTube video ID is missing for non-draft publish. Never calls Cloudflare or modifies `.github/workflows/`. |
+| `contract.py` | Loads authoritative `prototech-content` docs (`AGENTS.md`, `CONTENT_PUBLISHING_GUIDE.md`), all four Draft 2020-12 JSON schemas (`article`, `course`, `lab`, `quiz`), and the supported lab component list (`schemas/lab.schema.json` `component.enum` or component registry). Missing, empty, or invalid files keep remote publishing blocked under the provisional contract. |
+| `models.py` | Typed source bundle, `prototech-content`-compliant lab/quiz manifests, local pending component requests, and content bundle contracts. |
+| `article.py` | Builds `schemas/article.schema.json` frontmatter + independent Markdown with `::lab{id="..."}` / `::quiz{id="..."}` directives (zero raw HTML/HTML comments/MDX). Preserves operator overrides and manual sections via the local `editorial-overrides.json` sidecar without duplication. |
+| `labs.py` | Evaluates lab suitability by domain, emits `schemas/lab.schema.json` manifests (`component`+`config` when verified and supported, or `externalUrl` fallback when unsupported), and writes structured local `ComponentRequest` files under `component-requests/`. |
+| `quizzes.py` | Converts existing `quizzes.json` into `schemas/quiz.schema.json` manifests without altering GitHub exercises or fabricating absent `quiz.py` links. |
+| `courses.py` | Maintains `schemas/course.schema.json` manifests (`system-design`, `dsa`, `ai-engineering`) with file-locked, atomic, conflict-checked merging (`merge_and_write_course_file`). |
+| `validator.py` | Runs full Draft 2020-12 schema validation, zero-HTML/MDX/active-JSON security checks, directive/course bidirectional checks, and read-only on-disk SHA-256 + contract-fingerprint integrity validation (`validate_bundle_dir`). |
+| `exporter.py` | Reuses `longform_tech.parse_script`, stores portable checkout-relative source paths, writes local bundles under `data/website-content/<slug>/`, preserves attached YouTube metadata, and lists backfill candidates. |
+| `publisher.py` | Live-validating Git publisher (`blog/<slug>/index.md`, `labs/`, `quizzes/`, `courses/`). Rejects stale/provisional reports, tampered/missing files, pre-staged unrelated index files, path traversal, symlink escapes, and forbidden folders (`.github/`, `tools/`, `schemas/`). Uses an isolated ephemeral `GIT_ASKPASS` helper for opt-in pushes; never calls Cloudflare or edits CI workflows. |
 
 ## Publishing lifecycle
 

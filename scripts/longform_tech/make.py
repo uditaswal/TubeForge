@@ -22,7 +22,7 @@ from tubeforge.pipeline import longform_verify as verify  # noqa: E402
 from tubeforge.pipeline import telemetry as tel  # noqa: E402
 from tubeforge.rendering.tech import frames  # noqa: E402
 
-ALL = ("check", "art", "voice", "align", "frames", "audio", "mux", "describe", "quizzes", "website")
+ALL = ("check", "art", "voice", "align", "frames", "audio", "mux", "describe", "quizzes")
 
 # Existing projects predate the proof gate. New projects remain gated by default.
 LEGACY_UNPROVEN = frozenset({"dsa-day01", "laravel", "observability", "system-design-demo"})
@@ -223,7 +223,7 @@ def main() -> int:
             export_root = ROOT / str(shared_cfg.value("website.export_dir", "data/website-content"))
             repo_path = str(shared_cfg.value("website.repo_path", "") or "").strip() or None
             base_url = str(shared_cfg.value("website.base_url", "https://prototech.co.in"))
-            source = discover_longform_episode(a.folder, work, base_url=base_url)
+            source = discover_longform_episode(a.folder, work, base_url=base_url, repo_root=ROOT)
             res = export_bundle(source, export_root, repo_path=repo_path)
             st.detail = {
                 "slug": res.bundle.slug,
@@ -233,6 +233,11 @@ def main() -> int:
                 "status": res.publish_state["status"],
             }
             print(f"website -> {res.bundle_dir} (ok={res.validation.ok}, status={res.publish_state['status']})")
+            if not res.validation.ok:
+                problems = [f"{e.code}: {e.message}" for e in res.validation.errors]
+                blocked(work, "website", problems)
+                tracker.finish("failed")
+                return 1
     tracker.finish("completed")
     return 0
 

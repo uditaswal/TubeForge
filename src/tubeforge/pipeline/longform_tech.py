@@ -654,20 +654,23 @@ def description(spec: dict, timeline: dict) -> str:
     parts = [yt.get("summary", "").strip()]
     if yt.get("learn"):
         parts.append("In this video:\n" + "\n".join(f"• {x}" for x in yt["learn"]))
-    link_lines: list[str] = []
-    website_cfg = spec.get("website") if isinstance(spec.get("website"), dict) else {}
-    if website_cfg.get("article_url"):
-        link_lines.append(f"Companion article & interactive lab: {website_cfg['article_url']}")
-    if website_cfg.get("github_url"):
-        link_lines.append(f"GitHub code, labs & exercises: {website_cfg['github_url']}")
-    for item in yt.get("links") or []:
-        if isinstance(item, dict) and item.get("url"):
-            url = str(item["url"]).strip()
-            label = str(item.get("label") or item.get("promise") or "Resource").strip()
-            if url and url not in "\n".join(link_lines):
-                link_lines.append(f"{label}: {url}")
-    if link_lines:
-        parts.append("Resources\n" + "\n".join(link_lines))
+    website_cfg = spec.get("website") if isinstance(spec.get("website"), dict) else None
+    if website_cfg:
+        link_lines: list[str] = []
+        if website_cfg.get("article_url"):
+            label = str(website_cfg.get("article_label") or "Companion article").strip()
+            link_lines.append(f"{label}: {website_cfg['article_url']}")
+        if website_cfg.get("github_url"):
+            gh_label = str(website_cfg.get("github_label") or "Companion GitHub folder").strip()
+            link_lines.append(f"{gh_label}: {website_cfg['github_url']}")
+        for item in website_cfg.get("github_links") or []:
+            if isinstance(item, dict) and item.get("url"):
+                url = str(item["url"]).strip()
+                label = str(item.get("label") or "Companion GitHub resource").strip()
+                if url and url not in "\n".join(link_lines):
+                    link_lines.append(f"{label}: {url}")
+        if link_lines:
+            parts.append("Resources\n" + "\n".join(link_lines))
     parts.append("Chapters\n" + youtube_chapters(timeline))
     if yt.get("notes"):
         parts.append(yt["notes"])

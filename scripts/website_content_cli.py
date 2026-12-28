@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """ProtoTech website companion content CLI.
 
-Supports local generation, validation, preview, dry-run publishing, verified local commit
-publishing, retry, YouTube metadata attachment, and explicit historical backfill without
-modifying existing video stages or companion GitHub repositories.
+Supports local generation, strictly read-only validation, preview, dry-run publishing,
+verified local commit publishing, retry, YouTube metadata attachment, and explicit
+historical backfill without modifying existing video stages or companion GitHub repos.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -22,7 +23,6 @@ from tubeforge.website.exporter import (  # noqa: E402
     backfill_candidates,
     discover_longform_episode,
     export_bundle,
-    load_bundle_state,
     preview_bundle,
 )
 from tubeforge.website.publisher import (  # noqa: E402
@@ -32,6 +32,7 @@ from tubeforge.website.publisher import (  # noqa: E402
     publish_bundle,
     retry_publish,
 )
+from tubeforge.website.validator import validate_bundle_dir  # noqa: E402
 
 
 def _default_export_dir() -> Path:
@@ -52,8 +53,8 @@ def _default_base_url() -> str:
 def _resolve_bundle_dir(slug_or_path: str, export_dir: Path) -> Path:
     candidate = Path(slug_or_path)
     if candidate.is_dir() and (candidate / "bundle.json").is_file():
-        return candidate.resolve()
-    return (export_dir / slug_or_path).resolve()
+        return Path(os.path.abspath(str(candidate)))
+    return Path(os.path.abspath(str(export_dir / slug_or_path)))
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -68,10 +69,10 @@ def build_parser() -> argparse.ArgumentParser:
         gen.add_argument("--work", type=Path, default=None, help="Path to data/longform-tech/<episode>")
         gen.add_argument("--article-file", type=Path, default=None, help="Authored Markdown companion article file")
         gen.add_argument("--youtube-id", default=None, help="Real uploaded YouTube video ID (omit if not yet uploaded)")
-        gen.add_argument("--playlist-url", default=None, help="YouTube playlist URL")
+        gen.add_argument("--playlist-id", default=None, help="YouTube playlist ID")
         gen.add_argument("--base-url", default=None, help="Override canonical website base URL")
 
-    val = sub.add_parser("validate", help="Re-validate an exported local website content bundle")
+    val = sub.add_parser("validate", help="Read-only validation of an exported local website content bundle")
     val.add_argument("bundle", help="Bundle slug or directory path")
     val.add_argument("--require-youtube-id", action="store_true")
 
@@ -98,7 +99,7 @@ def build_parser() -> argparse.ArgumentParser:
     yt = sub.add_parser("attach-youtube", help="Attach a real YouTube video ID to an exported bundle and re-validate")
     yt.add_argument("bundle", help="Bundle slug or directory path")
     yt.add_argument("--video-id", required=True)
-    yt.add_argument("--playlist-url", default=None)
+    yt.add_argument("--playlist-id", default=None)
 
     bf = sub.add_parser("backfill", help="List or explicitly export existing tech episodes locally (never auto-publishes)")
     bf.add_argument("--config-root", type=Path, default=ROOT / "config" / "longform-tech")
@@ -112,7 +113,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    export_dir = (args.export_dir or _default_export_dir()).resolve()
+    export_dir = Path(os.path.abspath(str(args.export_dir or _default_export_dir())))
     repo_path = args.repo_path if args.repo_path is not None else _default_repo_path()
 
     if args.command == "contract":
@@ -125,9 +126,10 @@ def main(argv: list[str] | None = None) -> int:
             args.config,
             args.work,
             youtube_video_id=args.youtube_id,
-            youtube_playlist_url=args.playlist_url,
+            youtube_playlist_id=args.playlist_id,
             article_file=args.article_file,
             base_url=args.base_url or _default_base_url(),
+            repo_root=ROOT,
         )
         res = export_bundle(source, export_dir, repo_path=repo_path)
         print(
@@ -148,18 +150,16 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "validate":
         bundle_dir = _resolve_bundle_dir(args.bundle, export_dir)
-        state = load_bundle_state(bundle_dir)
-        src_paths = state["bundle"]["source_paths"]
-        source = discover_longform_episode(
-            Path(src_paths["config_dir"]),
-            Path(src_paths["work_dir"]) if src_paths.get("work_dir") else None,
-            youtube_video_id=state["bundle"].get("youtube_video_id"),
-            article_file=bundle_dir / "article.md",
-            base_url=_default_base_url(),
+        contract = load_contract(repo_path)
+        report = validate_bundle_dir(
+            bundle_dir,
+            contract,
+            require_youtube_id=args.require_youtube_id,
+            verify_hashes=True,
+            verify_contract_match=contract.verified,
         )
-        res = export_bundle(source, export_dir, repo_path=repo_path, require_youtube_id=args.require_youtube_id)
-        print(json.dumps(res.validation.to_dict(), indent=2))
-        return 0 if res.validation.ok else 1
+        print(json.dumps(report.to_dict(), indent=2))
+        return 0 if report.ok else 1
 
     if args.command == "preview":
         bundle_dir = _resolve_bundle_dir(args.bundle, export_dir)
@@ -207,7 +207,13 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "attach-youtube":
         bundle_dir = _resolve_bundle_dir(args.bundle, export_dir)
-        res = attach_youtube_metadata(bundle_dir, video_id=args.video_id, playlist_url=args.playlist_url, repo_path=repo_path)
+        res = attach_youtube_metadata(
+            bundle_dir,
+            video_id=args.video_id,
+            playlist_id=args.playlist_id,
+            repo_path=repo_path,
+            repo_root=ROOT,
+        )
         print(json.dumps({"bundle_dir": str(res.bundle_dir), "validation": res.validation.to_dict(), "publish_state": res.publish_state}, indent=2))
         return 0 if res.validation.ok else 1
 
@@ -224,6 +230,7 @@ def main(argv: list[str] | None = None) -> int:
                     Path(cand["config_dir"]),
                     Path(cand["work_dir"]) if cand["work_dir"] else None,
                     base_url=_default_base_url(),
+                    repo_root=ROOT,
                 )
                 res = export_bundle(src, export_dir, repo_path=repo_path)
                 exported.append({"slug": res.bundle.slug, "ok": res.validation.ok, "status": res.publish_state["status"], "bundle_dir": str(res.bundle_dir)})

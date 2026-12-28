@@ -1,22 +1,26 @@
-"""Learn course manifest builder and conflict-safe concurrent merger.
+"""Learn course manifest builder and lock-protected, conflict-safe concurrent merger.
 
-Learn is a structured course overview connecting existing YouTube videos, companion articles,
-GitHub project folders, study notes, interactive labs, and quizzes. Full articles and lesson
-notes are never duplicated into the Learn course manifest.
+Conforms strictly to ``prototech-content/schemas/course.schema.json`` (``additionalProperties: false``,
+flat ordered ``episodes`` array, bidirectional ``article <-> course`` references). Editorial overrides
+live in a companion sidecar file so the course manifest itself stays 100% schema-compliant.
 """
 from __future__ import annotations
 
 import copy
+import fcntl
 import hashlib
 import json
+import os
+from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Any
+from pathlib import Path
+from typing import Any, Iterator
 
 from tubeforge.website.models import EpisodeSourceBundle, LabConfig, QuizDefinition
 
 
 class ManifestConflictError(RuntimeError):
-    """Raised when concurrent edits conflict on manually overridden fields of the same episode."""
+    """Raised when concurrent edits conflict on the same episode or editorial override."""
 
 
 @dataclass(frozen=True)
@@ -24,55 +28,64 @@ class SeriesDefaults:
     course_id: str
     title: str
     description: str
+    category: str
     github_repo_url: str
+    github_label: str
     difficulty: str
     prerequisites: tuple[str, ...]
-    default_module_id: str
-    default_module_title: str
+    outcomes: tuple[str, ...]
 
 
 KNOWN_SERIES: dict[str, SeriesDefaults] = {
-    "system-design-ai-era": SeriesDefaults(
-        course_id="system-design-ai-era",
+    "system-design": SeriesDefaults(
+        course_id="system-design",
         title="System Design for the AI Era",
         description=(
             "Architecture, scale, distributed reality, and AI-era infrastructure taught from first "
             "principles through the PulsePay companion project."
         ),
+        category="System design",
         github_repo_url="https://github.com/uditaswal/pulsepay-sysdesign",
+        github_label="PulsePay system design",
         difficulty="intermediate",
         prerequisites=(
             "Comfort reading backend code in Python or JavaScript",
             "Basic familiarity with HTTP requests and relational databases",
         ),
-        default_module_id="module-01-networking-scaling",
-        default_module_title="Module 1: Networking, Scaling & Traffic Control",
+        outcomes=(
+            "Reason about latency percentiles, tail amplification, and Little's Law from first principles",
+            "Design resilient distributed services with realistic capacity and cloud cost estimates",
+        ),
     ),
-    "dsa-ai-era": SeriesDefaults(
-        course_id="dsa-ai-era",
+    "dsa": SeriesDefaults(
+        course_id="dsa",
         title="Daily DSA for the AI Era",
         description=(
             "Data structures and algorithms grounded in hardware reality, memory layout, and "
             "production engineering using the CartPulse companion project."
         ),
+        category="Data structures and algorithms",
         github_repo_url="https://github.com/uditaswal/cartpulse-dsa",
+        github_label="CartPulse DSA",
         difficulty="beginner-to-intermediate",
         prerequisites=(
             "Basic programming syntax in Python, JavaScript, or similar",
             "Loops, functions, and basic debugging",
         ),
-        default_module_id="module-01-foundations",
-        default_module_title="Module 1: Foundations & Memory",
+        outcomes=(
+            "Connect data structures to memory layout, CPU caches, and real latency trade-offs",
+        ),
     ),
     "ai-engineering": SeriesDefaults(
         course_id="ai-engineering",
         title="Artificial Intelligence Engineering",
         description="Practical LLM systems, inference mechanics, RAG pipelines, evaluations, and agent reliability.",
+        category="Artificial intelligence",
         github_repo_url="",
+        github_label="",
         difficulty="intermediate",
         prerequisites=("Python fundamentals", "HTTP APIs and basic linear algebra intuition"),
-        default_module_id="module-01-foundations",
-        default_module_title="Module 1: Foundations",
+        outcomes=("Build and evaluate reliable production LLM systems",),
     ),
 }
 
@@ -82,63 +95,64 @@ def manifest_digest(manifest: dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+@contextmanager
+def locked_course_file(course_path: Path) -> Iterator[None]:
+    """Acquire an exclusive advisory lock around read -> merge -> atomic replace for a course manifest."""
+    course_path.parent.mkdir(parents=True, exist_ok=True)
+    lock_path = course_path.with_name(course_path.name + ".lock")
+    with lock_path.open("a+", encoding="utf-8") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+def atomic_write_json(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
 def build_course_episode_entry(
     source: EpisodeSourceBundle,
     labs: list[LabConfig],
     quiz: QuizDefinition | None,
 ) -> dict[str, Any]:
-    """Build one normalized episode reference entry for a Learn course manifest."""
-    external_lab_urls = sorted({lab.github_lab_url for lab in labs if lab.github_lab_url})
-    if not external_lab_urls and source.github_lab_url:
-        external_lab_urls = [source.github_lab_url]
-    return {
-        "episode_id": source.episode_id,
-        "episode_number": source.episode_number,
-        "order": source.episode_number if source.episode_number is not None else 0,
+    """Build one episode entry strictly conforming to ``schemas/course.schema.json``."""
+    entry: dict[str, Any] = {
+        "id": source.episode_id,
+        "number": source.episode_number,
         "title": source.title,
-        "status": "ready" if source.youtube_video_id else "draft",
-        "youtube": {
-            "video_id": source.youtube_video_id,
-            "url": source.youtube_url,
-            "pending": not bool(source.youtube_video_id),
-        },
-        "article": {
-            "id": source.slug,
-            "slug": source.slug,
-            "url": source.article_url,
-        },
-        "github": {
-            "repo_url": source.github_repo_url,
-            "code_path": source.github_code_path,
-            "study_notes_url": source.github_notes_url,
-        },
-        "lab_ids": [lab.lab_id for lab in labs],
-        "external_lab_urls": external_lab_urls,
-        "quiz_id": quiz.quiz_id if quiz else None,
-        "external_quiz_url": source.github_quiz_url,
-        "editorial_overrides": [],
+        "article": source.slug,
     }
+    if source.youtube_video_id:
+        entry["videoId"] = source.youtube_video_id
+    if source.github_links:
+        entry["github"] = [dict(link) for link in source.github_links]
+    if labs:
+        entry["labs"] = [lab.lab_id for lab in labs]
+    if quiz:
+        entry["quiz"] = quiz.quiz_id
+    website_cfg = source.spec.get("website", {})
+    if isinstance(website_cfg, dict) and str(website_cfg.get("exercise") or "").strip():
+        entry["exercise"] = str(website_cfg["exercise"]).strip()
+    return entry
 
 
 def build_initial_course_manifest(
     source: EpisodeSourceBundle,
     episode_entry: dict[str, Any],
-    *,
-    contract_status: str,
 ) -> dict[str, Any]:
-    """Create a Learn course manifest skeleton reusing canonical series metadata."""
+    """Create a schema-compliant Learn course manifest reusing canonical series metadata."""
     defaults = KNOWN_SERIES.get(source.series_id)
     website_cfg = source.spec.get("website", {})
     course_cfg = website_cfg.get("course", {}) if isinstance(website_cfg.get("course"), dict) else {}
 
     title = str(course_cfg.get("title") or (defaults.title if defaults else source.series_title)).strip()
     description = str(
-        course_cfg.get("description") or (defaults.description if defaults else source.summary)
-    ).strip()
-    github_repo = str(
-        course_cfg.get("github_repo_url")
-        or source.github_repo_url
-        or (defaults.github_repo_url if defaults else "")
+        course_cfg.get("description") or (defaults.description if defaults else source.summary or title)
     ).strip()
     difficulty = str(
         course_cfg.get("difficulty") or source.difficulty or (defaults.difficulty if defaults else "intermediate")
@@ -148,51 +162,69 @@ def build_initial_course_manifest(
         or source.prerequisites
         or (list(defaults.prerequisites) if defaults else [])
     )
+    outcomes = list(
+        course_cfg.get("outcomes")
+        or (list(defaults.outcomes) if defaults else (source.learning_objectives[:4] or [title]))
+    )
 
-    return {
-        "schema_version": 1,
-        "contract_status": contract_status,
-        "course_id": source.series_id,
+    manifest: dict[str, Any] = {
+        "schema": 1,
+        "id": source.series_id,
+        "slug": source.series_id,
         "title": title,
         "description": description,
-        "playlist_url": source.youtube_playlist_url or course_cfg.get("playlist_url") or None,
-        "thumbnail_ref": course_cfg.get("thumbnail_ref") or source.thumbnail_ref,
-        "github_repo_url": github_repo or None,
-        "difficulty": difficulty,
+        "status": str(course_cfg.get("status") or "draft"),
         "prerequisites": prerequisites,
-        "editorial_overrides": [],
-        "modules": [
-            {
-                "module_id": source.module_id,
-                "title": source.module_title,
-                "order": int(course_cfg.get("module_order") or 1),
-                "episodes": [episode_entry],
-            }
-        ],
+        "difficulty": difficulty,
+        "outcomes": outcomes,
+        "episodes": [episode_entry],
     }
+
+    if source.youtube_playlist_id:
+        manifest["playlistId"] = source.youtube_playlist_id
+    elif course_cfg.get("playlistId"):
+        manifest["playlistId"] = str(course_cfg["playlistId"]).strip()
+
+    if course_cfg.get("thumbnail"):
+        manifest["thumbnail"] = str(course_cfg["thumbnail"]).strip()
+
+    gh_items: list[dict[str, str]] = []
+    if isinstance(course_cfg.get("github"), list):
+        for g in course_cfg["github"]:
+            if isinstance(g, dict) and g.get("label") and g.get("url"):
+                gh_items.append({"label": str(g["label"]).strip(), "url": str(g["url"]).strip()})
+    elif source.github_repo_url:
+        label = defaults.github_label if defaults and defaults.github_label else "Companion repository"
+        gh_items.append({"label": label, "url": source.github_repo_url})
+    if gh_items:
+        manifest["github"] = gh_items
+
+    return manifest
 
 
 def _merge_episode_fields(
     existing: dict[str, Any],
     incoming: dict[str, Any],
     *,
+    overridden_fields: set[str],
     base_episode: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Update generated fields while preserving any fields listed in ``editorial_overrides``."""
     merged = copy.deepcopy(existing)
-    overrides = set(existing.get("editorial_overrides") or [])
     for key, value in incoming.items():
-        if key == "editorial_overrides":
-            continue
-        if key in overrides:
-            # If the concurrent base also had a different manual value, surface a real conflict.
+        if key in overridden_fields:
             if base_episode is not None and base_episode.get(key) != existing.get(key) and value != existing.get(key):
                 raise ManifestConflictError(
-                    f"Conflicting editorial override on episode '{incoming['episode_id']}' field '{key}'."
+                    f"Conflicting editorial override on episode '{incoming['id']}' field '{key}'."
                 )
             continue
         merged[key] = copy.deepcopy(value)
-    merged["editorial_overrides"] = sorted(overrides)
+    # Remove optional generated keys that were explicitly cleared (unless overridden)
+    for opt in ("videoId", "github", "labs", "quiz", "exercise"):
+        if opt not in incoming and opt not in overridden_fields and opt in merged:
+            # Preserve previously attached videoId unless incoming explicitly supplies one
+            if opt == "videoId":
+                continue
+            merged.pop(opt, None)
     return merged
 
 
@@ -200,89 +232,114 @@ def merge_course_manifest(
     existing: dict[str, Any] | None,
     incoming_manifest: dict[str, Any],
     *,
-    module_id: str,
-    module_title: str,
     episode_entry: dict[str, Any],
+    overrides: dict[str, Any] | None = None,
     base_manifest: dict[str, Any] | None = None,
     expected_base_sha256: str | None = None,
 ) -> dict[str, Any]:
-    """Safely merge one episode into an existing Learn course manifest.
+    """Safely merge one episode into an existing ``prototech-content`` course manifest.
 
-    - Reuses the existing course manifest and never duplicates episodes by ``episode_id``.
-    - Preserves other modules and episodes added concurrently by other agents.
-    - Preserves course-level and episode-level fields listed under ``editorial_overrides``.
-    - Detects concurrent conflicts if ``expected_base_sha256`` disagrees on a manually overridden field
-      or if two agents modified the exact same episode simultaneously without a matching base.
+    - Preserves distinct concurrent episode additions from other callers/agents.
+    - Preserves course-level and episode-level fields listed in ``overrides``.
+    - Detects concurrent conflicts on the *same* episode when ``expected_base_sha256`` disagrees
+      with the current on-disk manifest and the target episode changed since ``base_manifest``.
     """
     if not existing:
         return copy.deepcopy(incoming_manifest)
 
-    if str(existing.get("course_id")) != str(incoming_manifest.get("course_id")):
+    if str(existing.get("id")) != str(incoming_manifest.get("id")):
         raise ManifestConflictError(
-            f"Course ID mismatch: existing '{existing.get('course_id')}' vs incoming '{incoming_manifest.get('course_id')}'."
+            f"Course ID mismatch: existing '{existing.get('id')}' vs incoming '{incoming_manifest.get('id')}'."
         )
 
     existing_sha = manifest_digest(existing)
     concurrent_change = bool(expected_base_sha256 and existing_sha != expected_base_sha256)
 
+    overrides_map = overrides or {}
+    course_overrides = set(overrides_map.get("course_fields") or [])
+    ep_overrides_map = overrides_map.get("episodes") or {}
+    ep_overrides = set(ep_overrides_map.get(episode_entry["id"]) or [])
+
     merged = copy.deepcopy(existing)
-    course_overrides = set(existing.get("editorial_overrides") or [])
-    for field_name in ("title", "description", "playlist_url", "thumbnail_ref", "github_repo_url", "difficulty", "prerequisites", "contract_status"):
+    for field_name in ("title", "description", "playlistId", "thumbnail", "github", "difficulty", "prerequisites", "outcomes"):
         if field_name in course_overrides:
             continue
         incoming_val = incoming_manifest.get(field_name)
         if incoming_val not in (None, "", []):
-            merged[field_name] = copy.deepcopy(incoming_val)
+            if field_name == "github" and isinstance(existing.get("github"), list):
+                # Union GitHub links by URL without dropping existing ones
+                seen_urls = {g.get("url") for g in existing["github"] if isinstance(g, dict)}
+                combined = list(existing["github"])
+                for item in incoming_val:
+                    if item.get("url") not in seen_urls:
+                        combined.append(copy.deepcopy(item))
+                        seen_urls.add(item.get("url"))
+                merged["github"] = combined
+            else:
+                merged[field_name] = copy.deepcopy(incoming_val)
 
-    modules: list[dict[str, Any]] = merged.setdefault("modules", [])
-    target_mod: dict[str, Any] | None = None
-    existing_ep: dict[str, Any] | None = None
-    existing_ep_mod: dict[str, Any] | None = None
-
-    for mod in modules:
-        if mod.get("module_id") == module_id:
-            target_mod = mod
-        for ep in mod.get("episodes", []):
-            if ep.get("episode_id") == episode_entry["episode_id"]:
-                existing_ep = ep
-                existing_ep_mod = mod
-
-    base_ep: dict[str, Any] | None = None
-    if base_manifest:
-        for mod in base_manifest.get("modules", []):
-            for ep in mod.get("episodes", []):
-                if ep.get("episode_id") == episode_entry["episode_id"]:
-                    base_ep = ep
+    episodes: list[dict[str, Any]] = list(merged.get("episodes") or [])
+    existing_ep = next((ep for ep in episodes if ep.get("id") == episode_entry["id"]), None)
+    base_ep = (
+        next((ep for ep in (base_manifest.get("episodes") or []) if ep.get("id") == episode_entry["id"]), None)
+        if base_manifest
+        else None
+    )
 
     if concurrent_change and existing_ep is not None:
         if base_ep is None or manifest_digest(existing_ep) != manifest_digest(base_ep):
             raise ManifestConflictError(
-                f"Concurrent update conflict on episode '{episode_entry['episode_id']}' in course '{merged['course_id']}': "
+                f"Concurrent update conflict on episode '{episode_entry['id']}' in course '{merged['id']}': "
                 "re-read latest manifest and re-merge."
             )
 
-    if target_mod is None:
-        order = len(modules) + 1
-        for inc_mod in incoming_manifest.get("modules", []):
-            if inc_mod.get("module_id") == module_id and inc_mod.get("order") is not None:
-                order = int(inc_mod["order"])
-        target_mod = {
-            "module_id": module_id,
-            "title": module_title,
-            "order": order,
-            "episodes": [],
-        }
-        modules.append(target_mod)
+    # Check episode number collision with a *different* episode id
+    for ep in episodes:
+        if ep.get("number") == episode_entry["number"] and ep.get("id") != episode_entry["id"]:
+            raise ManifestConflictError(
+                f"Episode number {episode_entry['number']} is already assigned to '{ep.get('id')}' in course '{merged['id']}'."
+            )
 
-    if existing_ep is not None and existing_ep_mod is not None:
-        updated_ep = _merge_episode_fields(existing_ep, episode_entry, base_episode=base_ep)
-        existing_ep_mod["episodes"] = [
-            ep for ep in existing_ep_mod.get("episodes", []) if ep.get("episode_id") != episode_entry["episode_id"]
-        ]
-        target_mod.setdefault("episodes", []).append(updated_ep)
+    if existing_ep is not None:
+        updated_ep = _merge_episode_fields(
+            existing_ep,
+            episode_entry,
+            overridden_fields=ep_overrides,
+            base_episode=base_ep,
+        )
+        episodes = [updated_ep if ep.get("id") == episode_entry["id"] else ep for ep in episodes]
     else:
-        target_mod.setdefault("episodes", []).append(copy.deepcopy(episode_entry))
+        episodes.append(copy.deepcopy(episode_entry))
 
-    target_mod["episodes"].sort(key=lambda ep: (int(ep.get("order") or 0), str(ep.get("episode_id") or "")))
-    modules.sort(key=lambda mod: (int(mod.get("order") or 0), str(mod.get("module_id") or "")))
+    episodes.sort(key=lambda ep: (int(ep.get("number") or 0), str(ep.get("id") or "")))
+    merged["episodes"] = episodes
     return merged
+
+
+def merge_and_write_course_file(
+    course_path: Path,
+    incoming_manifest: dict[str, Any],
+    *,
+    episode_entry: dict[str, Any],
+    overrides_path: Path | None = None,
+    base_manifest: dict[str, Any] | None = None,
+    expected_base_sha256: str | None = None,
+) -> dict[str, Any]:
+    """Lock-protected read -> merge -> atomic write for a shared course manifest JSON."""
+    with locked_course_file(course_path):
+        existing = json.loads(course_path.read_text(encoding="utf-8")) if course_path.is_file() else None
+        overrides = (
+            json.loads(overrides_path.read_text(encoding="utf-8"))
+            if overrides_path and overrides_path.is_file()
+            else None
+        )
+        merged = merge_course_manifest(
+            existing,
+            incoming_manifest,
+            episode_entry=episode_entry,
+            overrides=overrides,
+            base_manifest=base_manifest,
+            expected_base_sha256=expected_base_sha256,
+        )
+        atomic_write_json(course_path, merged)
+        return merged

@@ -25,7 +25,7 @@ from tubeforge.website.exporter import (
     preview_bundle,
 )
 from tubeforge.website.publisher import PublishBlockedError, PublishResult, dry_run_publish, publish_bundle, retry_publish
-from tubeforge.website.validator import ValidationIssue, ValidationReport, validate_bundle
+from tubeforge.website.validator import ValidationIssue, ValidationReport, validate_bundle, validate_bundle_dir
 
 __all__ = [
     "ComponentSpec",
@@ -48,4 +48,5 @@ __all__ = [
     "publish_bundle",
     "retry_publish",
     "validate_bundle",
+    "validate_bundle_dir",
 ]

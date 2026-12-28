@@ -24,10 +24,10 @@ Include, where genuinely useful for the topic:
 - Clear first-principles explanation of the subject and why it fails in production
 - Prerequisite knowledge
 - Practical examples and concrete analogies grounded in the episode's verified figures
-- Technical diagrams (Mermaid or clean ASCII architecture/sequence diagrams — never raw `<script>`, HTML event handlers, or MDX imports)
+- Technical diagrams (Mermaid or clean ASCII architecture/sequence diagrams — never raw HTML, HTML comments, `<script>`, `<iframe>`, or MDX expressions/imports)
 - Verified runnable code snippets matching `proofs.py` or the companion GitHub repo
 - Engineering trade-offs, common mistakes, and real-world applications
-- Embedded interactive labs placed immediately after the conceptual section they reinforce (`<!-- prototech-lab: <lab_id> component=<component_id> -->`)
+- Embedded interactive labs placed immediately after the conceptual section they reinforce using `prototech-content` leaf directives on their own line: `::lab{id="<lab_id>"}` and `::quiz{id="<quiz_id>"}` (zero raw HTML)
 - Practice questions with accurate explanations (reusing `quizzes.json`)
 - References and original sources from `research.md` (never fabricate citations, benchmarks, video URLs, or GitHub paths)
 - Links to related ProtoTech articles and the companion GitHub project folder

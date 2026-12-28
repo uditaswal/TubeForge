@@ -1,64 +1,103 @@
-"""Reusable ProtoTech website content exporter and local bundle lifecycle manager."""
+"""Reusable ProtoTech website content exporter and local bundle lifecycle manager.
+
+- Uses the production ``tubeforge.pipeline.longform_tech.parse_script`` parser (never drops beats).
+- Stores portable checkout-relative source paths in ``bundle.json`` (no cross-checkout symlink leaks).
+- Never fabricates GitHub file links (such as absent ``quiz.py`` files).
+- Preserves editorial overrides, manual sections, and attached upload metadata across re-exports.
+- Protects shared course manifests with file locking + atomic writes + base-hash conflict checks.
+"""
 from __future__ import annotations
 
-import hashlib
 import json
+import os
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from tubeforge.website.article import build_article_markdown
+from tubeforge.pipeline import longform_tech as lf
+from tubeforge.website.article import build_article_markdown, parse_frontmatter
 from tubeforge.website.contract import WebsiteContract, load_contract
 from tubeforge.website.courses import (
     KNOWN_SERIES,
     build_course_episode_entry,
     build_initial_course_manifest,
-    merge_course_manifest,
+    manifest_digest,
+    merge_and_write_course_file,
 )
 from tubeforge.website.labs import build_labs
 from tubeforge.website.models import ChapterRef, ContentBundle, EpisodeSourceBundle, SourceRef
 from tubeforge.website.quizzes import build_quiz
-from tubeforge.website.validator import ValidationReport, validate_bundle
+from tubeforge.website.validator import ValidationReport, sha256_file, validate_bundle
 
 
 _URL_EXTRACT_RE = re.compile(r"https?://[^\s)>]+")
 _CHAPTER_LINE_RE = re.compile(r"^(?:(\d+:\d+(?::\d+)?)\s+)?(.+)$")
 
 
-def _sha256_text(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+def _slugify(value: str) -> str:
+    cleaned = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+    return cleaned or "episode"
 
 
-def _infer_series_and_episode(slug: str, spec: dict[str, Any]) -> tuple[str, str, int | None, str, str]:
+def _portable_path(path: Path | None, repo_root: Path | None) -> str:
+    """Keep paths portable relative to ``repo_root`` without resolving through data symlinks."""
+    if path is None:
+        return ""
+    if repo_root is not None:
+        try:
+            rel = os.path.relpath(os.path.abspath(str(path)), os.path.abspath(str(repo_root)))
+            if not rel.startswith(".."):
+                return Path(rel).as_posix()
+        except ValueError:
+            pass
+    return str(os.path.abspath(str(path)))
+
+
+def resolve_source_path(raw: str, *, repo_root: Path | None = None) -> Path | None:
+    if not raw:
+        return None
+    p = Path(raw)
+    if p.is_absolute():
+        return p
+    if repo_root is not None:
+        return repo_root / p
+    return Path.cwd() / p
+
+
+def _infer_series_and_episode(slug: str, spec: dict[str, Any]) -> tuple[str, str, str, int]:
     website_cfg = spec.get("website", {}) if isinstance(spec.get("website"), dict) else {}
     lower = slug.lower()
 
     if website_cfg.get("course_id"):
-        cid = str(website_cfg["course_id"]).strip()
+        cid = _slugify(str(website_cfg["course_id"]))
     elif lower.startswith("sd-ep") or "system-design" in lower:
-        cid = "system-design-ai-era"
+        cid = "system-design"
     elif lower.startswith("dsa-day") or "dsa" in lower:
-        cid = "dsa-ai-era"
+        cid = "dsa"
     elif "ai-" in lower or "llm" in lower or "rag" in lower:
         cid = "ai-engineering"
     else:
         cid = "prototech-deep-dives"
 
-    ep_num: int | None = website_cfg.get("episode_number")
+    # Normalize older alias to match prototech-content/courses/system-design.json
+    if cid == "system-design-ai-era":
+        cid = "system-design"
+    elif cid == "dsa-ai-era":
+        cid = "dsa"
+
+    ep_num = website_cfg.get("episode_number")
     if ep_num is None:
         m = re.search(r"(?:ep|day)0*(\d+)", lower)
-        if m:
-            ep_num = int(m.group(1))
+        ep_num = int(m.group(1)) if m else 1
     else:
-        ep_num = int(ep_num)
+        ep_num = max(1, int(ep_num))
 
     defaults = KNOWN_SERIES.get(cid)
     series_title = str(website_cfg.get("course_title") or (defaults.title if defaults else "ProtoTech Engineering Deep Dives"))
-    module_id = str(website_cfg.get("module_id") or (defaults.default_module_id if defaults else "module-01-core"))
-    module_title = str(website_cfg.get("module_title") or (defaults.default_module_title if defaults else "Core Deep Dives"))
-    return cid, series_title, ep_num, module_id, module_title
+    category = str(website_cfg.get("category") or (defaults.category if defaults else "Engineering"))
+    return cid, series_title, category, ep_num
 
 
 def _parse_research_sources(research_md: str, description_extra: str = "") -> list[SourceRef]:
@@ -69,8 +108,7 @@ def _parse_research_sources(research_md: str, description_extra: str = "") -> li
             stripped = line.strip().lstrip("-*• ").strip()
             if not stripped:
                 continue
-            urls = _URL_EXTRACT_RE.findall(stripped)
-            for url in urls:
+            for url in _URL_EXTRACT_RE.findall(stripped):
                 clean_url = url.rstrip(".,;)")
                 if clean_url in seen:
                     continue
@@ -83,37 +121,28 @@ def _parse_research_sources(research_md: str, description_extra: str = "") -> li
 
 
 def _parse_script_beats(script_path: Path) -> tuple[str, list[dict[str, Any]], list[ChapterRef]]:
+    """Reuse the production ``longform_tech.parse_script`` parser so every real beat is preserved."""
     if not script_path.is_file():
         return "", [], []
     text = script_path.read_text(encoding="utf-8")
+    parsed_beats = lf.parse_script(script_path)
     beats: list[dict[str, Any]] = []
     chapters: list[ChapterRef] = []
-    current_chapter = "c00"
-    for block in re.split(r"\n\s*\n", text.strip()):
-        lines = [line for line in block.splitlines() if line.strip()]
-        if not lines:
-            continue
-        if lines[0].startswith("## "):
-            header = lines[0][3:].strip()
-            if "|" in header:
-                cid, title = [part.strip() for part in header.split("|", 1)]
-            else:
-                cid, title = f"c{len(chapters):02d}", header
-            current_chapter = cid
-            chapters.append(ChapterRef(chapter_id=cid, title=title))
-            lines = lines[1:]
-        if not lines:
-            continue
-        if lines[0].startswith("@"):
-            parts = lines[0][1:].split(None, 1)
-            kind = parts[0]
-            params: dict[str, Any] = {}
-            if len(parts) > 1:
-                try:
-                    params = json.loads(parts[1])
-                except json.JSONDecodeError:
-                    params = {}
-            beats.append({"chapter": current_chapter, "kind": kind, "params": params, "text": " ".join(lines[1:])})
+    seen_chaps: set[str] = set()
+    for b in parsed_beats:
+        if b.chapter and b.chapter not in seen_chaps:
+            seen_chaps.add(b.chapter)
+            chapters.append(ChapterRef(chapter_id=b.chapter, title=b.chapter_title or b.chapter))
+        beats.append(
+            {
+                "index": b.index,
+                "chapter": b.chapter,
+                "chapter_title": b.chapter_title,
+                "kind": b.kind,
+                "params": b.params,
+                "text": b.text,
+            }
+        )
     return text, beats, chapters
 
 
@@ -130,13 +159,12 @@ def _parse_chapters_from_work(work_dir: Path | None, fallback: list[ChapterRef])
                 for idx, item in enumerate(chaps):
                     t = float(item.get("t") or 0.0)
                     s = int(t) if idx else 0
-                    stamp = f"{s // 60}:{s % 60:02d}"
                     out.append(
                         ChapterRef(
                             chapter_id=str(item.get("id") or f"c{idx:02d}"),
                             title=str(item.get("title") or "").strip(),
                             start_seconds=t,
-                            timestamp=stamp,
+                            timestamp=f"{s // 60}:{s % 60:02d}",
                         )
                     )
                 return out
@@ -162,79 +190,99 @@ def discover_longform_episode(
     work_dir: Path | None = None,
     *,
     youtube_video_id: str | None = None,
-    youtube_playlist_url: str | None = None,
+    youtube_playlist_id: str | None = None,
     article_file: Path | None = None,
     base_url: str = "https://prototech.co.in",
+    repo_root: Path | None = None,
 ) -> EpisodeSourceBundle:
     """Gather all existing artifacts for a TubeForge long-form tech video without mutating them."""
-    config_dir = Path(config_dir).resolve()
-    spec_path = config_dir / "spec.json"
+    cfg_abs = Path(os.path.abspath(str(config_dir)))
+    work_abs = Path(os.path.abspath(str(work_dir))) if work_dir else None
+    spec_path = cfg_abs / "spec.json"
     if not spec_path.is_file():
-        raise FileNotFoundError(f"spec.json not found in {config_dir}")
+        raise FileNotFoundError(f"spec.json not found in {cfg_abs}")
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
-    slug = str(spec.get("slug") or config_dir.name).strip()
+    slug = _slugify(str(spec.get("slug") or cfg_abs.name))
     title = str(spec.get("title") or slug).strip()
     language = str(spec.get("language") or "en-US").strip()
     website_cfg = spec.get("website", {}) if isinstance(spec.get("website"), dict) else {}
     yt_cfg = spec.get("youtube", {}) if isinstance(spec.get("youtube"), dict) else {}
 
-    series_id, series_title, ep_num, module_id, module_title = _infer_series_and_episode(slug, spec)
-    episode_id = str(website_cfg.get("episode_id") or f"{series_id}:{slug}").strip()
+    series_id, series_title, category, ep_num = _infer_series_and_episode(slug, spec)
+    episode_id = _slugify(str(website_cfg.get("episode_id") or slug))
 
     script_rel = str(spec.get("script") or "script.lf")
-    script_text, beats, script_chapters = _parse_script_beats(config_dir / script_rel)
-    chapters = _parse_chapters_from_work(work_dir, script_chapters)
+    script_text, beats, script_chapters = _parse_script_beats(cfg_abs / script_rel)
+    chapters = _parse_chapters_from_work(work_abs, script_chapters)
 
-    research_path = config_dir / "research.md"
+    research_path = cfg_abs / "research.md"
     research_md = research_path.read_text(encoding="utf-8") if research_path.is_file() else ""
     sources = _parse_research_sources(research_md, str(spec.get("description_extra") or ""))
 
-    proofs_path = config_dir / "proofs.py"
+    proofs_path = cfg_abs / "proofs.py"
     proofs_py = proofs_path.read_text(encoding="utf-8") if proofs_path.is_file() else ""
 
     description_txt = ""
-    if work_dir and (work_dir / "description.txt").is_file():
-        description_txt = (work_dir / "description.txt").read_text(encoding="utf-8")
+    if work_abs and (work_abs / "description.txt").is_file():
+        description_txt = (work_abs / "description.txt").read_text(encoding="utf-8")
 
     quizzes_raw: dict[str, Any] | None = None
     for qname in ("quizzes.json", "quiz.json"):
-        qpath = config_dir / qname
+        qpath = cfg_abs / qname
         if qpath.is_file():
             quizzes_raw = json.loads(qpath.read_text(encoding="utf-8"))
             break
 
     article_override_md: str | None = None
-    chosen_article = article_file or (config_dir / "article.md" if (config_dir / "article.md").is_file() else None)
+    chosen_article = article_file or (cfg_abs / "article.md" if (cfg_abs / "article.md").is_file() else None)
     if chosen_article and Path(chosen_article).is_file():
         article_override_md = Path(chosen_article).read_text(encoding="utf-8")
 
     series_defaults = KNOWN_SERIES.get(series_id)
     github_repo_url = str(
-        website_cfg.get("github_repo_url")
-        or (series_defaults.github_repo_url if series_defaults else "")
+        website_cfg.get("github_repo_url") or (series_defaults.github_repo_url if series_defaults else "")
     ).strip() or None
     github_code_path = str(website_cfg.get("github_code_path") or "").strip() or None
-    if not github_code_path and ep_num is not None:
-        if series_id == "system-design-ai-era":
+    if not github_code_path:
+        if series_id == "system-design":
             github_code_path = f"ep-{ep_num:02d}"
-        elif series_id == "dsa-ai-era":
+        elif series_id == "dsa":
             github_code_path = f"day-{ep_num:02d}"
 
-    github_notes_url = str(website_cfg.get("github_notes_url") or "").strip() or (
-        f"{github_repo_url.rstrip('/')}/tree/main/{github_code_path}" if github_repo_url and github_code_path else None
+    # Build honest GitHub links (only explicitly configured links or the companion folder/repo URL;
+    # NEVER fabricate direct links to absent files like quiz.py or load_test.py).
+    github_links: list[dict[str, str]] = []
+    if isinstance(website_cfg.get("github_links"), list):
+        for g in website_cfg["github_links"]:
+            if isinstance(g, dict) and g.get("label") and g.get("url"):
+                github_links.append({"label": str(g["label"]).strip(), "url": str(g["url"]).strip()})
+    else:
+        explicit_url = str(website_cfg.get("github_url") or "").strip()
+        explicit_label = str(website_cfg.get("github_label") or "").strip()
+        if explicit_url:
+            github_links.append({"label": explicit_label or "Companion GitHub folder", "url": explicit_url})
+        elif github_repo_url and github_code_path:
+            github_links.append(
+                {
+                    "label": explicit_label or f"Companion GitHub folder ({github_code_path})",
+                    "url": f"{github_repo_url.rstrip('/')}/tree/main/{github_code_path}",
+                }
+            )
+        elif github_repo_url:
+            github_links.append({"label": explicit_label or "Companion GitHub repository", "url": github_repo_url})
+
+    github_lab_url = str(website_cfg.get("github_lab_url") or "").strip() or (
+        github_links[0]["url"] if github_links else github_repo_url
     )
-    github_lab_url = str(website_cfg.get("github_lab_url") or "").strip() or github_notes_url
-    github_quiz_url = str(website_cfg.get("github_quiz_url") or "").strip() or (
-        f"{github_repo_url.rstrip('/')}/blob/main/{github_code_path}/quiz.py" if github_repo_url and github_code_path else None
-    )
+    # Only set github_quiz_url if explicitly configured in spec.json (never inferred blindly)
+    github_quiz_url = str(website_cfg.get("github_quiz_url") or "").strip() or None
 
     vid = (youtube_video_id or str(website_cfg.get("youtube_video_id") or "").strip()) or None
     yt_url = f"https://www.youtube.com/watch?v={vid}" if vid else None
-    playlist = (youtube_playlist_url or str(website_cfg.get("youtube_playlist_url") or "").strip()) or None
+    playlist_id = (youtube_playlist_id or str(website_cfg.get("youtube_playlist_id") or "").strip()) or None
 
     prerequisites = list(
-        website_cfg.get("prerequisites")
-        or (list(series_defaults.prerequisites) if series_defaults else [])
+        website_cfg.get("prerequisites") or (list(series_defaults.prerequisites) if series_defaults else [])
     )
     difficulty = str(
         website_cfg.get("difficulty") or (series_defaults.difficulty if series_defaults else "intermediate")
@@ -247,11 +295,10 @@ def discover_longform_episode(
         language=language,
         series_id=series_id,
         series_title=series_title,
+        category=category,
         episode_number=ep_num,
-        module_id=module_id,
-        module_title=module_title,
-        config_dir=config_dir,
-        work_dir=work_dir.resolve() if work_dir else None,
+        config_dir=cfg_abs,
+        work_dir=work_abs,
         spec=spec,
         script_text=script_text,
         beats=beats,
@@ -263,23 +310,24 @@ def discover_longform_episode(
         article_override_md=article_override_md,
         youtube_video_id=vid,
         youtube_url=yt_url,
-        youtube_playlist_url=playlist,
+        youtube_playlist_id=playlist_id,
         github_repo_url=github_repo_url,
         github_code_path=github_code_path,
-        github_notes_url=github_notes_url,
+        github_links=github_links,
         github_lab_url=github_lab_url,
         github_quiz_url=github_quiz_url,
-        thumbnail_ref=str(website_cfg.get("thumbnail_ref") or f"assets/thumbnails/{slug}.png"),
+        thumbnail_ref=str(website_cfg.get("cover") or "").strip() or None,
         quizzes_raw=quizzes_raw,
         difficulty=difficulty,
         prerequisites=prerequisites,
-        related_previous=list(website_cfg.get("related_previous") or []),
-        related_next=list(website_cfg.get("related_next") or []),
-        related_articles=list(website_cfg.get("related_articles") or []),
+        # Only list related articles that are explicitly confirmed live in prototech-content
+        related_articles=[_slugify(str(x)) for x in (website_cfg.get("related_live") or []) if str(x).strip()],
         tags=[str(t) for t in yt_cfg.get("tags", []) if str(t).strip()],
         summary=str(yt_cfg.get("summary") or "").strip(),
         learning_objectives=[str(x) for x in yt_cfg.get("learn", []) if str(x).strip()],
+        publish_at=str(website_cfg.get("publish_at") or "").strip(),
         base_url=base_url,
+        repo_root=repo_root,
     )
 
 
@@ -294,7 +342,20 @@ class ExportResult:
 
 def _write_json(path: Path, data: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _load_editorial_overrides(bundle_dir: Path) -> dict[str, Any]:
+    path = bundle_dir / "editorial-overrides.json"
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
 
 
 def export_bundle(
@@ -304,45 +365,76 @@ def export_bundle(
     contract: WebsiteContract | None = None,
     repo_path: Path | str | None = None,
     require_youtube_id: bool = False,
+    base_manifest: dict[str, Any] | None = None,
+    expected_base_sha256: str | None = None,
 ) -> ExportResult:
     """Generate, validate, and persist a complete local ProtoTech website content bundle."""
     loaded_contract = contract or load_contract(repo_path)
-    export_root = Path(export_root).resolve()
+    export_root = Path(os.path.abspath(str(export_root)))
     bundle_dir = export_root / source.slug
     bundle_dir.mkdir(parents=True, exist_ok=True)
+
+    # Preserve previously attached upload metadata & base_url across re-exports
+    prev_meta: dict[str, Any] = {}
+    prev_meta_path = bundle_dir / "bundle.json"
+    if prev_meta_path.is_file():
+        try:
+            prev_meta = json.loads(prev_meta_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            prev_meta = {}
+
+    if not source.youtube_video_id and prev_meta.get("youtube_video_id"):
+        source.youtube_video_id = str(prev_meta["youtube_video_id"])
+        source.youtube_url = f"https://www.youtube.com/watch?v={source.youtube_video_id}"
+    if not source.youtube_playlist_id and prev_meta.get("youtube_playlist_id"):
+        source.youtube_playlist_id = str(prev_meta["youtube_playlist_id"])
+    if prev_meta.get("base_url") and source.base_url == "https://prototech.co.in":
+        source.base_url = str(prev_meta["base_url"])
+
+    editorial_overrides = _load_editorial_overrides(bundle_dir)
+    existing_article_path = bundle_dir / "article.md"
+    existing_markdown = existing_article_path.read_text(encoding="utf-8") if existing_article_path.is_file() else None
+    if existing_markdown and not source.youtube_video_id:
+        ex_fm, _ = parse_frontmatter(existing_markdown)
+        if ex_fm.get("videoId"):
+            source.youtube_video_id = str(ex_fm["videoId"])
+            source.youtube_url = f"https://www.youtube.com/watch?v={source.youtube_video_id}"
 
     labs, component_requests = build_labs(source, loaded_contract)
     quiz = build_quiz(source, loaded_contract)
 
-    existing_article_path = bundle_dir / "article.md"
-    existing_markdown = existing_article_path.read_text(encoding="utf-8") if existing_article_path.is_file() else None
-    frontmatter, article_markdown = build_article_markdown(
+    frontmatter, article_markdown, is_authored = build_article_markdown(
         source,
         labs,
         quiz,
-        contract_status=loaded_contract.status,
         existing_markdown=existing_markdown,
+        editorial_overrides=editorial_overrides,
     )
 
     episode_entry = build_course_episode_entry(source, labs, quiz)
-    incoming_course = build_initial_course_manifest(source, episode_entry, contract_status=loaded_contract.status)
+    incoming_course = build_initial_course_manifest(source, episode_entry)
 
-    existing_course: dict[str, Any] | None = None
-    course_file_candidates = [export_root / "_courses" / f"{source.series_id}.json"]
-    if loaded_contract.repo_path:
-        course_file_candidates.insert(0, loaded_contract.repo_path / loaded_contract.paths.courses_dir / f"{source.series_id}.json")
-    for cand in course_file_candidates:
-        if cand.is_file():
-            existing_course = json.loads(cand.read_text(encoding="utf-8"))
-            break
+    shared_course_path = export_root / "_courses" / f"{source.series_id}.json"
+    shared_overrides_path = export_root / "_courses" / f"{source.series_id}.overrides.json"
+    # Seed from verified prototech-content course manifest if shared cache does not exist yet
+    if not shared_course_path.is_file() and loaded_contract.repo_path:
+        repo_course = loaded_contract.repo_path / loaded_contract.paths.courses_dir / f"{source.series_id}.json"
+        if repo_course.is_file():
+            _write_json(shared_course_path, json.loads(repo_course.read_text(encoding="utf-8")))
 
-    merged_course = merge_course_manifest(
-        existing_course,
+    merged_course = merge_and_write_course_file(
+        shared_course_path,
         incoming_course,
-        module_id=source.module_id,
-        module_title=source.module_title,
         episode_entry=episode_entry,
+        overrides_path=shared_overrides_path,
+        base_manifest=base_manifest,
+        expected_base_sha256=expected_base_sha256,
     )
+
+    portable_sources = {
+        "config_dir": _portable_path(source.config_dir, source.repo_root),
+        "work_dir": _portable_path(source.work_dir, source.repo_root),
+    }
 
     bundle = ContentBundle(
         slug=source.slug,
@@ -350,6 +442,7 @@ def export_bundle(
         course_id=source.series_id,
         contract_status=loaded_contract.status,
         contract_verified=loaded_contract.verified,
+        contract_fingerprint=loaded_contract.fingerprint,
         article_frontmatter=frontmatter,
         article_markdown=article_markdown,
         labs=labs,
@@ -358,11 +451,9 @@ def export_bundle(
         course_manifest=merged_course,
         course_episode_entry=episode_entry,
         youtube_pending=not bool(source.youtube_video_id),
-        editorial_overrides=list(frontmatter.get("editorial_overrides") or []),
-        source_paths={
-            "config_dir": str(source.config_dir),
-            "work_dir": str(source.work_dir) if source.work_dir else "",
-        },
+        is_authored_article=is_authored,
+        editorial_overrides=editorial_overrides,
+        source_paths=portable_sources,
     )
 
     report = validate_bundle(
@@ -370,75 +461,88 @@ def export_bundle(
         loaded_contract,
         require_youtube_id=require_youtube_id,
         existing_export_roots=[export_root],
+        current_bundle_dir=bundle_dir,
     )
 
     written: list[str] = []
-    article_path = bundle_dir / "article.md"
-    article_path.write_text(article_markdown, encoding="utf-8")
-    written.append("article.md")
+    file_hashes: dict[str, str] = {}
 
-    labs_dir = bundle_dir / "labs"
+    article_path = bundle_dir / "article.md"
+    article_tmp = article_path.with_name(f".article.{os.getpid()}.tmp")
+    article_tmp.write_text(article_markdown, encoding="utf-8")
+    os.replace(article_tmp, article_path)
+    written.append("article.md")
+    file_hashes["article.md"] = sha256_file(article_path)
+
     for lab in labs:
         rel = f"labs/{lab.lab_id}.json"
-        _write_json(bundle_dir / rel, lab.to_dict())
+        _write_json(bundle_dir / rel, lab.to_manifest_dict())
         written.append(rel)
+        file_hashes[rel] = sha256_file(bundle_dir / rel)
 
     for req in component_requests:
         rel = f"component-requests/{req.request_id}.json"
         _write_json(bundle_dir / rel, req.to_dict())
         written.append(rel)
+        file_hashes[rel] = sha256_file(bundle_dir / rel)
 
     if quiz:
         rel = f"quizzes/{quiz.quiz_id}.json"
         _write_json(bundle_dir / rel, quiz.to_dict())
         written.append(rel)
+        file_hashes[rel] = sha256_file(bundle_dir / rel)
 
     course_rel = f"courses/{source.series_id}.json"
     _write_json(bundle_dir / course_rel, merged_course)
     written.append(course_rel)
-    _write_json(export_root / "_courses" / f"{source.series_id}.json", merged_course)
+    file_hashes[course_rel] = sha256_file(bundle_dir / course_rel)
 
     patch_rel = "course-manifest-patch.json"
     _write_json(
         bundle_dir / patch_rel,
         {
             "course_id": source.series_id,
-            "module_id": source.module_id,
-            "module_title": source.module_title,
+            "base_course_sha256": manifest_digest(merged_course),
             "episode": episode_entry,
         },
     )
     written.append(patch_rel)
+    file_hashes[patch_rel] = sha256_file(bundle_dir / patch_rel)
 
     val_rel = "validation-report.json"
     _write_json(bundle_dir / val_rel, report.to_dict())
     written.append(val_rel)
 
     bundle_meta = {
-        "schema_version": 1,
+        "schema_version": 2,
         "slug": source.slug,
         "episode_id": source.episode_id,
-        "title": source.title,
+        "title": frontmatter["title"],
         "course_id": source.series_id,
-        "module_id": source.module_id,
-        "module_title": source.module_title,
+        "episode_number": source.episode_number,
+        "base_url": source.base_url,
         "article_url": source.article_url,
         "course_url": source.course_url,
         "youtube_video_id": source.youtube_video_id,
         "youtube_url": source.youtube_url,
+        "youtube_playlist_id": source.youtube_playlist_id,
         "youtube_pending": not bool(source.youtube_video_id),
         "github_repo_url": source.github_repo_url,
         "github_code_path": source.github_code_path,
+        "github_links": source.github_links,
         "lab_ids": [lab.lab_id for lab in labs],
         "component_request_ids": [req.request_id for req in component_requests],
         "quiz_id": quiz.quiz_id if quiz else None,
+        "is_authored_article": is_authored,
         "contract_status": loaded_contract.status,
         "contract_verified": loaded_contract.verified,
+        "contract_fingerprint": loaded_contract.fingerprint,
         "validation_ok": report.ok,
         "review_queue": report.review_queue,
-        "article_sha256": _sha256_text(article_markdown),
+        "article_sha256": file_hashes["article.md"],
+        "file_hashes": file_hashes,
         "generated_at": datetime.now(UTC).isoformat(),
-        "source_paths": bundle.source_paths,
+        "source_paths": portable_sources,
         "files": sorted(written),
     }
     _write_json(bundle_dir / "bundle.json", bundle_meta)
@@ -448,6 +552,8 @@ def export_bundle(
     prev_state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() else {}
     if not report.ok:
         lifecycle_status = "review_queue"
+    elif prev_state.get("status") == "published" and prev_state.get("last_revision_sha"):
+        lifecycle_status = "published_needs_update" if prev_meta.get("article_sha256") != file_hashes["article.md"] else "published"
     elif not source.youtube_video_id:
         lifecycle_status = "pending_youtube_id"
     elif not loaded_contract.verified:
@@ -465,6 +571,7 @@ def export_bundle(
         "published_at": prev_state.get("published_at"),
         "updated_at": datetime.now(UTC).isoformat(),
         "contract_status": loaded_contract.status,
+        "contract_fingerprint": loaded_contract.fingerprint,
         "validation_ok": report.ok,
         "youtube_pending": not bool(source.youtube_video_id),
     }
@@ -484,26 +591,33 @@ def attach_youtube_metadata(
     bundle_dir: Path,
     *,
     video_id: str,
-    playlist_url: str | None = None,
+    playlist_id: str | None = None,
     repo_path: Path | str | None = None,
+    repo_root: Path | None = None,
 ) -> ExportResult:
     """Attach a real YouTube video ID to an already-exported local bundle without regenerating the video."""
-    bundle_dir = Path(bundle_dir).resolve()
+    bundle_dir = Path(os.path.abspath(str(bundle_dir)))
     meta = json.loads((bundle_dir / "bundle.json").read_text(encoding="utf-8"))
     source_paths = meta.get("source_paths") or {}
-    config_dir = Path(source_paths["config_dir"])
-    work_dir = Path(source_paths["work_dir"]) if source_paths.get("work_dir") else None
+    config_dir = resolve_source_path(str(source_paths.get("config_dir") or ""), repo_root=repo_root)
+    work_dir = resolve_source_path(str(source_paths.get("work_dir") or ""), repo_root=repo_root)
+    if not config_dir or not config_dir.is_dir():
+        raise FileNotFoundError(
+            f"Episode config directory '{source_paths.get('config_dir')}' not found; pass --config explicitly or re-export from this checkout."
+        )
     source = discover_longform_episode(
         config_dir,
-        work_dir,
+        work_dir if (work_dir and work_dir.is_dir()) else None,
         youtube_video_id=video_id,
-        youtube_playlist_url=playlist_url,
+        youtube_playlist_id=playlist_id or meta.get("youtube_playlist_id"),
+        base_url=str(meta.get("base_url") or "https://prototech.co.in"),
+        repo_root=repo_root,
     )
     return export_bundle(source, bundle_dir.parent, repo_path=repo_path)
 
 
 def load_bundle_state(bundle_dir: Path) -> dict[str, Any]:
-    bundle_dir = Path(bundle_dir).resolve()
+    bundle_dir = Path(os.path.abspath(str(bundle_dir)))
     meta = json.loads((bundle_dir / "bundle.json").read_text(encoding="utf-8"))
     val = json.loads((bundle_dir / "validation-report.json").read_text(encoding="utf-8"))
     state = json.loads((bundle_dir / "publish-state.json").read_text(encoding="utf-8"))
@@ -511,8 +625,7 @@ def load_bundle_state(bundle_dir: Path) -> dict[str, Any]:
 
 
 def preview_bundle(bundle_dir: Path) -> dict[str, Any]:
-    """Return a concise preview summary of a pending local website bundle."""
-    bundle_dir = Path(bundle_dir).resolve()
+    bundle_dir = Path(os.path.abspath(str(bundle_dir)))
     data = load_bundle_state(bundle_dir)
     article_text = (bundle_dir / "article.md").read_text(encoding="utf-8")
     headings = [line.strip() for line in article_text.splitlines() if line.startswith("#")]
@@ -535,8 +648,7 @@ def preview_bundle(bundle_dir: Path) -> dict[str, Any]:
 
 
 def backfill_candidates(config_root: Path, work_root: Path | None = None) -> list[dict[str, Any]]:
-    """List eligible long-form tech episodes for explicit backfill (never auto-publishes)."""
-    config_root = Path(config_root).resolve()
+    config_root = Path(os.path.abspath(str(config_root)))
     candidates: list[dict[str, Any]] = []
     if not config_root.is_dir():
         return candidates
@@ -545,10 +657,11 @@ def backfill_candidates(config_root: Path, work_root: Path | None = None) -> lis
         if "demo" in folder.name.lower():
             continue
         spec = json.loads(spec_path.read_text(encoding="utf-8"))
-        slug = str(spec.get("slug") or folder.name)
+        slug = _slugify(str(spec.get("slug") or folder.name))
         work_dir = None
         if work_root:
-            for cand in (work_root / f"{folder.name}-v2", work_root / folder.name, work_root / slug):
+            wr = Path(os.path.abspath(str(work_root)))
+            for cand in (wr / f"{folder.name}-v2", wr / folder.name, wr / slug):
                 if cand.is_dir():
                     work_dir = cand
                     break

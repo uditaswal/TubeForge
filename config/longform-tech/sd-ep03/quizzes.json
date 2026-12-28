@@ -14,7 +14,7 @@
    "explanation": "All 100 must be quick: 0.99^100 is about 0.37, so about 63% of pages hit a slow one."
   },
   {
-   "question": "200 requests arrive each second and each now takes 2 seconds. How many are in flight if nothing is refused?",
+   "question": "In steady state, 200 requests arrive and complete each second and each takes 2 seconds. How many requests are in flight if nothing is refused?",
    "options": [
     "100",
     "200",
@@ -22,7 +22,7 @@
     "2,000"
    ],
    "answer_index": 2,
-   "explanation": "Little's Law: 200 per second x 2 seconds = 400."
+   "explanation": "By Little's Law in steady state (L = lambda * W), 200 requests/second x 2 seconds = 400 requests in flight."
   },
   {
    "question": "Ten database connections, each query holds one for 0.1 s. What is the ceiling?",

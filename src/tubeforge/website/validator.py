@@ -1,11 +1,25 @@
-"""Quality-control, schema, security, and duplicate-ID validator for ProtoTech website bundles."""
+"""Strict schema, security, integrity, and read-only bundle validator for ``prototech-content``.
+
+Validates:
+- Full JSON Schema Draft 2020-12 conformance for article frontmatter, labs, quizzes, and courses.
+- Zero raw HTML (including HTML comments, ``<iframe>``, ``srcdoc``, ``<script>``), zero MDX
+  expressions outside math/code/directives, and zero unsafe URLs or event handlers across Markdown,
+  frontmatter, and all JSON artifacts.
+- Bidirectional article <-> course references, directive targets (``::lab``, ``::quiz``, ``::youtube``),
+  and component-specific invariants (sorted ``binary-search``, unique ``load-balancer`` servers).
+- Exact file SHA-256 digest verification and contract fingerprint binding via ``validate_bundle_dir``
+  (strictly read-only — never modifies any file on disk).
+"""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
+
+from jsonschema import Draft202012Validator, FormatChecker
 
 from tubeforge.website.article import parse_frontmatter
 from tubeforge.website.contract import WebsiteContract
@@ -29,14 +43,6 @@ _CLICHE_FILLER = (
     "unlock the power of",
 )
 
-_DANGEROUS_EMBED_PATTERNS = (
-    re.compile(r"<\s*script\b", re.IGNORECASE),
-    re.compile(r"javascript\s*:", re.IGNORECASE),
-    re.compile(r"\bon(?:click|load|error|mouseover)\s*=", re.IGNORECASE),
-    re.compile(r"^\s*import\s+.+\s+from\s+['\"]", re.MULTILINE),
-    re.compile(r"^\s*export\s+(?:default|const|function)\b", re.MULTILINE),
-)
-
 _SECRET_PATTERNS = (
     re.compile(r"ghp_[A-Za-z0-9]{20,}"),
     re.compile(r"github_pat_[A-Za-z0-9_]{20,}"),
@@ -44,9 +50,23 @@ _SECRET_PATTERNS = (
     re.compile(r"-----BEGIN [A-Z ]+ PRIVATE KEY-----"),
 )
 
+_DANGEROUS_STRING_PATTERNS = (
+    re.compile(r"<\s*(?:script|iframe|object|embed|foreignObject)\b", re.IGNORECASE),
+    re.compile(r"\bsrcdoc\s*=", re.IGNORECASE),
+    re.compile(r"(?:javascript|vbscript)\s*:", re.IGNORECASE),
+    re.compile(r"data\s*:\s*text/html", re.IGNORECASE),
+    re.compile(r"[\s\"']on[a-z]+\s*=", re.IGNORECASE),
+)
+
+_RAW_HTML_TAG_RE = re.compile(r"<(?:!--|/?[A-Za-z][A-Za-z0-9:-]*(?:\s[^<>]*)?/?>)")
+_MDX_IMPORT_EXPORT_RE = re.compile(r"^\s*(?:import\s+.+\s+from\s+['\"]|export\s+(?:default|const|function|class)\b)", re.MULTILINE)
+_LEAF_DIRECTIVE_RE = re.compile(r"^::([a-zA-Z0-9_-]+)\{([^}]*)\}\s*$")
+_ANY_DIRECTIVE_LINE_RE = re.compile(r"^:{2,3}[a-zA-Z0-9_-]+")
+_MDX_EXPR_RE = re.compile(r"\{[^{}\n]*\}")
+_MD_LINK_RE = re.compile(r"(?<!\!)\[[^\]]+\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+_MD_IMG_RE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
 _YOUTUBE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
-_GITHUB_URL_RE = re.compile(r"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/.*)?$")
-_URL_RE = re.compile(r"^https?://[^\s]+$")
+_ALLOWED_LINK_RE = re.compile(r"^(?:https://|mailto:|#|/(?!/))", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -67,6 +87,7 @@ class ValidationReport:
     review_queue: bool
     contract_status: str
     contract_verified: bool
+    contract_fingerprint: str = ""
     issues: list[ValidationIssue] = field(default_factory=list)
 
     @property
@@ -84,10 +105,19 @@ class ValidationReport:
             "review_queue": self.review_queue,
             "contract_status": self.contract_status,
             "contract_verified": self.contract_verified,
+            "contract_fingerprint": self.contract_fingerprint,
             "error_count": len(self.errors),
             "warning_count": len(self.warnings),
             "issues": [i.to_dict() for i in self.issues],
         }
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 16), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def _check_balanced_code_fences(body: str) -> bool:
@@ -95,20 +125,115 @@ def _check_balanced_code_fences(body: str) -> bool:
     return len(fences) % 2 == 0
 
 
+def _validate_against_schema(
+    kind: str,
+    instance: Any,
+    schema: dict[str, Any] | None,
+    location: str,
+    err,
+) -> None:
+    if not schema:
+        err(f"schema.{kind}_missing", f"No JSON Schema loaded for '{kind}'.", location)
+        return
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    for error in sorted(validator.iter_errors(instance), key=lambda e: list(e.absolute_path)):
+        path = ".".join(str(p) for p in error.absolute_path) or "(root)"
+        err(f"schema.{kind}", f"{path}: {error.message}", location)
+
+
+def _walk_json_strings(obj: Any, path: str = "") -> list[tuple[str, str]]:
+    found: list[tuple[str, str]] = []
+    if isinstance(obj, str):
+        found.append((path or "(root)", obj))
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            found.extend(_walk_json_strings(v, f"{path}.{k}" if path else str(k)))
+    elif isinstance(obj, list):
+        for idx, item in enumerate(obj):
+            found.extend(_walk_json_strings(item, f"{path}[{idx}]"))
+    return found
+
+
+def _scan_markdown_body(body: str, err) -> list[tuple[str, str]]:
+    """Scan Markdown outside code fences & math for raw HTML, MDX, bad links, and directives."""
+    directives: list[tuple[str, str]] = []
+    in_fence = False
+    in_math_block = False
+
+    for lineno, line in enumerate(body.splitlines(), start=1):
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        if stripped == "$$":
+            in_math_block = not in_math_block
+            continue
+        if in_math_block:
+            continue
+
+        # Check directive lines first
+        if _ANY_DIRECTIVE_LINE_RE.match(stripped):
+            m = _LEAF_DIRECTIVE_RE.match(stripped)
+            if not m:
+                err("markdown.invalid_directive", f"Line {lineno}: invalid directive syntax: {stripped}", "article.md")
+                continue
+            name, raw_attrs = m.group(1), m.group(2).strip()
+            attr_m = re.fullmatch(r'id="([^"]+)"', raw_attrs)
+            if name not in {"lab", "quiz", "youtube"} or not attr_m:
+                err("markdown.unsupported_directive", f"Line {lineno}: unsupported directive '{stripped}'", "article.md")
+                continue
+            directives.append((name, attr_m.group(1)))
+            continue
+
+        if _MDX_IMPORT_EXPORT_RE.match(line):
+            err("security.mdx_import_export", f"Line {lineno}: MDX import/export statements are disallowed.", "article.md")
+
+        # Strip inline code and inline/display math before HTML & MDX expression checks
+        prose = re.sub(r"`[^`]+`", "", line)
+        prose = re.sub(r"\$\$[^$]+\$\$", "", prose)
+        prose = re.sub(r"\$[^$\n]+\$", "", prose)
+
+        if _RAW_HTML_TAG_RE.search(prose):
+            err("security.raw_html", f"Line {lineno}: raw HTML or HTML comments are disallowed in prototech-content.", "article.md")
+
+        for pat in _DANGEROUS_STRING_PATTERNS:
+            if pat.search(prose):
+                err("security.forbidden_embed", f"Line {lineno}: disallowed executable/HTML pattern.", "article.md")
+
+        if _MDX_EXPR_RE.search(prose):
+            err("security.mdx_expression", f"Line {lineno}: curly-brace MDX expression disallowed outside code/math/directives.", "article.md")
+
+        for lm in _MD_LINK_RE.finditer(prose):
+            url = lm.group(1).strip()
+            if not _ALLOWED_LINK_RE.match(url):
+                err("links.invalid_scheme", f"Line {lineno}: external links must use https://, mailto:, /path, or #anchor ({url!r}).", "article.md")
+
+        for im in _MD_IMG_RE.finditer(prose):
+            img_ref = im.group(1).strip()
+            if img_ref.startswith(("/", "http://", "https://", "file://")) or ".." in img_ref or "\\" in img_ref:
+                err("assets.invalid_path", f"Line {lineno}: images must be repository-relative safe paths ({img_ref!r}).", "article.md")
+
+    return directives
+
+
 def _collect_existing_ids(
     search_roots: list[Path],
     *,
     current_episode_id: str,
+    current_bundle_dir: Path | None = None,
 ) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
-    """Return existing (slugs, lab_ids, quiz_ids) mapped to their owning episode_id."""
     slugs: dict[str, str] = {}
     labs: dict[str, str] = {}
     quizzes: dict[str, str] = {}
-
+    cur_resolved = current_bundle_dir.resolve() if current_bundle_dir else None
     for root in search_roots:
         if not root.is_dir():
             continue
         for bundle_json in root.glob("*/bundle.json"):
+            if cur_resolved is not None and bundle_json.parent.resolve() == cur_resolved:
+                continue
             try:
                 data = json.loads(bundle_json.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):
@@ -126,14 +251,22 @@ def _collect_existing_ids(
     return slugs, labs, quizzes
 
 
-def validate_bundle(
-    bundle: ContentBundle,
-    contract: WebsiteContract,
+def _validate_core(
     *,
+    slug: str,
+    episode_id: str,
+    course_id: str,
+    article_markdown: str,
+    lab_manifests: list[dict[str, Any]],
+    component_requests: list[dict[str, Any]],
+    quiz_manifest: dict[str, Any] | None,
+    course_manifest: dict[str, Any],
+    contract: WebsiteContract,
     require_youtube_id: bool = False,
     existing_export_roots: list[Path] | None = None,
+    current_bundle_dir: Path | None = None,
+    is_authored_article: bool = True,
 ) -> ValidationReport:
-    """Run all 13 quality, schema, security, link, and duplicate checks on a content bundle."""
     issues: list[ValidationIssue] = []
 
     def err(code: str, msg: str, loc: str = "") -> None:
@@ -142,164 +275,185 @@ def validate_bundle(
     def warn(code: str, msg: str, loc: str = "") -> None:
         issues.append(ValidationIssue(code=code, severity="warning", message=msg, location=loc))
 
-    fm, body = parse_frontmatter(bundle.article_markdown)
+    fm, body = parse_frontmatter(article_markdown)
     if not fm:
         err("schema.frontmatter_missing", "Article Markdown is missing YAML frontmatter.", "article.md")
+    else:
+        _validate_against_schema("article", fm, contract.schemas.get("article"), "article.md", err)
+        if fm.get("slug") != slug or fm.get("id") != slug:
+            err("schema.slug_mismatch", "Frontmatter id/slug must match bundle slug.", "article.md")
 
-    # 1. Required schema fields
-    for field_name in contract.required_article_fields:
-        if field_name not in fm or fm.get(field_name) in (None, ""):
-            err("schema.missing_field", f"Missing required article frontmatter field '{field_name}'.", "article.md")
+    # Security scan on frontmatter & all JSON manifests
+    json_payloads: list[tuple[str, Any]] = [
+        ("article.md (frontmatter)", fm),
+        ("courses", course_manifest),
+        *[(f"labs/{m.get('id', idx)}.json", m) for idx, m in enumerate(lab_manifests)],
+        *[(f"component-requests/{r.get('request_id', idx)}.json", r) for idx, r in enumerate(component_requests)],
+    ]
+    if quiz_manifest is not None:
+        json_payloads.append((f"quizzes/{quiz_manifest.get('id', 'quiz')}.json", quiz_manifest))
 
-    if fm.get("slug") != bundle.slug:
-        err("schema.slug_mismatch", "Frontmatter slug does not match bundle slug.", "article.md")
-    if fm.get("episode_id") != bundle.episode_id:
-        err("schema.episode_mismatch", "Frontmatter episode_id does not match bundle episode_id.", "article.md")
+    for loc, payload in json_payloads:
+        for field_path, val in _walk_json_strings(payload):
+            for pat in _DANGEROUS_STRING_PATTERNS:
+                if pat.search(val):
+                    err("security.forbidden_json_content", f"Disallowed active/HTML content at {field_path}.", loc)
+            for pat in _SECRET_PATTERNS:
+                if pat.search(val):
+                    err("security.secret_detected", f"Potential secret or private key at {field_path}.", loc)
+            for token in _FORBIDDEN_PLACEHOLDERS:
+                if token in val:
+                    err("content.placeholder", f"Unresolved placeholder '{token}' at {field_path}.", loc)
 
-    # 2. Sources & technical accuracy hygiene
-    sources = fm.get("sources") or []
-    if not sources:
-        warn("sources.empty", "No verified sources recorded in article frontmatter.", "article.md")
-    for idx, src in enumerate(sources):
-        url = str(src.get("url") or "") if isinstance(src, dict) else ""
-        if not _URL_RE.match(url):
-            err("sources.invalid_url", f"Source #{idx + 1} has an invalid URL: {url!r}.", "article.md")
+    for pat in _SECRET_PATTERNS:
+        if pat.search(article_markdown):
+            err("security.secret_detected", "Potential secret or private key pattern detected in article.", "article.md")
+    for token in _FORBIDDEN_PLACEHOLDERS:
+        if token in article_markdown:
+            err("content.placeholder", f"Unresolved placeholder '{token}' found in article.", "article.md")
 
-    # 3. Code fences & placeholder strings
+    # Markdown structural + security scan
     if not _check_balanced_code_fences(body):
         err("markdown.unbalanced_code_fence", "Unbalanced fenced code blocks (```) in article Markdown.", "article.md")
 
-    serialized_all = bundle.article_markdown + "\n" + json.dumps(
-        {
-            "labs": [lab.to_dict() for lab in bundle.labs],
-            "requests": [req.to_dict() for req in bundle.component_requests],
-            "quiz": bundle.quiz.to_dict() if bundle.quiz else None,
-            "course": bundle.course_manifest,
-        },
-        ensure_ascii=False,
-    )
-    for token in _FORBIDDEN_PLACEHOLDERS:
-        if token in serialized_all:
-            err("content.placeholder", f"Unresolved placeholder found: '{token}'.", "bundle")
+    directives = _scan_markdown_body(body, err)
 
-    # 4. Secrets leak check
-    for pat in _SECRET_PATTERNS:
-        if pat.search(serialized_all):
-            err("security.secret_detected", "Potential secret or private key pattern detected in generated content.", "bundle")
-
-    # 5. No executable JS / HTML / MDX injection
-    for pat in _DANGEROUS_EMBED_PATTERNS:
-        if pat.search(body):
-            err("security.forbidden_embed", f"Disallowed executable JS/HTML/MDX syntax matched: {pat.pattern}", "article.md")
-
-    # 6. YouTube metadata honesty
-    yt = fm.get("youtube") if isinstance(fm.get("youtube"), dict) else {}
-    vid = yt.get("video_id")
-    yt_url = yt.get("url")
-    if vid:
-        if not _YOUTUBE_ID_RE.match(str(vid)):
-            err("youtube.invalid_video_id", f"Invalid YouTube video_id format: {vid!r}.", "article.md")
-        if yt_url and str(vid) not in str(yt_url):
-            err("youtube.url_mismatch", "YouTube URL does not contain the declared video_id.", "article.md")
-    elif require_youtube_id:
-        err("youtube.missing_video_id", "Real YouTube video_id is required before non-draft publishing.", "article.md")
-    else:
-        warn("youtube.pending", "YouTube video_id is pending upload; bundle remains a local draft.", "article.md")
-
-    # 7. GitHub link validation
-    gh = fm.get("github") if isinstance(fm.get("github"), dict) else {}
-    repo_url = gh.get("repo_url")
-    if repo_url and not _GITHUB_URL_RE.match(str(repo_url)):
-        err("github.invalid_repo_url", f"Invalid GitHub repository URL: {repo_url!r}.", "article.md")
-
-    # 8. Markdown structure, independent depth & anti-filler
     words = body.split()
-    if len(words) < 120:
-        err("markdown.too_short", f"Article body is too thin ({len(words)} words) to stand alone.", "article.md")
+    min_words = 120 if is_authored_article else 160
+    if len(words) < min_words:
+        err("markdown.too_short", f"Article body is too thin ({len(words)} words; minimum {min_words}) to stand alone.", "article.md")
     if "## " not in body:
         err("markdown.missing_headings", "Article must include structured level-2 (##) sections.", "article.md")
     if "@code {" in body or "@arch {" in body or "[pause" in body:
         err("markdown.raw_script_leak", "Raw video script markers (@code/@arch/[pause]) leaked into the article.", "article.md")
+    if not is_authored_article:
+        warn("editorial.synthesized_draft", "Article body was auto-synthesized without an authored article.md; review before publishing.", "article.md")
+
     lower_body = body.lower()
     for phrase in _CLICHE_FILLER:
         if phrase in lower_body:
             warn("editorial.cliche_phrase", f"Cliché filler phrase detected: '{phrase}'.", "article.md")
 
-    # 9. Asset paths (no leaked local host paths in markdown image links)
-    for match in re.finditer(r"!\[[^\]]*\]\(([^)]+)\)", body):
-        img_ref = match.group(1).strip()
-        if img_ref.startswith("/home/") or img_ref.startswith("file://") or ".." in img_ref:
-            err("assets.invalid_path", f"Disallowed local or traversal asset path in Markdown: {img_ref!r}.", "article.md")
+    # YouTube honesty check
+    vid = fm.get("videoId")
+    if vid:
+        if not _YOUTUBE_ID_RE.match(str(vid)):
+            err("youtube.invalid_video_id", f"Invalid YouTube videoId format: {vid!r}.", "article.md")
+    elif require_youtube_id:
+        err("youtube.missing_video_id", "Real 11-char YouTube videoId is required before non-draft publishing.", "article.md")
+    else:
+        warn("youtube.pending", "YouTube videoId is pending upload; bundle remains a local draft.", "article.md")
 
-    # 10. Lab configs & component availability
-    req_by_component = {req.component_id: req for req in bundle.component_requests}
-    seen_lab_ids: set[str] = set()
-    for lab in bundle.labs:
-        if lab.lab_id in seen_lab_ids:
-            err("labs.duplicate_id", f"Duplicate lab_id '{lab.lab_id}' inside bundle.", f"labs/{lab.lab_id}.json")
-        seen_lab_ids.add(lab.lab_id)
-        if not lab.learning_objective or not lab.instructions:
-            err("labs.incomplete", f"Lab '{lab.lab_id}' is missing learning_objective or instructions.", f"labs/{lab.lab_id}.json")
-        if lab.supported_by_website:
-            spec = contract.component_spec(lab.component_id)
-            if spec:
-                for key in spec.required_config_keys:
-                    if key not in lab.config:
-                        err("labs.missing_config_key", f"Lab '{lab.lab_id}' missing required config key '{key}'.", f"labs/{lab.lab_id}.json")
+    # Lab manifests schema + component verification
+    lab_ids: set[str] = set()
+    req_by_comp = {str(r.get("component_id") or ""): r for r in component_requests}
+    for lab in lab_manifests:
+        lid = str(lab.get("id") or "")
+        loc = f"labs/{lid or 'unknown'}.json"
+        if lid in lab_ids:
+            err("labs.duplicate_id", f"Duplicate lab id '{lid}' inside bundle.", loc)
+        lab_ids.add(lid)
+        _validate_against_schema("lab", lab, contract.schemas.get("lab"), loc, err)
+
+        comp = lab.get("component")
+        if comp:
+            if not contract.is_component_supported(str(comp)):
+                err("labs.unsupported_component", f"Lab '{lid}' uses unsupported component '{comp}' (use externalUrl until supported).", loc)
+            cfg = lab.get("config") if isinstance(lab.get("config"), dict) else {}
+            if comp == "binary-search" and isinstance(cfg.get("values"), list):
+                vals = cfg["values"]
+                if any(vals[i] < vals[i - 1] for i in range(1, len(vals))):
+                    err("labs.unsorted_binary_search", "binary-search values must be sorted ascending.", loc)
+            if comp == "load-balancer" and isinstance(cfg.get("servers"), list):
+                names = [s.get("name") for s in cfg["servers"] if isinstance(s, dict)]
+                if len(set(names)) != len(names):
+                    err("labs.duplicate_server_names", "load-balancer server names must be unique.", loc)
         else:
-            if not lab.github_lab_url:
-                err("labs.missing_github_fallback", f"Unsupported lab '{lab.lab_id}' must link to its GitHub lab fallback.", f"labs/{lab.lab_id}.json")
-            if lab.component_id not in req_by_component:
-                err("labs.missing_component_request", f"Unsupported component '{lab.component_id}' is missing a structured ComponentRequest.", f"labs/{lab.lab_id}.json")
+            if not lab.get("externalUrl"):
+                err("labs.missing_external_url", f"Lab '{lid}' without a supported component must provide externalUrl.", loc)
             else:
-                warn(
-                    "labs.component_pending",
-                    f"Component '{lab.component_id}' is not yet in the verified website registry; fallback GitHub link + pending ComponentRequest generated.",
-                    f"component-requests/{req_by_component[lab.component_id].request_id}.json",
-                )
+                warn("labs.external_fallback", f"Lab '{lid}' uses externalUrl fallback pending native website component.", loc)
 
-    # 11. Quiz validation
-    if bundle.quiz:
+    for comp_id, req in req_by_comp.items():
+        if not req.get("fallback_github_url"):
+            err("labs.request_missing_fallback", f"ComponentRequest for '{comp_id}' is missing fallback_github_url.", f"component-requests/{req.get('request_id')}.json")
+
+    # Quiz manifest schema + answer bounds
+    quiz_id: str | None = None
+    if quiz_manifest is not None:
+        quiz_id = str(quiz_manifest.get("id") or "")
+        qloc = f"quizzes/{quiz_id or 'quiz'}.json"
+        _validate_against_schema("quiz", quiz_manifest, contract.schemas.get("quiz"), qloc, err)
         seen_qids: set[str] = set()
-        for q in bundle.quiz.questions:
-            if q.question_id in seen_qids:
-                err("quiz.duplicate_question_id", f"Duplicate question id '{q.question_id}'.", "quizzes")
-            seen_qids.add(q.question_id)
-            if q.question_type not in contract.allowed_question_types:
-                err("quiz.invalid_type", f"Unsupported quiz question type '{q.question_type}'.", q.question_id)
-            if not q.prompt or len(q.options) < 2:
-                err("quiz.incomplete_question", f"Question '{q.question_id}' needs a prompt and at least 2 options.", q.question_id)
-            if not q.correct_indices or any(i < 0 or i >= len(q.options) for i in q.correct_indices):
-                err("quiz.invalid_answer_index", f"Question '{q.question_id}' has out-of-range correct_indices.", q.question_id)
-            if not q.explanation or len(q.explanation) < 10:
-                err("quiz.missing_explanation", f"Question '{q.question_id}' requires an accurate explanation.", q.question_id)
+        for q in quiz_manifest.get("questions") or []:
+            if not isinstance(q, dict):
+                continue
+            qid = str(q.get("id") or "")
+            if qid in seen_qids:
+                err("quiz.duplicate_question_id", f"Duplicate question id '{qid}'.", qloc)
+            seen_qids.add(qid)
+            opts = q.get("options") if isinstance(q.get("options"), list) else []
+            ans = q.get("answer")
+            if not isinstance(ans, int) or isinstance(ans, bool) or ans < 0 or ans >= len(opts):
+                err("quiz.invalid_answer_index", f"Question '{qid}' answer index {ans!r} is out of range.", qloc)
+            if len(str(q.get("explanation") or "").strip()) < 10:
+                err("quiz.missing_explanation", f"Question '{qid}' requires an accurate explanation.", qloc)
 
-    # 12. Course manifest validation (and no duplicated article content)
-    cm = bundle.course_manifest
-    if not cm.get("course_id") or not cm.get("title"):
-        err("course.incomplete_manifest", "Course manifest is missing course_id or title.", "courses")
-    found_in_course = False
-    for mod in cm.get("modules") or []:
-        for ep in mod.get("episodes") or []:
-            if "article_markdown" in ep or "body" in ep or "lesson_notes" in ep:
-                err("course.duplicated_content", "Learn course manifest must not duplicate full article or lesson notes.", "courses")
-            if ep.get("episode_id") == bundle.episode_id:
-                found_in_course = True
-                if (ep.get("article") or {}).get("slug") != bundle.slug:
-                    err("course.slug_mismatch", "Course episode entry slug does not match bundle slug.", "courses")
-    if not found_in_course:
-        err("course.episode_missing", f"Episode '{bundle.episode_id}' is missing from course manifest '{bundle.course_id}'.", "courses")
+    # Directive target verification
+    for kind, target_id in directives:
+        if kind == "lab" and target_id not in lab_ids:
+            err("directives.unknown_lab", f"Article references unknown lab id '{target_id}'.", "article.md")
+        elif kind == "quiz" and target_id != quiz_id:
+            err("directives.unknown_quiz", f"Article references unknown quiz id '{target_id}'.", "article.md")
+        elif kind == "youtube" and not _YOUTUBE_ID_RE.match(target_id):
+            err("directives.invalid_youtube", f"Invalid ::youtube id '{target_id}'.", "article.md")
 
-    # 13. Duplicate ID checks across existing local export directories
+    # Course manifest schema + bidirectional article <-> course reference check
+    _validate_against_schema("course", course_manifest, contract.schemas.get("course"), f"courses/{course_id}.json", err)
+    episodes = course_manifest.get("episodes") if isinstance(course_manifest.get("episodes"), list) else []
+    ep_numbers: set[int] = set()
+    ep_ids: set[str] = set()
+    matched_ep: dict[str, Any] | None = None
+    for ep in episodes:
+        if not isinstance(ep, dict):
+            continue
+        if "article_markdown" in ep or "body" in ep or "lesson_notes" in ep:
+            err("course.duplicated_content", "Course manifest must not duplicate article or lesson notes.", f"courses/{course_id}.json")
+        eid = str(ep.get("id") or "")
+        num = ep.get("number")
+        if eid in ep_ids:
+            err("course.duplicate_episode_id", f"Duplicate episode id '{eid}' in course.", f"courses/{course_id}.json")
+        ep_ids.add(eid)
+        if isinstance(num, int):
+            if num in ep_numbers:
+                err("course.duplicate_episode_number", f"Duplicate episode number {num} in course.", f"courses/{course_id}.json")
+            ep_numbers.add(num)
+        if eid == episode_id:
+            matched_ep = ep
+
+    if matched_ep is None:
+        err("course.episode_missing", f"Episode '{episode_id}' is missing from course '{course_id}'.", f"courses/{course_id}.json")
+    else:
+        if matched_ep.get("article") != slug:
+            err("course.article_mismatch", f"Course episode '{episode_id}' does not point to article '{slug}'.", f"courses/{course_id}.json")
+        art_course = fm.get("course") if isinstance(fm.get("course"), dict) else None
+        if not art_course or art_course.get("id") != course_manifest.get("id") or art_course.get("episode") != matched_ep.get("number"):
+            err("course.bidirectional_mismatch", "Article frontmatter course.{id,episode} must match course manifest episode.", "article.md")
+
+    # Duplicate ID checks across sibling exported bundles
     if existing_export_roots:
-        ex_slugs, ex_labs, ex_quizzes = _collect_existing_ids(existing_export_roots, current_episode_id=bundle.episode_id)
-        if bundle.slug in ex_slugs:
-            err("duplicate.slug", f"Slug '{bundle.slug}' is already used by episode '{ex_slugs[bundle.slug]}'.", "bundle")
-        for lab in bundle.labs:
-            if lab.lab_id in ex_labs:
-                err("duplicate.lab_id", f"Lab ID '{lab.lab_id}' is already used by episode '{ex_labs[lab.lab_id]}'.", "labs")
-        if bundle.quiz and bundle.quiz.quiz_id in ex_quizzes:
-            err("duplicate.quiz_id", f"Quiz ID '{bundle.quiz.quiz_id}' is already used by episode '{ex_quizzes[bundle.quiz.quiz_id]}'.", "quizzes")
+        ex_slugs, ex_labs, ex_quizzes = _collect_existing_ids(
+            existing_export_roots,
+            current_episode_id=episode_id,
+            current_bundle_dir=current_bundle_dir,
+        )
+        if slug in ex_slugs:
+            err("duplicate.slug", f"Slug '{slug}' is already used by episode '{ex_slugs[slug]}'.", "bundle")
+        for lid in lab_ids:
+            if lid in ex_labs:
+                err("duplicate.lab_id", f"Lab ID '{lid}' is already used by episode '{ex_labs[lid]}'.", "labs")
+        if quiz_id and quiz_id in ex_quizzes:
+            err("duplicate.quiz_id", f"Quiz ID '{quiz_id}' is already used by episode '{ex_quizzes[quiz_id]}'.", "quizzes")
 
     if not contract.verified:
         warn("contract.unverified", "prototech-content repository contract is provisional/unverified; remote publish stays disabled.", "contract")
@@ -312,5 +466,157 @@ def validate_bundle(
         review_queue=not ok,
         contract_status=contract.status,
         contract_verified=contract.verified,
+        contract_fingerprint=contract.fingerprint,
         issues=issues,
+    )
+
+
+def validate_bundle(
+    bundle: ContentBundle,
+    contract: WebsiteContract,
+    *,
+    require_youtube_id: bool = False,
+    existing_export_roots: list[Path] | None = None,
+    current_bundle_dir: Path | None = None,
+) -> ValidationReport:
+    """Validate an in-memory ``ContentBundle`` against ``contract``."""
+    return _validate_core(
+        slug=bundle.slug,
+        episode_id=bundle.episode_id,
+        course_id=bundle.course_id,
+        article_markdown=bundle.article_markdown,
+        lab_manifests=[lab.to_manifest_dict() for lab in bundle.labs],
+        component_requests=[req.to_dict() for req in bundle.component_requests],
+        quiz_manifest=bundle.quiz.to_dict() if bundle.quiz else None,
+        course_manifest=bundle.course_manifest,
+        contract=contract,
+        require_youtube_id=require_youtube_id,
+        existing_export_roots=existing_export_roots,
+        current_bundle_dir=current_bundle_dir,
+        is_authored_article=bundle.is_authored_article,
+    )
+
+
+def validate_bundle_dir(
+    bundle_dir: Path,
+    contract: WebsiteContract,
+    *,
+    require_youtube_id: bool = False,
+    verify_hashes: bool = True,
+    verify_contract_match: bool = False,
+) -> ValidationReport:
+    """Read-only validation of an exported bundle directory on disk.
+
+    Never writes or mutates any file. Verifies exact per-file SHA-256 hashes, checks for symlinks
+    or missing artifacts, verifies course-manifest-patch consistency, and validates every artifact
+    live against ``contract``.
+    """
+    bundle_dir = Path(bundle_dir).resolve()
+    issues: list[ValidationIssue] = []
+
+    def err(code: str, msg: str, loc: str = "") -> None:
+        issues.append(ValidationIssue(code=code, severity="error", message=msg, location=loc))
+
+    meta_path = bundle_dir / "bundle.json"
+    if not meta_path.is_file() or meta_path.is_symlink():
+        err("integrity.missing_bundle_json", "bundle.json is missing or a symlink.", "bundle.json")
+        return ValidationReport(
+            ok=False, publishable=False, review_queue=True,
+            contract_status=contract.status, contract_verified=contract.verified,
+            contract_fingerprint=contract.fingerprint, issues=issues,
+        )
+
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    slug = str(meta.get("slug") or "")
+    episode_id = str(meta.get("episode_id") or "")
+    course_id = str(meta.get("course_id") or "")
+    recorded_hashes: dict[str, str] = meta.get("file_hashes") if isinstance(meta.get("file_hashes"), dict) else {}
+
+    if verify_contract_match:
+        if not contract.verified:
+            err("contract.unverified", "Contract must be verified before publishing.", "contract")
+        elif meta.get("contract_fingerprint") != contract.fingerprint:
+            err(
+                "integrity.stale_contract",
+                "Bundle was exported against a different or provisional contract; re-export against the current verified contract.",
+                "bundle.json",
+            )
+
+    required_rels: list[str] = ["article.md", f"courses/{course_id}.json", "course-manifest-patch.json"]
+    for lid in meta.get("lab_ids") or []:
+        required_rels.append(f"labs/{lid}.json")
+    for rid in meta.get("component_request_ids") or []:
+        required_rels.append(f"component-requests/{rid}.json")
+    if meta.get("quiz_id"):
+        required_rels.append(f"quizzes/{meta['quiz_id']}.json")
+
+    for rel in required_rels:
+        fpath = bundle_dir / rel
+        if fpath.is_symlink():
+            err("integrity.symlink", f"Bundle file must not be a symlink: {rel}", rel)
+            continue
+        if not fpath.is_file():
+            err("integrity.missing_file", f"Expected bundle file is missing: {rel}", rel)
+            continue
+        if verify_hashes:
+            expected = recorded_hashes.get(rel)
+            if not expected:
+                err("integrity.missing_hash", f"No recorded SHA-256 hash for '{rel}' in bundle.json.", "bundle.json")
+            elif sha256_file(fpath) != expected:
+                err("integrity.hash_mismatch", f"File '{rel}' was modified after export (SHA-256 mismatch).", rel)
+
+    if issues:
+        return ValidationReport(
+            ok=False, publishable=False, review_queue=True,
+            contract_status=contract.status, contract_verified=contract.verified,
+            contract_fingerprint=contract.fingerprint, issues=issues,
+        )
+
+    article_md = (bundle_dir / "article.md").read_text(encoding="utf-8")
+    lab_manifests = [
+        json.loads((bundle_dir / "labs" / f"{lid}.json").read_text(encoding="utf-8"))
+        for lid in (meta.get("lab_ids") or [])
+    ]
+    comp_requests = [
+        json.loads((bundle_dir / "component-requests" / f"{rid}.json").read_text(encoding="utf-8"))
+        for rid in (meta.get("component_request_ids") or [])
+    ]
+    quiz_manifest = (
+        json.loads((bundle_dir / "quizzes" / f"{meta['quiz_id']}.json").read_text(encoding="utf-8"))
+        if meta.get("quiz_id")
+        else None
+    )
+    course_manifest = json.loads((bundle_dir / "courses" / f"{course_id}.json").read_text(encoding="utf-8"))
+    patch = json.loads((bundle_dir / "course-manifest-patch.json").read_text(encoding="utf-8"))
+
+    # Verify course-manifest-patch matches the exact episode entry inside courses/<course_id>.json
+    course_ep = next((ep for ep in (course_manifest.get("episodes") or []) if ep.get("id") == episode_id), None)
+    if patch.get("course_id") != course_id or patch.get("episode") != course_ep:
+        err("integrity.patch_mismatch", "course-manifest-patch.json does not match the validated course manifest episode.", "course-manifest-patch.json")
+
+    core = _validate_core(
+        slug=slug,
+        episode_id=episode_id,
+        course_id=course_id,
+        article_markdown=article_md,
+        lab_manifests=lab_manifests,
+        component_requests=comp_requests,
+        quiz_manifest=quiz_manifest,
+        course_manifest=course_manifest,
+        contract=contract,
+        require_youtube_id=require_youtube_id,
+        existing_export_roots=[bundle_dir.parent],
+        current_bundle_dir=bundle_dir,
+        is_authored_article=bool(meta.get("is_authored_article", True)),
+    )
+    combined_issues = issues + core.issues
+    ok = not any(i.severity == "error" for i in combined_issues)
+    return ValidationReport(
+        ok=ok,
+        publishable=ok and core.publishable,
+        review_queue=not ok,
+        contract_status=contract.status,
+        contract_verified=contract.verified,
+        contract_fingerprint=contract.fingerprint,
+        issues=combined_issues,
     )
