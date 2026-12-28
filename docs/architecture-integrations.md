@@ -14,4 +14,4 @@ YouTube connection and delivery use Google OAuth and YouTube Data API v3. The de
 
 ## Agent context
 
-Project content skills are canonical in `.agents/skills/`; shared coding skills and client setup are indexed in [agent-kit](../agent-kit/README.md). Load only the skills relevant to the task and follow the [content contract](content-skills-contract.md) for content work. The tracked [code map](code-graph/CODE_MAP.md) and compressed `graph.json.gz` help agents locate code on a fresh clone; the graph is structural, may be stale and does not replace source inspection.
+Project content skills are canonical in `.agents/skills/`; shared coding skills and client setup are indexed in [agent-kit](../agent-kit/README.md). Load only the skills relevant to the task and follow the [content contract](content-skills-contract.md) for content work. Local code navigation uses `codegraph` configured by [codegraph.json](../codegraph.json) (local `.codegraph/` index is gitignored); the graph is structural and does not replace source inspection.
