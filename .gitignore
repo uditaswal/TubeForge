@@ -130,8 +130,8 @@ doc-internal/
 # Dashboard build tooling (design/): node_modules is rebuilt by scripts/build_design_css.sh
 design/node_modules/
 
-# graphify working copy (unpacked from docs/code-graph/graph.json.gz by scripts/code_graph.sh)
-graphify-out/
+# codegraph local SQLite index (colbymchenry/codegraph)
+.codegraph/
 
 # Skills whose redistribution rights are not established (agent-kit/tools/local_skills.py); never commit
 agent-kit/local-skills/

@@ -11,8 +11,8 @@ TubeForge makes videos on your own machine. You can drive it two ways, together 
 You are working in the TubeForge repository for the first time. Do not change anything yet.
 
 1. Read AGENTS.md (rules), then docs/HANDOFF.md (current state), then docs/AGENT_START.md.
-2. Learn the code from docs/code-graph/CODE_MAP.md before opening source files. For one symbol run
-   scripts/code_graph.sh explain "Name". Do not search data/, models/, artifacts/ or media files.
+2. Use the `codegraph` MCP tools (`codegraph_explore`, `codegraph_impact`, `codegraph_search`) or CLI
+   (`~/.local/bin/codegraph`) before grepping/reading source files. Do not search data/, models/, artifacts/ or media files.
 3. Never read .env files or credentials. Never publish, upload, push, merge, spend money or change the
    publishing release rule unless I ask for that exact action.
 4. Then tell me in under 15 lines: what this project does, what is half-finished, which checks you
@@ -29,7 +29,7 @@ You are working in the TubeForge repository for the first time. Do not change an
 
 | You want | Read or run |
 |---|---|
-| Which file does what | [code-graph/CODE_MAP.md](code-graph/CODE_MAP.md), [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Which file does what | `codegraph` ([codegraph.json](../codegraph.json)), [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Make a video from the command line | [VIDEO_CREATION_GUIDE.md](VIDEO_CREATION_GUIDE.md) |
 | Long explainer videos | [longform-tech.md](longform-tech.md) |
 | ProtoTech website companion articles | [prototech-website-content.md](prototech-website-content.md), `.agents/skills/prototech-article/SKILL.md` |

@@ -1,0 +1,21 @@
+{
+  "exclude": [
+    "agent-kit/**",
+    ".agents/**",
+    "examples/**",
+    "docs/**",
+    "doc-internal/**",
+    "data/**",
+    "artifacts/**",
+    "models/**",
+    "autonomous_logs/**",
+    "logs/**",
+    ".venv*/**",
+    ".worktrees/**",
+    "design/node_modules/**",
+    "**/node_modules/**"
+  ],
+  "deprioritize": [
+    "tests/**"
+  ]
+}

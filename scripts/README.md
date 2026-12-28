@@ -50,7 +50,6 @@ the table says so rather than pointing at an experiment.
 
 | Script | What it does | Inputs | Example |
 | --- | --- | --- | --- |
-| `code_graph.sh` | Queries or rebuilds the structural code graph of `src/tubeforge`; no model calls. | Symbol name or path pair | `scripts/code_graph.sh explain "PipelineOrchestrator"` |
 | `restart_stack.sh` | Rebuilds and restarts the Compose stack and the Claude runner. | None; `--no-build` to restart only | `scripts/restart_stack.sh --no-build` |
 | `stackctl.sh` | Chooses what the worker takes: clips, Shorts or all. | `clips`, `shorts`, `all`, `status` | `scripts/stackctl.sh status` |
 | `run_claude_runner.sh` | Runs the user-level Claude script runner in the foreground. | Authenticated Claude CLI | `scripts/run_claude_runner.sh` |
