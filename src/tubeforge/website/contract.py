@@ -2,12 +2,13 @@
 
 Validates that a configured ``prototech-content`` checkout supplies real, non-empty authoritative
 documentation (``AGENTS.md``, ``CONTENT_PUBLISHING_GUIDE.md``), all four JSON Schema Draft 2020-12
-files (``article``, ``course``, ``lab``, ``quiz``) with exact dialect and structural compatibility,
-and at least one usable interactive lab component. Missing, empty, wrong-dialect, or structurally
-incompatible contract files keep ``verified=False`` so remote publishing stays hard-blocked.
+files (``article``, ``course``, ``lab``, ``quiz``) matching our trusted structural baseline (so a
+hostile or weakened schema cannot drop constraints while keeping property names), and strictly typed
+usable interactive lab components from the approved set.
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 from dataclasses import dataclass, field
@@ -17,9 +18,9 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 DRAFT_2020_12_URI = "https://json-schema.org/draft/2020-12/schema"
+APPROVED_LAB_COMPONENTS: frozenset[str] = frozenset({"load-balancer", "sorting-visualizer", "binary-search"})
 
-# Exact mirror of prototech-content (3d08458) Draft 2020-12 schemas so offline provisional exports
-# match the real contract while contract.verified stays strictly False until a real checkout is verified.
+# Exact trusted baseline mirroring prototech-content (3d08458) Draft 2020-12 schemas.
 PROVISIONAL_SCHEMAS: dict[str, dict[str, Any]] = {
     "article": {
         "type": "object",
@@ -306,13 +307,6 @@ PROVISIONAL_SCHEMAS: dict[str, dict[str, Any]] = {
 
 REQUIRED_SCHEMA_KINDS: tuple[str, ...] = ("article", "course", "lab", "quiz")
 
-_REQUIRED_SCHEMA_PROPS: dict[str, set[str]] = {
-    "article": {"schema", "id", "slug", "title", "description", "status", "publishAt", "category", "tags"},
-    "course": {"schema", "id", "slug", "title", "description", "status", "prerequisites", "difficulty", "outcomes", "episodes"},
-    "lab": {"schema", "id", "title", "description", "component", "config", "externalUrl"},
-    "quiz": {"schema", "id", "title", "questions"},
-}
-
 
 @dataclass(frozen=True)
 class ComponentSpec:
@@ -372,7 +366,7 @@ class WebsiteContract:
     notes: tuple[str, ...] = ()
 
     def is_component_supported(self, component_id: str) -> bool:
-        if not self.verified:
+        if not self.verified or component_id not in APPROVED_LAB_COMPONENTS:
             return False
         spec = self.supported_components.get(component_id)
         return bool(spec and spec.implemented)
@@ -391,7 +385,9 @@ class WebsiteContract:
             "invalid_files": list(self.invalid_files),
             "paths": self.paths.to_dict(),
             "supported_components": sorted(
-                cid for cid, spec in self.supported_components.items() if spec.implemented and self.verified
+                cid
+                for cid, spec in self.supported_components.items()
+                if spec.implemented and self.verified and cid in APPROVED_LAB_COMPONENTS
             ),
             "known_components": sorted(self.supported_components),
             "schemas_loaded": sorted(self.schemas),
@@ -423,33 +419,48 @@ def _is_nonempty_text(path: Path, min_chars: int = 20) -> bool:
         return False
 
 
+def _canonical_json(obj: Any) -> str:
+    return json.dumps(obj, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+
+
 def _validate_schema_object(kind: str, raw: Any) -> str | None:
-    """Validate Draft 2020-12 dialect, object structure, and required prototech-content fields."""
+    """Validate Draft 2020-12 dialect AND exact structural parity against the trusted baseline.
+
+    Prevents a hostile or tampered content checkout from weakening required fields, limits,
+    GitHub host regexes, quiz uniqueness, or lab component rules.
+    """
     if not isinstance(raw, dict):
         return f"schema_{kind}: JSON root must be an object"
     if raw.get("$schema") != DRAFT_2020_12_URI:
         return f"schema_{kind}: unsupported $schema dialect {raw.get('$schema')!r} (expected {DRAFT_2020_12_URI})"
-    if raw.get("type") != "object":
-        return f"schema_{kind}: root type must be 'object'"
-    if raw.get("additionalProperties") is not False:
-        return f"schema_{kind}: schema must enforce additionalProperties=false"
-    props = raw.get("properties")
-    req = raw.get("required")
-    if not isinstance(props, dict) or not props:
-        return f"schema_{kind}: schema must declare non-empty 'properties'"
-    if not isinstance(req, list) or not req:
-        return f"schema_{kind}: schema must declare non-empty 'required'"
-    missing_props = sorted(_REQUIRED_SCHEMA_PROPS[kind] - set(props.keys()))
-    if missing_props:
-        return f"schema_{kind}: incompatible schema missing required properties: {', '.join(missing_props)}"
-    if (props.get("schema") or {}).get("const") != 1:
-        return f"schema_{kind}: incompatible schema version (expected properties.schema.const == 1)"
-    if kind == "lab" and not isinstance(raw.get("oneOf"), list):
-        return "schema_lab: incompatible lab schema missing component/externalUrl oneOf constraint"
+    if raw.get("type") != "object" or raw.get("additionalProperties") is not False:
+        return f"schema_{kind}: schema must be a closed object (additionalProperties=false)"
     try:
         Draft202012Validator.check_schema(raw)
     except Exception as exc:
         return f"schema_{kind}: invalid JSON Schema ({exc})"
+
+    baseline = PROVISIONAL_SCHEMAS[kind]
+    if kind != "lab":
+        if _canonical_json(raw) != _canonical_json(baseline):
+            return f"schema_{kind}: schema does not match trusted prototech-content structural baseline"
+        return None
+
+    # For lab.schema.json, enforce exact baseline parity on everything; allow component.enum to be a
+    # non-empty subset of APPROVED_LAB_COMPONENTS (strictly strings, no unapproved IDs).
+    comp_prop = (raw.get("properties") or {}).get("component")
+    if not isinstance(comp_prop, dict) or not isinstance(comp_prop.get("enum"), list):
+        return "schema_lab: properties.component.enum must be a list"
+    enum_vals = comp_prop["enum"]
+    if not all(isinstance(c, str) and c in APPROVED_LAB_COMPONENTS for c in enum_vals):
+        return f"schema_lab: component enum contains unapproved or non-string component IDs: {enum_vals!r}"
+    if len(set(enum_vals)) != len(enum_vals):
+        return "schema_lab: duplicate component IDs in properties.component.enum"
+
+    normalized_raw = copy.deepcopy(raw)
+    normalized_raw["properties"]["component"]["enum"] = list(baseline["properties"]["component"]["enum"])
+    if _canonical_json(normalized_raw) != _canonical_json(baseline):
+        return "schema_lab: lab schema constraints/rules do not match trusted prototech-content baseline"
     return None
 
 
@@ -467,42 +478,69 @@ def _extract_components_from_lab_schema(lab_schema: dict[str, Any]) -> dict[str,
         cond_comp = (((rule.get("if") or {}).get("properties") or {}).get("component") or {}).get("const")
         then_cfg = ((rule.get("then") or {}).get("properties") or {}).get("config") or {}
         if isinstance(cond_comp, str) and isinstance(then_cfg, dict):
-            req = tuple(str(k) for k in then_cfg.get("required") or [] if str(k).strip())
+            req = tuple(str(k) for k in then_cfg.get("required") or [] if isinstance(k, str) and k.strip())
             req_by_comp[cond_comp] = req
 
     for cid in enum_vals:
-        if isinstance(cid, str) and cid.strip():
-            clean = cid.strip()
-            parsed[clean] = ComponentSpec(
-                component_id=clean,
+        if isinstance(cid, str) and cid in APPROVED_LAB_COMPONENTS:
+            parsed[cid] = ComponentSpec(
+                component_id=cid,
                 domain="general",
-                title=clean,
+                title=cid,
                 implemented=True,
-                required_config_keys=req_by_comp.get(clean, ()),
+                required_config_keys=req_by_comp.get(cid, ()),
                 provisional=False,
             )
     return parsed
 
 
-def _parse_components_registry(raw: Any) -> dict[str, ComponentSpec]:
-    items = raw.get("components", []) if isinstance(raw, dict) else (raw if isinstance(raw, list) else [])
+def _parse_components_registry(raw: Any) -> tuple[dict[str, ComponentSpec], list[str]]:
+    """Strictly type-check a component registry JSON (rejecting non-bool ``implemented`` & unapproved IDs)."""
+    errors: list[str] = []
+    if isinstance(raw, dict):
+        items = raw.get("components")
+        if not isinstance(items, list):
+            return {}, ["component registry 'components' must be a JSON array"]
+    elif isinstance(raw, list):
+        items = raw
+    else:
+        return {}, ["component registry root must be a JSON object or array"]
+
     parsed: dict[str, ComponentSpec] = {}
-    for entry in items:
+    for idx, entry in enumerate(items):
         if not isinstance(entry, dict):
+            errors.append(f"component registry entry #{idx} must be a JSON object")
             continue
-        cid = str(entry.get("component_id") or entry.get("id") or "").strip()
-        if not cid:
+        raw_id = entry.get("component_id") if "component_id" in entry else entry.get("id")
+        if not isinstance(raw_id, str) or not raw_id.strip():
+            errors.append(f"component registry entry #{idx} has invalid component_id")
             continue
-        req = tuple(str(k) for k in entry.get("required_config_keys", []) if str(k).strip())
+        cid = raw_id.strip()
+        impl = entry.get("implemented", True)
+        if type(impl) is not bool:
+            errors.append(f"component registry entry '{cid}' field 'implemented' must be boolean, got {type(impl).__name__}")
+            continue
+        if impl and cid not in APPROVED_LAB_COMPONENTS:
+            errors.append(f"component registry entry '{cid}' is not an approved website component")
+            continue
+        raw_req = entry.get("required_config_keys", [])
+        if not isinstance(raw_req, list) or not all(isinstance(k, str) and k.strip() for k in raw_req):
+            errors.append(f"component registry entry '{cid}' has invalid required_config_keys")
+            continue
+        domain = entry.get("domain", "general")
+        title = entry.get("title", cid)
+        if not isinstance(domain, str) or not isinstance(title, str):
+            errors.append(f"component registry entry '{cid}' domain/title must be strings")
+            continue
         parsed[cid] = ComponentSpec(
             component_id=cid,
-            domain=str(entry.get("domain") or "general"),
-            title=str(entry.get("title") or cid),
-            implemented=bool(entry.get("implemented", True)),
-            required_config_keys=req,
+            domain=domain,
+            title=title,
+            implemented=impl,
+            required_config_keys=tuple(k.strip() for k in raw_req),
             provisional=False,
         )
-    return parsed
+    return parsed, errors
 
 
 def _contract_fingerprint(status: str, payloads: dict[str, str]) -> str:
@@ -541,14 +579,13 @@ def _provisional_contract(
 
 
 def load_contract(repo_path: Path | str | None = None) -> WebsiteContract:
-    """Inspect a local ``prototech-content`` checkout for complete, compatible contract files.
+    """Inspect a local ``prototech-content`` checkout strictly as untrusted data.
 
-    Treats the repository strictly as untrusted data — never executes scripts from it.
     Returns ``verified=True`` ONLY when ALL of the following hold:
     - Non-empty ``AGENTS.md`` and ``CONTENT_PUBLISHING_GUIDE.md`` exist (no symlinks).
-    - All four Draft 2020-12 schemas (``article``, ``course``, ``lab``, ``quiz``) exist and are
-      compatible ``prototech-content`` schema v1 definitions.
-    - At least one usable (``implemented=True``) interactive lab component is declared.
+    - All four Draft 2020-12 schemas match the trusted ``prototech-content`` structural baseline.
+    - Any optional component registry passes strict type checks (boolean ``implemented``, approved IDs).
+    - At least one approved, usable (``implemented=True``) interactive lab component is declared.
     """
     if not repo_path:
         return _provisional_contract(
@@ -635,21 +672,25 @@ def load_contract(repo_path: Path | str | None = None) -> WebsiteContract:
         rel = str(registry_file.relative_to(root))
         try:
             text = registry_file.read_text(encoding="utf-8")
-            parsed_reg = _parse_components_registry(json.loads(text))
+            parsed_reg, reg_errors = _parse_components_registry(json.loads(text))
         except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             invalid.append(f"{rel}: unreadable JSON ({exc})")
-            parsed_reg = {}
-        usable_reg = {k: v for k, v in parsed_reg.items() if v.implemented}
-        if parsed_reg:
-            discovered["lab_component_registry"] = rel
-            components.update(parsed_reg)
-            fp_payload[rel] = text
-            if not usable_reg and not any(c.implemented for c in components.values()):
-                invalid.append(f"{rel}: component registry has no usable (implemented=true) components")
-        elif not components:
-            invalid.append(f"{rel}: component registry is empty")
+            parsed_reg, reg_errors = {}, []
+        for reg_err in reg_errors:
+            invalid.append(f"{rel}: {reg_err}")
+        if not reg_errors:
+            if parsed_reg:
+                discovered["lab_component_registry"] = rel
+                components.update(parsed_reg)
+                fp_payload[rel] = text
+                if not any(c.implemented and c.component_id in APPROVED_LAB_COMPONENTS for c in components.values()):
+                    invalid.append(f"{rel}: component registry has no usable approved (implemented=true) components")
+            elif not components:
+                invalid.append(f"{rel}: component registry is empty")
 
-    usable_components = [cid for cid, spec in components.items() if spec.implemented]
+    usable_components = [
+        cid for cid, spec in components.items() if spec.implemented and cid in APPROVED_LAB_COMPONENTS
+    ]
     if not usable_components:
         if not any("component registry" in msg for msg in invalid):
             missing.append("lab-component-registry")
@@ -686,5 +727,5 @@ def load_contract(repo_path: Path | str | None = None) -> WebsiteContract:
         paths=ContractPaths(),
         supported_components=components,
         schemas=schemas,
-        notes=("Authoritative prototech-content contract verified (docs, 4 Draft 2020-12 schemas, usable components).",),
+        notes=("Authoritative prototech-content contract verified (docs, 4 Draft 2020-12 baseline schemas, approved components).",),
     )

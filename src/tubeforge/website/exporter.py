@@ -31,7 +31,14 @@ from tubeforge.website.courses import (
 from tubeforge.website.labs import build_labs
 from tubeforge.website.models import ChapterRef, ContentBundle, EpisodeSourceBundle, SourceRef
 from tubeforge.website.quizzes import build_quiz
-from tubeforge.website.validator import ValidationReport, sha256_file, validate_bundle
+from tubeforge.website.validator import (
+    ValidationReport,
+    _find_undeclared_lab_files,
+    sha256_bytes,
+    sha256_file,
+    validate_bundle,
+    validate_bundle_dir_with_snapshot,
+)
 
 
 _URL_EXTRACT_RE = re.compile(r"https?://[^\s)>]+")
@@ -353,19 +360,25 @@ def _load_editorial_overrides(bundle_dir: Path) -> dict[str, Any]:
         return {}
 
 
-def _snapshot_repo_course(contract: WebsiteContract, course_id: str, episode_id: str) -> tuple[str | None, dict[str, Any] | None]:
+def _snapshot_repo_course(
+    contract: WebsiteContract,
+    course_id: str,
+    episode_id: str,
+) -> tuple[str, str | None, dict[str, Any] | None]:
     """Read the target repo's current course manifest under lock to record a genuine pre-merge base."""
     if not contract.repo_path:
-        return None, None
+        return "omit", None, None
     repo_course = contract.repo_path / contract.paths.courses_dir / f"{course_id}.json"
-    if repo_course.is_symlink() or not repo_course.is_file():
-        return None, None
+    if repo_course.is_symlink():
+        return "omit", None, None
+    if not repo_course.is_file():
+        return "expect_absent", None, None
     with locked_course_file(repo_course):
         data = json.loads(repo_course.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
-        return None, None
+        return "omit", None, None
     ep = next((e for e in (data.get("episodes") or []) if isinstance(e, dict) and e.get("id") == episode_id), None)
-    return manifest_digest(data), ep
+    return "recorded_base", manifest_digest(data), ep
 
 
 def export_bundle(
@@ -432,7 +445,7 @@ def export_bundle(
     )
 
     # Capture genuine repo pre-merge base under lock BEFORE merging
-    repo_base_sha, repo_base_ep = _snapshot_repo_course(loaded_contract, source.series_id, source.episode_id)
+    repo_base_mode, repo_base_sha, repo_base_ep = _snapshot_repo_course(loaded_contract, source.series_id, source.episode_id)
 
     merged_course, pre_merge_sha, pre_merge_ep = seed_and_merge_course_file(
         shared_course_path,
@@ -469,12 +482,14 @@ def export_bundle(
         source_paths=portable_sources,
     )
 
+    undeclared_labs = _find_undeclared_lab_files(bundle_dir, [lab.lab_id for lab in labs])
     report = validate_bundle(
         bundle,
         loaded_contract,
         require_youtube_id=require_youtube_id,
         existing_export_roots=[export_root],
         current_bundle_dir=bundle_dir,
+        undeclared_lab_files=undeclared_labs,
     )
 
     written: list[str] = []
@@ -518,6 +533,7 @@ def export_bundle(
             "base_course_sha256": manifest_digest(merged_course),
             "pre_merge_course_sha256": pre_merge_sha,
             "pre_merge_episode": pre_merge_ep,
+            "repo_base_mode": repo_base_mode,
             "repo_base_sha256": repo_base_sha,
             "repo_base_episode": repo_base_ep,
             "episode": episode_entry,
@@ -661,6 +677,71 @@ def preview_bundle(bundle_dir: Path) -> dict[str, Any]:
         "quiz_id": data["bundle"]["quiz_id"],
         "files": data["bundle"]["files"],
     }
+
+
+def stage_release_files(
+    bundle_dir: Path,
+    output_dir: Path,
+    *,
+    contract: WebsiteContract | None = None,
+    repo_path: Path | str | None = None,
+    require_youtube_id: bool = False,
+) -> dict[str, Any]:
+    """Copy ONLY validated, declared release files into a fresh isolated output directory.
+
+    Excludes stale undeclared lab JSON files and local ``component-requests/``, and enforces
+    contract fingerprint matching when a verified ``prototech-content`` checkout is supplied.
+    """
+    loaded_contract = contract or load_contract(repo_path)
+    out_path = Path(os.path.abspath(str(output_dir)))
+    if out_path.is_symlink():
+        raise ValueError(f"Release output directory must not be a symlink: {out_path}")
+    if out_path.exists() and any(out_path.iterdir()):
+        raise ValueError(f"Release output directory must be empty: {out_path}")
+
+    report, snapshot = validate_bundle_dir_with_snapshot(
+        bundle_dir,
+        loaded_contract,
+        require_youtube_id=require_youtube_id,
+        verify_hashes=True,
+        verify_contract_match=loaded_contract.verified,
+    )
+    if not report.ok or snapshot is None:
+        summary = "; ".join(f"{e.code}: {e.message}" for e in report.errors[:4])
+        raise ValueError(f"Bundle failed validation for release staging: {summary}")
+
+    meta = snapshot.meta
+    slug = str(meta["slug"])
+    course_id = str(meta["course_id"])
+    pairs: list[tuple[str, str]] = [("article.md", loaded_contract.paths.article_relpath(slug))]
+    for lid in meta.get("lab_ids") or []:
+        pairs.append((f"labs/{lid}.json", f"{loaded_contract.paths.labs_dir.rstrip('/')}/{lid}.json"))
+    quiz_id = meta.get("quiz_id")
+    if quiz_id:
+        pairs.append((f"quizzes/{quiz_id}.json", f"{loaded_contract.paths.quizzes_dir.rstrip('/')}/{quiz_id}.json"))
+    pairs.append((f"courses/{course_id}.json", f"{loaded_contract.paths.courses_dir.rstrip('/')}/{course_id}.json"))
+
+    out_path.mkdir(parents=True, exist_ok=True)
+    staged_files: list[dict[str, str]] = []
+    for bundle_rel, dest_rel in pairs:
+        raw = snapshot.approved_bytes[bundle_rel]
+        dest = out_path / dest_rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(raw)
+        staged_files.append({"bundle_rel": bundle_rel, "dest_rel": dest_rel, "sha256": sha256_bytes(raw)})
+
+    manifest = {
+        "slug": slug,
+        "episode_id": str(meta["episode_id"]),
+        "course_id": course_id,
+        "contract_status": loaded_contract.status,
+        "contract_verified": loaded_contract.verified,
+        "contract_fingerprint": loaded_contract.fingerprint,
+        "staged_files": staged_files,
+        "excluded_undeclared_labs": list(snapshot.undeclared_lab_files),
+    }
+    _write_json(out_path / "release-manifest.json", manifest)
+    return manifest
 
 
 def backfill_candidates(config_root: Path, work_root: Path | None = None) -> list[dict[str, Any]]:

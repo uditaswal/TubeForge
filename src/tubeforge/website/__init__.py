@@ -23,6 +23,7 @@ from tubeforge.website.exporter import (
     export_bundle,
     load_bundle_state,
     preview_bundle,
+    stage_release_files,
 )
 from tubeforge.website.publisher import PublishBlockedError, PublishResult, dry_run_publish, publish_bundle, retry_publish
 from tubeforge.website.validator import ValidationIssue, ValidationReport, validate_bundle, validate_bundle_dir
@@ -47,6 +48,7 @@ __all__ = [
     "preview_bundle",
     "publish_bundle",
     "retry_publish",
+    "stage_release_files",
     "validate_bundle",
     "validate_bundle_dir",
 ]

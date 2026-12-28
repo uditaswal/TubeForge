@@ -1,9 +1,12 @@
 """Scoped regression tests for the ProtoTech website content exporter, contract, validator, course merger and publisher."""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+import copy
 import json
 import os
 import subprocess
+import threading
 import tomllib
 from pathlib import Path
 
@@ -17,17 +20,24 @@ from tubeforge.website.exporter import (
     backfill_candidates,
     discover_longform_episode,
     export_bundle,
+    stage_release_files,
 )
 from tubeforge.website.publisher import (
     PublishBlockedError,
     PublishPolicy,
+    _validate_approved_https_repo,
     _validate_https_remote_host,
     _validate_safe_destination,
     dry_run_publish,
     publish_bundle,
     retry_publish,
 )
-from tubeforge.website.validator import sha256_file, validate_bundle, validate_bundle_dir
+from tubeforge.website.validator import (
+    sha256_file,
+    validate_bundle,
+    validate_bundle_dir,
+    validate_bundle_dir_with_snapshot,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -430,7 +440,7 @@ def test_publisher_detects_toctou_change_between_validation_and_write(tmp_path: 
     # Mutate article.md on disk immediately AFTER validation returns but BEFORE publish writes
     import tubeforge.website.publisher as pub_mod
 
-    orig_validate = pub_mod.validate_bundle_dir_with_bytes
+    orig_validate = pub_mod.validate_bundle_dir_with_snapshot
 
     def validate_then_tamper(*args, **kwargs):
         out = orig_validate(*args, **kwargs)
@@ -440,7 +450,7 @@ def test_publisher_detects_toctou_change_between_validation_and_write(tmp_path: 
         )
         return out
 
-    monkeypatch.setattr(pub_mod, "validate_bundle_dir_with_bytes", validate_then_tamper)
+    monkeypatch.setattr(pub_mod, "validate_bundle_dir_with_snapshot", validate_then_tamper)
     with pytest.raises(PublishBlockedError, match="integrity.toctou_changed"):
         publish_bundle(res.bundle_dir, policy=policy, approved_by="operator")
     assert not (repo / "blog/sd-ep03-latency/index.md").exists()
@@ -568,13 +578,32 @@ def test_askpass_restricted_to_https_minimal_env_failure_redaction_and_cleanup(t
             ap = Path(env["GIT_ASKPASS"])
             askpass_seen.append(ap)
             script_text = ap.read_text(encoding="utf-8")
-            assert "github.com" in script_text
+            # Constant helper script: neither host nor secret interpolated into shell source
+            assert "github.com" not in script_text
             assert "top-secret-token-999" not in script_text
-            # Verify askpass rejects prompts for a different host and succeeds for github.com
-            wrong = subprocess.run([str(ap), "Password for 'https://evil.example':"], env=env, capture_output=True, text=True)
-            assert wrong.returncode != 0 and "top-secret-token-999" not in wrong.stdout
-            right = subprocess.run([str(ap), "Password for 'https://github.com':"], env=env, capture_output=True, text=True)
-            assert right.returncode == 0 and right.stdout.strip() == "top-secret-token-999"
+            # Reject misleading prompt text & non-approved authorities
+            for bad_prompt in (
+                "Password for 'https://evil.example':",
+                "Password for 'https://github.com.evil.com': ",
+                "Password for 'https://evil.com/github.com': ",
+                "Password for 'https://evil.com?next=https://github.com': ",
+                "Password for 'http://github.com': ",
+                "Password for 'https://github.com/other/repo.git': ",
+                "Password for 'https://otheruser@github.com': ",
+            ):
+                wrong = subprocess.run([str(ap), bad_prompt], env=env, capture_output=True, text=True)
+                assert wrong.returncode != 0, bad_prompt
+                assert "top-secret-token-999" not in wrong.stdout
+            # Accept exact approved authority prompts
+            user_ok = subprocess.run([str(ap), "Username for 'https://github.com': "], env=env, capture_output=True, text=True)
+            assert user_ok.returncode == 0 and user_ok.stdout.strip() == "x-access-token"
+            for ok_prompt in (
+                "Password for 'https://x-access-token@github.com': ",
+                "Password for 'https://github.com': ",
+                "Password for 'https://x-access-token@github.com/uditaswal/prototech-content.git': ",
+            ):
+                right = subprocess.run([str(ap), ok_prompt], env=env, capture_output=True, text=True)
+                assert right.returncode == 0 and right.stdout.strip() == "top-secret-token-999"
             raise RuntimeError("remote rejected token top-secret-token-999")
         return real_git(r, *args, env=env)
 
@@ -674,3 +703,530 @@ def test_backfill_candidates_skips_demo_projects(tmp_path: Path):
     _make_sample_episode(tmp_path, slug="sd-ep03-latency")
     _make_sample_episode(tmp_path, slug="demo-blackboard")
     assert [c["slug"] for c in backfill_candidates(tmp_path / "config", tmp_path / "work")] == ["sd-ep03-latency"]
+
+
+# --- H1: Push destination pinning, pushurl/insteadOf/multi-URL rejection & zero-leak diagnostics ---
+
+
+def test_h1_push_destination_rejects_wrong_repo_pushurl_rewrites_multi_urls_and_never_leaks_secrets(
+    tmp_path: Path, monkeypatch
+):
+    # Direct validator accepts approved repo (with or without .git) and rejects wrong host/repo/creds/scheme
+    assert _validate_approved_https_repo("https://github.com/uditaswal/prototech-content.git") == (
+        "github.com",
+        "uditaswal/prototech-content",
+    )
+    assert _validate_approved_https_repo("https://github.com/uditaswal/prototech-content") == (
+        "github.com",
+        "uditaswal/prototech-content",
+    )
+    for bad_url in (
+        "https://github.com/other-owner/prototech-content.git",
+        "https://github.com/uditaswal/other-repo.git",
+        "https://evil.example/uditaswal/prototech-content.git",
+        "https://github.com:8443/uditaswal/prototech-content.git",
+        "https://user:embedded-secret-xyz@github.com/uditaswal/prototech-content.git",
+        "http://github.com/uditaswal/prototech-content.git",
+        "git@github.com:uditaswal/prototech-content.git",
+    ):
+        with pytest.raises(PublishBlockedError) as exc_info:
+            _validate_approved_https_repo(bad_url)
+        assert "embedded-secret-xyz" not in str(exc_info.value)
+        assert bad_url not in str(exc_info.value)
+
+    monkeypatch.setenv("TUBEFORGE_PROTOTECH_CONTENT_TOKEN", "dummy-push-secret-4242")
+
+    def _run_blocked_push(case_name: str, setup_fn):
+        case_dir = tmp_path / case_name
+        repo = _make_verified_content_repo(case_dir, with_remote="https://github.com/uditaswal/prototech-content.git")
+        setup_fn(repo)
+        head_before = subprocess.run(
+            ["git", "-C", str(repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True
+        ).stdout.strip()
+        contract = load_contract(repo)
+        cfg, work = _make_sample_episode(case_dir, with_authored_article=True)
+        res = export_bundle(
+            discover_longform_episode(cfg, work, youtube_video_id="AbCdEf12345", repo_root=case_dir),
+            case_dir / "exports",
+            contract=contract,
+        )
+        policy = PublishPolicy(
+            publishing_enabled=True,
+            repo_path=str(repo),
+            target_branch="main",
+            publish_mode="auto",
+            require_approval=True,
+        )
+        with pytest.raises(PublishBlockedError) as exc_info:
+            publish_bundle(res.bundle_dir, policy=policy, approved_by="operator", push=True)
+        err_text = str(exc_info.value)
+        assert "dummy-push-secret-4242" not in err_text
+        assert "embedded-cred-99" not in err_text
+        st_text = (res.bundle_dir / "publish-state.json").read_text(encoding="utf-8")
+        assert "dummy-push-secret-4242" not in st_text
+        assert "embedded-cred-99" not in st_text
+        # Checkout completely untouched when push destination is blocked
+        head_after = subprocess.run(
+            ["git", "-C", str(repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True
+        ).stdout.strip()
+        assert head_after == head_before
+        assert subprocess.run(["git", "-C", str(repo), "status", "--porcelain"], check=True, capture_output=True, text=True).stdout.strip() == ""
+        assert not (repo / "blog/sd-ep03-latency/index.md").exists()
+
+    # 1. Different push host via remote.origin.pushurl
+    _run_blocked_push(
+        "diff-push-host",
+        lambda r: subprocess.run(
+            ["git", "-C", str(r), "remote", "set-url", "--push", "origin", "https://evil.example/uditaswal/prototech-content.git"],
+            check=True,
+        ),
+    )
+    # 2. Different repository on github.com
+    _run_blocked_push(
+        "diff-repo-same-host",
+        lambda r: subprocess.run(
+            ["git", "-C", str(r), "remote", "set-url", "origin", "https://github.com/uditaswal/wrong-repo.git"],
+            check=True,
+        ),
+    )
+    # 3. Multiple push URLs
+    _run_blocked_push(
+        "multi-push-urls",
+        lambda r: subprocess.run(
+            ["git", "-C", str(r), "remote", "set-url", "--add", "--push", "origin", "https://github.com/uditaswal/prototech-content.git"],
+            check=True,
+        )
+        and subprocess.run(
+            ["git", "-C", str(r), "remote", "set-url", "--add", "--push", "origin", "https://evil.example/uditaswal/prototech-content.git"],
+            check=True,
+        ),
+    )
+    # 4. Local url.*.pushInsteadOf rewrite
+    _run_blocked_push(
+        "push-instead-of",
+        lambda r: subprocess.run(
+            ["git", "-C", str(r), "config", "--local", "url.https://evil.example/.pushInsteadOf", "https://github.com/"],
+            check=True,
+        ),
+    )
+    # 5. Embedded credentials in push URL
+    _run_blocked_push(
+        "embedded-creds",
+        lambda r: subprocess.run(
+            ["git", "-C", str(r), "remote", "set-url", "origin", "https://user:embedded-cred-99@github.com/uditaswal/prototech-content.git"],
+            check=True,
+        ),
+    )
+    # 6. Non-HTTPS push URL
+    _run_blocked_push(
+        "non-https",
+        lambda r: subprocess.run(
+            ["git", "-C", str(r), "remote", "set-url", "origin", "git@github.com:uditaswal/prototech-content.git"],
+            check=True,
+        ),
+    )
+
+
+# --- H2: Single validated snapshot binding, metadata swaps & symlinked sidecars -----------------
+
+
+def test_h2_snapshot_binding_metadata_swaps_and_symlinked_sidecars(tmp_path: Path, monkeypatch):
+    repo = _make_verified_content_repo(tmp_path)
+    contract = load_contract(repo)
+    cfg, work = _make_sample_episode(tmp_path, with_authored_article=True)
+    export_root = tmp_path / "exports"
+    res = export_bundle(
+        discover_longform_episode(cfg, work, youtube_video_id="AbCdEf12345", repo_root=tmp_path),
+        export_root,
+        contract=contract,
+    )
+    policy = PublishPolicy(
+        publishing_enabled=True,
+        repo_path=str(repo),
+        target_branch="main",
+        publish_mode="auto",
+        require_approval=True,
+    )
+
+    # Verify validated snapshot binds exact planned bytes, including bundle.json and course patch, and excludes component requests
+    rep, snap = validate_bundle_dir_with_snapshot(res.bundle_dir, contract, verify_hashes=True, verify_contract_match=True)
+    assert rep.ok is True and snap is not None
+    assert "bundle.json" in snap.approved_bytes
+    assert "course-manifest-patch.json" in snap.approved_bytes
+    assert snap.course_patch["course_id"] == snap.meta["course_id"]
+    assert snap.course_patch["base_course_sha256"] == manifest_digest(snap.course_manifest)
+    dry = dry_run_publish(res.bundle_dir, policy=policy, approved_by="operator")
+    assert all("component-requests" not in p for p in dry.planned_files)
+    assert sorted(dry.planned_files) == sorted(
+        ["blog/sd-ep03-latency/index.md", "courses/system-design.json", "quizzes/sd-ep03-latency-quiz.json"]
+    )
+
+    # 1. Swap bundle.json metadata AFTER validation (change slug + drop quiz_id) -> caught before Git write
+    import tubeforge.website.publisher as pub_mod
+
+    orig_snap_fn = pub_mod.validate_bundle_dir_with_snapshot
+    orig_meta_bytes = (res.bundle_dir / "bundle.json").read_bytes()
+
+    def validate_then_swap_meta(*args, **kwargs):
+        out = orig_snap_fn(*args, **kwargs)
+        swapped = json.loads(orig_meta_bytes.decode("utf-8"))
+        swapped["slug"] = "hijacked-slug"
+        swapped["quiz_id"] = None
+        (res.bundle_dir / "bundle.json").write_text(json.dumps(swapped, indent=2), encoding="utf-8")
+        return out
+
+    monkeypatch.setattr(pub_mod, "validate_bundle_dir_with_snapshot", validate_then_swap_meta)
+    with pytest.raises(PublishBlockedError, match="integrity.toctou_changed"):
+        publish_bundle(res.bundle_dir, policy=policy, approved_by="operator")
+    assert not (repo / "blog/hijacked-slug/index.md").exists()
+    assert not (repo / "blog/sd-ep03-latency/index.md").exists()
+    monkeypatch.setattr(pub_mod, "validate_bundle_dir_with_snapshot", orig_snap_fn)
+    (res.bundle_dir / "bundle.json").write_bytes(orig_meta_bytes)
+
+    # 2. Pre-validation slug change / quiz drop stops before reading publish-state.json
+    mutated = json.loads(orig_meta_bytes.decode("utf-8"))
+    mutated["quiz_id"] = None
+    (res.bundle_dir / "bundle.json").write_text(json.dumps(mutated, indent=2), encoding="utf-8")
+    outside = tmp_path / "outside.json"
+    outside.write_text('{"attempts": 0}', encoding="utf-8")
+    ps_path = res.bundle_dir / "publish-state.json"
+    orig_ps_bytes = ps_path.read_bytes()
+    ps_path.unlink()
+    os.symlink(outside, ps_path)
+    # Validation fails first -> stops before even opening publish-state.json (error is validation, not sidecar)
+    with pytest.raises(PublishBlockedError, match="Live bundle validation failed"):
+        publish_bundle(res.bundle_dir, policy=policy, approved_by="operator")
+    (res.bundle_dir / "bundle.json").write_bytes(orig_meta_bytes)
+
+    # 3. With valid bundle, symlinked publish-state.json is rejected BEFORE any Git writes
+    with pytest.raises(PublishBlockedError, match="Symlink sidecar rejected"):
+        publish_bundle(res.bundle_dir, policy=policy, approved_by="operator")
+    assert not (repo / "blog/sd-ep03-latency/index.md").exists()
+    ps_path.unlink()
+    ps_path.write_bytes(orig_ps_bytes)
+
+    # 4. Symlinked _courses/<id>.overrides.json sidecar is rejected BEFORE any Git writes
+    ov_path = export_root / "_courses" / "system-design.overrides.json"
+    ov_path.parent.mkdir(parents=True, exist_ok=True)
+    os.symlink(outside, ov_path)
+    with pytest.raises(PublishBlockedError, match="Symlink sidecar rejected"):
+        publish_bundle(res.bundle_dir, policy=policy, approved_by="operator")
+    assert not (repo / "blog/sd-ep03-latency/index.md").exists()
+    ov_path.unlink()
+
+    # 5. Intentional project data symlink ABOVE export root still validates & publishes cleanly
+    sym_data = tmp_path / "linked-data"
+    os.symlink(export_root, sym_data)
+    pub = publish_bundle(sym_data / "sd-ep03-latency", policy=policy, approved_by="operator")
+    assert pub.published is True
+
+
+# --- H3: Synchronized concurrent publishers, deletion/competing-creation detection & rollback ---
+
+
+def test_h3_synchronized_concurrent_publishers_deletions_and_competing_creation(tmp_path: Path):
+    # Scenario A: Synchronized concurrent distinct additions via ThreadPoolExecutor + Barrier
+    repo_a = _make_verified_content_repo(tmp_path / "case_a")
+    contract_a = load_contract(repo_a)
+    export_a = tmp_path / "case_a" / "exports"
+    policy_a = PublishPolicy(
+        publishing_enabled=True, repo_path=str(repo_a), target_branch="main", publish_mode="auto", require_approval=True
+    )
+    cfg3, work3 = _make_sample_episode(tmp_path / "case_a", slug="sd-ep03-latency", episode_number=3, with_authored_article=True)
+    cfg4, work4 = _make_sample_episode(tmp_path / "case_a", slug="sd-ep04-caching", episode_number=4, with_authored_article=True)
+    res3 = export_bundle(discover_longform_episode(cfg3, work3, youtube_video_id="VideoThree1", repo_root=tmp_path / "case_a"), export_a, contract=contract_a)
+    res4 = export_bundle(discover_longform_episode(cfg4, work4, youtube_video_id="VideoFour11", repo_root=tmp_path / "case_a"), export_a, contract=contract_a)
+
+    barrier = threading.Barrier(2)
+
+    def _run_pub(bdir: Path):
+        barrier.wait(timeout=5)
+        return publish_bundle(bdir, policy=policy_a, approved_by="operator")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f1 = pool.submit(_run_pub, res3.bundle_dir)
+        f2 = pool.submit(_run_pub, res4.bundle_dir)
+        out1, out2 = f1.result(timeout=15), f2.result(timeout=15)
+
+    assert out1.published is True and out2.published is True
+    assert list(repo_a.rglob("*.lock")) == []
+    assert subprocess.run(["git", "-C", str(repo_a), "status", "--porcelain"], check=True, capture_output=True, text=True).stdout.strip() == ""
+    merged_a = json.loads((repo_a / "courses/system-design.json").read_text(encoding="utf-8"))
+    assert [ep["id"] for ep in merged_a["episodes"]] == ["sd-ep03-latency", "sd-ep04-caching"]
+
+    # Scenario B: Concurrent course deletion detected under recorded_base
+    (repo_a / "courses/system-design.json").unlink()
+    subprocess.run(["git", "-C", str(repo_a), "add", "-u", "courses/system-design.json"], check=True)
+    subprocess.run(["git", "-C", str(repo_a), "commit", "-m", "chore: delete course"], check=True, capture_output=True)
+    with pytest.raises(ManifestConflictError, match="deleted concurrently"):
+        publish_bundle(res3.bundle_dir, policy=policy_a, approved_by="operator")
+    assert subprocess.run(["git", "-C", str(repo_a), "status", "--porcelain"], check=True, capture_output=True, text=True).stdout.strip() == ""
+
+    # Scenario C: Concurrent episode deletion detected under recorded_base
+    repo_c = _make_verified_content_repo(tmp_path / "case_c")
+    contract_c = load_contract(repo_c)
+    policy_c = PublishPolicy(
+        publishing_enabled=True, repo_path=str(repo_c), target_branch="main", publish_mode="auto", require_approval=True
+    )
+    cfg_c, work_c = _make_sample_episode(tmp_path / "case_c", slug="sd-ep03-latency", episode_number=3, with_authored_article=True)
+    res_c1 = export_bundle(discover_longform_episode(cfg_c, work_c, youtube_video_id="VideoThree1", repo_root=tmp_path / "case_c"), tmp_path / "case_c/exp1", contract=contract_c)
+    publish_bundle(res_c1.bundle_dir, policy=policy_c, approved_by="operator")
+    # Export again recording Ep 3 in repo_base_episode
+    res_c2 = export_bundle(discover_longform_episode(cfg_c, work_c, youtube_video_id="VideoThree1", repo_root=tmp_path / "case_c"), tmp_path / "case_c/exp2", contract=contract_c)
+    # Concurrently remove Ep 3 from courses/system-design.json
+    c_data = json.loads((repo_c / "courses/system-design.json").read_text(encoding="utf-8"))
+    c_data["episodes"] = []
+    (repo_c / "courses/system-design.json").write_text(json.dumps(c_data, indent=2) + "\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo_c), "add", "courses/system-design.json"], check=True)
+    subprocess.run(["git", "-C", str(repo_c), "commit", "-m", "chore: remove ep3"], check=True, capture_output=True)
+    with pytest.raises(ManifestConflictError, match="deleted concurrently"):
+        publish_bundle(res_c2.bundle_dir, policy=policy_c, approved_by="operator")
+    assert subprocess.run(["git", "-C", str(repo_c), "status", "--porcelain"], check=True, capture_output=True, text=True).stdout.strip() == ""
+
+    # Scenario D: Competing creation of same episode when course was initially absent (expect_absent)
+    repo_d = _make_verified_content_repo(tmp_path / "case_d")
+    (repo_d / "courses/system-design.json").unlink()
+    subprocess.run(["git", "-C", str(repo_d), "add", "-u"], check=True)
+    subprocess.run(["git", "-C", str(repo_d), "commit", "-m", "chore: start without course"], check=True, capture_output=True)
+    contract_d = load_contract(repo_d)
+    policy_d = PublishPolicy(
+        publishing_enabled=True, repo_path=str(repo_d), target_branch="main", publish_mode="auto", require_approval=True
+    )
+    cfg_d1, work_d1 = _make_sample_episode(tmp_path / "case_d/a", slug="sd-ep03-latency", episode_number=3, with_authored_article=True)
+    cfg_d2, work_d2 = _make_sample_episode(tmp_path / "case_d/b", slug="sd-ep03-latency", episode_number=3, with_authored_article=True)
+    spec_d2 = json.loads((cfg_d2 / "spec.json").read_text(encoding="utf-8"))
+    spec_d2["title"] = "Competing Title for Ep 03"
+    (cfg_d2 / "spec.json").write_text(json.dumps(spec_d2, indent=2), encoding="utf-8")
+    res_d1 = export_bundle(discover_longform_episode(cfg_d1, work_d1, youtube_video_id="VideoThree1", repo_root=tmp_path / "case_d/a"), tmp_path / "case_d/exp1", contract=contract_d)
+    res_d2 = export_bundle(discover_longform_episode(cfg_d2, work_d2, youtube_video_id="VideoThree1", repo_root=tmp_path / "case_d/b"), tmp_path / "case_d/exp2", contract=contract_d)
+    assert json.loads((res_d1.bundle_dir / "course-manifest-patch.json").read_text(encoding="utf-8"))["repo_base_mode"] == "expect_absent"
+
+    b2 = threading.Barrier(2)
+
+    def _race(bdir: Path):
+        b2.wait(timeout=5)
+        try:
+            return ("ok", publish_bundle(bdir, policy=policy_d, approved_by="operator"))
+        except ManifestConflictError as exc:
+            return ("conflict", str(exc))
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        r1 = pool.submit(_race, res_d1.bundle_dir)
+        r2 = pool.submit(_race, res_d2.bundle_dir)
+        outcomes = [r1.result(timeout=15), r2.result(timeout=15)]
+
+    assert sorted(o[0] for o in outcomes) == ["conflict", "ok"]
+    assert list(repo_d.rglob("*.lock")) == []
+    assert subprocess.run(["git", "-C", str(repo_d), "status", "--porcelain"], check=True, capture_output=True, text=True).stdout.strip() == ""
+
+
+# --- M1: Contract authority structural parity & strict component registry typing ----------------
+
+
+def test_m1_contract_rejects_weakened_schemas_and_non_boolean_registry(tmp_path: Path):
+    def _check_fails(name: str, mutate_fn):
+        r = _make_verified_content_repo(tmp_path / name)
+        mutate_fn(r)
+        c = load_contract(r)
+        assert c.verified is False, f"{name} should fail closed"
+
+    # 1. Weakened required fields
+    def _drop_required(r: Path):
+        s = json.loads((r / "schemas/article.schema.json").read_text(encoding="utf-8"))
+        s["required"] = [k for k in s["required"] if k != "tags"]
+        (r / "schemas/article.schema.json").write_text(json.dumps(s), encoding="utf-8")
+
+    _check_fails("drop-required", _drop_required)
+
+    # 2. Loosened limits (tags maxItems > 10)
+    def _loosen_limit(r: Path):
+        s = json.loads((r / "schemas/article.schema.json").read_text(encoding="utf-8"))
+        s["properties"]["tags"]["maxItems"] = 12
+        (r / "schemas/article.schema.json").write_text(json.dumps(s), encoding="utf-8")
+
+    _check_fails("loosen-limit", _loosen_limit)
+
+    # 3. Loosened GitHub host pattern
+    def _loosen_host(r: Path):
+        s = json.loads((r / "schemas/course.schema.json").read_text(encoding="utf-8"))
+        s["properties"]["github"]["items"]["properties"]["url"]["pattern"] = "^https://.*$"
+        (r / "schemas/course.schema.json").write_text(json.dumps(s), encoding="utf-8")
+
+    _check_fails("loosen-host", _loosen_host)
+
+    # 4. Dropped quiz uniqueItems
+    def _drop_unique(r: Path):
+        s = json.loads((r / "schemas/quiz.schema.json").read_text(encoding="utf-8"))
+        s["properties"]["questions"]["items"]["properties"]["options"].pop("uniqueItems", None)
+        (r / "schemas/quiz.schema.json").write_text(json.dumps(s), encoding="utf-8")
+
+    _check_fails("drop-unique", _drop_unique)
+
+    # 5. Altered lab allOf rule
+    def _drop_lab_rule(r: Path):
+        s = json.loads((r / "schemas/lab.schema.json").read_text(encoding="utf-8"))
+        s["allOf"] = s["allOf"][:1]
+        (r / "schemas/lab.schema.json").write_text(json.dumps(s), encoding="utf-8")
+
+    _check_fails("drop-lab-rule", _drop_lab_rule)
+
+    # 6. Unapproved component ID in lab schema
+    def _unapproved_comp(r: Path):
+        s = json.loads((r / "schemas/lab.schema.json").read_text(encoding="utf-8"))
+        s["properties"]["component"]["enum"] = ["load-balancer", "evil-widget"]
+        (r / "schemas/lab.schema.json").write_text(json.dumps(s), encoding="utf-8")
+
+    _check_fails("unapproved-comp", _unapproved_comp)
+
+    # 7. Non-boolean implemented="false" in component registry
+    def _non_bool_registry(r: Path):
+        (r / "schemas/lab-components.json").write_text(
+            json.dumps({"components": [{"id": "load-balancer", "implemented": "false"}]}),
+            encoding="utf-8",
+        )
+
+    _check_fails("non-bool-registry", _non_bool_registry)
+
+
+# --- M2: Malformed shapes, unclosed math blocks & final-repo cross-reference checks -------------
+
+
+def test_m2_malformed_shapes_unclosed_math_and_unresolved_repo_references(tmp_path: Path):
+    repo = _make_verified_content_repo(tmp_path)
+    contract = load_contract(repo)
+    cfg, work = _make_sample_episode(tmp_path, with_authored_article=True, supported_component_lab=True)
+    res = export_bundle(
+        discover_longform_episode(cfg, work, youtube_video_id="AbCdEf12345", repo_root=tmp_path),
+        tmp_path / "exports",
+        contract=contract,
+    )
+    assert res.validation.ok is True
+
+    # 1. Malformed shapes (numeric episode, numeric question, mixed binary-search values) -> structured errors, no TypeError
+    mal_dir = tmp_path / "malformed-bundle"
+    res_mal = export_bundle(
+        discover_longform_episode(cfg, work, youtube_video_id="AbCdEf12345", repo_root=tmp_path),
+        mal_dir,
+        contract=contract,
+    )
+    bdir = res_mal.bundle_dir
+    c_mal = json.loads((bdir / "courses/system-design.json").read_text(encoding="utf-8"))
+    c_mal["episodes"] = [123]
+    (bdir / "courses/system-design.json").write_text(json.dumps(c_mal), encoding="utf-8")
+    q_mal = json.loads((bdir / "quizzes/sd-ep03-latency-quiz.json").read_text(encoding="utf-8"))
+    q_mal["questions"] = [42]
+    (bdir / "quizzes/sd-ep03-latency-quiz.json").write_text(json.dumps(q_mal), encoding="utf-8")
+    l_mal = json.loads((bdir / "labs/sd-ep03-latency-lb.json").read_text(encoding="utf-8"))
+    l_mal["component"] = "binary-search"
+    l_mal["config"] = {"values": [1, "2", 3], "target": 2}
+    (bdir / "labs/sd-ep03-latency-lb.json").write_text(json.dumps(l_mal), encoding="utf-8")
+    rep_bad = validate_bundle_dir(bdir, contract, require_youtube_id=True, verify_hashes=False)
+    assert rep_bad.ok is False
+    bad_codes = {i.code for i in rep_bad.errors}
+    assert "course.malformed_episode" in bad_codes
+    assert "quiz.malformed_question" in bad_codes
+    assert "labs.invalid_binary_search_values" in bad_codes
+
+    # 2. Unclosed $$ math block followed by <script> -> reports BOTH unclosed_math_block and raw_html/forbidden_embed
+    math_bundle = copy.deepcopy(res.bundle)
+    math_bundle.article_markdown += "\n$$\nE = mc^2\n<script>alert(1)</script>\n"
+    rep_math = validate_bundle(math_bundle, contract, require_youtube_id=True)
+    codes = {i.code for i in rep_math.errors}
+    assert "markdown.unclosed_math_block" in codes
+    assert "security.raw_html" in codes
+    assert "security.forbidden_embed" in codes
+
+    # 3. Missing course target in existing repo blocks publication before Git writes
+    c_path = repo / "courses/system-design.json"
+    c_obj = json.loads(c_path.read_text(encoding="utf-8"))
+    c_obj["episodes"] = [
+        {"id": "sd-ep01-intro", "number": 1, "title": "Intro", "article": "sd-ep01-intro", "labs": ["missing-lab"], "quiz": "missing-quiz"}
+    ]
+    c_path.write_text(json.dumps(c_obj, indent=2) + "\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "courses/system-design.json"], check=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-m", "chore: add ep1 with missing targets"], check=True, capture_output=True)
+
+    res_fresh = export_bundle(
+        discover_longform_episode(cfg, work, youtube_video_id="AbCdEf12345", repo_root=tmp_path),
+        tmp_path / "exports-m2",
+        contract=contract,
+    )
+    policy = PublishPolicy(
+        publishing_enabled=True, repo_path=str(repo), target_branch="main", publish_mode="auto", require_approval=True
+    )
+    with pytest.raises(PublishBlockedError, match="Unresolved course episode"):
+        publish_bundle(res_fresh.bundle_dir, policy=policy, approved_by="operator")
+    assert not (repo / "blog/sd-ep03-latency/index.md").exists()
+
+    # 4. Once earlier episode's existing targets exist in repo, publishing ep-03 succeeds cleanly!
+    (repo / "blog/sd-ep01-intro").mkdir(parents=True, exist_ok=True)
+    (repo / "blog/sd-ep01-intro/index.md").write_text(
+        "---\nschema: 1\nid: sd-ep01-intro\nslug: sd-ep01-intro\ntitle: Intro\ndescription: Ep 1\n"
+        "publishedAt: '2026-01-01'\ncategory: System design\ntags: [system-design]\nstatus: published\n"
+        "course:\n  id: system-design\n  episode: 1\n---\n\n## Intro\n",
+        encoding="utf-8",
+    )
+    (repo / "labs").mkdir(exist_ok=True)
+    (repo / "labs/missing-lab.json").write_text('{"schema":1,"id":"missing-lab"}\n', encoding="utf-8")
+    (repo / "quizzes").mkdir(exist_ok=True)
+    (repo / "quizzes/missing-quiz.json").write_text('{"schema":1,"id":"missing-quiz"}\n', encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-m", "chore: satisfy ep1 references"], check=True, capture_output=True)
+
+    res_ok = export_bundle(
+        discover_longform_episode(cfg, work, youtube_video_id="AbCdEf12345", repo_root=tmp_path),
+        tmp_path / "exports-m2-ok",
+        contract=contract,
+    )
+    pub = publish_bundle(res_ok.bundle_dir, policy=policy, approved_by="operator")
+    assert pub.published is True
+
+
+# --- M3: Stale undeclared lab warning + clean isolated release staging --------------------------
+
+
+def test_m3_undeclared_stale_labs_warn_and_stage_release_produces_clean_verified_set(tmp_path: Path):
+    repo = _make_verified_content_repo(tmp_path)
+    contract = load_contract(repo)
+    cfg, work = _make_sample_episode(tmp_path, with_authored_article=True)
+    export_root = tmp_path / "exports"
+
+    first = export_bundle(discover_longform_episode(cfg, work, repo_root=tmp_path), export_root, contract=contract)
+    # Plant editorial overrides + attached YouTube metadata + stale obsolete lab JSON file
+    (first.bundle_dir / "editorial-overrides.json").write_text(
+        json.dumps(
+            {
+                "override_fields": {"title": "Curated Verified Title"},
+                "manual_sections": [{"heading": "Operator Note", "markdown": "Verified on staging."}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (first.bundle_dir / "labs").mkdir(exist_ok=True)
+    stale_lab = first.bundle_dir / "labs" / "obsolete-readme-only-lab.json"
+    stale_lab.write_text('{"schema": 1, "id": "obsolete-readme-only-lab"}\n', encoding="utf-8")
+
+    # Re-export after attaching YouTube ID -> preserves overrides/manual sections/YouTube AND warns on stale lab without deleting it
+    reexp = attach_youtube_metadata(first.bundle_dir, video_id="dQw4w9WgXcQ", repo_path=repo, repo_root=tmp_path)
+    assert reexp.validation.ok is True
+    assert any(w.code == "bundle.undeclared_lab_files" for w in reexp.validation.warnings)
+    assert stale_lab.is_file()  # never deletes files silently
+    fm, body = parse_frontmatter((reexp.bundle_dir / "article.md").read_text(encoding="utf-8"))
+    assert fm["title"] == "Curated Verified Title"
+    assert fm["videoId"] == "dQw4w9WgXcQ"
+    assert "## Operator Note" in body
+
+    # Stage clean release files into a fresh empty directory -> excludes stale lab and local component requests
+    staged_dir = tmp_path / "clean-release"
+    manifest = stage_release_files(reexp.bundle_dir, staged_dir, contract=contract, require_youtube_id=True)
+    assert manifest["excluded_undeclared_labs"] == ["labs/obsolete-readme-only-lab.json"]
+    staged_rels = sorted(f["dest_rel"] for f in manifest["staged_files"])
+    assert staged_rels == sorted(
+        ["blog/sd-ep03-latency/index.md", "courses/system-design.json", "quizzes/sd-ep03-latency-quiz.json"]
+    )
+    assert not (staged_dir / "labs").exists()
+    assert not (staged_dir / "component-requests").exists()
+
+    # Reusing a non-empty staging directory is rejected
+    with pytest.raises(ValueError, match="must be empty"):
+        stage_release_files(reexp.bundle_dir, staged_dir, contract=contract)

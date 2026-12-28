@@ -220,7 +220,8 @@ def main() -> int:
             from tubeforge.website import discover_longform_episode, export_bundle
 
             shared_cfg = runtime_settings.shared()
-            export_root = ROOT / str(shared_cfg.value("website.export_dir", "data/website-content"))
+            export_dir_cfg = Path(str(shared_cfg.value("website.export_dir", "data/website-content")))
+            export_root = export_dir_cfg if export_dir_cfg.is_absolute() else ROOT / export_dir_cfg
             repo_path = str(shared_cfg.value("website.repo_path", "") or "").strip() or None
             base_url = str(shared_cfg.value("website.base_url", "https://prototech.co.in"))
             source = discover_longform_episode(a.folder, work, base_url=base_url, repo_root=ROOT)

@@ -24,6 +24,7 @@ from tubeforge.website.exporter import (  # noqa: E402
     discover_longform_episode,
     export_bundle,
     preview_bundle,
+    stage_release_files,
 )
 from tubeforge.website.publisher import (  # noqa: E402
     PublishBlockedError,
@@ -107,6 +108,11 @@ def build_parser() -> argparse.ArgumentParser:
     bf.add_argument("--config-root", type=Path, default=ROOT / "config" / "longform-tech")
     bf.add_argument("--work-root", type=Path, default=ROOT / "data" / "longform-tech")
     bf.add_argument("--slugs", nargs="*", default=None, help="Explicitly export only these episode folder names/slugs")
+
+    stg = sub.add_parser("stage-release", help="Copy only validated, declared release files into a fresh empty directory")
+    stg.add_argument("bundle", help="Bundle slug or directory path")
+    stg.add_argument("--out", type=Path, required=True, help="Empty output directory for clean manual release files")
+    stg.add_argument("--require-youtube-id", action="store_true")
 
     sub.add_parser("contract", help="Inspect prototech-content contract discovery and verification status")
     return parser
@@ -220,6 +226,21 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(json.dumps({"bundle_dir": str(res.bundle_dir), "validation": res.validation.to_dict(), "publish_state": res.publish_state}, indent=2))
         return 0 if res.validation.ok else 1
+
+    if args.command == "stage-release":
+        bundle_dir = _resolve_bundle_dir(args.bundle, export_dir)
+        try:
+            manifest = stage_release_files(
+                bundle_dir,
+                args.out,
+                repo_path=repo_path,
+                require_youtube_id=args.require_youtube_id,
+            )
+            print(json.dumps(manifest, indent=2))
+            return 0
+        except ValueError as exc:
+            print(json.dumps({"blocked": True, "reason": str(exc)}, indent=2))
+            return 2
 
     if args.command == "backfill":
         candidates = backfill_candidates(args.config_root, args.work_root)

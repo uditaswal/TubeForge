@@ -81,12 +81,27 @@ def test_make_py_keeps_website_stage_opt_in_and_fails_on_invalid_website_bundle(
     assert "website" not in make_mod.ALL
     assert "describe" in make_mod.ALL
 
+    # Strictly isolate DB telemetry (in-memory) and website.export_dir (under tmp_path)
+    monkeypatch.setenv("TUBEFORGE_DATABASE_URL", "sqlite:///:memory:")
+    isolated_export_dir = tmp_path / "website-out"
+    store = runtime_settings.RuntimeSettings(tmp_path / "rt.json")
+    cfg_settings = Settings(
+        app=AppConfig(name="TubeForge test", environment="test"),
+        database=DatabaseConfig(url="sqlite:///:memory:"),
+    )
+    store.update("website.export_dir", str(isolated_export_dir), "operator", cfg_settings)
+    monkeypatch.setattr(runtime_settings, "_shared", store)
+
     # Verify opt-in --stages website propagates validation failure with nonzero exit code
-    cfg = tmp_path / "bad-ep"
+    slug = "isolated-bad-ep-m4"
+    shared_default_dir = make_mod.ROOT / "data" / "website-content"
+    before_shared = sorted(p.name for p in shared_default_dir.iterdir()) if shared_default_dir.is_dir() else []
+
+    cfg = tmp_path / slug
     cfg.mkdir()
     work = tmp_path / "bad-work"
     (cfg / "spec.json").write_text(
-        json.dumps({"slug": "bad-ep", "title": "Bad", "script": "script.lf", "youtube": {"summary": "Thin"}}),
+        json.dumps({"slug": slug, "title": "Bad", "script": "script.lf", "youtube": {"summary": "Thin"}}),
         encoding="utf-8",
     )
     (cfg / "script.lf").write_text('## c00 | Intro\n@title {"h":"Hi"}\nShort line.\n', encoding="utf-8")
@@ -94,12 +109,14 @@ def test_make_py_keeps_website_stage_opt_in_and_fails_on_invalid_website_bundle(
     (cfg / "article.md").write_text("## Too short\nOnly ten words here.\n", encoding="utf-8")
 
     monkeypatch.setattr(make_mod, "requires_proofs", lambda _folder: False)
-    store = runtime_settings.RuntimeSettings(tmp_path / "rt.json")
-    monkeypatch.setattr(runtime_settings, "_shared", store)
     monkeypatch.setattr("sys.argv", ["make.py", str(cfg), str(work), "--stages", "website"])
     rc = make_mod.main()
     assert rc == 1
     assert (work / "gate-website.txt").is_file()
+    assert (isolated_export_dir / slug / "bundle.json").is_file()
+    assert not (shared_default_dir / slug).exists()
+    after_shared = sorted(p.name for p in shared_default_dir.iterdir()) if shared_default_dir.is_dir() else []
+    assert after_shared == before_shared
 
 
 def test_generations_details_exposes_companion_article_and_bundle_and_ui_json_download(tmp_path: Path):
