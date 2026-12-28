@@ -41,11 +41,11 @@ def _normalize_tags(tags: list[str]) -> list[str]:
     seen: set[str] = set()
     out: list[str] = []
     for tag in tags:
-        clean = str(tag).strip()
+        clean = str(tag).strip()[:200]
         if clean and clean.lower() not in seen:
             seen.add(clean.lower())
             out.append(clean)
-    return out[:12] or ["engineering"]
+    return out[:10] or ["engineering"]
 
 
 def build_article_frontmatter(

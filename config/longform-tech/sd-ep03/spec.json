@@ -67,7 +67,7 @@
   "episode_number": 3,
   "category": "System design",
   "article_label": "Companion article",
-  "article_url": "https://prototech.co.in/articles/sd-ep03-latency",
+  "article_url": "https://prototech.co.in/blog/sd-ep03-latency/",
   "github_repo_url": "https://github.com/uditaswal/pulsepay-sysdesign",
   "github_code_path": "ep-03",
   "github_label": "Companion GitHub folder (Ep 03 — Python labs forthcoming)",

@@ -24,6 +24,7 @@ dependencies = [
   "uvicorn>=0.32,<1",
   "yt-dlp>=2026.10.21,<2027",
   "tiktoken>=0.12,<1",  # LF2 local text/schema measurement, not subscription accounting
+  "jsonschema>=4.23,<5",  # ProtoTech website Draft 2020-12 content contract validation
 ]
 
 [project.scripts]

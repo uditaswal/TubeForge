@@ -88,12 +88,14 @@ def build_parser() -> argparse.ArgumentParser:
     pub.add_argument("bundle", help="Bundle slug or directory path")
     pub.add_argument("--approved-by", default=None)
     pub.add_argument("--allow-draft", action="store_true")
+    pub.add_argument("--expected-course-sha256", default=None, help="Optional expected SHA-256 of target repo course manifest")
     pub.add_argument("--push", action="store_true", help="Push to remote origin (disabled by default)")
 
     ret = sub.add_parser("retry", help="Retry a previously failed website publish without regenerating the video")
     ret.add_argument("bundle", help="Bundle slug or directory path")
     ret.add_argument("--approved-by", default=None)
     ret.add_argument("--allow-draft", action="store_true")
+    ret.add_argument("--expected-course-sha256", default=None, help="Optional expected SHA-256 of target repo course manifest")
     ret.add_argument("--push", action="store_true")
 
     yt = sub.add_parser("attach-youtube", help="Attach a real YouTube video ID to an exported bundle and re-validate")
@@ -190,6 +192,7 @@ def main(argv: list[str] | None = None) -> int:
                     approved_by=args.approved_by,
                     allow_draft=args.allow_draft,
                     push=args.push,
+                    expected_course_sha256=args.expected_course_sha256,
                 )
             else:
                 out = retry_publish(
@@ -198,6 +201,7 @@ def main(argv: list[str] | None = None) -> int:
                     approved_by=args.approved_by,
                     allow_draft=args.allow_draft,
                     push=args.push,
+                    expected_course_sha256=args.expected_course_sha256,
                 )
             print(json.dumps(out.to_dict(), indent=2))
             return 0

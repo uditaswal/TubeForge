@@ -83,11 +83,11 @@ class EpisodeSourceBundle:
         override = str(self.spec.get("website", {}).get("article_url") or "").strip()
         if override:
             return override
-        return f"{self.base_url.rstrip('/')}/articles/{self.slug}"
+        return f"{self.base_url.rstrip('/')}/blog/{self.slug}/"
 
     @property
     def course_url(self) -> str:
-        return f"{self.base_url.rstrip('/')}/learn/{self.series_id}"
+        return f"{self.base_url.rstrip('/')}/learn/{self.series_id}/"
 
 
 @dataclass(frozen=True)

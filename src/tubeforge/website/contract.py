@@ -2,10 +2,9 @@
 
 Validates that a configured ``prototech-content`` checkout supplies real, non-empty authoritative
 documentation (``AGENTS.md``, ``CONTENT_PUBLISHING_GUIDE.md``), all four JSON Schema Draft 2020-12
-files (``article``, ``course``, ``lab``, ``quiz``), and at least one declared interactive lab
-component (either in ``schemas/lab.schema.json`` ``properties.component.enum`` or in a non-empty
-component registry JSON). Missing, empty, or structurally invalid contract files keep
-``verified=False`` so remote publishing stays hard-blocked.
+files (``article``, ``course``, ``lab``, ``quiz``) with exact dialect and structural compatibility,
+and at least one usable interactive lab component. Missing, empty, wrong-dialect, or structurally
+incompatible contract files keep ``verified=False`` so remote publishing stays hard-blocked.
 """
 from __future__ import annotations
 
@@ -17,29 +16,33 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
+DRAFT_2020_12_URI = "https://json-schema.org/draft/2020-12/schema"
 
-# Provisional built-in schemas mirroring prototech-content v1 so offline local bundles are
-# schema-compatible while contract.verified stays strictly False until a real checkout is verified.
+# Exact mirror of prototech-content (3d08458) Draft 2020-12 schemas so offline provisional exports
+# match the real contract while contract.verified stays strictly False until a real checkout is verified.
 PROVISIONAL_SCHEMAS: dict[str, dict[str, Any]] = {
     "article": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
             "schema": {"const": 1},
-            "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
-            "slug": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
-            "title": {"type": "string", "minLength": 1},
-            "description": {"type": "string", "minLength": 1},
+            "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 200},
+            "slug": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 200},
+            "title": {"type": "string", "minLength": 1, "maxLength": 200},
+            "description": {"type": "string", "minLength": 1, "maxLength": 500},
             "status": {"enum": ["draft", "published"]},
-            "publishAt": {"type": "string", "format": "date-time"},
-            "updatedAt": {"type": "string", "format": "date-time"},
-            "category": {"type": "string", "minLength": 1},
-            "tags": {"type": "array", "items": {"type": "string", "minLength": 1}},
-            "videoId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{11}$"},
+            "publishAt": {"type": "string", "format": "date-time", "maxLength": 200},
+            "updatedAt": {"type": "string", "format": "date-time", "maxLength": 200},
+            "category": {"type": "string", "minLength": 1, "maxLength": 200},
+            "tags": {
+                "type": "array",
+                "items": {"type": "string", "minLength": 1, "maxLength": 200},
+                "maxItems": 10,
+            },
+            "videoId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{11}$", "maxLength": 200},
             "course": {
                 "type": "object",
                 "properties": {
-                    "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+                    "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 200},
                     "episode": {"type": "integer", "minimum": 1},
                 },
                 "required": ["id", "episode"],
@@ -50,92 +53,137 @@ PROVISIONAL_SCHEMAS: dict[str, dict[str, Any]] = {
                 "items": {
                     "type": "object",
                     "properties": {
-                        "label": {"type": "string", "minLength": 1},
-                        "url": {"type": "string", "format": "uri", "pattern": "^https://"},
+                        "label": {"type": "string", "minLength": 1, "maxLength": 200},
+                        "url": {
+                            "type": "string",
+                            "format": "uri",
+                            "pattern": "^https://(github\\.com|gist\\.github\\.com)/[^\\\\@\\s]*$",
+                            "maxLength": 500,
+                        },
                     },
                     "required": ["label", "url"],
                     "additionalProperties": False,
                 },
+                "maxItems": 10,
             },
-            "related": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"}},
-            "cover": {"type": "string", "minLength": 1},
+            "related": {
+                "type": "array",
+                "items": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 200},
+                "maxItems": 10,
+            },
+            "cover": {"type": "string", "minLength": 1, "maxLength": 200},
         },
         "required": ["schema", "id", "slug", "title", "description", "status", "publishAt", "category", "tags"],
         "additionalProperties": False,
+        "$schema": DRAFT_2020_12_URI,
     },
     "course": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
             "schema": {"const": 1},
-            "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
-            "slug": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
-            "title": {"type": "string", "minLength": 1},
-            "description": {"type": "string", "minLength": 1},
+            "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 200},
+            "slug": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 200},
+            "title": {"type": "string", "minLength": 1, "maxLength": 200},
+            "description": {"type": "string", "minLength": 1, "maxLength": 500},
             "status": {"enum": ["draft", "published"]},
-            "playlistId": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
-            "thumbnail": {"type": "string", "minLength": 1},
-            "prerequisites": {"type": "array", "items": {"type": "string", "minLength": 1}},
-            "difficulty": {"type": "string", "minLength": 1},
-            "outcomes": {"type": "array", "items": {"type": "string", "minLength": 1}},
+            "playlistId": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$", "maxLength": 200},
+            "thumbnail": {"type": "string", "minLength": 1, "maxLength": 200},
+            "prerequisites": {
+                "type": "array",
+                "items": {"type": "string", "minLength": 1, "maxLength": 200},
+                "maxItems": 20,
+            },
+            "difficulty": {"type": "string", "minLength": 1, "maxLength": 200},
+            "outcomes": {
+                "type": "array",
+                "items": {"type": "string", "minLength": 1, "maxLength": 200},
+                "maxItems": 20,
+            },
             "github": {
                 "type": "array",
                 "items": {
                     "type": "object",
                     "properties": {
-                        "label": {"type": "string", "minLength": 1},
-                        "url": {"type": "string", "format": "uri", "pattern": "^https://"},
+                        "label": {"type": "string", "minLength": 1, "maxLength": 200},
+                        "url": {
+                            "type": "string",
+                            "format": "uri",
+                            "pattern": "^https://(github\\.com|gist\\.github\\.com)/[^\\\\@\\s]*$",
+                            "maxLength": 500,
+                        },
                     },
                     "required": ["label", "url"],
                     "additionalProperties": False,
                 },
+                "maxItems": 10,
             },
             "episodes": {
                 "type": "array",
                 "items": {
                     "type": "object",
                     "properties": {
-                        "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+                        "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 200},
                         "number": {"type": "integer", "minimum": 1},
-                        "title": {"type": "string", "minLength": 1},
-                        "videoId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{11}$"},
-                        "article": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+                        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+                        "videoId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{11}$", "maxLength": 200},
+                        "article": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 200},
                         "github": {
                             "type": "array",
                             "items": {
                                 "type": "object",
                                 "properties": {
-                                    "label": {"type": "string", "minLength": 1},
-                                    "url": {"type": "string", "format": "uri", "pattern": "^https://"},
+                                    "label": {"type": "string", "minLength": 1, "maxLength": 200},
+                                    "url": {
+                                        "type": "string",
+                                        "format": "uri",
+                                        "pattern": "^https://(github\\.com|gist\\.github\\.com)/[^\\\\@\\s]*$",
+                                        "maxLength": 500,
+                                    },
                                 },
                                 "required": ["label", "url"],
                                 "additionalProperties": False,
                             },
+                            "maxItems": 10,
                         },
-                        "labs": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"}},
-                        "quiz": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
-                        "exercise": {"type": "string", "minLength": 1},
+                        "labs": {
+                            "type": "array",
+                            "items": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 200},
+                            "maxItems": 5,
+                        },
+                        "quiz": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 200},
+                        "exercise": {"type": "string", "minLength": 1, "maxLength": 2000},
                     },
                     "required": ["id", "number", "title"],
                     "additionalProperties": False,
                 },
+                "maxItems": 100,
             },
         },
         "required": ["schema", "id", "slug", "title", "description", "status", "prerequisites", "difficulty", "outcomes", "episodes"],
         "additionalProperties": False,
+        "$schema": DRAFT_2020_12_URI,
     },
     "lab": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
             "schema": {"const": 1},
-            "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
-            "title": {"type": "string", "minLength": 1},
-            "description": {"type": "string", "minLength": 1},
+            "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 200},
+            "title": {"type": "string", "minLength": 1, "maxLength": 200},
+            "description": {"type": "string", "minLength": 1, "maxLength": 500},
             "component": {"enum": ["load-balancer", "sorting-visualizer", "binary-search"]},
             "config": {"type": "object"},
-            "source": {"type": "string", "format": "uri", "pattern": "^https://"},
-            "externalUrl": {"type": "string", "format": "uri", "pattern": "^https://"},
+            "source": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://(github\\.com|gist\\.github\\.com)/[^\\\\@\\s]*$",
+                "maxLength": 500,
+            },
+            "externalUrl": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://[^\\\\@\\s/]+(/[^\\\\\\s]*)?$",
+                "maxLength": 500,
+            },
         },
         "required": ["schema", "id", "title", "description"],
         "additionalProperties": False,
@@ -143,37 +191,127 @@ PROVISIONAL_SCHEMAS: dict[str, dict[str, Any]] = {
             {"required": ["component", "config"], "not": {"required": ["externalUrl"]}},
             {"required": ["externalUrl"], "not": {"anyOf": [{"required": ["component"]}, {"required": ["config"]}]}},
         ],
+        "allOf": [
+            {
+                "if": {"properties": {"component": {"const": "load-balancer"}}, "required": ["component"]},
+                "then": {
+                    "properties": {
+                        "config": {
+                            "type": "object",
+                            "properties": {
+                                "algorithm": {"enum": ["round-robin", "least-connections", "random", "weighted-round-robin", "ip-hash"]},
+                                "servers": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "name": {"type": "string", "minLength": 1, "maxLength": 200},
+                                            "weight": {"type": "integer", "minimum": 1, "maximum": 10},
+                                            "latencyMs": {"type": "integer", "minimum": 1, "maximum": 10000},
+                                        },
+                                        "required": ["name", "weight", "latencyMs"],
+                                        "additionalProperties": False,
+                                    },
+                                    "minItems": 1,
+                                    "maxItems": 10,
+                                },
+                                "requestsPerSecond": {"type": "integer", "minimum": 1, "maximum": 50},
+                            },
+                            "required": ["algorithm", "servers", "requestsPerSecond"],
+                            "additionalProperties": False,
+                        }
+                    }
+                },
+            },
+            {
+                "if": {"properties": {"component": {"const": "sorting-visualizer"}}, "required": ["component"]},
+                "then": {
+                    "properties": {
+                        "config": {
+                            "type": "object",
+                            "properties": {
+                                "algorithm": {"enum": ["bubble", "insertion", "selection", "merge", "quick"]},
+                                "values": {
+                                    "type": "array",
+                                    "items": {"type": "integer", "minimum": 1, "maximum": 999},
+                                    "minItems": 2,
+                                    "maxItems": 40,
+                                },
+                            },
+                            "required": ["algorithm", "values"],
+                            "additionalProperties": False,
+                        }
+                    }
+                },
+            },
+            {
+                "if": {"properties": {"component": {"const": "binary-search"}}, "required": ["component"]},
+                "then": {
+                    "properties": {
+                        "config": {
+                            "type": "object",
+                            "properties": {
+                                "values": {
+                                    "type": "array",
+                                    "items": {"type": "integer", "minimum": -1000000, "maximum": 1000000},
+                                    "minItems": 2,
+                                    "maxItems": 64,
+                                },
+                                "target": {"type": "integer"},
+                            },
+                            "required": ["values", "target"],
+                            "additionalProperties": False,
+                        }
+                    }
+                },
+            },
+        ],
+        "$schema": DRAFT_2020_12_URI,
     },
     "quiz": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
             "schema": {"const": 1},
-            "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
-            "title": {"type": "string", "minLength": 1},
+            "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 200},
+            "title": {"type": "string", "minLength": 1, "maxLength": 200},
             "questions": {
                 "type": "array",
                 "minItems": 1,
                 "items": {
                     "type": "object",
                     "properties": {
-                        "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
-                        "prompt": {"type": "string", "minLength": 1},
-                        "options": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 2},
+                        "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 200},
+                        "prompt": {"type": "string", "minLength": 1, "maxLength": 1000},
+                        "options": {
+                            "type": "array",
+                            "items": {"type": "string", "minLength": 1, "maxLength": 200},
+                            "minItems": 2,
+                            "maxItems": 8,
+                            "uniqueItems": True,
+                        },
                         "answer": {"type": "integer", "minimum": 0},
-                        "explanation": {"type": "string", "minLength": 1},
+                        "explanation": {"type": "string", "minLength": 1, "maxLength": 2000},
                     },
                     "required": ["id", "prompt", "options", "answer", "explanation"],
                     "additionalProperties": False,
                 },
+                "maxItems": 30,
             },
         },
         "required": ["schema", "id", "title", "questions"],
         "additionalProperties": False,
+        "$schema": DRAFT_2020_12_URI,
     },
 }
 
 REQUIRED_SCHEMA_KINDS: tuple[str, ...] = ("article", "course", "lab", "quiz")
+
+_REQUIRED_SCHEMA_PROPS: dict[str, set[str]] = {
+    "article": {"schema", "id", "slug", "title", "description", "status", "publishAt", "category", "tags"},
+    "course": {"schema", "id", "slug", "title", "description", "status", "prerequisites", "difficulty", "outcomes", "episodes"},
+    "lab": {"schema", "id", "title", "description", "component", "config", "externalUrl"},
+    "quiz": {"schema", "id", "title", "questions"},
+}
 
 
 @dataclass(frozen=True)
@@ -262,30 +400,52 @@ class WebsiteContract:
 
 
 def _find_first(root: Path, candidates: tuple[str, ...]) -> Path | None:
+    root_resolved = root.resolve()
     for rel in candidates:
-        path = root / rel
-        if path.is_file() and not path.is_symlink():
-            return path
+        cursor = root_resolved
+        symlinked = False
+        for part in Path(rel).parts:
+            cursor = cursor / part
+            if cursor.is_symlink():
+                symlinked = True
+                break
+        if symlinked:
+            continue
+        if cursor.is_file() and cursor.resolve().is_relative_to(root_resolved):
+            return cursor
     return None
 
 
 def _is_nonempty_text(path: Path, min_chars: int = 20) -> bool:
     try:
         return len(path.read_text(encoding="utf-8").strip()) >= min_chars
-    except OSError:
+    except (OSError, UnicodeDecodeError):
         return False
 
 
 def _validate_schema_object(kind: str, raw: Any) -> str | None:
-    """Ensure a loaded schema is a real, non-empty Draft 2020-12 object schema."""
+    """Validate Draft 2020-12 dialect, object structure, and required prototech-content fields."""
     if not isinstance(raw, dict):
         return f"schema_{kind}: JSON root must be an object"
+    if raw.get("$schema") != DRAFT_2020_12_URI:
+        return f"schema_{kind}: unsupported $schema dialect {raw.get('$schema')!r} (expected {DRAFT_2020_12_URI})"
+    if raw.get("type") != "object":
+        return f"schema_{kind}: root type must be 'object'"
+    if raw.get("additionalProperties") is not False:
+        return f"schema_{kind}: schema must enforce additionalProperties=false"
     props = raw.get("properties")
     req = raw.get("required")
     if not isinstance(props, dict) or not props:
         return f"schema_{kind}: schema must declare non-empty 'properties'"
     if not isinstance(req, list) or not req:
         return f"schema_{kind}: schema must declare non-empty 'required'"
+    missing_props = sorted(_REQUIRED_SCHEMA_PROPS[kind] - set(props.keys()))
+    if missing_props:
+        return f"schema_{kind}: incompatible schema missing required properties: {', '.join(missing_props)}"
+    if (props.get("schema") or {}).get("const") != 1:
+        return f"schema_{kind}: incompatible schema version (expected properties.schema.const == 1)"
+    if kind == "lab" and not isinstance(raw.get("oneOf"), list):
+        return "schema_lab: incompatible lab schema missing component/externalUrl oneOf constraint"
     try:
         Draft202012Validator.check_schema(raw)
     except Exception as exc:
@@ -294,7 +454,6 @@ def _validate_schema_object(kind: str, raw: Any) -> str | None:
 
 
 def _extract_components_from_lab_schema(lab_schema: dict[str, Any]) -> dict[str, ComponentSpec]:
-    """Read supported components and required config keys from ``schemas/lab.schema.json``."""
     parsed: dict[str, ComponentSpec] = {}
     comp_prop = (lab_schema.get("properties") or {}).get("component") or {}
     enum_vals = comp_prop.get("enum") if isinstance(comp_prop, dict) else None
@@ -306,7 +465,7 @@ def _extract_components_from_lab_schema(lab_schema: dict[str, Any]) -> dict[str,
         if not isinstance(rule, dict):
             continue
         cond_comp = (((rule.get("if") or {}).get("properties") or {}).get("component") or {}).get("const")
-        then_cfg = (((rule.get("then") or {}).get("properties") or {}).get("config") or {})
+        then_cfg = ((rule.get("then") or {}).get("properties") or {}).get("config") or {}
         if isinstance(cond_comp, str) and isinstance(then_cfg, dict):
             req = tuple(str(k) for k in then_cfg.get("required") or [] if str(k).strip())
             req_by_comp[cond_comp] = req
@@ -382,34 +541,41 @@ def _provisional_contract(
 
 
 def load_contract(repo_path: Path | str | None = None) -> WebsiteContract:
-    """Inspect a local ``prototech-content`` checkout for complete, valid contract files.
+    """Inspect a local ``prototech-content`` checkout for complete, compatible contract files.
 
+    Treats the repository strictly as untrusted data — never executes scripts from it.
     Returns ``verified=True`` ONLY when ALL of the following hold:
-    - Non-empty ``AGENTS.md`` and ``CONTENT_PUBLISHING_GUIDE.md`` exist.
-    - All four schemas (``article``, ``course``, ``lab``, ``quiz``) exist and are valid, non-empty
-      Draft 2020-12 JSON Schema objects with ``properties`` and ``required``.
-    - At least one interactive lab component is declared in ``schemas/lab.schema.json``
-      (``properties.component.enum``) or in a non-empty component registry JSON.
+    - Non-empty ``AGENTS.md`` and ``CONTENT_PUBLISHING_GUIDE.md`` exist (no symlinks).
+    - All four Draft 2020-12 schemas (``article``, ``course``, ``lab``, ``quiz``) exist and are
+      compatible ``prototech-content`` schema v1 definitions.
+    - At least one usable (``implemented=True``) interactive lab component is declared.
     """
     if not repo_path:
         return _provisional_contract(
             repo_path=None,
-            missing=("AGENTS.md", "CONTENT_PUBLISHING_GUIDE.md", "schemas/article.schema.json",
-                     "schemas/course.schema.json", "schemas/lab.schema.json", "schemas/quiz.schema.json",
-                     "lab-component-registry"),
+            missing=(
+                "AGENTS.md",
+                "CONTENT_PUBLISHING_GUIDE.md",
+                "schemas/article.schema.json",
+                "schemas/course.schema.json",
+                "schemas/lab.schema.json",
+                "schemas/quiz.schema.json",
+                "lab-component-registry",
+            ),
             notes=(
                 "prototech-content repository path is not configured; using provisional local contract.",
                 "Remote publishing is disabled until a local prototech-content checkout is verified.",
             ),
         )
 
-    root = Path(repo_path).expanduser().resolve()
-    if not root.is_dir():
+    raw_root = Path(repo_path).expanduser()
+    if raw_root.is_symlink() or not raw_root.is_dir():
         return _provisional_contract(
-            repo_path=root,
+            repo_path=raw_root,
             missing=("repo_directory", "AGENTS.md", "CONTENT_PUBLISHING_GUIDE.md"),
-            notes=(f"Configured prototech-content path does not exist yet: {root}",),
+            notes=(f"Configured prototech-content path is missing or a symlink: {raw_root}",),
         )
+    root = raw_root.resolve()
 
     discovered: dict[str, str] = {}
     missing: list[str] = []
@@ -446,7 +612,7 @@ def load_contract(repo_path: Path | str | None = None) -> WebsiteContract:
         try:
             text = found.read_text(encoding="utf-8")
             raw = json.loads(text)
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             invalid.append(f"{rel}: unreadable JSON ({exc})")
             continue
         err = _validate_schema_object(kind, raw)
@@ -470,18 +636,23 @@ def load_contract(repo_path: Path | str | None = None) -> WebsiteContract:
         try:
             text = registry_file.read_text(encoding="utf-8")
             parsed_reg = _parse_components_registry(json.loads(text))
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             invalid.append(f"{rel}: unreadable JSON ({exc})")
             parsed_reg = {}
+        usable_reg = {k: v for k, v in parsed_reg.items() if v.implemented}
         if parsed_reg:
             discovered["lab_component_registry"] = rel
             components.update(parsed_reg)
             fp_payload[rel] = text
+            if not usable_reg and not any(c.implemented for c in components.values()):
+                invalid.append(f"{rel}: component registry has no usable (implemented=true) components")
         elif not components:
             invalid.append(f"{rel}: component registry is empty")
 
-    if not components:
-        missing.append("lab-component-registry")
+    usable_components = [cid for cid, spec in components.items() if spec.implemented]
+    if not usable_components:
+        if not any("component registry" in msg for msg in invalid):
+            missing.append("lab-component-registry")
 
     validator_script = _find_first(root, ("tools/validate.mjs",))
     if validator_script:
@@ -499,7 +670,7 @@ def load_contract(repo_path: Path | str | None = None) -> WebsiteContract:
             missing=tuple(missing),
             invalid=tuple(invalid),
             notes=(
-                f"Incomplete or invalid prototech-content contract at {root} ({' | '.join(reasons)}).",
+                f"Incomplete or incompatible prototech-content contract at {root} ({' | '.join(reasons)}).",
                 "Remote publishing stays blocked until all authoritative contract files are valid.",
             ),
         )
@@ -515,5 +686,5 @@ def load_contract(repo_path: Path | str | None = None) -> WebsiteContract:
         paths=ContractPaths(),
         supported_components=components,
         schemas=schemas,
-        notes=("Authoritative prototech-content contract verified (docs, 4 Draft 2020-12 schemas, component registry).",),
+        notes=("Authoritative prototech-content contract verified (docs, 4 Draft 2020-12 schemas, usable components).",),
     )

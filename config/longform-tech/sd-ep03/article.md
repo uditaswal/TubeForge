@@ -15,15 +15,15 @@ Engineers often start performance work by profiling application code when the re
 
 Using the classic rounded textbook reference (*Latency Numbers Every Programmer Should Know*, Jeff Dean / `jboner/2841832`) stretched by a factor of $10^9$ so that **1 nanosecond = 1 second**:
 
-| Operation | Rounded Reference Latency | Human Scale (`1 ns -> 1 s`) |
+| Operation | Classic Reference Latency (`jboner/2841832`) | Human Scale (`1 ns -> 1 s`) |
 | --- | --- | --- |
 | L1 CPU cache reference | ~0.5 ns | ~0.5 seconds |
 | Main memory (RAM) read | ~100 ns | ~1 minute 40 seconds |
-| SSD random read (classic table, 4 KB) | ~150 us *(modern NVMe ~16 us)* | ~41.7 hours *(~4.4 hours on modern NVMe)* |
+| SSD random read (4 KB, classic 2012 table) | ~150 us | ~41.7 hours |
 | Round trip inside one datacenter | ~0.5 ms | ~5.8 days |
 | Round trip California <-> Netherlands | ~150 ms | ~4.75 years |
 
-*(Note: the companion video uses the rounded modern-NVMe illustrative figure of ~16 us / ~4.4 stretched hours, while the classic 2012 reference table lists 150 us / ~41.7 stretched hours. On either hardware generation, the jump from RAM to disk and from disk to a cross-region network call spans multiple orders of magnitude.)*
+*(Source note: the `~150 us` / `~41.7 hours` row above comes directly from the classic `jboner/2841832` reference table. Separately, the companion video and its proof use an illustrative modern-NVMe figure of `~16 us` / `~4.4 stretched hours`. Keep those two figures distinct — the engineering takeaway on both generations is the multi-order-of-magnitude jump from RAM to storage and from storage to cross-region network round trips.)*
 
 ### Why Serial Calls Break Checkout
 
@@ -110,11 +110,9 @@ flowchart LR
 | **Propagated deadlines and graceful degradation** | Assign a top-level budget (for example `300 ms`), pass *remaining* time downstream, and drop nice-to-have calls (like "You may also like") if late | Requires classifying every dependency as *must-have* vs *nice-to-have*; prevents deep services from doing wasted work after the caller already gave up |
 | **Hedged requests** | If a read has not replied after a short delay (for example P95), fire a duplicate read to a second replica and accept whichever responds first | Adds extra load (keep it small by hedging only the slow tail) and **never hedge non-idempotent writes like charging a card** |
 
-### Interactive Lab: Tail Latency Fan-Out and Hedged Request Simulator
+### Interactive Lab (Pending Website Component): Tail Latency Fan-Out and Hedged Request Simulator
 
-This browser simulator is queued as a pending ProtoTech website component (`tail-latency-fanout-sim`). Its companion folder in GitHub (`pulsepay-sysdesign/ep-03`) tracks the episode's forthcoming runnable Python labs.
-
-::lab{id="sd-ep03-latency-tail-fanout"}
+*Status: pending development.* A dedicated browser simulator (`tail-latency-fanout-sim`) is queued in TubeForge's website component backlog to let readers vary fan-out count, slow-call probability, and hedged-read delay interactively. No runnable Ep 03 lab is published yet; the companion GitHub folder (`pulsepay-sysdesign/ep-03`) currently holds the episode overview while Python code is forthcoming.
 
 ## 4. Little's Law, Connection Pools, and Retry Storms
 
@@ -164,11 +162,9 @@ Production guardrails for queues and retries:
 - **Cap queue depth** and shed load fast (`429`/`503`): a fast "no" is kinder than a 30-second timeout that drags down healthy callers.
 - **Limit retry counts**, apply **exponential backoff with jitter** so clients do not wake up in lockstep, and attach an **idempotency key** to every payment or state-mutating request.
 
-### Interactive Lab: Little's Law, Connection Pool Ceiling and Retry Storm Explorer
+### Interactive Lab (Pending Website Component): Little's Law, Connection Pool Ceiling and Retry Storm Explorer
 
-This browser simulator is queued as a pending ProtoTech website component (`littles-law-queue-sim`). Its companion folder in GitHub (`pulsepay-sysdesign/ep-03`) tracks the episode's forthcoming runnable Python labs.
-
-::lab{id="sd-ep03-latency-littles-law-queue"}
+*Status: pending development.* A dedicated browser simulator (`littles-law-queue-sim`) is queued in TubeForge's website component backlog to explore steady-state concurrency ($L = \lambda W$), worker/pool ceilings, overload backlog growth, and jittered backoff. No runnable Ep 03 lab is published yet; the companion GitHub folder (`pulsepay-sysdesign/ep-03`) currently holds the episode overview while Python code is forthcoming.
 
 ## 5. Back-of-the-Envelope Capacity Planning (State Every Assumption)
 

@@ -11,12 +11,12 @@ Existing GitHub project repositories (`pulsepay-sysdesign`, `cartpulse-dsa`), ru
 | `contract.py` | Loads authoritative `prototech-content` docs (`AGENTS.md`, `CONTENT_PUBLISHING_GUIDE.md`), all four Draft 2020-12 JSON schemas (`article`, `course`, `lab`, `quiz`), and the supported lab component list (`schemas/lab.schema.json` `component.enum` or component registry). Missing, empty, or invalid files keep remote publishing blocked under the provisional contract. |
 | `models.py` | Typed source bundle, `prototech-content`-compliant lab/quiz manifests, local pending component requests, and content bundle contracts. |
 | `article.py` | Builds `schemas/article.schema.json` frontmatter + independent Markdown with `::lab{id="..."}` / `::quiz{id="..."}` directives (zero raw HTML/HTML comments/MDX). Preserves operator overrides and manual sections via the local `editorial-overrides.json` sidecar without duplication. |
-| `labs.py` | Evaluates lab suitability by domain, emits `schemas/lab.schema.json` manifests (`component`+`config` when verified and supported, or `externalUrl` fallback when unsupported), and writes structured local `ComponentRequest` files under `component-requests/`. |
+| `labs.py` | Evaluates lab suitability by domain, emits `schemas/lab.schema.json` manifests (`component`+`config` when verified and supported, or `externalUrl` ONLY when an external runnable lab is explicitly verified), and writes structured local `ComponentRequest` files under `component-requests/` so forthcoming README-only folders never render a misleading "Open lab" button. |
 | `quizzes.py` | Converts existing `quizzes.json` into `schemas/quiz.schema.json` manifests without altering GitHub exercises or fabricating absent `quiz.py` links. |
 | `courses.py` | Maintains `schemas/course.schema.json` manifests (`system-design`, `dsa`, `ai-engineering`) with file-locked, atomic, conflict-checked merging (`merge_and_write_course_file`). |
 | `validator.py` | Runs full Draft 2020-12 schema validation, zero-HTML/MDX/active-JSON security checks, directive/course bidirectional checks, and read-only on-disk SHA-256 + contract-fingerprint integrity validation (`validate_bundle_dir`). |
 | `exporter.py` | Reuses `longform_tech.parse_script`, stores portable checkout-relative source paths, writes local bundles under `data/website-content/<slug>/`, preserves attached YouTube metadata, and lists backfill candidates. |
-| `publisher.py` | Live-validating Git publisher (`blog/<slug>/index.md`, `labs/`, `quizzes/`, `courses/`). Rejects stale/provisional reports, tampered/missing files, pre-staged unrelated index files, path traversal, symlink escapes, and forbidden folders (`.github/`, `tools/`, `schemas/`). Uses an isolated ephemeral `GIT_ASKPASS` helper for opt-in pushes; never calls Cloudflare or edits CI workflows. |
+| `publisher.py` | Branch-checked, preflighted Git publisher (`blog/<slug>/index.md`, `labs/`, `quizzes/`, `courses/`). Requires `target_branch` checked out first; rejects dirty planned files, stale/provisional reports, TOCTOU changes, pre-staged unrelated index files, path traversal, symlink escapes, and forbidden folders (`.github/`, `tools/`, `schemas/`). Keeps locks outside content folders (`$TMPDIR`), rolls back files/index on failure, and restricts opt-in pushes to verified `https://` remotes via a host-checked ephemeral `GIT_ASKPASS` helper with a minimal sanitized environment. Never calls Cloudflare or edits CI workflows. |
 
 ## Publishing lifecycle
 
@@ -26,7 +26,7 @@ Existing GitHub project repositories (`pulsepay-sysdesign`, `cartpulse-dsa`), ru
 4. Attach `website_article`, `website_bundle`, and updated `description` (containing article + GitHub links) to the Generations job with `scripts/attach_generation_files.py`.
 5. Link the companion article from the companion GitHub repo (`README.md` / episode folder).
 6. After successful YouTube upload, attach the real video ID (`website_content_cli.py attach-youtube <slug> --video-id <ID>`), re-validate, dry-run, and publish one logical commit to `prototech-content`.
-7. The static website publishes automatically on its daily scheduled build — TubeForge never triggers Cloudflare builds or deployment hooks.
+7. **Manual website publishing (`prototech-content/CONTENT_PUBLISHING_GUIDE.md`):** Commits and pushes to `prototech-content` do **not** deploy the website automatically, and the daily scheduled build is switched off for now. After pushing validated content to `prototech-content` `main`, the operator manually triggers the `Publish site` workflow in `prototech-web` (GitHub Actions -> **Publish site** -> **Run workflow**, or `gh workflow run publish.yml -R uditaswal/prototech-web`) and verifies the live page. TubeForge itself never invokes that workflow or Cloudflare deployment hooks.
 
 ## CLI commands (`scripts/website_content_cli.py`)
 
@@ -73,9 +73,9 @@ Add a `website` block to `config/longform-tech/<slug>/spec.json`:
 
 ```json
 "website": {
-  "course_id": "system-design-ai-era",
+  "course_id": "system-design",
   "episode_number": 3,
-  "article_url": "https://prototech.co.in/articles/sd-ep03-latency",
+  "article_url": "https://prototech.co.in/blog/sd-ep03-latency/",
   "github_url": "https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-03"
 }
 ```

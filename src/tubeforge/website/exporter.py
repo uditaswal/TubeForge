@@ -1,10 +1,11 @@
 """Reusable ProtoTech website content exporter and local bundle lifecycle manager.
 
-- Uses the production ``tubeforge.pipeline.longform_tech.parse_script`` parser (never drops beats).
-- Stores portable checkout-relative source paths in ``bundle.json`` (no cross-checkout symlink leaks).
-- Never fabricates GitHub file links (such as absent ``quiz.py`` files).
+- Uses the production ``tubeforge.pipeline.longform_tech.parse_script`` parser.
+- Stores portable checkout-relative source paths in ``bundle.json``.
+- Never fabricates absent GitHub file links or presents unverified forthcoming folders as runnable labs.
 - Preserves editorial overrides, manual sections, and attached upload metadata across re-exports.
-- Protects shared course manifests with file locking + atomic writes + base-hash conflict checks.
+- Seeds and merges shared course manifests under external locks while recording genuine pre-merge
+  base hashes for conflict-safe publishing and retries.
 """
 from __future__ import annotations
 
@@ -23,8 +24,9 @@ from tubeforge.website.courses import (
     KNOWN_SERIES,
     build_course_episode_entry,
     build_initial_course_manifest,
+    locked_course_file,
     manifest_digest,
-    merge_and_write_course_file,
+    seed_and_merge_course_file,
 )
 from tubeforge.website.labs import build_labs
 from tubeforge.website.models import ChapterRef, ContentBundle, EpisodeSourceBundle, SourceRef
@@ -42,7 +44,6 @@ def _slugify(value: str) -> str:
 
 
 def _portable_path(path: Path | None, repo_root: Path | None) -> str:
-    """Keep paths portable relative to ``repo_root`` without resolving through data symlinks."""
     if path is None:
         return ""
     if repo_root is not None:
@@ -81,7 +82,6 @@ def _infer_series_and_episode(slug: str, spec: dict[str, Any]) -> tuple[str, str
     else:
         cid = "prototech-deep-dives"
 
-    # Normalize older alias to match prototech-content/courses/system-design.json
     if cid == "system-design-ai-era":
         cid = "system-design"
     elif cid == "dsa-ai-era":
@@ -121,7 +121,6 @@ def _parse_research_sources(research_md: str, description_extra: str = "") -> li
 
 
 def _parse_script_beats(script_path: Path) -> tuple[str, list[dict[str, Any]], list[ChapterRef]]:
-    """Reuse the production ``longform_tech.parse_script`` parser so every real beat is preserved."""
     if not script_path.is_file():
         return "", [], []
     text = script_path.read_text(encoding="utf-8")
@@ -249,8 +248,6 @@ def discover_longform_episode(
         elif series_id == "dsa":
             github_code_path = f"day-{ep_num:02d}"
 
-    # Build honest GitHub links (only explicitly configured links or the companion folder/repo URL;
-    # NEVER fabricate direct links to absent files like quiz.py or load_test.py).
     github_links: list[dict[str, str]] = []
     if isinstance(website_cfg.get("github_links"), list):
         for g in website_cfg["github_links"]:
@@ -274,7 +271,6 @@ def discover_longform_episode(
     github_lab_url = str(website_cfg.get("github_lab_url") or "").strip() or (
         github_links[0]["url"] if github_links else github_repo_url
     )
-    # Only set github_quiz_url if explicitly configured in spec.json (never inferred blindly)
     github_quiz_url = str(website_cfg.get("github_quiz_url") or "").strip() or None
 
     vid = (youtube_video_id or str(website_cfg.get("youtube_video_id") or "").strip()) or None
@@ -320,7 +316,6 @@ def discover_longform_episode(
         quizzes_raw=quizzes_raw,
         difficulty=difficulty,
         prerequisites=prerequisites,
-        # Only list related articles that are explicitly confirmed live in prototech-content
         related_articles=[_slugify(str(x)) for x in (website_cfg.get("related_live") or []) if str(x).strip()],
         tags=[str(t) for t in yt_cfg.get("tags", []) if str(t).strip()],
         summary=str(yt_cfg.get("summary") or "").strip(),
@@ -358,6 +353,21 @@ def _load_editorial_overrides(bundle_dir: Path) -> dict[str, Any]:
         return {}
 
 
+def _snapshot_repo_course(contract: WebsiteContract, course_id: str, episode_id: str) -> tuple[str | None, dict[str, Any] | None]:
+    """Read the target repo's current course manifest under lock to record a genuine pre-merge base."""
+    if not contract.repo_path:
+        return None, None
+    repo_course = contract.repo_path / contract.paths.courses_dir / f"{course_id}.json"
+    if repo_course.is_symlink() or not repo_course.is_file():
+        return None, None
+    with locked_course_file(repo_course):
+        data = json.loads(repo_course.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        return None, None
+    ep = next((e for e in (data.get("episodes") or []) if isinstance(e, dict) and e.get("id") == episode_id), None)
+    return manifest_digest(data), ep
+
+
 def export_bundle(
     source: EpisodeSourceBundle,
     export_root: Path,
@@ -374,7 +384,6 @@ def export_bundle(
     bundle_dir = export_root / source.slug
     bundle_dir.mkdir(parents=True, exist_ok=True)
 
-    # Preserve previously attached upload metadata & base_url across re-exports
     prev_meta: dict[str, Any] = {}
     prev_meta_path = bundle_dir / "bundle.json"
     if prev_meta_path.is_file():
@@ -416,16 +425,20 @@ def export_bundle(
 
     shared_course_path = export_root / "_courses" / f"{source.series_id}.json"
     shared_overrides_path = export_root / "_courses" / f"{source.series_id}.overrides.json"
-    # Seed from verified prototech-content course manifest if shared cache does not exist yet
-    if not shared_course_path.is_file() and loaded_contract.repo_path:
-        repo_course = loaded_contract.repo_path / loaded_contract.paths.courses_dir / f"{source.series_id}.json"
-        if repo_course.is_file():
-            _write_json(shared_course_path, json.loads(repo_course.read_text(encoding="utf-8")))
+    repo_seed_path = (
+        loaded_contract.repo_path / loaded_contract.paths.courses_dir / f"{source.series_id}.json"
+        if loaded_contract.repo_path
+        else None
+    )
 
-    merged_course = merge_and_write_course_file(
+    # Capture genuine repo pre-merge base under lock BEFORE merging
+    repo_base_sha, repo_base_ep = _snapshot_repo_course(loaded_contract, source.series_id, source.episode_id)
+
+    merged_course, pre_merge_sha, pre_merge_ep = seed_and_merge_course_file(
         shared_course_path,
         incoming_course,
         episode_entry=episode_entry,
+        seed_from_path=repo_seed_path,
         overrides_path=shared_overrides_path,
         base_manifest=base_manifest,
         expected_base_sha256=expected_base_sha256,
@@ -503,6 +516,10 @@ def export_bundle(
         {
             "course_id": source.series_id,
             "base_course_sha256": manifest_digest(merged_course),
+            "pre_merge_course_sha256": pre_merge_sha,
+            "pre_merge_episode": pre_merge_ep,
+            "repo_base_sha256": repo_base_sha,
+            "repo_base_episode": repo_base_ep,
             "episode": episode_entry,
         },
     )
@@ -595,7 +612,6 @@ def attach_youtube_metadata(
     repo_path: Path | str | None = None,
     repo_root: Path | None = None,
 ) -> ExportResult:
-    """Attach a real YouTube video ID to an already-exported local bundle without regenerating the video."""
     bundle_dir = Path(os.path.abspath(str(bundle_dir)))
     meta = json.loads((bundle_dir / "bundle.json").read_text(encoding="utf-8"))
     source_paths = meta.get("source_paths") or {}

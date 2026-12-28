@@ -1,8 +1,9 @@
 """Learn course manifest builder and lock-protected, conflict-safe concurrent merger.
 
 Conforms strictly to ``prototech-content/schemas/course.schema.json`` (``additionalProperties: false``,
-flat ordered ``episodes`` array, bidirectional ``article <-> course`` references). Editorial overrides
-live in a companion sidecar file so the course manifest itself stays 100% schema-compliant.
+flat ordered ``episodes`` array, bidirectional ``article <-> course`` references).
+Lock files are placed OUTSIDE repository content folders (under ``$TMPDIR/tubeforge-course-locks/``)
+so ``prototech-content/courses/`` never contains stray ``.lock`` files.
 """
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ import fcntl
 import hashlib
 import json
 import os
+import tempfile
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -72,9 +74,7 @@ KNOWN_SERIES: dict[str, SeriesDefaults] = {
             "Basic programming syntax in Python, JavaScript, or similar",
             "Loops, functions, and basic debugging",
         ),
-        outcomes=(
-            "Connect data structures to memory layout, CPU caches, and real latency trade-offs",
-        ),
+        outcomes=("Connect data structures to memory layout, CPU caches, and real latency trade-offs",),
     ),
     "ai-engineering": SeriesDefaults(
         course_id="ai-engineering",
@@ -95,11 +95,18 @@ def manifest_digest(manifest: dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def _external_lock_path(course_path: Path) -> Path:
+    """Keep lock files strictly outside content directories (under TMPDIR)."""
+    lock_root = Path(os.environ.get("TMPDIR") or tempfile.gettempdir()) / "tubeforge-course-locks"
+    lock_root.mkdir(parents=True, exist_ok=True)
+    key = hashlib.sha256(os.path.abspath(str(course_path)).encode("utf-8")).hexdigest()
+    return lock_root / f"{key}.lock"
+
+
 @contextmanager
 def locked_course_file(course_path: Path) -> Iterator[None]:
-    """Acquire an exclusive advisory lock around read -> merge -> atomic replace for a course manifest."""
-    course_path.parent.mkdir(parents=True, exist_ok=True)
-    lock_path = course_path.with_name(course_path.name + ".lock")
+    """Acquire an exclusive advisory lock outside content folders around read -> merge -> write."""
+    lock_path = _external_lock_path(course_path)
     with lock_path.open("a+", encoding="utf-8") as handle:
         fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
         try:
@@ -108,11 +115,19 @@ def locked_course_file(course_path: Path) -> Iterator[None]:
             fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
-def atomic_write_json(path: Path, data: dict[str, Any]) -> None:
+def atomic_write_json(path: Path, data: dict[str, Any], *, staging_dir: Path | None = None) -> None:
+    """Atomically write JSON without leaving temporary files behind on error."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(tmp, path)
+    tmp_parent = staging_dir if (staging_dir and staging_dir.is_dir()) else path.parent
+    fd, tmp_str = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(tmp_parent))
+    tmp_path = Path(tmp_str)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+        os.replace(tmp_path, path)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
 
 
 def build_course_episode_entry(
@@ -124,20 +139,20 @@ def build_course_episode_entry(
     entry: dict[str, Any] = {
         "id": source.episode_id,
         "number": source.episode_number,
-        "title": source.title,
+        "title": source.title[:200],
         "article": source.slug,
     }
     if source.youtube_video_id:
         entry["videoId"] = source.youtube_video_id
     if source.github_links:
-        entry["github"] = [dict(link) for link in source.github_links]
+        entry["github"] = [dict(link) for link in source.github_links[:10]]
     if labs:
-        entry["labs"] = [lab.lab_id for lab in labs]
+        entry["labs"] = [lab.lab_id for lab in labs[:5]]
     if quiz:
         entry["quiz"] = quiz.quiz_id
     website_cfg = source.spec.get("website", {})
     if isinstance(website_cfg, dict) and str(website_cfg.get("exercise") or "").strip():
-        entry["exercise"] = str(website_cfg["exercise"]).strip()
+        entry["exercise"] = str(website_cfg["exercise"]).strip()[:2000]
     return entry
 
 
@@ -150,22 +165,23 @@ def build_initial_course_manifest(
     website_cfg = source.spec.get("website", {})
     course_cfg = website_cfg.get("course", {}) if isinstance(website_cfg.get("course"), dict) else {}
 
-    title = str(course_cfg.get("title") or (defaults.title if defaults else source.series_title)).strip()
+    title = str(course_cfg.get("title") or (defaults.title if defaults else source.series_title)).strip()[:200]
     description = str(
         course_cfg.get("description") or (defaults.description if defaults else source.summary or title)
-    ).strip()
+    ).strip()[:500]
     difficulty = str(
         course_cfg.get("difficulty") or source.difficulty or (defaults.difficulty if defaults else "intermediate")
-    ).strip()
-    prerequisites = list(
-        course_cfg.get("prerequisites")
-        or source.prerequisites
-        or (list(defaults.prerequisites) if defaults else [])
-    )
-    outcomes = list(
-        course_cfg.get("outcomes")
-        or (list(defaults.outcomes) if defaults else (source.learning_objectives[:4] or [title]))
-    )
+    ).strip()[:200]
+    prerequisites = [
+        str(x).strip()[:200]
+        for x in (course_cfg.get("prerequisites") or source.prerequisites or (list(defaults.prerequisites) if defaults else []))
+        if str(x).strip()
+    ][:20]
+    outcomes = [
+        str(x).strip()[:200]
+        for x in (course_cfg.get("outcomes") or (list(defaults.outcomes) if defaults else (source.learning_objectives[:4] or [title])))
+        if str(x).strip()
+    ][:20]
 
     manifest: dict[str, Any] = {
         "schema": 1,
@@ -192,12 +208,12 @@ def build_initial_course_manifest(
     if isinstance(course_cfg.get("github"), list):
         for g in course_cfg["github"]:
             if isinstance(g, dict) and g.get("label") and g.get("url"):
-                gh_items.append({"label": str(g["label"]).strip(), "url": str(g["url"]).strip()})
+                gh_items.append({"label": str(g["label"]).strip()[:200], "url": str(g["url"]).strip()[:500]})
     elif source.github_repo_url:
         label = defaults.github_label if defaults and defaults.github_label else "Companion repository"
         gh_items.append({"label": label, "url": source.github_repo_url})
     if gh_items:
-        manifest["github"] = gh_items
+        manifest["github"] = gh_items[:10]
 
     return manifest
 
@@ -218,10 +234,8 @@ def _merge_episode_fields(
                 )
             continue
         merged[key] = copy.deepcopy(value)
-    # Remove optional generated keys that were explicitly cleared (unless overridden)
     for opt in ("videoId", "github", "labs", "quiz", "exercise"):
         if opt not in incoming and opt not in overridden_fields and opt in merged:
-            # Preserve previously attached videoId unless incoming explicitly supplies one
             if opt == "videoId":
                 continue
             merged.pop(opt, None)
@@ -235,6 +249,7 @@ def merge_course_manifest(
     episode_entry: dict[str, Any],
     overrides: dict[str, Any] | None = None,
     base_manifest: dict[str, Any] | None = None,
+    base_episode: dict[str, Any] | None = None,
     expected_base_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Safely merge one episode into an existing ``prototech-content`` course manifest.
@@ -242,7 +257,8 @@ def merge_course_manifest(
     - Preserves distinct concurrent episode additions from other callers/agents.
     - Preserves course-level and episode-level fields listed in ``overrides``.
     - Detects concurrent conflicts on the *same* episode when ``expected_base_sha256`` disagrees
-      with the current on-disk manifest and the target episode changed since ``base_manifest``.
+      with the current on-disk manifest and the target episode changed since ``base_manifest`` /
+      ``base_episode``.
     """
     if not existing:
         return copy.deepcopy(incoming_manifest)
@@ -267,33 +283,32 @@ def merge_course_manifest(
         incoming_val = incoming_manifest.get(field_name)
         if incoming_val not in (None, "", []):
             if field_name == "github" and isinstance(existing.get("github"), list):
-                # Union GitHub links by URL without dropping existing ones
                 seen_urls = {g.get("url") for g in existing["github"] if isinstance(g, dict)}
                 combined = list(existing["github"])
                 for item in incoming_val:
                     if item.get("url") not in seen_urls:
                         combined.append(copy.deepcopy(item))
                         seen_urls.add(item.get("url"))
-                merged["github"] = combined
+                merged["github"] = combined[:10]
             else:
                 merged[field_name] = copy.deepcopy(incoming_val)
 
     episodes: list[dict[str, Any]] = list(merged.get("episodes") or [])
     existing_ep = next((ep for ep in episodes if ep.get("id") == episode_entry["id"]), None)
-    base_ep = (
-        next((ep for ep in (base_manifest.get("episodes") or []) if ep.get("id") == episode_entry["id"]), None)
-        if base_manifest
-        else None
-    )
+    resolved_base_ep = base_episode
+    if resolved_base_ep is None and base_manifest:
+        resolved_base_ep = next(
+            (ep for ep in (base_manifest.get("episodes") or []) if ep.get("id") == episode_entry["id"]),
+            None,
+        )
 
     if concurrent_change and existing_ep is not None:
-        if base_ep is None or manifest_digest(existing_ep) != manifest_digest(base_ep):
+        if resolved_base_ep is None or manifest_digest(existing_ep) != manifest_digest(resolved_base_ep):
             raise ManifestConflictError(
                 f"Concurrent update conflict on episode '{episode_entry['id']}' in course '{merged['id']}': "
                 "re-read latest manifest and re-merge."
             )
 
-    # Check episode number collision with a *different* episode id
     for ep in episodes:
         if ep.get("number") == episode_entry["number"] and ep.get("id") != episode_entry["id"]:
             raise ManifestConflictError(
@@ -305,7 +320,7 @@ def merge_course_manifest(
             existing_ep,
             episode_entry,
             overridden_fields=ep_overrides,
-            base_episode=base_ep,
+            base_episode=resolved_base_ep,
         )
         episodes = [updated_ep if ep.get("id") == episode_entry["id"] else ep for ep in episodes]
     else:
@@ -316,18 +331,34 @@ def merge_course_manifest(
     return merged
 
 
-def merge_and_write_course_file(
+def seed_and_merge_course_file(
     course_path: Path,
     incoming_manifest: dict[str, Any],
     *,
     episode_entry: dict[str, Any],
+    seed_from_path: Path | None = None,
     overrides_path: Path | None = None,
     base_manifest: dict[str, Any] | None = None,
+    base_episode: dict[str, Any] | None = None,
     expected_base_sha256: str | None = None,
-) -> dict[str, Any]:
-    """Lock-protected read -> merge -> atomic write for a shared course manifest JSON."""
+    staging_dir: Path | None = None,
+) -> tuple[dict[str, Any], str | None, dict[str, Any] | None]:
+    """Lock-protected seed -> read -> merge -> atomic write for a shared course manifest JSON.
+
+    Returns ``(merged_manifest, pre_merge_sha256, pre_merge_episode)``.
+    """
     with locked_course_file(course_path):
+        if not course_path.is_file() and seed_from_path and seed_from_path.is_file() and not seed_from_path.is_symlink():
+            seeded = json.loads(seed_from_path.read_text(encoding="utf-8"))
+            atomic_write_json(course_path, seeded, staging_dir=staging_dir)
+
         existing = json.loads(course_path.read_text(encoding="utf-8")) if course_path.is_file() else None
+        pre_sha = manifest_digest(existing) if existing is not None else None
+        pre_ep = (
+            copy.deepcopy(next((ep for ep in (existing.get("episodes") or []) if ep.get("id") == episode_entry["id"]), None))
+            if existing is not None
+            else None
+        )
         overrides = (
             json.loads(overrides_path.read_text(encoding="utf-8"))
             if overrides_path and overrides_path.is_file()
@@ -339,7 +370,32 @@ def merge_and_write_course_file(
             episode_entry=episode_entry,
             overrides=overrides,
             base_manifest=base_manifest,
+            base_episode=base_episode,
             expected_base_sha256=expected_base_sha256,
         )
-        atomic_write_json(course_path, merged)
-        return merged
+        atomic_write_json(course_path, merged, staging_dir=staging_dir)
+        return merged, pre_sha, pre_ep
+
+
+def merge_and_write_course_file(
+    course_path: Path,
+    incoming_manifest: dict[str, Any],
+    *,
+    episode_entry: dict[str, Any],
+    overrides_path: Path | None = None,
+    base_manifest: dict[str, Any] | None = None,
+    base_episode: dict[str, Any] | None = None,
+    expected_base_sha256: str | None = None,
+    staging_dir: Path | None = None,
+) -> dict[str, Any]:
+    merged, _, _ = seed_and_merge_course_file(
+        course_path,
+        incoming_manifest,
+        episode_entry=episode_entry,
+        overrides_path=overrides_path,
+        base_manifest=base_manifest,
+        base_episode=base_episode,
+        expected_base_sha256=expected_base_sha256,
+        staging_dir=staging_dir,
+    )
+    return merged

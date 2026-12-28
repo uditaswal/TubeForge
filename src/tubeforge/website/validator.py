@@ -1,30 +1,36 @@
-"""Strict schema, security, integrity, and read-only bundle validator for ``prototech-content``.
+"""Strict schema, security, TOCTOU integrity, and read-only bundle validator for ``prototech-content``.
 
 Validates:
 - Full JSON Schema Draft 2020-12 conformance for article frontmatter, labs, quizzes, and courses.
-- Zero raw HTML (including HTML comments, ``<iframe>``, ``srcdoc``, ``<script>``), zero MDX
-  expressions outside math/code/directives, and zero unsafe URLs or event handlers across Markdown,
-  frontmatter, and all JSON artifacts.
-- Bidirectional article <-> course references, directive targets (``::lab``, ``::quiz``, ``::youtube``),
-  and component-specific invariants (sorted ``binary-search``, unique ``load-balancer`` servers).
-- Exact file SHA-256 digest verification and contract fingerprint binding via ``validate_bundle_dir``
-  (strictly read-only — never modifies any file on disk).
+- Identifier and symlink validation BEFORE opening any derived path (blocks traversal, symlinked
+  roots/ancestors/files, mismatched internal IDs, stale contract fingerprints, and inconsistent
+  course-manifest-patch digests).
+- Malformed JSON/YAML/UTF-8 handled cleanly as ValidationIssues (never unhandled crashes).
+- Zero raw HTML (single-line or multiline tags/comments, iframe/srcdoc, script), zero MDX imports
+  (including side-effect imports) or multiline expressions, zero SVG images, max 20 directives,
+  and zero active/unsafe JSON strings — while preserving ``::lab``, ``::quiz``, ``::youtube``,
+  Mermaid, fenced code, and LaTeX math.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+import yaml
 from jsonschema import Draft202012Validator, FormatChecker
 
-from tubeforge.website.article import parse_frontmatter
 from tubeforge.website.contract import WebsiteContract
+from tubeforge.website.courses import manifest_digest
 from tubeforge.website.models import ContentBundle
 
+
+SAFE_SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+MAX_DIRECTIVES_PER_ARTICLE = 20
 
 _FORBIDDEN_PLACEHOLDERS = (
     "GITHUB_NOTES_LINK_TO_ADD",
@@ -58,13 +64,18 @@ _DANGEROUS_STRING_PATTERNS = (
     re.compile(r"[\s\"']on[a-z]+\s*=", re.IGNORECASE),
 )
 
-_RAW_HTML_TAG_RE = re.compile(r"<(?:!--|/?[A-Za-z][A-Za-z0-9:-]*(?:\s[^<>]*)?/?>)")
-_MDX_IMPORT_EXPORT_RE = re.compile(r"^\s*(?:import\s+.+\s+from\s+['\"]|export\s+(?:default|const|function|class)\b)", re.MULTILINE)
+# Match single-line AND multiline opening/closing HTML tags and HTML comments
+_RAW_HTML_TAG_RE = re.compile(r"<(?:!--|/?[A-Za-z][A-Za-z0-9:-]*(?:\s[^<>]*)?/?>|/?[A-Za-z][A-Za-z0-9:-]*\s*$)")
+_MDX_IMPORT_EXPORT_RE = re.compile(
+    r"^\s*(?:import\s+(?:['\"][^'\"]+['\"]|.+?\s+from\s+['\"][^'\"]+['\"])|export\s+(?:default|const|let|var|function|class|\{)\b)",
+    re.MULTILINE,
+)
 _LEAF_DIRECTIVE_RE = re.compile(r"^::([a-zA-Z0-9_-]+)\{([^}]*)\}\s*$")
 _ANY_DIRECTIVE_LINE_RE = re.compile(r"^:{2,3}[a-zA-Z0-9_-]+")
 _MDX_EXPR_RE = re.compile(r"\{[^{}\n]*\}")
 _MD_LINK_RE = re.compile(r"(?<!\!)\[[^\]]+\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 _MD_IMG_RE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
+_ALLOWED_IMAGE_EXT_RE = re.compile(r"\.(?:png|jpe?g|webp|gif)$", re.IGNORECASE)
 _YOUTUBE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 _ALLOWED_LINK_RE = re.compile(r"^(?:https://|mailto:|#|/(?!/))", re.IGNORECASE)
 
@@ -112,12 +123,34 @@ class ValidationReport:
         }
 
 
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
         for chunk in iter(lambda: f.read(1 << 16), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def _safe_parse_frontmatter(markdown: str) -> tuple[dict[str, Any] | None, str, str | None]:
+    """Parse YAML frontmatter without raising uncaught YAML errors."""
+    if not markdown.startswith("---\n"):
+        return None, markdown, "Article Markdown is missing YAML frontmatter."
+    end = markdown.find("\n---\n", 4)
+    if end == -1:
+        return None, markdown, "Unterminated YAML frontmatter block."
+    raw_yaml = markdown[4:end]
+    body = markdown[end + 5 :]
+    try:
+        loaded = yaml.safe_load(raw_yaml)
+    except yaml.YAMLError as exc:
+        return None, body, f"Malformed YAML frontmatter: {exc}"
+    if not isinstance(loaded, dict):
+        return None, body, "YAML frontmatter must be a mapping."
+    return loaded, body, None
 
 
 def _check_balanced_code_fences(body: str) -> bool:
@@ -155,10 +188,13 @@ def _walk_json_strings(obj: Any, path: str = "") -> list[tuple[str, str]]:
 
 
 def _scan_markdown_body(body: str, err) -> list[tuple[str, str]]:
-    """Scan Markdown outside code fences & math for raw HTML, MDX, bad links, and directives."""
+    """Scan Markdown outside fenced code & math for raw HTML, multiline MDX, bad links, and directives."""
     directives: list[tuple[str, str]] = []
     in_fence = False
     in_math_block = False
+    in_html_comment = False
+    in_multiline_tag = False
+    brace_depth = 0
 
     for lineno, line in enumerate(body.splitlines(), start=1):
         stripped = line.strip()
@@ -173,7 +209,20 @@ def _scan_markdown_body(body: str, err) -> list[tuple[str, str]]:
         if in_math_block:
             continue
 
-        # Check directive lines first
+        # Handle ongoing multiline HTML comment or multiline tag
+        if in_html_comment:
+            if "-->" in line:
+                in_html_comment = False
+            continue
+        if in_multiline_tag:
+            for pat in _DANGEROUS_STRING_PATTERNS:
+                if pat.search(line):
+                    err("security.forbidden_embed", f"Line {lineno}: disallowed active HTML attribute/content.", "article.md")
+            if ">" in line:
+                in_multiline_tag = False
+            continue
+
+        # Check directive lines first (legitimate ::lab / ::quiz / ::youtube)
         if _ANY_DIRECTIVE_LINE_RE.match(stripped):
             m = _LEAF_DIRECTIVE_RE.match(stripped)
             if not m:
@@ -190,20 +239,36 @@ def _scan_markdown_body(body: str, err) -> list[tuple[str, str]]:
         if _MDX_IMPORT_EXPORT_RE.match(line):
             err("security.mdx_import_export", f"Line {lineno}: MDX import/export statements are disallowed.", "article.md")
 
-        # Strip inline code and inline/display math before HTML & MDX expression checks
+        # Strip inline code and inline/display math before HTML & MDX checks
         prose = re.sub(r"`[^`]+`", "", line)
         prose = re.sub(r"\$\$[^$]+\$\$", "", prose)
         prose = re.sub(r"\$[^$\n]+\$", "", prose)
 
+        if "<!--" in prose:
+            err("security.raw_html", f"Line {lineno}: raw HTML comments are disallowed in prototech-content.", "article.md")
+            if "-->" not in prose:
+                in_html_comment = True
+
         if _RAW_HTML_TAG_RE.search(prose):
-            err("security.raw_html", f"Line {lineno}: raw HTML or HTML comments are disallowed in prototech-content.", "article.md")
+            err("security.raw_html", f"Line {lineno}: raw HTML is disallowed in prototech-content.", "article.md")
+            # Detect unclosed opening tag spanning multiple lines (e.g. <iframe\n srcdoc="...">)
+            if re.search(r"<[A-Za-z][A-Za-z0-9:-]*(?:\s[^<>]*)?$", prose):
+                in_multiline_tag = True
 
         for pat in _DANGEROUS_STRING_PATTERNS:
             if pat.search(prose):
                 err("security.forbidden_embed", f"Line {lineno}: disallowed executable/HTML pattern.", "article.md")
 
+        # Single-line AND multiline MDX curly-brace expression detection
         if _MDX_EXPR_RE.search(prose):
             err("security.mdx_expression", f"Line {lineno}: curly-brace MDX expression disallowed outside code/math/directives.", "article.md")
+        else:
+            opens = prose.count("{")
+            closes = prose.count("}")
+            if brace_depth > 0 or opens > 0:
+                if opens > 0 and brace_depth == 0:
+                    err("security.mdx_expression", f"Line {lineno}: multiline MDX expression disallowed outside code/math/directives.", "article.md")
+                brace_depth = max(0, brace_depth + opens - closes)
 
         for lm in _MD_LINK_RE.finditer(prose):
             url = lm.group(1).strip()
@@ -214,7 +279,11 @@ def _scan_markdown_body(body: str, err) -> list[tuple[str, str]]:
             img_ref = im.group(1).strip()
             if img_ref.startswith(("/", "http://", "https://", "file://")) or ".." in img_ref or "\\" in img_ref:
                 err("assets.invalid_path", f"Line {lineno}: images must be repository-relative safe paths ({img_ref!r}).", "article.md")
+            elif not _ALLOWED_IMAGE_EXT_RE.search(img_ref):
+                err("assets.unsupported_image_type", f"Line {lineno}: only PNG, JPEG, WebP, or GIF images are accepted (SVG disallowed): {img_ref!r}.", "article.md")
 
+    if len(directives) > MAX_DIRECTIVES_PER_ARTICLE:
+        err("markdown.too_many_directives", f"Article has {len(directives)} directives; maximum allowed is {MAX_DIRECTIVES_PER_ARTICLE}.", "article.md")
     return directives
 
 
@@ -232,11 +301,15 @@ def _collect_existing_ids(
         if not root.is_dir():
             continue
         for bundle_json in root.glob("*/bundle.json"):
+            if bundle_json.is_symlink() or bundle_json.parent.is_symlink():
+                continue
             if cur_resolved is not None and bundle_json.parent.resolve() == cur_resolved:
                 continue
             try:
                 data = json.loads(bundle_json.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                continue
+            if not isinstance(data, dict):
                 continue
             ep = str(data.get("episode_id") or "")
             if not ep or ep == current_episode_id:
@@ -275,9 +348,10 @@ def _validate_core(
     def warn(code: str, msg: str, loc: str = "") -> None:
         issues.append(ValidationIssue(code=code, severity="warning", message=msg, location=loc))
 
-    fm, body = parse_frontmatter(article_markdown)
-    if not fm:
-        err("schema.frontmatter_missing", "Article Markdown is missing YAML frontmatter.", "article.md")
+    fm, body, fm_err = _safe_parse_frontmatter(article_markdown)
+    if fm_err or fm is None:
+        err("schema.malformed_frontmatter", fm_err or "Invalid frontmatter.", "article.md")
+        fm = {}
     else:
         _validate_against_schema("article", fm, contract.schemas.get("article"), "article.md", err)
         if fm.get("slug") != slug or fm.get("id") != slug:
@@ -375,8 +449,11 @@ def _validate_core(
                 warn("labs.external_fallback", f"Lab '{lid}' uses externalUrl fallback pending native website component.", loc)
 
     for comp_id, req in req_by_comp.items():
-        if not req.get("fallback_github_url"):
-            err("labs.request_missing_fallback", f"ComponentRequest for '{comp_id}' is missing fallback_github_url.", f"component-requests/{req.get('request_id')}.json")
+        warn(
+            "labs.component_pending",
+            f"Pending component request '{req.get('request_id')}' ({comp_id}) kept local for website development.",
+            f"component-requests/{req.get('request_id')}.json",
+        )
 
     # Quiz manifest schema + answer bounds
     quiz_id: str | None = None
@@ -497,39 +574,103 @@ def validate_bundle(
     )
 
 
-def validate_bundle_dir(
+def _is_valid_identifier(value: Any) -> bool:
+    return isinstance(value, str) and bool(SAFE_SLUG_RE.fullmatch(value)) and len(value) <= 200
+
+
+def _has_symlink_component(root: Path, rel: str) -> bool:
+    cursor = root
+    for part in Path(rel).parts:
+        cursor = cursor / part
+        if cursor.is_symlink():
+            return True
+    return False
+
+
+def validate_bundle_dir_with_bytes(
     bundle_dir: Path,
     contract: WebsiteContract,
     *,
     require_youtube_id: bool = False,
     verify_hashes: bool = True,
     verify_contract_match: bool = False,
-) -> ValidationReport:
-    """Read-only validation of an exported bundle directory on disk.
+) -> tuple[ValidationReport, dict[str, bytes]]:
+    """Read-only validation returning ``(report, approved_bytes)`` bound to exact read bytes.
 
-    Never writes or mutates any file. Verifies exact per-file SHA-256 hashes, checks for symlinks
-    or missing artifacts, verifies course-manifest-patch consistency, and validates every artifact
-    live against ``contract``.
+    Validates bundle root symlinks and every metadata identifier BEFORE opening any derived path.
+    Handles malformed JSON/YAML/UTF-8 as clean ``ValidationIssue`` errors. Never mutates disk.
     """
-    bundle_dir = Path(bundle_dir).resolve()
     issues: list[ValidationIssue] = []
+    approved_bytes: dict[str, bytes] = {}
 
     def err(code: str, msg: str, loc: str = "") -> None:
         issues.append(ValidationIssue(code=code, severity="error", message=msg, location=loc))
 
-    meta_path = bundle_dir / "bundle.json"
-    if not meta_path.is_file() or meta_path.is_symlink():
-        err("integrity.missing_bundle_json", "bundle.json is missing or a symlink.", "bundle.json")
-        return ValidationReport(
-            ok=False, publishable=False, review_queue=True,
-            contract_status=contract.status, contract_verified=contract.verified,
-            contract_fingerprint=contract.fingerprint, issues=issues,
+    def fail_report() -> tuple[ValidationReport, dict[str, bytes]]:
+        return (
+            ValidationReport(
+                ok=False,
+                publishable=False,
+                review_queue=True,
+                contract_status=contract.status,
+                contract_verified=contract.verified,
+                contract_fingerprint=contract.fingerprint,
+                issues=issues,
+            ),
+            {},
         )
 
-    meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    slug = str(meta.get("slug") or "")
-    episode_id = str(meta.get("episode_id") or "")
-    course_id = str(meta.get("course_id") or "")
+    raw_dir = Path(os.path.abspath(str(bundle_dir)))
+    if raw_dir.is_symlink() or not raw_dir.is_dir():
+        err("integrity.symlink_or_missing_root", f"Bundle directory is missing or a symlink: {bundle_dir}", "bundle")
+        return fail_report()
+    # Reject symlinked bundle_dir parent (e.g. export_root symlink escape) only if bundle itself is a symlink;
+    # note tubeforge-dev/data itself is a project symlink to ../Youtube_Video_Producer/data, so check
+    # bundle_dir itself and every child path beneath bundle_dir strictly for symlinks.
+    bundle_root = raw_dir.resolve()
+
+    meta_path = bundle_root / "bundle.json"
+    if meta_path.is_symlink() or not meta_path.is_file():
+        err("integrity.missing_bundle_json", "bundle.json is missing or a symlink.", "bundle.json")
+        return fail_report()
+
+    try:
+        meta_raw = meta_path.read_bytes()
+        meta = json.loads(meta_raw.decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        err("integrity.malformed_json", f"bundle.json is malformed: {exc}", "bundle.json")
+        return fail_report()
+    if not isinstance(meta, dict):
+        err("integrity.malformed_json", "bundle.json root must be a JSON object.", "bundle.json")
+        return fail_report()
+
+    slug = meta.get("slug")
+    episode_id = meta.get("episode_id")
+    course_id = meta.get("course_id")
+    lab_ids_raw = meta.get("lab_ids") if isinstance(meta.get("lab_ids"), list) else []
+    req_ids_raw = meta.get("component_request_ids") if isinstance(meta.get("component_request_ids"), list) else []
+    quiz_id_raw = meta.get("quiz_id")
+
+    # Validate ALL identifiers BEFORE opening any derived path!
+    if not _is_valid_identifier(slug):
+        err("integrity.invalid_identifier", f"Invalid slug identifier in bundle.json: {slug!r}", "bundle.json")
+    if not _is_valid_identifier(episode_id):
+        err("integrity.invalid_identifier", f"Invalid episode_id identifier in bundle.json: {episode_id!r}", "bundle.json")
+    if not _is_valid_identifier(course_id):
+        err("integrity.invalid_identifier", f"Invalid course_id identifier in bundle.json: {course_id!r}", "bundle.json")
+    for lid in lab_ids_raw:
+        if not _is_valid_identifier(lid):
+            err("integrity.invalid_identifier", f"Invalid lab_id in bundle.json: {lid!r}", "bundle.json")
+    for rid in req_ids_raw:
+        if not _is_valid_identifier(rid):
+            err("integrity.invalid_identifier", f"Invalid component_request_id in bundle.json: {rid!r}", "bundle.json")
+    if quiz_id_raw is not None and not _is_valid_identifier(quiz_id_raw):
+        err("integrity.invalid_identifier", f"Invalid quiz_id in bundle.json: {quiz_id_raw!r}", "bundle.json")
+
+    if issues:
+        return fail_report()
+
+    assert isinstance(slug, str) and isinstance(episode_id, str) and isinstance(course_id, str)
     recorded_hashes: dict[str, str] = meta.get("file_hashes") if isinstance(meta.get("file_hashes"), dict) else {}
 
     if verify_contract_match:
@@ -543,56 +684,100 @@ def validate_bundle_dir(
             )
 
     required_rels: list[str] = ["article.md", f"courses/{course_id}.json", "course-manifest-patch.json"]
-    for lid in meta.get("lab_ids") or []:
+    for lid in lab_ids_raw:
         required_rels.append(f"labs/{lid}.json")
-    for rid in meta.get("component_request_ids") or []:
+    for rid in req_ids_raw:
         required_rels.append(f"component-requests/{rid}.json")
-    if meta.get("quiz_id"):
-        required_rels.append(f"quizzes/{meta['quiz_id']}.json")
+    if quiz_id_raw:
+        required_rels.append(f"quizzes/{quiz_id_raw}.json")
 
+    # Read exact bytes once, rejecting symlinks, path escapes, missing files, and hash mismatches
     for rel in required_rels:
-        fpath = bundle_dir / rel
-        if fpath.is_symlink():
-            err("integrity.symlink", f"Bundle file must not be a symlink: {rel}", rel)
+        if _has_symlink_component(bundle_root, rel):
+            err("integrity.symlink", f"Bundle file or parent directory must not be a symlink: {rel}", rel)
+            continue
+        fpath = (bundle_root / rel).resolve()
+        if not fpath.is_relative_to(bundle_root):
+            err("integrity.path_escape", f"Derived path escapes bundle root: {rel}", rel)
             continue
         if not fpath.is_file():
             err("integrity.missing_file", f"Expected bundle file is missing: {rel}", rel)
+            continue
+        try:
+            raw_bytes = fpath.read_bytes()
+        except OSError as exc:
+            err("integrity.unreadable_file", f"Unable to read '{rel}': {exc}", rel)
             continue
         if verify_hashes:
             expected = recorded_hashes.get(rel)
             if not expected:
                 err("integrity.missing_hash", f"No recorded SHA-256 hash for '{rel}' in bundle.json.", "bundle.json")
-            elif sha256_file(fpath) != expected:
+            elif sha256_bytes(raw_bytes) != expected:
                 err("integrity.hash_mismatch", f"File '{rel}' was modified after export (SHA-256 mismatch).", rel)
+        approved_bytes[rel] = raw_bytes
 
     if issues:
-        return ValidationReport(
-            ok=False, publishable=False, review_queue=True,
-            contract_status=contract.status, contract_verified=contract.verified,
-            contract_fingerprint=contract.fingerprint, issues=issues,
-        )
+        return fail_report()
 
-    article_md = (bundle_dir / "article.md").read_text(encoding="utf-8")
-    lab_manifests = [
-        json.loads((bundle_dir / "labs" / f"{lid}.json").read_text(encoding="utf-8"))
-        for lid in (meta.get("lab_ids") or [])
-    ]
-    comp_requests = [
-        json.loads((bundle_dir / "component-requests" / f"{rid}.json").read_text(encoding="utf-8"))
-        for rid in (meta.get("component_request_ids") or [])
-    ]
-    quiz_manifest = (
-        json.loads((bundle_dir / "quizzes" / f"{meta['quiz_id']}.json").read_text(encoding="utf-8"))
-        if meta.get("quiz_id")
-        else None
-    )
-    course_manifest = json.loads((bundle_dir / "courses" / f"{course_id}.json").read_text(encoding="utf-8"))
-    patch = json.loads((bundle_dir / "course-manifest-patch.json").read_text(encoding="utf-8"))
+    # Decode & parse strictly from approved_bytes (no second disk read!)
+    def _parse_json_bytes(rel: str) -> dict[str, Any] | None:
+        try:
+            parsed = json.loads(approved_bytes[rel].decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            err("integrity.malformed_json", f"Malformed JSON in '{rel}': {exc}", rel)
+            return None
+        if not isinstance(parsed, dict):
+            err("integrity.malformed_json", f"Root of '{rel}' must be a JSON object.", rel)
+            return None
+        return parsed
 
-    # Verify course-manifest-patch matches the exact episode entry inside courses/<course_id>.json
-    course_ep = next((ep for ep in (course_manifest.get("episodes") or []) if ep.get("id") == episode_id), None)
+    try:
+        article_md = approved_bytes["article.md"].decode("utf-8")
+    except UnicodeDecodeError as exc:
+        err("integrity.malformed_utf8", f"article.md is not valid UTF-8: {exc}", "article.md")
+        return fail_report()
+
+    lab_manifests: list[dict[str, Any]] = []
+    for lid in lab_ids_raw:
+        rel = f"labs/{lid}.json"
+        obj = _parse_json_bytes(rel)
+        if obj is not None:
+            if obj.get("id") != lid:
+                err("integrity.id_mismatch", f"Lab file '{rel}' declares mismatched id {obj.get('id')!r}.", rel)
+            lab_manifests.append(obj)
+
+    comp_requests: list[dict[str, Any]] = []
+    for rid in req_ids_raw:
+        rel = f"component-requests/{rid}.json"
+        obj = _parse_json_bytes(rel)
+        if obj is not None:
+            if obj.get("request_id") != rid:
+                err("integrity.id_mismatch", f"ComponentRequest '{rel}' declares mismatched request_id {obj.get('request_id')!r}.", rel)
+            comp_requests.append(obj)
+
+    quiz_manifest: dict[str, Any] | None = None
+    if quiz_id_raw:
+        rel = f"quizzes/{quiz_id_raw}.json"
+        quiz_manifest = _parse_json_bytes(rel)
+        if quiz_manifest is not None and quiz_manifest.get("id") != quiz_id_raw:
+            err("integrity.id_mismatch", f"Quiz file '{rel}' declares mismatched id {quiz_manifest.get('id')!r}.", rel)
+
+    course_rel = f"courses/{course_id}.json"
+    course_manifest = _parse_json_bytes(course_rel)
+    patch = _parse_json_bytes("course-manifest-patch.json")
+
+    if issues or course_manifest is None or patch is None:
+        return fail_report()
+
+    if course_manifest.get("id") != course_id or course_manifest.get("slug") != course_id:
+        err("integrity.id_mismatch", f"Course file '{course_rel}' declares mismatched id/slug.", course_rel)
+
+    # Verify course-manifest-patch matches exact episode AND digest of courses/<course_id>.json
+    course_ep = next((ep for ep in (course_manifest.get("episodes") or []) if isinstance(ep, dict) and ep.get("id") == episode_id), None)
     if patch.get("course_id") != course_id or patch.get("episode") != course_ep:
         err("integrity.patch_mismatch", "course-manifest-patch.json does not match the validated course manifest episode.", "course-manifest-patch.json")
+    if patch.get("base_course_sha256") != manifest_digest(course_manifest):
+        err("integrity.patch_digest_mismatch", "course-manifest-patch.json base_course_sha256 does not match courses/<course_id>.json.", "course-manifest-patch.json")
 
     core = _validate_core(
         slug=slug,
@@ -605,13 +790,13 @@ def validate_bundle_dir(
         course_manifest=course_manifest,
         contract=contract,
         require_youtube_id=require_youtube_id,
-        existing_export_roots=[bundle_dir.parent],
-        current_bundle_dir=bundle_dir,
+        existing_export_roots=[bundle_root.parent],
+        current_bundle_dir=bundle_root,
         is_authored_article=bool(meta.get("is_authored_article", True)),
     )
     combined_issues = issues + core.issues
     ok = not any(i.severity == "error" for i in combined_issues)
-    return ValidationReport(
+    report = ValidationReport(
         ok=ok,
         publishable=ok and core.publishable,
         review_queue=not ok,
@@ -620,3 +805,23 @@ def validate_bundle_dir(
         contract_fingerprint=contract.fingerprint,
         issues=combined_issues,
     )
+    return report, (approved_bytes if ok else {})
+
+
+def validate_bundle_dir(
+    bundle_dir: Path,
+    contract: WebsiteContract,
+    *,
+    require_youtube_id: bool = False,
+    verify_hashes: bool = True,
+    verify_contract_match: bool = False,
+) -> ValidationReport:
+    """Read-only validation of an exported bundle directory on disk."""
+    report, _ = validate_bundle_dir_with_bytes(
+        bundle_dir,
+        contract,
+        require_youtube_id=require_youtube_id,
+        verify_hashes=verify_hashes,
+        verify_contract_match=verify_contract_match,
+    )
+    return report

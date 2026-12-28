@@ -243,25 +243,33 @@ def build_labs(
         )
         source_url = str(item.get("source") or "").strip() or (source.github_repo_url or "")
         supported = contract.is_component_supported(component_id)
+        external_verified = bool(item.get("external_lab_verified")) and bool(external_url)
         instructions = [str(x).strip() for x in item.get("instructions", []) if str(x).strip()]
         cfg = item.get("config") if isinstance(item.get("config"), dict) else {}
         desc = str(item.get("description") or item.get("learning_objective") or source.summary or source.title).strip()
+        title = str(item.get("title") or f"{source.title} Lab {idx}").strip()
 
-        lab = LabConfig(
-            lab_id=lab_id,
-            title=str(item.get("title") or f"{source.title} Lab {idx}").strip(),
-            description=desc,
-            component_id=component_id,
-            config=cfg,
-            external_url=external_url,
-            source_url=source_url,
-            article_slug=source.slug,
-            episode_id=source.episode_id,
-            placement_after_section=str(item.get("placement_after_section") or "Interactive Walkthrough").strip(),
-            supported_by_website=supported,
-            instructions=instructions,
-        )
-        labs.append(lab)
+        # Emit a website lab manifest (which renders as an interactive panel or "Open lab" link in
+        # prototech-web) ONLY when the component is natively supported OR an external runnable lab
+        # URL is explicitly verified. Otherwise emit ONLY the local pending ComponentRequest so a
+        # README-only forthcoming folder is never presented as a runnable lab.
+        if supported or external_verified:
+            labs.append(
+                LabConfig(
+                    lab_id=lab_id,
+                    title=title,
+                    description=desc,
+                    component_id=component_id,
+                    config=cfg,
+                    external_url=external_url,
+                    source_url=source_url,
+                    article_slug=source.slug,
+                    episode_id=source.episode_id,
+                    placement_after_section=str(item.get("placement_after_section") or "Interactive Walkthrough").strip(),
+                    supported_by_website=supported,
+                    instructions=instructions,
+                )
+            )
 
         if not supported and component_id not in seen_req_components:
             seen_req_components.add(component_id)
@@ -281,14 +289,14 @@ def build_labs(
                 ComponentRequest(
                     request_id=f"req-{component_id}",
                     component_id=component_id,
-                    title=str(req_meta.get("title") or lab.title),
+                    title=str(req_meta.get("title") or title),
                     domain=str(req_meta.get("domain") or domain),
-                    educational_objective=lab.description,
+                    educational_objective=desc,
                     required_inputs=req_inputs,
                     controls=controls,
                     algorithm_spec=str(
                         req_meta.get("algorithm_spec")
-                        or f"Deterministic browser-side simulation for {lab.title}."
+                        or f"Deterministic browser-side simulation for {title}."
                     ),
                     expected_outputs=expected,
                     fallback_github_url=external_url,
