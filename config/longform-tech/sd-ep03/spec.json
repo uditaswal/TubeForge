@@ -62,5 +62,31 @@
    "backend engineering 2026"
   ]
  },
+ "website": {
+  "course_id": "system-design-ai-era",
+  "episode_number": 3,
+  "module_id": "module-01-networking-scaling",
+  "module_title": "Module 1: Networking, Scaling & Traffic Control",
+  "article_url": "https://prototech.co.in/articles/sd-ep03-latency",
+  "github_repo_url": "https://github.com/uditaswal/pulsepay-sysdesign",
+  "github_code_path": "ep-03",
+  "github_url": "https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-03",
+  "difficulty": "intermediate",
+  "prerequisites": [
+   "Basic familiarity with HTTP APIs, microservices, and relational databases",
+   "Comfort reading short Python scripts and simple probability formulas"
+  ],
+  "related_previous": [
+   "sd-ep01-scaling-roadmap",
+   "sd-ep02-networking"
+  ],
+  "related_next": [
+   "sd-ep04-caching"
+  ],
+  "related_articles": [
+   "sd-ep02-networking",
+   "sd-ep04-caching"
+  ]
+ },
  "description_extra": "Sources:\nLatency figures (old, rounded textbook values): https://gist.github.com/jboner/2841832\nTail at scale, and hedged requests: Dean and Barroso, \"The Tail at Scale\", CACM 2013 — https://research.google/pubs/the-tail-at-scale/\nLittle's Law (in flight = arrival rate x time in system): https://en.wikipedia.org/wiki/Little%27s_law\nAWS free allowance of 100 GB data transfer out a month: https://aws.amazon.com/ec2/pricing/on-demand/"
 }

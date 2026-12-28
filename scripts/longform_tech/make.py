@@ -22,7 +22,7 @@ from tubeforge.pipeline import longform_verify as verify  # noqa: E402
 from tubeforge.pipeline import telemetry as tel  # noqa: E402
 from tubeforge.rendering.tech import frames  # noqa: E402
 
-ALL = ("check", "art", "voice", "align", "frames", "audio", "mux", "describe", "quizzes")
+ALL = ("check", "art", "voice", "align", "frames", "audio", "mux", "describe", "quizzes", "website")
 
 # Existing projects predate the proof gate. New projects remain gated by default.
 LEGACY_UNPROVEN = frozenset({"dsa-day01", "laravel", "observability", "system-design-demo"})
@@ -214,6 +214,25 @@ def main() -> int:
             (work / "quiz.md").write_text(qz.markdown(spec["title"], placed), encoding="utf-8")
             (work / "quizzes.csv").write_text(qz.csv_text(placed), encoding="utf-8")
             print(f"quizzes -> {work / 'quiz.md'} ({len(placed)} at {', '.join(qz.stamp(p['t']) for p in placed)})")
+    if "website" in stages:
+        with tracker.step("website", provider="local", model="prototech-website-exporter") as st:
+            from tubeforge.core import runtime_settings
+            from tubeforge.website import discover_longform_episode, export_bundle
+
+            shared_cfg = runtime_settings.shared()
+            export_root = ROOT / str(shared_cfg.value("website.export_dir", "data/website-content"))
+            repo_path = str(shared_cfg.value("website.repo_path", "") or "").strip() or None
+            base_url = str(shared_cfg.value("website.base_url", "https://prototech.co.in"))
+            source = discover_longform_episode(a.folder, work, base_url=base_url)
+            res = export_bundle(source, export_root, repo_path=repo_path)
+            st.detail = {
+                "slug": res.bundle.slug,
+                "bundle_dir": str(res.bundle_dir),
+                "validation_ok": res.validation.ok,
+                "contract_status": res.validation.contract_status,
+                "status": res.publish_state["status"],
+            }
+            print(f"website -> {res.bundle_dir} (ok={res.validation.ok}, status={res.publish_state['status']})")
     tracker.finish("completed")
     return 0
 

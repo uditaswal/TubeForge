@@ -32,6 +32,7 @@ You are working in the TubeForge repository for the first time. Do not change an
 | Which file does what | [code-graph/CODE_MAP.md](code-graph/CODE_MAP.md), [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Make a video from the command line | [VIDEO_CREATION_GUIDE.md](VIDEO_CREATION_GUIDE.md) |
 | Long explainer videos | [longform-tech.md](longform-tech.md) |
+| ProtoTech website companion articles | [prototech-website-content.md](prototech-website-content.md), `.agents/skills/prototech-article/SKILL.md` |
 | Tech Shorts | [tech-short.md](tech-short.md) |
 | Series episodes | [series-production.md](series-production.md) |
 | Voice rules | [speech-pipeline.md](speech-pipeline.md) |

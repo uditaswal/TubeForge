@@ -44,7 +44,8 @@ $PY scripts/longform_tech/make.py config/longform-tech/observability data/longfo
 $PY scripts/longform_tech/thumbnail.py config/longform-tech/observability data/longform-tech/observability/thumbnail.png
 ```
 Outputs in the work dir: `voice.wav`, `timeline.json`, `captions.srt` (upload to YouTube; captions are not burned in),
-`chapters.txt`, `description.txt` + `tags.txt` (from spec `youtube`, `music[].credit` and `description_extra`), `final.mp4`, `qa.json`.
+`chapters.txt`, `description.txt` + `tags.txt` (from spec `youtube`, `website` links, `music[].credit` and `description_extra`), `final.mp4`, `qa.json`.
+The optional `website` stage (or `scripts/website_content_cli.py`) exports a validated local ProtoTech companion article, lab configs, quiz JSON, and Learn course manifest entry under `data/website-content/<slug>/` (`docs/prototech-website-content.md`).
 The frames stage reuses `video.mp4` only when it is newer than `timeline.json`; the audio stage always remixes when listed.
 QA fails a final whose length differs from the timeline by more than 1 s.
 

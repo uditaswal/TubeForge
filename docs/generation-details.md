@@ -5,6 +5,8 @@ Every finished video in **Generations** has a **Description & files** button. It
 | Section | Artifact name | Notes |
 |---|---|---|
 | Description (Copy button) | `description` | Also stored as the job's `video_description`, so publishing drafts pick it up |
+| Companion article (Markdown) | `website_article` | Independent ProtoTech website article (`article.md`) with Copy, Download Markdown, and Download original file controls (`docs/prototech-website-content.md`) |
+| Website content bundle (JSON) | `website_bundle` | Bundle metadata (`bundle.json`: article URL, lab IDs, quiz ID, course manifest status, contract status) |
 | Tags (Copy tags) | `tags` | Attach `tags.txt` with comma- or newline-separated tags. Copies one line for YouTube Studio, keeps tags in order up to 500 characters, and reports omissions. |
 | Credits (Copy button) | `credits` | Music licence lines (CC BY needs the exact credit), effects, AI voice/pictures disclosure |
 | Thumbnail | `thumbnail` | View, download, server path, scp |

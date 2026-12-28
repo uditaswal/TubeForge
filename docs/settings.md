@@ -87,6 +87,14 @@ shared by the web server and the worker. API: `GET /api/runtime-settings`, `PUT`
 | `elevenlabs_tts.monthly_char_cap` | 10,000 | Most characters sent to ElevenLabs per calendar month (text only; cached repeats free). Over the limit the call is refused before it is sent. See `docs/tts-connectors.md`. |
 | `database.busy_timeout_ms` | 30,000 | Longest wait for the database lock before 'database is locked' (1,000-120,000 ms). Read when a connection opens, so it applies after each service restarts. |
 | `worker.max_attempts` | `worker.max_attempts` in config (3) | Worker retries for temporary failures (runner down, timeout) before a job fails. |
+| `website.publishing_enabled` | off | Allows committing validated companion content bundles to a verified local `prototech-content` repo checkout. Off by default (local export and validation only). |
+| `website.repo_path` | empty | Local checkout path of `prototech-content` containing `AGENTS.md`, `CONTENT_PUBLISHING_GUIDE.md`, schemas, and lab component registry. |
+| `website.target_branch` | `main` | Target Git branch in `prototech-content` for logical per-episode content commits. |
+| `website.export_dir` | `data/website-content` | Local folder where generated companion bundles, validation reports, and publish state ledgers are saved. |
+| `website.publish_mode` | `draft` | `draft` keeps generated bundles in draft status; `auto` permits ready-to-publish episodes once a real YouTube video ID is attached. |
+| `website.require_approval` | on | Requires explicit operator approval (`--approved-by`) before publishing to `prototech-content`. |
+| `website.max_retries` | 3 | Maximum publish retries per episode without regenerating the video (1–10). |
+| `website.base_url` | `https://prototech.co.in` | Canonical ProtoTech site base URL used for companion article and Learn course links. |
 
 **Not a setting:** the two-attempt limit per exact source packet is part of the safety contract (`AGENTS.md`). The
 automatic retry uses the remaining attempt and never goes past it; a revised brief or new sources is a new packet.
