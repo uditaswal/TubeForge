@@ -1,0 +1,46 @@
+{
+  "jobs": [
+    {
+      "job_id": "eb9c3aceb590",
+      "files": {
+        "website_article": "data/website-content/sd-ep01-scaling-roadmap/article.md",
+        "website_bundle": "data/website-content/sd-ep01-scaling-roadmap/bundle.json"
+      }
+    },
+    {
+      "job_id": "8d56e3851f6d",
+      "files": {
+        "website_article": "data/website-content/sd-ep02-networking/article.md",
+        "website_bundle": "data/website-content/sd-ep02-networking/bundle.json"
+      }
+    },
+    {
+      "job_id": "7bae1b440afd",
+      "files": {
+        "website_article": "data/website-content/dsa-day01-complexity/article.md",
+        "website_bundle": "data/website-content/dsa-day01-complexity/bundle.json"
+      }
+    },
+    {
+      "job_id": "a1713a3c8335",
+      "files": {
+        "website_article": "data/website-content/dsa-day02-memory-caches/article.md",
+        "website_bundle": "data/website-content/dsa-day02-memory-caches/bundle.json"
+      }
+    },
+    {
+      "job_id": "08593f7feb3b",
+      "files": {
+        "website_article": "data/website-content/dsa-day03-bits-quantization/article.md",
+        "website_bundle": "data/website-content/dsa-day03-bits-quantization/bundle.json"
+      }
+    },
+    {
+      "job_id": "dedd2127a309",
+      "files": {
+        "website_article": "data/website-content/dsa-day04-arrays/article.md",
+        "website_bundle": "data/website-content/dsa-day04-arrays/bundle.json"
+      }
+    }
+  ]
+}

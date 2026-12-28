@@ -23,18 +23,22 @@ class ImageRequest:
     prompt: str          # the full prompt: style + subject + framing + negative
     digest: str          # changes when the style or subject changes, so stale files are not reused
     filename: str
+    references: tuple[str, ...] = ()  # saved character-design pictures the image tool must be shown
 
 
 def full_prompt(plan: DocuPlan, image: ImageSpec, aspect: str = "landscape") -> str:
-    return f"{plan.style.prompt.strip()} {image.prompt.strip()} {ASPECTS[aspect]}. {NEGATIVE}."
+    from tubeforge.assets.image_catalog import design_prompt
+    return design_prompt(f"{plan.style.prompt.strip()} {image.prompt.strip()} {ASPECTS[aspect]}. {NEGATIVE}.")[0]
 
 
 def requests(plan: DocuPlan, aspect: str = "landscape") -> list[ImageRequest]:
+    from tubeforge.assets.image_catalog import design_references, matching_designs
     out = []
     for image in plan.images:
         prompt = full_prompt(plan, image, aspect)
         digest = hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:12]
-        out.append(ImageRequest(image.id, image.kind, prompt, digest, f"{image.id}.png"))
+        references = design_references(matching_designs(prompt))
+        out.append(ImageRequest(image.id, image.kind, prompt, digest, f"{image.id}.png", references))
     return out
 
 

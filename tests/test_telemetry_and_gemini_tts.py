@@ -106,7 +106,7 @@ def test_run_tracker_persists_json_db_and_telemetry_api(tmp_path):
     app = create_app(settings=settings)
     client = TestClient(app)
     r_html = client.get("/telemetry")
-    assert r_html.status_code == 200 and "Production Costs &amp; Timing" in r_html.text
+    assert r_html.status_code == 200 and "Costs &amp; Timing</h1>" in r_html.text
     r_sum = client.get("/api/telemetry/summary")
     assert r_sum.status_code == 200 and r_sum.json()["total_runs"] == 1
     r_runs = client.get("/api/telemetry/runs?pipeline=longform-tech")

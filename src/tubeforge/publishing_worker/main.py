@@ -13,6 +13,7 @@ from tubeforge.db.session import create_database
 from tubeforge.pipeline.delivery_executor import DeliveryExecutor
 from tubeforge.pipeline.delivery_queue import DeliveryQueue
 from tubeforge.pipeline.youtube_quota import YouTubeQuotaLedger
+from tubeforge.providers.publishing.account_instagram import AccountInstagramAdapter
 from tubeforge.providers.publishing.account_youtube import AccountYouTubeAdapter
 from tubeforge.publishing_worker.presence import PublisherWorkerPresence
 from tubeforge.security.account_credentials import AccountCredentialManager, GoogleCredentialRefresher, InstagramCredentialRefresher
@@ -48,12 +49,12 @@ def main() -> None:
             youtube_api_audited=settings.pipeline.youtube.youtube_api_audited,
         )
         google_refresh = GoogleCredentialRefresher()
-        manager = AccountCredentialManager(database.session_factory, cipher, {"youtube": google_refresh})
+        manager = AccountCredentialManager(database.session_factory, cipher, {"youtube": google_refresh, "instagram": InstagramCredentialRefresher()})
         queue = DeliveryQueue(database.session_factory)
         stage_root = settings.pipeline.voice.artifact_root.parent / "publishing" / "staging"
         quota = YouTubeQuotaLedger(database.session_factory, daily_units=settings.pipeline.youtube.daily_quota_units, upload_units=settings.pipeline.youtube.upload_quota_units)
-        executor = DeliveryExecutor(database.session_factory, queue, cipher, stage_root, {"youtube": youtube}, manager, quota)
-        active_platforms = {"youtube"}
+        executor = DeliveryExecutor(database.session_factory, queue, cipher, stage_root, {"youtube": youtube, "instagram": AccountInstagramAdapter()}, manager, quota)
+        active_platforms = {"youtube", "instagram"}
     presence = PublisherWorkerPresence(database.session_factory)
     worker_id = f"publisher-{uuid4().hex}"
     stopping = False
@@ -92,6 +93,11 @@ def main() -> None:
         ArtifactRepository(database.session_factory), settings.pipeline.voice.artifact_root,
         ffprobe=str(settings.pipeline.voice.ffprobe_executable), max_bytes=settings.pipeline.youtube.max_upload_bytes)
     preparation = ReviewedDraftPreparation(database.session_factory, DayReviewCrosspost(database.session_factory, reviews, assets, drafts))
+    control = None
+    if executor is not None:
+        from tubeforge.pipeline.publishing_control import PublishingControl
+        control = PublishingControl(database.session_factory, drafts=drafts, assets=assets, queue=queue,
+            adapters={"youtube": youtube}, credentials=manager, data_root=settings.pipeline.voice.artifact_root.parent)
     try:
         while not stopping:
             try:
@@ -102,6 +108,10 @@ def main() -> None:
                 delivery_id = executor.run_requested_action(worker_id) if executor is not None else None
                 if delivery_id is None and executor is not None:
                     delivery_id = executor.run_once(worker_id)
+                if delivery_id is None and control is not None:
+                    control.apply_extras()  # thumbnail and captions for verified uploads
+                if control is not None:
+                    control.auto_release_tick()  # does nothing unless the operator switched automatic release on
             except Exception:
                 # An in-flight lease will expire to UNKNOWN_OUTCOME; no new
                 # upload starts for that destination after an unexpected error.

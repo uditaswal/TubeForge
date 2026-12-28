@@ -2,6 +2,8 @@
 
 Start with the [project README](../readme.md). Current operational guides are linked below; plans and evidence describe their stated point in time and may not reflect the current release.
 
+- [New here with an AI agent: start prompt and map](AGENT_START.md)
+- [Make videos from your phone (one-time setup)](phone-agent-setup.md)
 - [Set up and operate TubeForge](SETUP.md)
 - [Architecture overview and diagrams](ARCHITECTURE.md)
 - [GCP and Terraform architecture](../deploy/gcp/ARCHITECTURE.md), [render VM setup](../deploy/gcp/README.md), [GPU: when, cost, how to enable](../deploy/gcp/GPU.md)
@@ -27,8 +29,8 @@ Start with the [project README](../readme.md). Current operational guides are li
 - [Reference-video intake operator workflow](operations/reference-intake.md) and [LF1 acceptance evidence](long-form-lf1-review.md) — real metadata/caption intake, supplied transcript fallback and immutable review; video generation remains a later phase
 - [Importing finished videos into Generations](importing-videos.md) — `scripts/import_videos.py` manifest tool, read-only entries, backup, undo
 - [Long-form and reference-video implementation plan](long-form-reference-video-plan.md) — 10–15 minute production, original link-based adaptations, usage budgets and Codex/Claude task ownership (planned capability)
-- [Long-form core task interfaces and acceptance](long-form-next-ten-core-tasks.md) — reference/usage/context/chapter contracts and local evidence for the next ten Codex tasks
-- [Long-form editorial proposal](long-form-editorial-proposal.md) and [LF0 local acceptance evidence](long-form-lf0-acceptance.md) — story/packaging/prompt policy, frozen examples and next intake boundary
+- [Long-form core task interfaces and acceptance](archive/long-form-next-ten-core-tasks.md) — reference/usage/context/chapter contracts and local evidence for the next ten Codex tasks
+- [Long-form editorial proposal](long-form-editorial-proposal.md) and [LF0 local acceptance evidence](archive/long-form-lf0-acceptance.md) — story/packaging/prompt policy, frozen examples and next intake boundary
 - [HANDOFF.md](HANDOFF.md) — current focus, open items, next command and gotchas shared by the agents (≤ 60 lines)
 - [publishing-api-contracts.md](publishing-api-contracts.md) — cross-post, scheduling and Instagram container contracts (moved out of HANDOFF)
 - [ai-dev-playbook.md](ai-dev-playbook.md) — good and bad practices for AI-driven development, with starter templates for new projects
@@ -46,7 +48,7 @@ Start with the [project README](../readme.md). Current operational guides are li
 
 - [Before-upload channel safety checklist](channel-safety-checklist.md)
 
-- [Video direction review](video-direction-review.md) — advisory scene/channel context and local benchmark evidence
+- [Video direction review](archive/video-direction-review.md) — advisory scene/channel context and local benchmark evidence
 
 - [Series production (work in progress)](series-production.md)
 - [Tech Short from a long video](tech-short.md) — Chirp 3 HD voice (Cloud TTS, not Gemini), Codex accent art, Chromium scenes, Generations import

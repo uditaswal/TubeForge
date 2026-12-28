@@ -75,6 +75,74 @@
    "distributed systems python"
   ]
  },
+ "website": {
+  "course_id": "system-design",
+  "episode_number": 2,
+  "category": "System design",
+  "article_label": "Companion article",
+  "article_url": "https://prototech.co.in/blog/sd-ep02-networking/",
+  "github_repo_url": "https://github.com/uditaswal/pulsepay-sysdesign",
+  "github_code_path": "ep-02",
+  "github_label": "Companion GitHub folder (Ep 02 — Python networking & protocol benchmark)",
+  "github_url": "https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-02",
+  "github_quiz_url": "https://github.com/uditaswal/pulsepay-sysdesign/blob/main/ep-02/quiz.py",
+  "github_links": [
+   {
+    "label": "PulsePay Ep 02 folder (load_test.py, cheat sheet, PR audits)",
+    "url": "https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-02"
+   },
+   {
+    "label": "Ep 02 runnable networking benchmark (load_test.py)",
+    "url": "https://github.com/uditaswal/pulsepay-sysdesign/blob/main/ep-02/load_test.py"
+   },
+   {
+    "label": "Ep 02 interactive CLI quiz (quiz.py)",
+    "url": "https://github.com/uditaswal/pulsepay-sysdesign/blob/main/ep-02/quiz.py"
+   }
+  ],
+  "difficulty": "intermediate",
+  "prerequisites": [
+   "Familiarity with HTTP APIs and stateless servers behind a load balancer",
+   "Basic comfort reading Python snippets and Nginx reverse-proxy configs"
+  ],
+  "labs": [
+   {
+    "lab_id": "sd-ep02-networking-bench",
+    "title": "PulsePay Networking Lab: Keep-Alive, HTTP/2 vs HTTP/3 HoL & Binary Wire Size",
+    "description": "Run the local Python simulation reproducing fresh TCP+TLS 1.3 vs warm Keep-Alive (2,600 ms vs 1,000 ms), HTTP/2 TCP HoL blocking vs HTTP/3 QUIC under packet loss, and JSON (192 B) vs binary (58 B) framing.",
+    "component_id": "protocol-hol-handshake-sim",
+    "external_url": "https://github.com/uditaswal/pulsepay-sysdesign/blob/main/ep-02/load_test.py",
+    "external_lab_verified": true,
+    "source": "https://github.com/uditaswal/pulsepay-sysdesign/blob/main/ep-02/load_test.py",
+    "config": {
+     "requestCount": 20,
+     "rttMs": 40,
+     "serverWorkMs": 10,
+     "packetLossStallMs": 120
+    },
+    "component_request": {
+     "domain": "networking",
+     "title": "TCP/TLS Handshake & HTTP/2 vs HTTP/3 HoL Simulator",
+     "required_inputs": [
+      { "name": "requestCount", "type": "integer", "range": [1, 50], "default": 20 },
+      { "name": "rttMs", "type": "number", "range": [1, 200], "default": 40 },
+      { "name": "serverWorkMs", "type": "number", "range": [1, 100], "default": 10 },
+      { "name": "packetLossStallMs", "type": "number", "range": [0, 500], "default": 120 }
+     ],
+     "controls": [
+      "Keep-Alive toggle (Fresh vs Cold Keep-Alive vs Warm Pool)",
+      "Protocol selector (HTTP/1.1 vs HTTP/2 vs HTTP/3 QUIC)",
+      "Packet-loss stall slider"
+     ],
+     "algorithm_spec": "Compute fresh vs Keep-Alive total ms for N sequential calls and compare HTTP/1.1, HTTP/2, and HTTP/3 stream completion timelines when stream 0 suffers a packet-loss stall.",
+     "expected_outputs": [
+      "Total latency and handshake count comparison (2,600 ms vs 1,080 ms vs 1,000 ms)",
+      "Fast-stream P99 under packet loss (160 ms on HTTP/2 vs 40 ms on HTTP/3)"
+     ]
+    }
+   }
+  ]
+ },
  "end_screen": 10,
  "sfx_library": "curated"
 }

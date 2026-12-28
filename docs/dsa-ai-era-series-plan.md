@@ -1,12 +1,14 @@
 # Daily DSA Series Plan — Data Structures & Algorithms for the AI Era
 
+> **New episode editorial target:** Plan 5–7 core concepts in 20–30 minutes. For each concept, move from (1) a relatable question, (2) a plain mental model, and (3) an everyday analogy or small example to (4) the name and visual mechanics, (5) a failure or trade-off, and optionally (6) compact code or a real number. The first three steps are required. This target supersedes older duration and coverage targets below for new episodes; existing episodes stay unchanged. The opt-in `teaching_quality` gate is being implemented and does not establish creative quality by itself.
+
 > **Working Title:** *DSA for the AI Era: Think Like an Engineer, Let Agents Write the Code*
 > **Audience:** Software engineers refreshing classic CS fundamentals ("old engineering → AI-era updates") and newer developers who use AI coding agents daily.
-> **Format:** Daily long-form deep dives (**30–60 minutes** per episode, up to 1 hour max), code-agnostic theory first, with **Pseudocode + Python + JavaScript** on-screen implementation snippets.
+> **Format:** Daily long-form deep dives (**20–30 minutes** per episode), code-agnostic theory first, with **Pseudocode + Python + JavaScript** on-screen implementation snippets.
 > **Cadence:** **34 Days · 34 Episodes · 8 Modules** (no fixed calendar dates; start on any Day 1).
 > **Visual Theme & Thumbnail:** `"theme": "constellations"` (12 stars smoothly morphing Orion → Ursa Major → Cassiopeia → Cygnus → Lyra throughout each video) + `thumbnail.style = "series"` (observatory midnight + celestial gold).
 > **Companion GitHub Repo:** **`cartpulse-dsa`** (*CartPulse* — e-commerce catalog & checkout engine; each day adds a runnable Python + JS implementation & real benchmark for that day's structure/algorithm).
-> **Monetization / Originality Contract:** Target **30–60 minutes** per episode (~4,500–8,000 spoken words, ~65–100 beats — never a 4-minute overview); teach every concept from first principles (never assume jargon like amortized `O(1)` or cache lines); use animated concept visualizers (`@curve`, `@array`, `@arch`, `@code`/`@langs`, `@bench`, `@term`, `@image` illustrations) keeping plain bullet cards ≤ 35%; BGM defaults to `-28 dB` below voice; prove every code/benchmark scene via `proofs.py`; write clean `DSA`/`AI`/`KV` in graphics (never `D-S-A`).
+> **Monetization / Originality Contract:** New episodes target **20–30 minutes** with 5–7 core concepts (never a 4-minute overview); teach every concept from first principles (never assume jargon like amortized `O(1)` or cache lines); use animated concept visualizers (`@curve`, `@array`, `@arch`, `@code`/`@langs`, `@bench`, `@term`, `@image` illustrations) keeping text cards ≤ 20% (`"teaching_quality": true`); BGM defaults to `-28 dB` below voice; prove every code/benchmark scene via `proofs.py`; write clean `DSA`/`AI`/`KV` in graphics (never `D-S-A`).
 
 ---
 
@@ -260,4 +262,4 @@ Every episode automatically ships **all 6 deliverables** (no reminders needed; s
 ## 5. Production Notes for TubeForge
 
 - **Fits existing long-form recipe:** Produced via TubeForge's `longform-tech` workflow (`docs/longform-tech.md`) with `"theme": "constellations"`, `"thumbnail": {"style": "series"}`, chapter timestamps, clean code/diagram plates (Pseudocode / Python / JS tabs), real `@term` benchmark output (captured from executing `bench.py`/`bench.js`), and companion 45–60 s Shorts extracted from each day's *"Old Engg → AI Update"* segment.
-- **Anti-slop differentiation:** Every episode mixes **animated complexity/memory diagrams (`@arch`)**, **side-by-side tri-language code (`@langs`)**, **real terminal benchmark output (`@term` + `@bench`)**, and **AI-system architecture callouts** — enforced by `longform_verify.check_visual_variety()` (plain bullet cards ≤ 35%).
+- **Anti-slop differentiation:** Every episode mixes **animated complexity/memory diagrams (`@arch`)**, **side-by-side tri-language code (`@langs`)**, **real terminal benchmark output (`@term` + `@bench`)**, and **AI-system architecture callouts** — enforced by `longform_verify.check_visual_variety()` (text cards ≤ 20% with `"teaching_quality": true`).

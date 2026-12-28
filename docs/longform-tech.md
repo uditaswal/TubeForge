@@ -44,7 +44,8 @@ $PY scripts/longform_tech/make.py config/longform-tech/observability data/longfo
 $PY scripts/longform_tech/thumbnail.py config/longform-tech/observability data/longform-tech/observability/thumbnail.png
 ```
 Outputs in the work dir: `voice.wav`, `timeline.json`, `captions.srt` (upload to YouTube; captions are not burned in),
-`chapters.txt`, `description.txt` + `tags.txt` (from spec `youtube`, `music[].credit` and `description_extra`), `final.mp4`, `qa.json`.
+`chapters.txt`, `description.txt` + `tags.txt` (from spec `youtube`, `website` links, `music[].credit` and `description_extra`), `final.mp4`, `qa.json`.
+The optional `website` stage (or `scripts/website_content_cli.py`) exports a validated local ProtoTech companion article, lab configs, quiz JSON, and Learn course manifest entry under `data/website-content/<slug>/` (`docs/prototech-website-content.md`).
 The frames stage reuses `video.mp4` only when it is newer than `timeline.json`; the audio stage always remixes when listed.
 QA fails a final whose length differs from the timeline by more than 1 s.
 
@@ -218,5 +219,74 @@ Enforced automatically in `longform_verify.check_content()`:
 5. **Runnable proof gate:** Every code/table/benchmark scene executes real code in `proofs.py` (self-contained so clean checkouts pass without external repo mounts).
 
 Editorial & audio production standards (verified during render/review):
-- **Episode length & first-principles depth:** Full course episodes target **30–60 minutes** (~4,500–8,000 spoken words). Explain every term from first principles with an analogy, an animated visualizer (`@curve`, `@array`, `@route`) or custom illustration (`@image`), and runnable code.
+- **Episode length & first-principles depth:** For new teaching-quality episodes, target **5–7 core concepts in 20–30 minutes**, taught from first principles. Split or cut a topic that needs more concepts. Existing series plans and legacy episodes retain their original targets until revised.
 - **Subtle BGM volume:** Long-form narration bed defaults to **`-28 dB` below voice** (`DEFAULT_BED_BELOW_VOICE_DB = 28.0`, validated finite `>= 0`, configurable via `spec.json "bed_below_voice_db"`) so music never competes with speech over 30–60 minutes.
+
+### Opt-in teaching checks and blackboard work in progress
+
+Set `"teaching_quality": true` in `spec.json` to add editorial checks for text-card share, timed reveals, sentence length, diagram node labels, and an intuition scene before code or tables in interior chapters. These checks do not replace the correctness proofs. `"theme": "blackboard"` selects the experimental black background and the existing Caveat display font. Neither option is enabled for legacy projects. Blackboard annotations are available as described below; the spatial HUD is not complete.
+
+For both the System Design and DSA series, plan each new concept using this six-step ladder. Never skip the first three steps:
+
+1. **Pain or question** (10–20 seconds): show one relatable problem.
+2. **Plain mental model** (10 seconds): give one memorable, jargon-free sentence.
+3. **Everyday analogy or tiny example** (45–90 seconds): walk through a few objects before showing code.
+4. **Name and mechanics** (60–90 seconds): introduce the term and trace one operation visually.
+5. **Break it** (45–60 seconds): show a failure or trade-off and the resulting decision.
+6. **Compact code or real number** (optional, 30–45 seconds): demonstrate the intuition with a small example or measured comparison.
+
+The opt-in gate rejects more than 20% combined `@pointer`, `@compare`, `@steps`, `@bullets` and `@table` scenes; a beat over 80 words without two spoken-word cues or two renderer-driven animation steps; diagram box labels over 10 words; paragraphs averaging over 22 words per sentence; and code or tables before an `@analogy`, `@toy`, `@scale`, `@spectrum` or `@trace` in an interior numbered chapter. These are mechanical checks, not proof that a ladder is well taught or that changes occur at a particular interval. Review the actual script and visuals as well.
+
+For a data-driven `@curve`, pass `curves` as objects with `label`, `color` and normalized `values` arrays, plus `xLabel`, `yLabel` and optional `cursorFmt` containing `{value}` (percentage of the horizontal domain). An `@array` with `cells` takes optional `steps` with `at`, `highlight` cell indexes and `caption`; without `cells`, the legacy animation is retained.
+
+Blackboard annotations are optional on any scene. `icons` is a list of `{ "name": "database", "x": 25, "y": 50, "at": "database" }` objects; positions are percentages of the scene, `size` is pixels, and `tone` may be `cy`, `grn`, `amb`, or `red`. Names: `person`, `crowd`, `laptop`, `browser`, `agent`, `neural-net`, `database`, `server`, `queue`, `coin`, `bell`, `doc`, `notepad`, `lock`, `cloud`, `arrow`, `check`, `cross`. Paths draw in order from the cue over `duration` seconds (default 0.8). `write` accepts `{ "text": "Name goes in", "x": 50, "y": 70, "at": "name", "duration": 1 }` and reveals characters over that interval. A `pointer` object accepts `x`, `y`, `dir` (`left`, `right`, `up`, `down`), `at`, and optional pixel `size`; it draws in coral at the cue. These overlays are shown only with `theme: blackboard`. Missing cues use the normal scene timing fallback.
+
+For data-driven arrays, each step can override `cells`, `highlight`, `groups`, and `caption`; cell counts stay fixed for the scene. Groups have `label`, `cells` (zero-based indexes), and optional `tone`; their labels and indexes appear below the cells. The legacy animation remains the default when `cells` is absent. Custom curve values are normalized to the 0–1 chart height, linearly interpolated and clipped at the chart bounds; `cursorFmt` substitutes `{value}` with horizontal progress from 0 to 100. Review layouts and timing in a real render before delivery.
+
+## Spatial chrome (opt-in)
+
+Set `"hud": true` in `spec.json` to reserve space for chapter navigation, a 260px right rail and a bottom dock. Existing projects retain their original layout when the flag is absent. The chapter bar and beat dots come from the actual timeline; the end screen returns to full frame.
+
+`hud_chapters` supplies chapter defaults keyed by chapter ID. Any beat can override either `rail` or `dock` in its scene parameters using `"hud"`. Each supplied field replaces that field; omitted fields persist into later beats and chapters. Use `"rail": null` or `"dock": []` to clear them. Changes occur at the beat boundary, not on a spoken-word cue. Keep labels short and limit items to fit the available space; the renderer clips overflow. Example:
+
+```json
+{"hud": true, "hud_chapters": {"c01": {"rail": {"mode": "numbers", "items": [{"label": "Requests", "value": "100/s"}]}, "dock": []}}}
+```
+
+```text
+@arch {"nodes":[],"edges":[],"hud":{"rail":{"mode":"minimap","nodes":[{"id":"api","label":"API","x":50,"y":50}],"edges":[],"active":"api","decisions":[{"text":"Cache reads","done":true}]},"dock":[{"label":"Storage","choice":"memory"}]}}
+Narration.
+
+@title {"h":"Failure drill","hud":{"rail":{"mode":"log","items":[{"text":"Request sent","done":true},{"text":"Retry safely","done":false}]}}}
+Narration.
+```
+
+Minimap coordinates are percentages (`0`–`100`); edges use `{"from":"id","to":"id"}`. `numbers`, `minimap` and `log` accept an optional `title`. Dock entries may also be short strings. The renderer takes per-beat snapshots so out-of-order frame capture preserves the same decisions and choices.
+
+### Opt-in teaching scenes
+
+Use these scene kinds explicitly in `script.lf`; existing projects retain their previous scenes. Each `at` must match a spoken word. Coordinates `x` and `y` are percentages of the scene; `w` and `h` are pixels. `tone` accepts the kit's `cy`, `red`, `grn`, `amb`, `mut`, and `blu` colors.
+
+- `@sketch {"elements":[{"type":"icon","name":"server","x":30,"y":50,"at":"server"},{"type":"text","text":"API","x":30,"y":70,"at":"API"}]}`. Elements may be `icon` (a `ChalkIcons` name), `text`, `arrow`, `ellipse`, `cross`, or `check`; use `rotate` for arrows. `keep:true` retains all elements of the immediately preceding sketch in the same chapter. Each scene is independently seekable.
+- `@evidence {"type":"bar","title":"Example","data":[{"label":"A","value":3}],"source":"Source","annotations":[{"type":"circle","x":50,"y":50,"at":"example"}]}`. Types are `bar`, `line`, `quote`, and `terminal`; the latter two use `text` instead of `data`. Annotations are `circle`, `underline`, `vline`, `callout` (with `text`), or `arrow`; `tone:"grn"` makes markers green. A source line and a correctness proof are required.
+- `@scorecard {"rows":["A","B"],"criteria":["Fast"],"stamps":[{"row":0,"col":0,"value":"pass","at":"fast"}]}`. Row and column indices start at zero; values are `pass`, `fail`, or `neutral`. Repeat earlier stamps in a later scorecard to show the accumulated matrix. A correctness proof is required.
+- `@trace {"lines":["save()","reply()"],"steps":[{"line":0,"state":["saved"],"at":"save"}],"fail":{"at":"lost","target":"reply","label":"lost"}}`. Each step replaces the displayed state and highlights a zero-based line; `fail` is optional. A correctness proof is required; executable code shown still needs an appropriate proof of its behavior.
+
+These scene types are **IMPLEMENTED**, pending reviewer-run tests and real-frame inspection. The renderer is deterministic when seeking; no browser, render, or paid provider was run as part of this change.
+
+Additional opt-in concept scenes (all `at` cues refer to spoken words):
+
+- `@analogy {"object":"Phone contacts","mappings":[{"everyday":"Name","technical":"Domain","at":"name"}]}` maps an everyday object to up to four ideas.
+- `@toy {"mode":"lane","lanes":[{"label":"First","item":"Car","at":"first","duration":2}]}` moves labeled items along lanes. `mode:"buckets"` uses `buckets:["A","B"]` and `items:[{"label":"Smith","bucket":0,"at":"Smith"}]`; items accumulate in zero-based buckets. `mode:"balance"` uses `steps:[{"state":"Balance: 100","outcome":"Ready","at":"ready"}]`, optionally with `tone:"red"` for a bad outcome.
+- `@scale {"items":[{"label":"Small","value":1},{"label":"Large","value":16}]}` compares square areas using positive values in the same units. The labels must supply the units when relevant.
+- `@formula {"terms":[{"text":"total","tone":"cy","at":"total"},{"text":"="},{"text":"base","tone":"grn","at":"base"}]}` reveals equation terms in order.
+- `@spectrum {"left":"Flexible","right":"Strict","markers":[{"label":"Example","position":35,"at":"example"}]}` places markers on a 0–100 continuum.
+- `@chaos {"nodes":["Client","Service"],"steps":[{"node":0,"label":"Request","at":"request"},{"node":1,"label":"Down","fail":true,"at":"down"}]}` highlights a request path and failure steps. Node indices start at zero.
+
+These concept scenes require correctness proofs for production, including illustrative-example proofs where appropriate. The illustrative `demo-blackboard` project exercises every teaching scene, including all toy modes. To produce its free, silent stills and contact sheet locally (no voice, image generation, or external calls):
+
+```bash
+PYTHONPATH=src scripts/with_disk_tmp.sh .venv-benchmark/bin/python scripts/longform_tech/dry_run.py config/longform-tech/demo-blackboard data/longform-tech/demo-blackboard-dry-run
+```
+
+The demo is a visual sampler, not a production script or a correctness-gated episode. Its stills and motion require reviewer inspection before claiming **VERIFIED**.

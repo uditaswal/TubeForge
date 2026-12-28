@@ -1,0 +1,90 @@
+{
+  "jobs": [
+    {
+      "job_id": "42c579df",
+      "files": {
+        "description": "data/longform-tech/dsa-day04/description.txt",
+        "tags": "data/longform-tech/dsa-day04/tags.txt",
+        "captions": "data/longform-tech/dsa-day04/captions.srt",
+        "chapters": "data/longform-tech/dsa-day04/chapters.txt",
+        "transcript": "config/longform-tech/dsa-day04/script.lf",
+        "research": "config/longform-tech/dsa-day04/research.md",
+        "audio_voice": "data/longform-tech/dsa-day04/voice.wav",
+        "thumbnail": "data/longform-tech/dsa-day04/thumbnail.png",
+        "quizzes": "data/longform-tech/dsa-day04/quiz.md",
+        "carousel_captions": "data/carousels/dsa-day04/carousel-captions.txt",
+        "carousel_preview": "data/carousels/dsa-day04/preview.png"
+      }
+    },
+    {
+      "job_id": "c7fccc0a",
+      "files": {
+        "description": "data/longform-tech/sd-ep03/description.txt",
+        "tags": "data/longform-tech/sd-ep03/tags.txt",
+        "captions": "data/longform-tech/sd-ep03/captions.srt",
+        "chapters": "data/longform-tech/sd-ep03/chapters.txt",
+        "transcript": "config/longform-tech/sd-ep03/script.lf",
+        "research": "config/longform-tech/sd-ep03/research.md",
+        "audio_voice": "data/longform-tech/sd-ep03/voice.wav",
+        "thumbnail": "data/longform-tech/sd-ep03/thumbnail.png",
+        "quizzes": "data/longform-tech/sd-ep03/quiz.md",
+        "carousel_captions": "data/carousels/sd-ep03/carousel-captions.txt",
+        "carousel_preview": "data/carousels/sd-ep03/preview.png"
+      }
+    },
+    {
+      "job_id": "d367a521",
+      "files": {
+        "description": "data/tech-shorts/dsa-day04-arrays/description.txt",
+        "tags": "data/tech-shorts/dsa-day04-arrays/tags.txt",
+        "captions": "data/tech-shorts/dsa-day04-arrays/captions.srt",
+        "thumbnail": "data/tech-shorts/dsa-day04-arrays/thumbnail.png",
+        "audio_voice": "data/tech-shorts/dsa-day04-arrays/voice.wav"
+      }
+    },
+    {
+      "job_id": "905fe6d5",
+      "files": {
+        "description": "data/tech-shorts/sd-ep03-latency/description.txt",
+        "tags": "data/tech-shorts/sd-ep03-latency/tags.txt",
+        "captions": "data/tech-shorts/sd-ep03-latency/captions.srt",
+        "thumbnail": "data/tech-shorts/sd-ep03-latency/thumbnail.png",
+        "audio_voice": "data/tech-shorts/sd-ep03-latency/voice.wav"
+      }
+    },
+    {
+      "job_id": "dedd2127",
+      "files": {
+        "description": "data/longform-tech/dsa-day04-v2/description.txt",
+        "tags": "data/longform-tech/dsa-day04-v2/tags.txt",
+        "captions": "data/longform-tech/dsa-day04-v2/captions.srt",
+        "chapters": "data/longform-tech/dsa-day04-v2/chapters.txt",
+        "transcript": "config/longform-tech/dsa-day04/script.lf",
+        "research": "config/longform-tech/dsa-day04/research.md",
+        "audio_voice": "data/longform-tech/dsa-day04-v2/voice.wav",
+        "thumbnail": "data/longform-tech/dsa-day04-v2/thumbnail.png",
+        "quizzes": "data/longform-tech/dsa-day04-v2/quiz.md",
+        "carousel_captions": "data/carousels/dsa-day04/carousel-captions.txt",
+        "carousel_preview": "data/carousels/dsa-day04/preview.png"
+      }
+    },
+    {
+      "job_id": "bb548fca",
+      "files": {
+        "description": "data/longform-tech/sd-ep03-v2/description.txt",
+        "website_article": "data/website-content/sd-ep03-latency/article.md",
+        "website_bundle": "data/website-content/sd-ep03-latency/bundle.json",
+        "tags": "data/longform-tech/sd-ep03-v2/tags.txt",
+        "captions": "data/longform-tech/sd-ep03-v2/captions.srt",
+        "chapters": "data/longform-tech/sd-ep03-v2/chapters.txt",
+        "transcript": "config/longform-tech/sd-ep03/script.lf",
+        "research": "config/longform-tech/sd-ep03/research.md",
+        "audio_voice": "data/longform-tech/sd-ep03-v2/voice.wav",
+        "thumbnail": "data/longform-tech/sd-ep03-v2/thumbnail.png",
+        "quizzes": "data/longform-tech/sd-ep03-v2/quiz.md",
+        "carousel_captions": "data/carousels/sd-ep03/carousel-captions.txt",
+        "carousel_preview": "data/carousels/sd-ep03/preview.png"
+      }
+    }
+  ]
+}

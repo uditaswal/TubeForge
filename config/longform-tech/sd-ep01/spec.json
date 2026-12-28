@@ -74,6 +74,94 @@
    "distributed systems python"
   ]
  },
+ "website": {
+  "course_id": "system-design",
+  "episode_number": 1,
+  "category": "System design",
+  "article_label": "Companion article",
+  "article_url": "https://prototech.co.in/blog/sd-ep01-scaling-roadmap/",
+  "github_repo_url": "https://github.com/uditaswal/pulsepay-sysdesign",
+  "github_code_path": "ep-01",
+  "github_label": "Companion GitHub folder (Ep 01 — Python load balancer & N+1 lab)",
+  "github_url": "https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-01",
+  "github_quiz_url": "https://github.com/uditaswal/pulsepay-sysdesign/blob/main/ep-01/quiz.py",
+  "github_links": [
+   {
+    "label": "PulsePay Ep 01 folder (load_test.py, cheat sheet, PR audits)",
+    "url": "https://github.com/uditaswal/pulsepay-sysdesign/tree/main/ep-01"
+   },
+   {
+    "label": "Ep 01 runnable Python benchmark (load_test.py)",
+    "url": "https://github.com/uditaswal/pulsepay-sysdesign/blob/main/ep-01/load_test.py"
+   },
+   {
+    "label": "Ep 01 interactive CLI quiz (quiz.py)",
+    "url": "https://github.com/uditaswal/pulsepay-sysdesign/blob/main/ep-01/quiz.py"
+   }
+  ],
+  "difficulty": "beginner",
+  "prerequisites": [
+   "Basic familiarity with HTTP status codes, web APIs, and relational databases",
+   "Comfort reading short Python snippets"
+  ],
+  "labs": [
+   {
+    "lab_id": "sd-ep01-scaling-roadmap-lb",
+    "title": "PulsePay N+1 Load Balancer Visualizer",
+    "description": "Distribute requests across a 5-replica stateless PulsePay API fleet using least-connections or round-robin routing and observe replica balance.",
+    "component_id": "load-balancer",
+    "external_url": "https://github.com/uditaswal/pulsepay-sysdesign/blob/main/ep-01/load_test.py",
+    "external_lab_verified": true,
+    "source": "https://github.com/uditaswal/pulsepay-sysdesign/blob/main/ep-01/load_test.py",
+    "config": {
+     "algorithm": "least-connections",
+     "servers": [
+      { "name": "api-1", "weight": 1, "latencyMs": 20 },
+      { "name": "api-2", "weight": 1, "latencyMs": 20 },
+      { "name": "api-3", "weight": 1, "latencyMs": 20 },
+      { "name": "api-4", "weight": 1, "latencyMs": 20 },
+      { "name": "api-5", "weight": 1, "latencyMs": 20 }
+     ],
+     "requestsPerSecond": 35
+    }
+   },
+   {
+    "lab_id": "sd-ep01-scaling-roadmap-bench",
+    "title": "PulsePay N+1 & Stateful-Session Failure Benchmark (Python Lab)",
+    "description": "Run the 4-scenario 170 RPS burst simulation comparing 1 server, 4 stateful replicas (75% 401 failures), 4 stateless replicas with a node crash, and 5 N+1 replicas.",
+    "component_id": "n-plus-one-capacity-sim",
+    "external_url": "https://github.com/uditaswal/pulsepay-sysdesign/blob/main/ep-01/load_test.py",
+    "external_lab_verified": true,
+    "source": "https://github.com/uditaswal/pulsepay-sysdesign/blob/main/ep-01/load_test.py",
+    "config": {
+     "peakRps": 170,
+     "perServerRps": 50,
+     "spareReplicas": 1,
+     "statefulSessions": false
+    },
+    "component_request": {
+     "domain": "system-design",
+     "title": "N+1 Capacity & Stateless Failover Simulator",
+     "required_inputs": [
+      { "name": "peakRps", "type": "integer", "range": [50, 1000], "default": 170 },
+      { "name": "perServerRps", "type": "integer", "range": [10, 200], "default": 50 },
+      { "name": "spareReplicas", "type": "integer", "range": [0, 3], "default": 1 },
+      { "name": "statefulSessions", "type": "boolean", "default": false }
+     ],
+     "controls": [
+      "Peak RPS and per-server capacity sliders",
+      "Stateful vs shared Redis session toggle",
+      "Kill one replica mid-burst button"
+     ],
+     "algorithm_spec": "Simulate round-robin dispatch over N+spare servers with per-server cap, optional local session dict on api-1 only, and mid-burst replica failure, reporting 200/401/503 counts.",
+     "expected_outputs": [
+      "Success rate bar across 1 server, 4 stateful, 4 stateless + crash, and N+1 stateless + crash",
+      "Required replica count ceil(peakRps / perServerRps) + spare"
+     ]
+    }
+   }
+  ]
+ },
  "end_screen": 10,
  "sfx_library": "curated"
 }

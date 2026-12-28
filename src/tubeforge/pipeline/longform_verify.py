@@ -12,7 +12,7 @@ import re
 import runpy
 from pathlib import Path
 
-CONTENT_KINDS = {"code", "term", "bars", "bench", "table"}
+CONTENT_KINDS = {"code", "term", "bars", "bench", "table", "evidence", "scorecard", "trace", "analogy", "toy", "scale", "formula", "spectrum", "chaos"}
 _NUMBER = re.compile(r"\d{2,}|\d\s?(%|bytes|minutes?|hours?)\b")
 _PRESENTATION = {"at", "sfx", "_t", "_ts", "pulse", "tone", "tones", "x", "y", "w"}
 _FIGURE = re.compile(
@@ -148,6 +148,198 @@ def check_visual_variety(beats: list, *, max_plain_share: float = 0.35, min_dist
     return problems
 
 
+def check_teaching_quality(beats: list) -> list[str]:
+    """Opt-in editorial checks; deliberately independent of correctness proofs."""
+    problems = []
+    cards = {"pointer", "compare", "steps", "bullets", "table"}
+    intuition = {"analogy", "toy", "scale", "spectrum", "trace"}
+    if beats and sum(b.kind in cards for b in beats) / len(beats) > .20:
+        problems.append("teaching quality: text cards exceed 20% of scenes")
+
+    def cues(value):
+        if isinstance(value, dict):
+            return [cue for k, v in value.items() for cue in
+                    ((v if isinstance(v, list) else [v]) if k == "at" else cues(v))]
+        return [cue for v in value for cue in cues(v)] if isinstance(value, list) else []
+
+    # These arrays are animated by itemT even without explicit word cues.
+    animated = {"sketch": ("elements",), "arch": ("nodes",), "trace": ("steps",),
+                "analogy": ("mappings",), "toy": ("lanes", "items", "steps"),
+                "scale": ("items",), "formula": ("terms",), "spectrum": ("markers",),
+                "chaos": ("steps",), "scorecard": ("stamps",), "evidence": ("annotations",),
+                "array": ("steps",)}
+
+    def box_labels(b):
+        p = b.params
+        if b.kind == "arch":
+            return [n.get(k, "") for n in p.get("nodes", []) if isinstance(n, dict) for k in ("t", "sub")]
+        if b.kind == "chaos":
+            return p.get("nodes", [])
+        if b.kind == "analogy":
+            return [p.get("object", "")] + [m.get(k, "") for m in p.get("mappings", []) if isinstance(m, dict) for k in ("everyday", "technical")]
+        if b.kind == "toy":
+            if p.get("mode") == "balance":
+                return [s.get(k, "") for s in p.get("steps", []) if isinstance(s, dict) for k in ("state", "outcome")]
+            if p.get("mode") == "buckets":
+                return p.get("buckets", []) + [s.get("label", "") for s in p.get("items", []) if isinstance(s, dict)]
+        if b.kind == "trace":
+            return [label for s in p.get("steps", []) if isinstance(s, dict) for label in s.get("state", [])]
+        return []
+
+    chapters = {int(b.chapter[1:]) for b in beats if re.fullmatch(r"c\d+", b.chapter)}
+    final_chapter = max(chapters, default=0)
+    for b in beats:
+        where = f"{b.chapter} @{b.kind}"
+        from tubeforge.pipeline.longform_tech import find_cue
+        words = [{"w": word} for word in b.text.split()]
+        positions = {find_cue(words, cue, 0) for cue in cues(b.params) if isinstance(cue, str) and cue.strip()}
+        positions.discard(None)
+        steps = max((len(b.params.get(key, [])) for key in animated.get(b.kind, ())
+                     if isinstance(b.params.get(key), list)), default=0)
+        if b.kind == "array" and "cells" not in b.params:
+            steps = 0
+        if len(words) > 80 and max(len(positions), steps) < 2:
+            problems.append(f"{where}: more than 80 words need at least two timed reveals")
+        for paragraph in getattr(b, "paragraphs", None) or [b.text]:
+            sentences = [x for x in re.split(r"[.!?]+", paragraph) if x.strip()]
+            if sentences and len(paragraph.split()) / len(sentences) > 22:
+                problems.append(f"{where}: average sentence exceeds 22 words in a paragraph")
+        # Without its own data these two draw a built-in example that belongs to another episode.
+        if b.kind == "array" and "cells" not in b.params:
+            problems.append(f"{where}: give the array its own cells and steps")
+        if b.kind == "curve" and b.params.get("kind") == "queueing" and not all(b.params.get(k) for k in ("xLabel", "yLabel", "curves")):
+            problems.append(f"{where}: give the chart its own axes and lines (xLabel, yLabel, curves)")
+        if any(isinstance(label, str) and len(label.split()) > 10 for label in box_labels(b)):
+            problems.append(f"{where}: diagram box label exceeds 10 words")
+    for number in sorted(chapters - {0, final_chapter}):
+        seen = False
+        for b in (beat for beat in beats if re.fullmatch(r"c\d+", beat.chapter) and int(beat.chapter[1:]) == number):
+            chapter = b.chapter
+            if b.kind in intuition:
+                seen = True
+            if b.kind in {"code", "table"} and not seen:
+                problems.append(f"{chapter}: add an intuition scene before @{b.kind}")
+                break
+    return problems
+
+
+def check_teaching_scenes(beats: list) -> list[str]:
+    """Validate opt-in scene contracts before rendering or spending on voice."""
+    problems = []
+    kinds = {"sketch", "evidence", "scorecard", "trace", "analogy", "toy", "scale", "formula", "spectrum", "chaos"}
+    def issue(b, message):
+        problems.append(f"{b.chapter} @{b.kind}: {message}")
+    icon_names = {"person", "crowd", "laptop", "browser", "agent", "neural-net", "database", "server", "queue", "coin", "bell", "doc", "notepad", "lock", "cloud", "arrow", "check", "cross"}
+    def positions(b, entries):
+        for e in entries:
+            if not isinstance(e, dict):
+                continue
+            for key in ("x", "y", "w", "h", "duration", "rotate"):
+                value = e.get(key)
+                if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or not -10000 < value < 10000 or (key == "duration" and value <= 0)):
+                    issue(b, f"invalid {key} in element")
+    for i, b in enumerate(beats):
+        if b.kind not in kinds:
+            continue
+        p = b.params
+        if b.kind == "sketch":
+            if p.get("keep") and (i == 0 or beats[i-1].kind != "sketch" or beats[i-1].chapter != b.chapter):
+                issue(b, "keep requires a preceding sketch in the same chapter")
+            elements = p.get("elements")
+            if not isinstance(elements, list) or not elements:
+                issue(b, "elements must be a nonempty list")
+            else:
+                for e in elements:
+                    if not isinstance(e, dict) or e.get("type") not in {"icon", "text", "arrow", "ellipse", "cross", "check"}:
+                        issue(b, "unknown sketch element")
+                    elif e.get("type") == "icon" and e.get("name") not in icon_names:
+                        issue(b, "unknown icon name")
+                    elif e.get("type") == "text" and not isinstance(e.get("text"), str):
+                        issue(b, "text needs text")
+            if isinstance(elements, list):
+                positions(b, elements)
+        elif b.kind == "evidence":
+            if p.get("type") not in {"bar", "line", "quote", "terminal"} or not isinstance(p.get("source"), str) or not p.get("source", "").strip():
+                issue(b, "requires type bar, line, quote or terminal and a source")
+            if p.get("type") in {"quote", "terminal"} and not isinstance(p.get("text"), str):
+                issue(b, "quote and terminal require text")
+            if p.get("type") in {"bar", "line"} and (not isinstance(p.get("data"), list) or not p["data"] or any(not isinstance(x, dict) or not isinstance(x.get("label"), str) or not isinstance(x.get("value"), (int, float)) or isinstance(x.get("value"), bool) or not 0 <= x["value"] < 1e100 for x in p["data"])):
+                issue(b, "chart data must contain labels and nonnegative finite values")
+            if not isinstance(p.get("annotations", []), list) or any(not isinstance(a, dict) or a.get("type") not in {"circle", "underline", "vline", "callout", "arrow"} for a in p.get("annotations", [])):
+                issue(b, "unknown annotation")
+            if isinstance(p.get("annotations", []), list):
+                positions(b, p.get("annotations", []))
+        elif b.kind == "scorecard":
+            rows, cols, stamps = p.get("rows"), p.get("criteria"), p.get("stamps", [])
+            if not isinstance(rows, list) or not rows or not all(isinstance(x, str) for x in rows) or not isinstance(cols, list) or not cols or not all(isinstance(x, str) for x in cols):
+                issue(b, "rows and criteria must be nonempty lists of labels")
+            elif not isinstance(stamps, list) or any(not isinstance(x, dict) or type(x.get("row")) is not int or type(x.get("col")) is not int or not 0 <= x["row"] < len(rows) or not 0 <= x["col"] < len(cols) or x.get("value") not in {"pass", "fail", "neutral"} for x in stamps):
+                issue(b, "invalid stamp row, col or value")
+        elif b.kind == "trace":
+            lines, steps = p.get("lines"), p.get("steps")
+            if not isinstance(lines, list) or not lines or not all(isinstance(x, str) for x in lines):
+                issue(b, "lines must be a nonempty list of strings")
+            if not isinstance(steps, list) or not steps or not isinstance(lines, list) or any(not isinstance(x, dict) or type(x.get("line")) is not int or not 0 <= x["line"] < len(lines) or not isinstance(x.get("state"), list) or not all(isinstance(v, str) for v in x["state"]) for x in steps):
+                issue(b, "steps require a valid zero-based line and a list of state labels")
+            fail = p.get("fail")
+            if fail is not None and (not isinstance(fail, dict) or not all(isinstance(fail.get(k), str) and fail[k] for k in ("at", "target", "label"))):
+                issue(b, "fail requires at, target and label")
+        elif b.kind == "analogy":
+            mappings = p.get("mappings")
+            if not isinstance(p.get("object"), str) or not isinstance(mappings, list) or not 1 <= len(mappings) <= 4 or any(not isinstance(x, dict) or not all(isinstance(x.get(k), str) and x[k] for k in ("everyday", "technical")) for x in mappings):
+                issue(b, "object and one to four everyday/technical mappings required")
+        elif b.kind == "toy":
+            mode = p.get("mode")
+            if mode == "lane":
+                entries = p.get("lanes")
+                if not isinstance(entries, list) or not 1 <= len(entries) <= 4 or any(not isinstance(x, dict) or not all(isinstance(x.get(k), str) and x[k] for k in ("label", "item")) for x in entries):
+                    issue(b, "lane needs one to four labeled items")
+                elif any("duration" in x and (type(x["duration"]) not in (int, float) or not 0 < x["duration"] < 10000) for x in entries):
+                    issue(b, "lane duration must be positive and finite")
+            elif mode == "buckets":
+                buckets, items = p.get("buckets"), p.get("items")
+                if not isinstance(buckets, list) or not 1 <= len(buckets) <= 4 or not all(isinstance(x, str) and x for x in buckets) or not isinstance(items, list) or not items or any(not isinstance(x, dict) or not isinstance(x.get("label"), str) or type(x.get("bucket")) is not int or not 0 <= x["bucket"] < len(buckets) for x in items):
+                    issue(b, "buckets need labels and items with valid bucket indices")
+            elif mode == "balance":
+                steps = p.get("steps")
+                if not isinstance(steps, list) or not steps or any(not isinstance(x, dict) or not all(isinstance(x.get(k), str) for k in ("state", "outcome")) or x.get("tone", "grn") not in {"grn", "red"} for x in steps):
+                    issue(b, "balance needs state and outcome steps")
+            else:
+                issue(b, "toy mode must be lane, buckets or balance")
+        elif b.kind == "scale":
+            items = p.get("items")
+            if not isinstance(items, list) or not 2 <= len(items) <= 4 or any(not isinstance(x, dict) or not isinstance(x.get("label"), str) or type(x.get("value")) not in (int, float) or not 0 < x["value"] < 1e100 for x in items):
+                issue(b, "scale needs two to four positive finite values and labels")
+        elif b.kind == "formula":
+            terms = p.get("terms")
+            if not isinstance(terms, list) or not 1 <= len(terms) <= 7 or any(not isinstance(x, dict) or not isinstance(x.get("text"), str) or not x["text"] for x in terms):
+                issue(b, "formula needs one to seven text terms")
+        elif b.kind == "spectrum":
+            markers = p.get("markers")
+            if not all(isinstance(p.get(k), str) and p[k] for k in ("left", "right")) or not isinstance(markers, list) or any(not isinstance(x, dict) or not isinstance(x.get("label"), str) or type(x.get("position")) not in (int, float) or not 0 <= x["position"] <= 100 for x in markers):
+                issue(b, "spectrum needs endpoints and markers at positions from 0 to 100")
+        elif b.kind == "chaos":
+            nodes, steps = p.get("nodes"), p.get("steps")
+            if not isinstance(nodes, list) or not 1 <= len(nodes) <= 5 or not all(isinstance(x, str) and x for x in nodes) or not isinstance(steps, list) or not steps or any(not isinstance(x, dict) or type(x.get("node")) is not int or not 0 <= x["node"] < len(nodes) or not isinstance(x.get("label"), str) or type(x.get("fail", False)) is not bool for x in steps):
+                issue(b, "chaos needs nodes and steps with valid node indices")
+        def cues(node):
+            if isinstance(node, dict):
+                for key, value in node.items():
+                    if key == "at":
+                        values = value if isinstance(value, list) else [value]
+                        from tubeforge.pipeline.longform_tech import _norm
+                        words = [_norm(w) for w in b.text.split()]
+                        if any(not isinstance(v, str) or not _norm(v.split()[0] if v.split() else "") or not any(w.startswith(_norm(v.split()[0])) or (_norm(v.split()[0]).startswith(w) and len(w) >= 4) for w in words if w) for v in values):
+                            issue(b, "at cue must match a spoken word")
+                    else:
+                        cues(value)
+            elif isinstance(node, list):
+                for value in node:
+                    cues(value)
+        cues(p)
+    return problems
+
+
 def check_content(beats: list, folder: Path, notes: list[str] | None = None) -> list[str]:
     """Facts, code and structure. Blocks voice (paid) and the frame render."""
     from tubeforge.media.speech_text import CHIRP_TECH_ABBREVIATIONS
@@ -155,6 +347,10 @@ def check_content(beats: list, folder: Path, notes: list[str] | None = None) -> 
     folder, problems = Path(folder), []
     if folder.name not in _LEGACY_VARIETY_EXEMPT:
         problems.extend(check_visual_variety(beats))
+    spec_path = folder / "spec.json"
+    if spec_path.exists() and json.loads(spec_path.read_text(encoding="utf-8")).get("teaching_quality") is True:
+        problems.extend(check_teaching_quality(beats))
+    problems.extend(check_teaching_scenes(beats))
     registry = load_proofs(folder)
     for b in beats:
         where = f"{b.chapter} @{b.kind} [{scene_hash(b)}] {str(b.params.get('h', ''))[:50]}"

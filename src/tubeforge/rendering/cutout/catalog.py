@@ -143,10 +143,17 @@ def brief(art_root: Path | None = None) -> str | None:
             item["poses"].append(label)
         item["tags"].update(row["tags"])
     scenes = sorted({row["id"] for row in rows if row["kind"] == "scene"})
-    if not figures:
+    from tubeforge.assets.image_catalog import ImageCatalog
+    designs = ImageCatalog().designs()
+    if not figures and not designs:
         return None
-    lines = [f"{ART_BRIEF_PREFIX} stored art for this series. Reuse it; nothing stored is ever redrawn.",
-             "CHARACTERS (id: stored poses; Hindi names; tags). Use these ids in `characters` and `cast` when the story has the person, and only poses listed here (a missing pose falls back to the nearest one):"]
+    lines = [f"{ART_BRIEF_PREFIX} stored art for this series. Reuse it; nothing stored is ever redrawn."]
+    if designs:
+        lines.append("CHARACTER DESIGN RECORDS (preserve fixed traits; references identify existing library images):")
+        for design in designs:
+            lines.append(f"- {design['name']} [{design['category']}]: {design['description']}; fixed traits: {', '.join(design['fixed_traits'])}; references: {', '.join(design['reference_sha256s'])}")
+    # Design records go first: the character list must stay directly under its own heading.
+    lines.append("CHARACTERS (id: stored poses; Hindi names; tags). Use these ids in `characters` and `cast` when the story has the person, and only poses listed here (a missing pose falls back to the nearest one):")
     for character, item in sorted(figures.items()):
         tags = sorted(item["tags"] - {"calm", item["story"], *[p.partition("@")[0] for p in item["poses"]]})
         lines.append(f"- {character} [{item['story']}]: {', '.join(item['poses'])}" + (f"; names {', '.join(item['aliases'])}" if item["aliases"] else "") + (f"; {', '.join(tags)}" if tags else ""))

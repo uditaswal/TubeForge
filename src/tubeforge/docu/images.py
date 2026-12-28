@@ -80,8 +80,14 @@ class CodexImageProvider:
         folder.mkdir(parents=True, exist_ok=True)
         work = folder / f".codex-{request.id}"
         work.mkdir(exist_ok=True)
-        result = self._run([self.codex, "exec", "--skip-git-repo-check", "-s", "read-only", "--ephemeral", "-C", str(work.resolve()),
-                            self.prompt_for(request)], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=self.timeout, check=False)
+        command = [self.codex, "exec", "--skip-git-repo-check", "-s", "read-only", "--ephemeral", "-C", str(work.resolve())]
+        prompt = self.prompt_for(request)
+        if request.references:
+            # --image takes several values, so "--" keeps the prompt from being read as one more file
+            command += [f"--image={path}" for path in request.references] + ["--"]
+            prompt += ("\nThe attached image(s) show the saved character design. Keep the same face, hair, costume and colours; "
+                       "change only the pose, framing and setting as described.")
+        result = self._run(command + [prompt], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=self.timeout, check=False)
         shutil.rmtree(work, ignore_errors=True)
         header = f"{result.stdout or ''}\n{result.stderr or ''}"[:4000]
         match = self._SESSION.search(header)
@@ -143,7 +149,8 @@ class SheetImageProvider(CodexImageProvider):
                 "painterly style, shows a different scene, and fills its panel edge to edge. Do not try to save or write any file.\n" + panels)
 
     def prepare(self, requests: list[ImageRequest], folder: Path) -> None:
-        todo = [request for request in requests if find_existing(folder, request) is None]
+        # A request with character references is drawn on its own (get), because a sheet cannot be shown them.
+        todo = [request for request in requests if not request.references and find_existing(folder, request) is None]
         groups = [todo[start:start + SHEET_PANELS] for start in range(0, len(todo), SHEET_PANELS)]
         with ThreadPoolExecutor(max_workers=max(1, self.workers)) as pool:
             list(pool.map(lambda group: self._one_sheet(group, folder), groups))
@@ -241,10 +248,25 @@ class CatalogedProvider:
         self.last_reused = False
         self.reused = 0
 
+    def prepare(self, requests: list[ImageRequest], folder: Path) -> None:
+        """Let a batching provider draw only what the library does not already hold."""
+        from tubeforge.assets.image_catalog import prompt_hash
+        prepare = getattr(self.inner, "prepare", None)
+        if prepare is not None:
+            model = getattr(self.inner, "name", None)
+            prepare([r for r in requests if not self.catalog.get_by_prompt_hash(prompt_hash(r.prompt, model))], folder)
+
     def get(self, request: ImageRequest, folder: Path) -> Path:
         import shutil
 
-        from tubeforge.assets.image_catalog import prompt_hash
+        from dataclasses import replace
+        from tubeforge.assets.image_catalog import design_prompt, design_references, prompt_hash
+        prompt, designs = design_prompt(request.prompt, self.catalog)
+        if prompt != request.prompt and "Character designs (preserve these fixed traits):" not in request.prompt:
+            request = replace(request, prompt=prompt)
+        references = design_references(designs, self.catalog)
+        if references:
+            request = replace(request, references=references)
         self.last_reused = False
         existing = find_existing(folder, request)
         model = getattr(self.inner, "name", None)
@@ -262,5 +284,7 @@ class CatalogedProvider:
                 return target
         path = existing or self.inner.get(request, folder)
         record, _ = self.catalog.add(path, {"source": self.source, "provider": model, "model": model, "prompt": request.prompt,
-                                            "topic": self.topic, "used_by": [self.used_by] if self.used_by else []})
+                                            "topic": self.topic, "category": self.topic or (designs[0]["category"] if designs else "other"),
+                                            "character": ", ".join(d["name"] for d in designs) or None,
+                                            "used_by": [self.used_by] if self.used_by else []})
         return path

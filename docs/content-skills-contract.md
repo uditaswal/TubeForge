@@ -118,7 +118,7 @@ The `/references` workflow captures bounded public metadata/captions or an expli
 
 ### Long-form narration resource scope (LF2)
 
-The opt-in `m6-content-long-v1` resource set adds canonical `yt-script/long-form-v1.md` to the unchanged mandatory yt-script/yt-package/yt-seo resources. It scopes out Short-only count/portrait/loop rules for 600–900-second landscape scripts; it does not enable normal video rendering or a competing narrator. The local stage contracts bind sources/reference/chapters and keep independent review separate from narration. Legacy v5–v8 resource text/hashes remain unchanged. Installed-wheel parity is required before host use. Phase A evidence: `docs/long-form-lf2-a-review.md`; durable dispatch/API/UI/live acceptance remain later LF2 gates.
+The opt-in `m6-content-long-v1` resource set adds canonical `yt-script/long-form-v1.md` to the unchanged mandatory yt-script/yt-package/yt-seo resources. It scopes out Short-only count/portrait/loop rules for 600–900-second landscape scripts; it does not enable normal video rendering or a competing narrator. The local stage contracts bind sources/reference/chapters and keep independent review separate from narration. Legacy v5–v8 resource text/hashes remain unchanged. Installed-wheel parity is required before host use. Phase A evidence: `docs/archive/long-form-lf2-a-review.md`; durable dispatch/API/UI/live acceptance remain later LF2 gates.
 
 LF2 returns chapter groups once. The application derives matching video metadata chapter labels. Simple landscape scene directions may use descriptive layout names. Explicit comparison, flow diagram, timeline and source card IDs retain their three-element requirement.
 

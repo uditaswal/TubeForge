@@ -5,6 +5,8 @@ Every finished video in **Generations** has a **Description & files** button. It
 | Section | Artifact name | Notes |
 |---|---|---|
 | Description (Copy button) | `description` | Also stored as the job's `video_description`, so publishing drafts pick it up |
+| Companion article (Markdown) | `website_article` | Independent ProtoTech website article (`article.md`) with Copy, Download Markdown, and Download original file controls (`docs/prototech-website-content.md`) |
+| Website content bundle (JSON) | `website_bundle` | Bundle metadata (`bundle.json`: article URL, lab IDs, quiz ID, course manifest status, contract status) |
 | Tags (Copy tags) | `tags` | Attach `tags.txt` with comma- or newline-separated tags. Copies one line for YouTube Studio, keeps tags in order up to 500 characters, and reports omissions. |
 | Credits (Copy button) | `credits` | Music licence lines (CC BY needs the exact credit), effects, AI voice/pictures disclosure |
 | Thumbnail | `thumbnail` | View, download, server path, scp |
@@ -121,3 +123,5 @@ and both Hindi documentaries share another (Ravi Varma-style stills + Ken Burns)
 | `carousel_preview` | Contact sheet of the 4:5 slides; the full decks (4:5, 1:1, X four-card) are in `data/carousels/<slug>/` as a zip |
 | `tags` | Comma-separated, de-duplicated, 500-character YouTube tags with a Copy tags button |
 Captions drafted by `scripts/captions_from_audio.py` are machine transcripts or approved text with estimated timing: proof-read before uploading.
+
+Markdown shown in generation details, plans, saved briefs and plan editors has Copy and Download controls. Copy reports clipboard errors; Download saves the displayed text as a Markdown file; use Download original file for the full attached file in its original format.

@@ -1,0 +1,69 @@
+{
+  "slug": "sd-ep03",
+  "title": "Your dashboard is green. Your customer is frozen.",
+  "brand": "ProtoTech",
+  "topic": "System Design",
+  "long_video": {
+    "title": "System Design for the AI Era — Ep 03: Latency, the Slow Tail and Capacity",
+    "url": "",
+    "note": ""
+  },
+  "short_video": {
+    "title": "Your Dashboard Is Green. Your Customer Is Frozen.",
+    "url": ""
+  },
+  "slides": [
+    {
+      "kind": "cover",
+      "headline": "Green dashboard.\nFrozen customer.",
+      "body": "Why an average hides the people who wait the longest."
+    },
+    {
+      "kind": "compare",
+      "headline": "An invented example",
+      "rows": [
+        [
+          "98 requests",
+          "0.1 s"
+        ],
+        [
+          "2 requests",
+          "5 s"
+        ],
+        [
+          "Average",
+          "about 0.2 s"
+        ]
+      ]
+    },
+    {
+      "kind": "compare",
+      "headline": "Read percentiles",
+      "rows": [
+        [
+          "P50",
+          "0.1 s"
+        ],
+        [
+          "P99",
+          "5 s"
+        ]
+      ],
+      "body": "P99 is the time that 99 in 100 requests beat."
+    },
+    {
+      "kind": "stat",
+      "headline": "The tail multiplies",
+      "body": "100 calls per page, each slow 1% of the time: about 63% of pages wait on a slow one, if the calls are independent."
+    },
+    {
+      "kind": "stat",
+      "headline": "Three moves",
+      "body": "Make fewer calls. Set deadlines. Hedge safe reads only, never payments."
+    },
+    {
+      "kind": "cta",
+      "headline": "Watch on ProtoTech"
+    }
+  ]
+}

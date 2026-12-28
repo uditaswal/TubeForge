@@ -1,6 +1,6 @@
 # LF1 intake acceptance — 8 November 2026
 
-Branch: `codex/long-form-reference-plan`, implementation parent `f554541`. Scope and acceptance were written in [LF1 plan](long-form-lf1-plan.md); operator instructions are in [Reference intake](operations/reference-intake.md). Current phase status belongs to the internal design tracker.
+Branch: `codex/long-form-reference-plan`, implementation parent `f554541`. Scope and acceptance were written in [LF1 plan](archive/long-form-lf1-plan.md); operator instructions are in [Reference intake](operations/reference-intake.md). Current phase status belongs to the internal design tracker.
 
 A signed-in operator can queue a public YouTube reference, inspect metadata and timestamped transcript context, supply missing text, download the exact hashed snapshot, inspect immutable history and request a fresh capture or cancel pending work. The existing worker handles acquisition; web handlers do not fetch sources. The source-linked improvement worksheet is a provisional review aid, not AI analysis, research, factual approval or a script.
 

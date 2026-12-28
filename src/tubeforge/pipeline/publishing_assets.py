@@ -55,7 +55,7 @@ class PublishingAssetRegistry:
         if directory.is_symlink():
             raise ValueError('thumbnail staging must not be a symlink')
         directory.mkdir(parents=True, exist_ok=True)
-        target = directory / f'{digest}.jpg'
+        target = directory / f"{digest}.{'png' if content.startswith(b'\x89PNG') else 'jpg'}"
         if target.is_symlink():
             raise ValueError('staged thumbnail must not be a symlink')
         if target.exists():
@@ -75,6 +75,65 @@ class PublishingAssetRegistry:
             if temporary is not None:
                 temporary.unlink(missing_ok=True)
         return target
+
+    def stage_captions(self, source: Path) -> str:
+        """Copy an SRT beside the staged video; return its SHA-256."""
+        if source.is_symlink() or not source.is_file() or not 0 < source.stat().st_size <= 2_000_000 or source.suffix.lower() != ".srt":
+            raise ValueError("captions must be a regular .srt file under 2 MB")
+        content = source.read_bytes()
+        if b"-->" not in content:
+            raise ValueError("captions file has no SRT timing lines")
+        digest = hashlib.sha256(content).hexdigest()
+        directory = self.stage_root / "captions"
+        if directory.is_symlink():
+            raise ValueError("caption staging must not be a symlink")
+        directory.mkdir(parents=True, exist_ok=True)
+        target = directory / f"{digest}.srt"
+        if not target.exists():
+            temporary = target.with_suffix(".tmp")
+            temporary.write_bytes(content)
+            os.replace(temporary, target)
+        return digest
+
+    def register_file(self, source: Path) -> PublishingAssetRecord:
+        """Stage an operator-named finished MP4 from the data folder (scripted videos have no job final)."""
+        data_root = self.artifact_root.parent.resolve()
+        if source.is_symlink() or not source.resolve(strict=True).is_relative_to(data_root) or not source.is_file() or source.suffix.lower() != ".mp4":
+            raise ValueError("video must be a regular .mp4 inside the data folder")
+        before = source.stat()
+        if before.st_size <= 0 or before.st_size > self.max_bytes:
+            raise ValueError("final video size is invalid")
+        self.stage_root.mkdir(parents=True, exist_ok=True)
+        temporary: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(prefix="asset-", suffix=".tmp", dir=self.stage_root, delete=False) as target:
+                temporary = Path(target.name)
+                digest = hashlib.sha256()
+                with source.open("rb") as original:
+                    while chunk := original.read(1024 * 1024):
+                        digest.update(chunk)
+                        target.write(chunk)
+                target.flush()
+                os.fsync(target.fileno())
+            if (before.st_size, before.st_mtime_ns) != (source.stat().st_size, source.stat().st_mtime_ns):
+                raise ValueError("final video changed while it was copied")
+            duration, width, height = self._probe(temporary)
+            staged = self.stage_root / f"{digest.hexdigest()}.mp4"
+            if staged.is_symlink():
+                raise ValueError("staged video path must not be a symlink")
+            with self.session_factory.begin() as session:
+                record = session.scalar(select(PublishingAssetRecord).where(PublishingAssetRecord.sha256 == digest.hexdigest()))
+                if record is not None:
+                    return record
+                os.replace(temporary, staged)
+                temporary = None
+                record = PublishingAssetRecord(id=uuid4().hex, sha256=digest.hexdigest(), staged_path=str(staged), source_job_id=None, size_bytes=before.st_size, duration_seconds=duration, width=width, height=height, state="ready", created_at=datetime.now(UTC))
+                session.add(record)
+                session.flush()
+                return record
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
 
     def register_final(self, job_id: str) -> PublishingAssetRecord:
         job = self.jobs.get(job_id)

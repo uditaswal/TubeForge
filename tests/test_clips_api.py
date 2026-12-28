@@ -185,12 +185,14 @@ def test_the_progress_file_is_written_atomically_and_never_fails_the_job(tmp_pat
 
 
 def test_every_page_has_the_same_sidebar_including_settings_and_clips(tmp_path):
+    import html
+
     from tubeforge.api.design_system import spa_shell_open
     from tubeforge.api.studio_shell import STUDIO_NAV_ITEMS, STUDIO_SCRIPT, render_studio_sidebar
     shell = spa_shell_open(STUDIO_NAV_ITEMS)
     for _key, _href, label in STUDIO_NAV_ITEMS:
-        assert f">{label}<" in shell, f"the dashboard sidebar is missing {label}"
-        assert f">{label}<" in render_studio_sidebar("clips")
+        assert f">{html.escape(label)}<" in shell, f"the dashboard sidebar is missing {label}"
+        assert f">{html.escape(label)}<" in render_studio_sidebar("clips")
     assert "__SPA_NAV__" not in STUDIO_SCRIPT
     app = _client(tmp_path)
     with TestClient(app) as client:

@@ -119,6 +119,8 @@ def store_with(tmp_path, **config):
 
 
 def test_a_video_picks_local_google_or_follows_settings(tmp_path, monkeypatch):
+    for name in (g.GEMINI_SA_ENV, g.GEMINI_KEY_ENV, g.GEMINI_LEGACY_FALLBACK_ENV):
+        monkeypatch.delenv(name, raising=False)                                              # Gemini has its own credential; start from none
     settings_store = rs.RuntimeSettings(tmp_path / "runtime-settings.json")
     monkeypatch.setattr(rs, "_shared", settings_store)
     keyed = g.GoogleTtsClient(tmp_path / "g", api_key=lambda: KEY, transport=listing())
@@ -129,7 +131,7 @@ def test_a_video_picks_local_google_or_follows_settings(tmp_path, monkeypatch):
     chosen = g.kahani_voice(kokoro, "google", "Charon", client=keyed, store=store)
     assert isinstance(chosen, g.KahaniTts) and chosen.config.voice_name == "Charon" and chosen.fallback is kokoro
     assert g.kahani_voice(kokoro, "google", None, client=keyed, store=store).config.voice_name == "Schedar"   # no voice named: the one saved in Settings
-    with pytest.raises(g.GoogleTtsKeyMissing, match="asks for the Google voice"):                       # asked for outright, no key: say so instead of sounding like Kokoro
+    with pytest.raises(g.GoogleTtsKeyMissing, match="asks for the Google Gemini voice"):                       # asked for outright, no key: say so instead of sounding like Kokoro
         g.kahani_voice(kokoro, "google", None, client=unkeyed, store=store)
     from tubeforge.core.config import AuthConfig
     cfg = Settings(app=AppConfig(name="t", environment="test"), database=DatabaseConfig(url=f"sqlite:///{tmp_path / 's.db'}"), auth=AuthConfig(enabled=True))
@@ -266,9 +268,9 @@ def make_producer(tmp_path, monkeypatch, *, key):
     from types import SimpleNamespace
     from tubeforge.pipeline import kahani_local, kahani_short
     seen = {}
-    producer = kahani_local.KahaniLocalProducer(SimpleNamespace(model_path=tmp_path / "k.onnx", voices_path=tmp_path / "v.bin"), SimpleNamespace(alignment_model_path=None), ffmpeg="ffmpeg")
+    producer = kahani_local.KahaniLocalProducer(SimpleNamespace(model_path=tmp_path / "k.onnx", voices_path=tmp_path / "v.bin", kahani_hindi_pronunciation=False), SimpleNamespace(alignment_model_path=None), ffmpeg="ffmpeg")
     producer.preflight = lambda: (Path("model"), 2, 600, "hyperframes", "/node")
-    monkeypatch.setattr(kahani_short, "kokoro_hindi_tts", lambda model, voices, speed=None: (seen.__setitem__("speed", speed), kokoro)[1])
+    monkeypatch.setattr(kahani_short, "kokoro_hindi_tts", lambda model, voices, speed=None, hindi_pronunciation=False: (seen.__setitem__("speed", speed), kokoro)[1])
     monkeypatch.setattr(kahani_local.alignment, "WhisperLineAligner", lambda *a, **k: object())
     monkeypatch.setattr(kahani_local.hyperframes_renderer, "HyperFramesRenderer", lambda **k: object())
     monkeypatch.setattr(kahani_local, "browser_environment", lambda: nullcontext({}))
@@ -277,8 +279,10 @@ def make_producer(tmp_path, monkeypatch, *, key):
     monkeypatch.setattr(g, "default_config_path", lambda: tmp_path / "google-tts.json")
     if key:
         monkeypatch.setenv("GOOGLE_TTS_API_KEY", KEY)
+        monkeypatch.setenv(g.GEMINI_KEY_ENV, KEY)
     else:
-        monkeypatch.delenv("GOOGLE_TTS_API_KEY", raising=False)
+        for name in ("GOOGLE_TTS_API_KEY", g.GEMINI_SA_ENV, g.GEMINI_KEY_ENV, g.GEMINI_LEGACY_FALLBACK_ENV):
+            monkeypatch.delenv(name, raising=False)
     return producer, seen
 
 
@@ -301,7 +305,7 @@ def test_a_video_that_asks_for_google_without_a_key_fails_with_the_reason(tmp_pa
     from tubeforge.core.errors import ProviderValidationError
     monkeypatch.setattr(rs, "_shared", rs.RuntimeSettings(tmp_path / "runtime-settings.json"))
     producer, seen = make_producer(tmp_path, monkeypatch, key=False)
-    with pytest.raises(ProviderValidationError, match="GOOGLE_TTS_API_KEY"):
+    with pytest.raises(ProviderValidationError, match="TUBEFORGE_GEMINI_TTS_KEY"):
         producer(None, [], Path(tmp_path / "out"), lambda: False, voice_source="google")
     assert "tts" not in seen                                                                # stopped before any rendering began
     producer(None, [], Path(tmp_path / "out"), lambda: False)                              # not asked for: the free voice, no failure

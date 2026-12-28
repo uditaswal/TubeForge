@@ -22,6 +22,8 @@ from tubeforge.domain.states import JobState
 # logical name -> (label, group). Order here is the order in the panel.
 KINDS: dict[str, tuple[str, str]] = {
     "description": ("Description", "text"),
+    "website_article": ("Companion article (Markdown)", "text"),
+    "website_bundle": ("Website content bundle (JSON)", "text"),
     "tags": ("Tags", "text"),
     "credits": ("Credits", "text"),
     "thumbnail": ("Thumbnail", "image"),

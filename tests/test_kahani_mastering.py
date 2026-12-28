@@ -79,6 +79,13 @@ def test_place_bed_sits_twenty_db_under_the_voice_during_speech():
     assert info["duck_depth_db"] == 11.0
 
 
+def test_place_bed_pads_a_bed_one_sample_short():
+    voice = voice_with_gaps()
+    bed = noise_band(6.0, 100, 6000, 0.4, 3)[: len(voice) - 1]
+    placed, _ = mastering.place_bed(bed, voice, RATE)
+    assert len(placed) == len(voice)
+
+
 def test_master_two_pass_lands_inside_the_qa_contract(tmp_path):
     voice = voice_with_gaps()
     bed = noise_band(6.0, 100, 6000, 0.4, 3)

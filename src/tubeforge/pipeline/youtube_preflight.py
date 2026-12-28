@@ -11,7 +11,12 @@ class YouTubePreflightError(ValueError):
     """The local asset cannot safely be submitted as a Short."""
 
 
-def check_youtube_short(path: Path, *, ffprobe: str = "ffprobe", max_bytes: int = 2_000_000_000) -> None:
+def check_youtube_video(path: Path, *, ffprobe: str = "ffprobe", max_bytes: int = 2_000_000_000) -> None:
+    """A normal (long) video: same codec rules as a Short, any shape, up to 12 hours."""
+    check_youtube_short(path, ffprobe=ffprobe, max_bytes=max_bytes, short=False)
+
+
+def check_youtube_short(path: Path, *, ffprobe: str = "ffprobe", max_bytes: int = 2_000_000_000, short: bool = True) -> None:
     """Validate the canonical file itself, not metadata supplied by the browser."""
     if max_bytes <= 0:
         raise YouTubePreflightError("YouTube upload size limit is invalid")
@@ -30,7 +35,7 @@ def check_youtube_short(path: Path, *, ffprobe: str = "ffprobe", max_bytes: int 
             raise ValueError("invalid streams")
         video = [stream for stream in streams if stream.get("codec_type") == "video"]
         audio = [stream for stream in streams if stream.get("codec_type") == "audio"]
-        if not math.isfinite(duration) or duration <= 0 or duration > 180:
+        if not math.isfinite(duration) or duration <= 0 or duration > (180 if short else 43_200):
             raise YouTubePreflightError("YouTube Short duration must be greater than zero and at most 180 seconds")
         if len(video) != 1 or video[0].get("codec_name") != "h264":
             raise YouTubePreflightError("YouTube Short must contain exactly one H.264 video stream")
@@ -39,7 +44,7 @@ def check_youtube_short(path: Path, *, ffprobe: str = "ffprobe", max_bytes: int 
         width, height = int(video[0]["width"]), int(video[0]["height"])
         rotations = [((video[0].get("tags") or {}).get("rotate", 0))]
         rotations.extend(side.get("rotation", 0) for side in video[0].get("side_data_list", []))
-        if any(float(rotation) % 360 for rotation in rotations) or width <= 0 or height <= 0 or width * 16 != height * 9:
+        if any(float(rotation) % 360 for rotation in rotations) or width <= 0 or height <= 0 or (short and width * 16 != height * 9):
             raise YouTubePreflightError("YouTube Short must be an unrotated 9:16 video")
     except YouTubePreflightError:
         raise

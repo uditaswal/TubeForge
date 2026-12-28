@@ -211,9 +211,34 @@ def main() -> int:
             from tubeforge.pipeline import quizzes as qz
             placed = qz.resolve(json.loads((a.folder / "quiz.json").read_text(encoding="utf-8"))["quizzes"], timeline["words"], timeline["total"],
                                 timeline["total"] - timeline.get("end_screen", 0))
-            (work / "quizzes.md").write_text(qz.markdown(spec["title"], placed), encoding="utf-8")
+            (work / "quiz.md").write_text(qz.markdown(spec["title"], placed), encoding="utf-8")
             (work / "quizzes.csv").write_text(qz.csv_text(placed), encoding="utf-8")
-            print(f"quizzes -> {work / 'quizzes.md'} ({len(placed)} at {', '.join(qz.stamp(p['t']) for p in placed)})")
+            print(f"quizzes -> {work / 'quiz.md'} ({len(placed)} at {', '.join(qz.stamp(p['t']) for p in placed)})")
+    if "website" in stages:
+        with tracker.step("website", provider="local", model="prototech-website-exporter") as st:
+            from tubeforge.core import runtime_settings
+            from tubeforge.website import discover_longform_episode, export_bundle
+
+            shared_cfg = runtime_settings.shared()
+            export_dir_cfg = Path(str(shared_cfg.value("website.export_dir", "data/website-content")))
+            export_root = export_dir_cfg if export_dir_cfg.is_absolute() else ROOT / export_dir_cfg
+            repo_path = str(shared_cfg.value("website.repo_path", "") or "").strip() or None
+            base_url = str(shared_cfg.value("website.base_url", "https://prototech.co.in"))
+            source = discover_longform_episode(a.folder, work, base_url=base_url, repo_root=ROOT)
+            res = export_bundle(source, export_root, repo_path=repo_path)
+            st.detail = {
+                "slug": res.bundle.slug,
+                "bundle_dir": str(res.bundle_dir),
+                "validation_ok": res.validation.ok,
+                "contract_status": res.validation.contract_status,
+                "status": res.publish_state["status"],
+            }
+            print(f"website -> {res.bundle_dir} (ok={res.validation.ok}, status={res.publish_state['status']})")
+            if not res.validation.ok:
+                problems = [f"{e.code}: {e.message}" for e in res.validation.errors]
+                blocked(work, "website", problems)
+                tracker.finish("failed")
+                return 1
     tracker.finish("completed")
     return 0
 

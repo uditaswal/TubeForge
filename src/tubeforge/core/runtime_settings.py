@@ -325,6 +325,24 @@ DEFINITIONS: tuple[Definition, ...] = (
     Definition("worker.max_attempts", "Retries", "Worker retries for temporary failures",
                "How many times the worker re-runs a stage after a temporary failure (runner down, timeout, "
                "reservation expired) before the job fails.", "int", lambda s: s.worker.max_attempts, 1, 20),
+    Definition("website.publishing_enabled", "ProtoTech website", "Enable publishing companion content to prototech-content",
+               "Off (default): companion articles, lab configs, quizzes, and course manifest updates are generated and validated locally only. "
+               "On: allows committing validated bundles to a verified local prototech-content checkout.", "bool", lambda s: False),
+    Definition("website.repo_path", "ProtoTech website", "Local path to the prototech-content repository",
+               "Path to a local checkout of prototech-content containing AGENTS.md, CONTENT_PUBLISHING_GUIDE.md, schemas, and the lab component registry. "
+               "Leave blank while working offline with the provisional contract.", "text", lambda s: "", 0, 300),
+    Definition("website.target_branch", "ProtoTech website", "Target branch in prototech-content",
+               "Git branch where validated website content commits are created.", "text", lambda s: "main", 1, 80),
+    Definition("website.export_dir", "ProtoTech website", "Local website content export directory",
+               "Directory inside the checkout where local companion content bundles and publish state ledgers are saved.", "text", lambda s: "data/website-content", 1, 300),
+    Definition("website.publish_mode", "ProtoTech website", "Website publishing mode (draft or auto)",
+               "Use 'draft' to keep generated articles in draft status until reviewed, or 'auto' to allow ready-to-publish episodes once YouTube metadata is attached.", "text", lambda s: "draft", 1, 20),
+    Definition("website.require_approval", "ProtoTech website", "Require manual operator approval before website publishing",
+               "On (default): website publishing refuses to commit or push without an explicit operator approval identifier.", "bool", lambda s: True),
+    Definition("website.max_retries", "ProtoTech website", "Maximum website publish retries per episode",
+               "How many times a failed prototech-content publish may be retried without regenerating the video.", "int", lambda s: 3, 1, 10),
+    Definition("website.base_url", "ProtoTech website", "ProtoTech public website base URL",
+               "Canonical site base URL used to construct companion article and Learn course links.", "text", lambda s: "https://prototech.co.in", 8, 200),
 )
 BY_KEY = {definition.key: definition for definition in DEFINITIONS}
 

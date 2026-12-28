@@ -26,10 +26,10 @@ fieldset { min-width: 0; }
 .studio-page-head p { margin-top: 8px; color: var(--tf-muted); font-size: 13px; max-width: 68ch; }
 .studio-grid { display: grid; grid-template-columns: minmax(300px, 390px) minmax(0, 1fr); gap: 19px; align-items: start; }
 .studio-grid > section { min-width: 0; }
-.studio-page > .panel { margin-top: 0; max-width: 980px; }
-.studio-page[data-studio-page="studio"] > #createPanel { max-width: 760px; }
-.studio-page[data-studio-page="generations"] > .generation-list { max-width: 1100px; }
-.studio-page[data-studio-page="media"] > fieldset { max-width: 760px; margin: 0 0 18px; padding: 20px; border: 1px solid var(--tf-line); border-radius: 12px; background: var(--tf-surface); }
+.studio-page > .panel { margin-top: 0; max-width: none; }
+.studio-page[data-studio-page="studio"] > #createPanel { max-width: none; }
+.studio-page[data-studio-page="generations"] > .generation-list { max-width: none; }
+.studio-page[data-studio-page="media"] > fieldset { max-width: none; margin: 0 0 18px; padding: 20px; border: 1px solid var(--tf-line); border-radius: 12px; background: var(--tf-surface); }
 .studio-page > .channel-scheduling { max-width: none; }
 .studio-overview { margin-bottom: 22px; max-width: none !important; }
 .studio-overview-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; margin-top: 15px; }
@@ -39,7 +39,7 @@ fieldset { min-width: 0; }
 .generation-list .job { margin-bottom: 12px; }
 @media (max-width: 1120px) {
   .studio-grid { grid-template-columns: 1fr; }
-  .studio-grid > .panel { max-width: 760px; }
+  .studio-grid > .panel { max-width: none; }
   .studio-page > .panel { max-width: 100%; }
 }
 

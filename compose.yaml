@@ -32,10 +32,6 @@ services:
         condition: service_completed_successfully
       piper-tts:
         condition: service_healthy
-    ports:
-      # The one documented developer dashboard URL is loopback-only:
-      # http://127.0.0.1:62065
-      - "127.0.0.1:62065:8080"
     volumes:
       - ./src:/app/src:ro
       - ./.agents/skills:/app/.agents/skills:ro
@@ -60,6 +56,25 @@ services:
       TUBEFORGE_INSTAGRAM_OAUTH_REDIRECT_URI: ${TUBEFORGE_INSTAGRAM_OAUTH_REDIRECT_URI:-}
     restart: unless-stopped
     mem_limit: 512m
+
+  front:
+    # The dashboard's only host port, loopback-only: http://127.0.0.1:62065, and https://localhost:62065 for
+    # OAuth callbacks that must be HTTPS (Instagram). It forwards to web.
+    image: tubeforge-app:local
+    user: "${TUBEFORGE_HOST_UID:-1000}:${TUBEFORGE_HOST_GID:-1000}"
+    command: ["python", "/app/scripts/https_loopback.py"]
+    depends_on:
+      - web
+    ports:
+      - "127.0.0.1:62065:8080"
+    volumes:
+      - ./scripts/https_loopback.py:/app/scripts/https_loopback.py:ro
+      - ./data/tls:/app/data/tls
+    environment:
+      TUBEFORGE_FRONT_HOST: 0.0.0.0
+      TUBEFORGE_FRONT_PORT: "8080"
+    restart: unless-stopped
+    mem_limit: 64m
 
   worker:
     build: .

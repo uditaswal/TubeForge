@@ -229,7 +229,7 @@ _MAIN = """<main>
 <p id="planDialogMeta" class="sub"></p>
 <ul id="planDialogOutline" class="plan-outline"></ul>
 <p id="planDialogStatus" class="sub" role="status" aria-live="polite"></p>
-<pre id="planDialogBody" class="plan-body"></pre>
+<pre id="planDialogBody" class="plan-body" data-document data-document-name="plan"></pre>
 </dialog>
 </main>"""
 
@@ -324,7 +324,7 @@ loadPlans();
 
 
 def render_plans_html(username: str | None = None) -> str:
-    content = wrap_studio_page("plans", username, "All plans", _MAIN)
+    content = wrap_studio_page("plans", username, "Workspace / All plans", _MAIN)
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'

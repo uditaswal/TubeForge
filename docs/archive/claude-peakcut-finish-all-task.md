@@ -48,7 +48,7 @@ Test isolated databases representing baseline 0036, upload 0037, live 0038, orig
 
 ### 2. Finish uploaded-recording workflow and its integration fixes
 
-Review the claimed fixes in 5e8f71d against docs/clip-upload-integration-review.md. Prove conflicting concurrent chunks cannot replace acknowledged bytes, assembly verifies each part, expired finalizers are fenced, and retention protects every retained/queued consumer. Test crash/restart boundaries and missing/corrupt storage, including owner/CSRF checks through actual intake routes.
+Review the claimed fixes in 5e8f71d against docs/archive/clip-upload-integration-review.md. Prove conflicting concurrent chunks cannot replace acknowledged bytes, assembly verifies each part, expired finalizers are fenced, and retention protects every retained/queued consumer. Test crash/restart boundaries and missing/corrupt storage, including owner/CSRF checks through actual intake routes.
 
 Run a real recording through upload interruption/resume → finalize once → restart web/worker → analyze/render → saved-word edit → select revision → fresh thumbnail/review. Use saved analysis or a clearly labelled fake selection transport for unapproved model calls. Prove uploaded revisions restore locally with zero network download and preserve original/sibling hashes. Fix failures in the integrated branch.
 

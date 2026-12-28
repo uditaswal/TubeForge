@@ -372,3 +372,384 @@ def test_plans_hub_discovers_system_design_series_and_kit_contrast_fixes():
     assert ".theme-editorial-paper .big{" in kit
     assert "p.kind==='queueing'" in kit
     assert "c.startsWith('theme-')" in kit
+
+
+def test_teaching_quality_checks_pacing_cards_and_intuition():
+    from tubeforge.pipeline.longform_verify import check_teaching_quality
+
+    def beat(i, chapter, kind, params, text):
+        return lf.Beat(i, chapter, "", kind, params, [(text, 0)])
+
+    beats = [beat(0, "c00", "sketch", {}, "Opening."),
+             beat(1, "c01", "code", {}, " ".join(["word"] * 81) + "."),
+             beat(2, "c01", "table", {}, "A table."),
+             beat(3, "c02", "sketch", {}, "Closing.")]
+    issues = check_teaching_quality(beats)
+    assert any("20%" in x for x in issues)
+    assert any("timed reveals" in x for x in issues)
+    assert any("sentence" in x for x in issues)
+    assert any("intuition" in x for x in issues)
+
+
+def test_teaching_quality_accepts_cues_and_intuition():
+    from tubeforge.pipeline.longform_verify import check_teaching_quality
+    beats = [lf.Beat(0, "c00", "", "sketch", {}, [("Open.", 0)]),
+             lf.Beat(1, "c01", "", "toy", {"items": [{"at": "first"}, {"at": "next"}]},
+                     [("First. Next.", 0)]),
+             lf.Beat(2, "c01", "", "code", {}, [("Now code.", 0)]),
+             lf.Beat(3, "c01", "", "sketch", {}, [("Continue.", 0)]),
+             lf.Beat(4, "c02", "", "sketch", {}, [("End.", 0)])]
+    assert check_teaching_quality(beats) == []
+
+
+def test_teaching_gate_rejects_text_heavy_draft_only_when_opted_in(tmp_path, monkeypatch):
+    from tubeforge.pipeline import longform_verify as verify
+
+    monkeypatch.setattr(verify, "load_proofs", lambda folder: {})
+    monkeypatch.setattr(verify, "needs_proof", lambda beat: "")
+    beats = [lf.Beat(i, chapter, "", kind, {}, [("A short sentence.", 0)])
+             for i, (chapter, kind) in enumerate([
+                 ("c00", "title"), ("c01", "pointer"), ("c01", "compare"),
+                 ("c01", "steps"), ("c01", "bullets"), ("c01", "table"),
+                 ("c02", "sketch"), ("c02", "sketch")])]
+    (tmp_path / "spec.json").write_text('{}', encoding="utf-8")
+    assert not any("teaching quality" in issue or "intuition" in issue
+                   for issue in verify.check_content(beats, tmp_path))
+    (tmp_path / "spec.json").write_text('{"teaching_quality": true}', encoding="utf-8")
+    issues = verify.check_content(beats, tmp_path)
+    assert any("20%" in issue for issue in issues)
+    assert any("intuition" in issue for issue in issues)
+
+
+def test_teaching_pacing_and_box_label_boundaries():
+    from tubeforge.pipeline.longform_verify import check_teaching_quality
+
+    text = " ".join(["first second third."] * 27)
+    def beat(kind, params, text=text):
+        return lf.Beat(0, "c00", "", kind, params, [(text, 0)])
+
+    assert any("timed reveals" in x for x in check_teaching_quality([beat("title", {"at": ["missing", "also missing"]})]))
+    assert not any("timed reveals" in x for x in check_teaching_quality([beat("title", {"at": ["first", "second"]})]))
+    assert not any("timed reveals" in x for x in check_teaching_quality([beat("chaos", {"nodes": ["A"], "steps": [{}, {}]})]))
+    assert not any("timed reveals" in x for x in check_teaching_quality([beat("title", {}, " ".join(["word"] * 80))]))
+    assert any("box label" in x for x in check_teaching_quality([beat("chaos", {"nodes": [" ".join(["long"] * 11)]}, "Short.")]))
+    assert not any("box label" in x for x in check_teaching_quality([beat("arch", {"nodes": [{"t": " ".join(["label"] * 10)}]}, "Short.")]))
+
+
+def test_teaching_readability_checks_each_original_paragraph(tmp_path):
+    from tubeforge.pipeline.longform_verify import check_teaching_quality
+
+    script = tmp_path / "script.lf"
+    script.write_text('## c00 | Opening\n@title {}\n' + ' '.join(['word'] * 23) + '.\n\n'
+                      + 'Short. Short. Short.\n', encoding="utf-8")
+    beats = lf.parse_script(script)
+    assert len(beats[0].paragraphs) == 2
+    assert any("paragraph" in x for x in check_teaching_quality(beats))
+
+
+def test_blackboard_annotations_and_array_steps_resolve_word_cues(tmp_path):
+    script = tmp_path / "blackboard.lf"
+    script.write_text(
+        '## c00 | Demo\n@array {"cells":["A","B"],"groups":[{"label":"pair","cells":[0,1]}],'
+        '"steps":[{"at":"swap","cells":["B","A"],"highlight":[0]}],'
+        '"icons":[{"name":"database","x":20,"y":40,"at":"store"}],'
+        '"write":[{"text":"Stored","at":"write"}],'
+        '"pointer":{"x":70,"y":50,"dir":"left","at":"point"}}\n'
+        'Swap, store, write, point.\n', encoding="utf-8")
+    beats = lf.parse_script(script)
+    words = [{"b": 0, "w": word, "s": i + 1, "e": i + 1.2}
+             for i, word in enumerate(("swap", "store", "write", "point"))]
+    scenes, _ = lf.resolve_cues(beats, words, [(1, 6)])
+    p = scenes[0]["p"]
+    assert [p["steps"][0]["_t"], p["icons"][0]["_t"], p["write"][0]["_t"], p["pointer"]["_t"]] == [0, 1, 2, 3]
+    assert p["steps"][0]["cells"] == ["B", "A"]
+    assert p["groups"][0]["cells"] == [0, 1]
+
+
+def test_copy_assets_stages_blackboard_icon_library(tmp_path, monkeypatch):
+    import shutil
+
+    copied = []
+    monkeypatch.setattr(shutil, "copy", lambda src, dst: copied.append((Path(src).name, Path(dst).name)))
+    monkeypatch.setattr(shutil, "copytree", lambda *args, **kwargs: None)
+    lf.copy_assets(Path(__file__).resolve().parents[1], tmp_path, tmp_path)
+    assert ("chalk_icons.js", "chalk_icons.js") in copied
+    assert ("story_map.js", "story_map.js") in copied
+
+
+def test_chalk_icons_draw_incrementally_and_ignore_unknown_names():
+    import shutil
+    import subprocess
+
+    node = shutil.which("node") or "/home/uditaswal/.nvm/versions/node/v24.19.0/bin/node"
+    if not Path(node).is_file():
+        pytest.skip("Node is needed for the icon drawing check")
+    library = Path(__file__).resolve().parents[1] / "src/tubeforge/rendering/tech/chalk_icons.js"
+    program = r'''
+const fs = require('fs'), vm = require('vm');
+class Node {
+  constructor() { this.attrs = {}; this.children = []; }
+  setAttribute(k, v) { this.attrs[k] = String(v); }
+  append(n) { this.children.push(n); }
+  querySelectorAll() { return this.children; }
+}
+global.window = {}; global.document = {createElementNS: () => new Node()};
+vm.runInThisContext(fs.readFileSync(process.argv[1], 'utf8'));
+const lib = window.ChalkIcons, icon = lib.build('laptop');
+if (!['car','packet','pot'].every(n => lib.names.includes(n)) || lib.build('missing') !== null) throw Error('icon catalogue');
+if (!icon.children.every(p => p.attrs.pathLength === '1')) throw Error('path lengths');
+lib.draw(icon, 0.25);
+if (icon.children[0].attrs['stroke-dashoffset'] !== '0.5' ||
+    icon.children[1].attrs['stroke-dashoffset'] !== '1') throw Error('partial drawing');
+lib.draw(icon, 1);
+if (icon.children.some(p => p.attrs['stroke-dashoffset'] !== '0')) throw Error('finished drawing');
+lib.draw(icon, 0);
+if (icon.children.some(p => p.attrs['stroke-dashoffset'] !== '1')) throw Error('seek backwards');
+'''
+    subprocess.run([node, "-e", program, str(library)],
+                   check=True, capture_output=True, text=True)
+
+
+def test_hud_timeline_is_opt_in_and_snapshots_persist_across_chapters():
+    import numpy as np
+
+    beats = [
+        lf.Beat(0, "c00", "Open", "title", {}, [("Start.", 0)]),
+        lf.Beat(1, "c01", "Build", "title", {"hud": {"dock": [{"label": "Store", "choice": "memory"}]}}, [("Build.", 0)]),
+        lf.Beat(2, "c01", "Build", "title", {"hud": {"rail": {"mode": "log", "items": [{"text": "Retry", "done": True}]}}}, [("Retry.", 0)]),
+        lf.Beat(3, "c02", "Finish", "title", {}, [("End.", 0)]),
+    ]
+    placed = [{"beat": i, "start": float(i)} for i in range(4)]
+    voice = np.zeros(48000 * 4, dtype=np.float32)
+    spec = {"hud": True, "hud_chapters": {"c00": {"rail": {"mode": "numbers", "items": [{"label": "QPS", "value": "100"}]}},
+                                            "c02": {"rail": {"mode": "minimap", "nodes": [{"id": "api"}], "active": "api"}}}}
+    timeline = lf.build_timeline(beats, voice, placed, [], spec)
+    scenes = timeline["scenes"]
+    assert timeline["hud"] is True
+    assert [s["hud"]["rail"]["mode"] for s in scenes] == ["numbers", "numbers", "log", "minimap"]
+    assert scenes[0]["hud"]["dock"] == []
+    assert all(s["hud"]["dock"] == [{"label": "Store", "choice": "memory"}] for s in scenes[1:])
+    scenes[1]["hud"]["dock"][0]["choice"] = "disk"
+    assert scenes[2]["hud"]["dock"][0]["choice"] == "memory"
+    legacy = lf.build_timeline(beats, voice, placed, [], {"hud": False})
+    assert "hud" not in legacy and all("hud" not in scene for scene in legacy["scenes"])
+
+
+def test_hud_kit_reserves_stage_and_supports_all_rail_modes():
+    kit = (Path(__file__).resolve().parents[1] / "src/tubeforge/rendering/tech/longform_kit.html").read_text(encoding="utf-8")
+    assert "body.hud #stage" in kit and "overflow:hidden" in kit
+    assert "hudScene!==k" in kit and "state=S.hud||{}" in kit
+    assert all("r.mode==='" + mode + "'" in kit for mode in ("numbers", "minimap", "log"))
+    assert "S.kind==='endscreen'" in kit
+
+
+def test_hud_renderer_rebuilds_content_for_arbitrary_scene_order():
+    import shutil
+    import subprocess
+
+    node = shutil.which("node") or "/home/uditaswal/.nvm/versions/node/v24.19.0/bin/node"
+    if not Path(node).is_file():
+        pytest.skip("Node is needed for the HUD check")
+    kit = Path(__file__).resolve().parents[1] / "src/tubeforge/rendering/tech/longform_kit.html"
+    program = r'''
+const fs = require('fs'), vm = require('vm');
+class Element {
+  constructor() { this.children = []; this.style = {}; this.attrs = {}; this.textContent = ''; this.className = ''; this.classList = {add: s => {this.className += ' ' + s}}; }
+  append(...items) { this.children.push(...items); }
+  replaceChildren() { this.children = []; }
+  setAttribute(k,v) { this.attrs[k] = v; }
+  querySelector(s) { return this.parts[s]; }
+}
+const root = new Element(); root.parts = {'.hud-progress':new Element(), '.hud-rail':new Element(), '.hud-dock':new Element()};
+global.document = {getElementById:()=>root, createElement:()=>new Element(), createElementNS:()=>new Element()};
+global.el=(tag,cls)=>{const e=new Element(); e.className=cls||''; return e};
+global.cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+global.SCENES=[{ch:'c01',kind:'title',hud:{rail:{mode:'numbers',items:[{label:'QPS',value:'100'}]},dock:['memory']}},
+ {ch:'c01',kind:'title',hud:{rail:{mode:'minimap',nodes:[{id:'api',label:'API',x:50,y:50}],active:'api',decisions:[{text:'Cache',done:true}]},dock:['disk']}},
+ {ch:'c02',kind:'title',hud:{rail:{mode:'log',items:[{text:'Retry',done:true}]},dock:[]}}];
+const source=fs.readFileSync(process.argv[1],'utf8');
+vm.runInThisContext(source.slice(source.indexOf('function hudText('), source.indexOf('/* ── engine ── */')));
+const tl={chapters:[{id:'c01',title:'Build'},{id:'c02',title:'Finish'}]};
+const rail=root.parts['.hud-rail'], dock=root.parts['.hud-dock'], bar=root.parts['.hud-progress'];
+drawHud(tl, SCENES[1],1);
+if (!rail.children.some(x=>x.textContent==='☑ Cache') || dock.children[0].textContent!=='disk') throw Error('minimap state');
+const fill = n => bar.children[0].children[n].children[0].style.width;
+if (fill(0)!=='100%' || fill(1)!=='0%') throw Error('progress segments');
+if (bar.children[1].children.map(x=>x.textContent).join('|')!=='1 / 2|Build') throw Error('current chapter');
+drawHud(tl, SCENES[2],2);
+if (!rail.children.some(x=>x.textContent==='✓ Retry') || dock.children.length) throw Error('log state');
+drawHud(tl, SCENES[0],0);
+if (rail.children[1].children[1].textContent.trim()!=='100' || dock.children[0].textContent!=='memory') throw Error('seek back');
+'''
+    subprocess.run([node, "-e", program, str(kit)], check=True, capture_output=True, text=True)
+
+
+def test_teaching_scene_parser_cues_and_sketch_snapshot(tmp_path):
+    script = tmp_path / 'script.lf'
+    script.write_text('## c00 | Build\n'
+        '@sketch {"elements":[{"type":"text","text":"client","at":"client"}]}\nA client appears.\n'
+        '@sketch {"keep":true,"elements":[{"type":"cross","at":"fails"}]}\nIt fails.\n'
+        '@sketch {"keep":true,"elements":[{"type":"check","at":"fixed"}]}\nNow fixed.\n', encoding='utf-8')
+    beats = lf.parse_script(script)
+    words = [{'b': 0, 'w': 'client', 's': 1.0, 'e': 1.2},
+             {'b': 1, 'w': 'fails', 's': 3.0, 'e': 3.2},
+             {'b': 2, 'w': 'fixed', 's': 5.0, 'e': 5.2}]
+    scenes, _ = lf.resolve_cues(beats, words, [(0, 2), (2, 4), (4, 6)])
+    assert [e['type'] for e in scenes[2]['p']['elements']] == ['text', 'cross', 'check']
+    assert all(e['_held'] for e in scenes[2]['p']['elements'][:2])
+    assert scenes[2]['p']['elements'][2]['_t'] == 1.0
+    assert len(scenes[0]['p']['elements']) == 1
+    from tubeforge.pipeline import longform_verify as verify
+    assert not verify.check_teaching_scenes(beats)
+
+
+def test_teaching_scenes_validate_and_require_proofs():
+    from tubeforge.pipeline import longform_verify as verify
+    def beat(i, kind, params, text='Show this result.'):
+        return lf.Beat(i, 'c01', '', kind, params, [(text, 0)])
+    beats = [beat(0, 'evidence', {'type': 'quote', 'text': 'A quote', 'source': 'Source',
+                                  'annotations': [{'type': 'underline', 'at': 'result'}]}),
+             beat(1, 'scorecard', {'rows': ['A'], 'criteria': ['Fast'], 'stamps': [
+                 {'row': 0, 'col': 0, 'value': 'pass', 'at': 'result'}]}),
+             beat(2, 'trace', {'lines': ['x = 1'], 'steps': [{'line': 0, 'state': ['x = 1'], 'at': 'result'}],
+                               'fail': {'target': 'reply', 'label': 'lost', 'at': 'result'}})]
+    assert not verify.check_teaching_scenes(beats)
+    assert all(verify.needs_proof(b) for b in beats)
+    beats[0].params['annotations'][0]['at'] = 'missing'
+    beats[1].params['stamps'][0]['row'] = 3
+    beats[2].params['steps'][0]['line'] = 4
+    problems = verify.check_teaching_scenes(beats)
+    assert any('cue' in p for p in problems)
+    assert any('stamp' in p for p in problems)
+    assert any('steps' in p for p in problems)
+    assert verify.check_teaching_scenes([beat(0, 'sketch', {'keep': True, 'elements': [{'type': 'check'}]})])
+
+
+def test_parse_rejects_non_object_params(tmp_path):
+    path = tmp_path / 'script.lf'
+    path.write_text('## c00 | Open\n@trace []\nHello.\n', encoding='utf-8')
+    with pytest.raises(lf.LongformError, match='JSON object'):
+        lf.parse_script(path)
+
+
+def test_concept_scene_contracts_and_demo():
+    from tubeforge.pipeline import longform_verify as verify
+
+    folder = Path(__file__).resolve().parents[1] / 'config/longform-tech/demo-blackboard'
+    beats = lf.parse_script(folder / 'script.lf')
+    assert not verify.check_teaching_scenes(beats)
+    assert {b.kind for b in beats} >= {'sketch', 'evidence', 'scorecard', 'analogy', 'toy', 'trace', 'scale', 'formula', 'spectrum', 'chaos'}
+    assert {b.params['mode'] for b in beats if b.kind == 'toy'} == {'lane', 'buckets', 'balance'}
+    for kind, params in [
+        ('analogy', {'object': 'phone', 'mappings': [{'everyday': 'name'}]}),
+        ('toy', {'mode': 'buckets', 'buckets': ['A'], 'items': [{'label': 'x', 'bucket': 1}]}),
+        ('toy', {'mode': 'lane', 'lanes': [{'label': 'A', 'item': 'car', 'duration': 0}]}),
+        ('toy', {'mode': 'balance', 'steps': [{'state': 'A'}]}),
+        ('scale', {'items': [{'label': 'A', 'value': 0}, {'label': 'B', 'value': 1}]}),
+        ('formula', {'terms': []}),
+        ('spectrum', {'left': 'A', 'right': 'B', 'markers': [{'label': 'x', 'position': 101}]}),
+        ('chaos', {'nodes': ['A'], 'steps': [{'node': 1, 'label': 'fail'}]}),
+    ]:
+        beat = lf.Beat(0, 'c01', '', kind, params, [('An example.', 0)])
+        assert verify.check_teaching_scenes([beat]), kind
+
+
+def test_concept_scenes_seek_deterministically():
+    import shutil
+    import subprocess
+
+    node = shutil.which('node') or '/home/uditaswal/.nvm/versions/node/v24.19.0/bin/node'
+    if not Path(node).is_file():
+        pytest.skip('Node is needed for the scene check')
+    root = Path(__file__).resolve().parents[1]
+    kit = root / 'src/tubeforge/rendering/tech/longform_kit.html'
+    beats = lf.parse_script(root / 'config/longform-tech/demo-blackboard/script.lf')
+    scenes, _ = lf.resolve_cues(beats, [], [(0, 10)] * len(beats))
+    program = r'''
+const fs=require('fs'),vm=require('vm');
+class E {constructor(){this.children=[];this.style={cssText:''};this.textContent='';this.attrs={}} append(...x){this.children.push(...x)} setAttribute(k,v){this.attrs[k]=v}}
+global.document={createElementNS:()=>new E()}; global.ChalkIcons={build:()=>new E(),draw:(n,p)=>n.setAttribute('draw',p)};
+global.el=()=>new E(); global.TONE={cy:'cyan',grn:'green',amb:'yellow'};
+global.cl=x=>Math.min(1,Math.max(0,x)); global.itemT=(s,x,i,n)=>typeof x._t==='number'?x._t:0.5+i;
+global.K={};global.teachText=(p,t,s='')=>{const n=new E();n.textContent=String(t??'');n.style.cssText=s;p.append(n);return n};
+const source=fs.readFileSync(process.argv[1],'utf8');
+vm.runInThisContext(source.slice(source.indexOf('function conceptStage('),source.indexOf('/* ── title ── */')));
+const scenes=JSON.parse(process.argv[2]);
+for(const s of scenes.filter(x=>['analogy','toy','scale','formula','spectrum','chaos'].includes(x.kind))){
+  const [root,update]=K[s.kind](s.p,{a:0,ve:10});
+  update(0); const early=JSON.stringify(root); update(9); const late=JSON.stringify(root);
+  update(0); if(JSON.stringify(root)!==early)throw Error(s.kind+' cannot seek backwards');
+  update(9); if(JSON.stringify(root)!==late||early===late)throw Error(s.kind+' cannot seek forwards');
+}
+'''
+    subprocess.run([node, '-e', program, str(kit), json.dumps(scenes)], check=True, capture_output=True, text=True)
+
+
+def test_evidence_annotations_follow_measured_targets():
+    import shutil
+    import subprocess
+
+    node = shutil.which('node') or '/home/uditaswal/.nvm/versions/node/v24.19.0/bin/node'
+    if not Path(node).is_file():
+        pytest.skip('Node is needed for the scene check')
+    kit = Path(__file__).resolve().parents[1] / 'src/tubeforge/rendering/tech/longform_kit.html'
+    program = r'''
+const fs=require('fs'),vm=require('vm');
+class E {
+  constructor(){this.children=[];this.style={cssText:''};this.attrs={};this.offsetWidth=1000;this.offsetHeight=600;this.textContent=''}
+  append(...nodes){this.children.push(...nodes)}
+  setAttribute(k,v){this.attrs[k]=v}
+  getBoundingClientRect(){return this.rect || {left:0,top:0,right:1000,bottom:600,width:1000,height:600}}
+}
+global.el=()=>new E(); global.document={createElementNS:()=>new E()};
+global.K={};global.cl=x=>Math.max(0,Math.min(1,x));global.itemT=()=>1;
+global.teachText=(parent,text,style='')=>{const n=new E();n.textContent=text;n.style.cssText=style;parent.append(n);return n};
+const source=fs.readFileSync(process.argv[1],'utf8');
+vm.runInThisContext(source.slice(source.indexOf('K.evidence='),source.indexOf('K.scorecard=')));
+const [root,update]=K.evidence({type:'bar',title:'Counts',source:'Demo',data:[{label:'A',value:1},{label:'B',value:2}],annotations:[{type:'circle',x:75}]},{});
+const card=root.children[0],chart=card.children[1],bar=chart.children[1].children[0],path=card.children[3].children[0];
+bar.rect={left:650,top:200,right:850,bottom:500,width:200,height:300};
+chart.children[0].children[0].rect={left:100,top:300,right:300,bottom:500,width:200,height:200};
+update(2);const first=path.attrs.d;if(!first.startsWith('M750 188 A112 162'))throw Error(first);
+bar.rect={left:600,top:180,right:800,bottom:480,width:200,height:300};update(2);
+if(!path.attrs.d.startsWith('M700 168'))throw Error('mark did not follow target');
+update(0);if(path.attrs['stroke-dashoffset']!=='1')throw Error('backward seek');
+update(2);if(path.attrs['stroke-dashoffset']!=='0')throw Error('forward seek');
+'''
+    subprocess.run([node, '-e', program, str(kit)], check=True, capture_output=True, text=True)
+
+
+def test_spectrum_marker_is_attached_to_bar():
+    import shutil
+    import subprocess
+
+    node = shutil.which('node') or '/home/uditaswal/.nvm/versions/node/v24.19.0/bin/node'
+    if not Path(node).is_file():
+        pytest.skip('Node is needed for the scene check')
+    kit = Path(__file__).resolve().parents[1] / 'src/tubeforge/rendering/tech/longform_kit.html'
+    program = r'''
+const fs=require('fs'),vm=require('vm');
+class E {constructor(){this.children=[];this.style={cssText:''}} append(...n){this.children.push(...n)}}
+global.el=()=>new E();global.K={};global.itemT=()=>1;
+global.teachText=(p,t,s='')=>{const n=new E();n.textContent=t;n.style.cssText=s;p.append(n);return n};
+const src=fs.readFileSync(process.argv[1],'utf8');
+vm.runInThisContext(src.slice(src.indexOf('function conceptStage('),src.indexOf('/* ── title ── */')));
+const [root,update]=K.spectrum({title:'Position',left:'A',right:'B',markers:[{label:'Example',position:35}]},{});
+const bar=root.children[1].children[0],marker=bar.children[0];
+if(marker.style.left!=='35%'||!marker.style.cssText.includes('top:50%'))throw Error('marker detached');
+update(0);if(marker.style.opacity!==0)throw Error('early marker');
+update(2);if(marker.style.opacity!==1)throw Error('late marker');
+'''
+    subprocess.run([node, '-e', program, str(kit)], check=True, capture_output=True, text=True)
+
+
+def test_teaching_gate_refuses_charts_that_would_draw_another_episodes_example():
+    from tubeforge.pipeline.longform_verify import check_teaching_quality
+
+    beats = [lf.Beat(0, "c01", "", "array", {"h": "Bitmasks"}, [("Short.", 0)]),
+             lf.Beat(1, "c01", "", "curve", {"kind": "queueing"}, [("Short.", 0)])]
+    issues = check_teaching_quality(beats)
+    assert any("own cells" in issue for issue in issues) and any("own axes" in issue for issue in issues)
+    beats = [lf.Beat(0, "c01", "", "array", {"cells": [1]}, [("Short.", 0)]),
+             lf.Beat(1, "c01", "", "curve", {"kind": "queueing", "xLabel": "Bytes", "yLabel": "Time", "curves": [{"values": [0, 1]}]}, [("Short.", 0)])]
+    assert not any("cells" in issue or "axes" in issue for issue in check_teaching_quality(beats))

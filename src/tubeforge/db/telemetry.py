@@ -1,12 +1,12 @@
 """Database repository for production run & per-step timing/token/cost telemetry."""
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time, timedelta
 import json
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import OperationalError
 
 from tubeforge.db.models import ProductionRunRecord, ProductionStepRecord
@@ -16,18 +16,51 @@ def _parse_dt(value: Any) -> datetime | None:
     if value is None or value == "":
         return None
     if isinstance(value, datetime):
-        return value if value.tzinfo else value.replace(tzinfo=UTC)
+        return value.astimezone(UTC) if value.tzinfo else value.replace(tzinfo=UTC)
     text = str(value).strip()
     if text.endswith("Z"):
         text = text[:-1] + "+00:00"
     dt = datetime.fromisoformat(text)
-    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC) if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 def _iso(dt: datetime | None) -> str | None:
     if dt is None:
         return None
     return (dt if dt.tzinfo else dt.replace(tzinfo=UTC)).isoformat()
+
+
+FREE_LOCAL_STAGES = frozenset({"align", "audio", "bundle", "check", "describe", "frames", "mux", "thumbs"})
+
+def _topic(request_json: str | None) -> str | None:
+    try:
+        return json.loads(request_json or "{}").get("topic")
+    except (ValueError, AttributeError):
+        return None
+
+
+def _saved_costs(path: str) -> list[float]:
+    """Every ``total_cost_usd`` written in one saved job file; an unreadable file has no recorded cost."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    found: list[float] = []
+
+    def walk(value: Any) -> None:
+        if isinstance(value, dict):
+            cost = value.get("total_cost_usd")
+            if isinstance(cost, (int, float)):
+                found.append(float(cost))
+                return
+            for item in value.values():
+                walk(item)
+        elif isinstance(value, list):
+            for item in value:
+                walk(item)
+
+    walk(data)
+    return found
 
 
 class TelemetryRepository:
@@ -141,11 +174,20 @@ class TelemetryRepository:
         pipeline: str = "",
         host: str = "",
         slug: str = "",
-        limit: int = 100,
+        limit: int | None = 100,
+        start: date | None = None,
+        end: date | None = None,
     ) -> list[dict[str, Any]]:
         try:
             with self._session_factory() as session:
-                stmt = select(ProductionRunRecord).order_by(ProductionRunRecord.started_at.desc()).limit(max(1, min(limit, 500)))
+                stamp = func.coalesce(ProductionRunRecord.finished_at, ProductionRunRecord.started_at)
+                stmt = select(ProductionRunRecord).order_by(stamp.desc(), ProductionRunRecord.id.desc())
+                if start:
+                    stmt = stmt.where(stamp >= datetime.combine(start, time.min, UTC))
+                if end:
+                    stmt = stmt.where(stamp < datetime.combine(end + timedelta(days=1), time.min, UTC))
+                if limit is not None:
+                    stmt = stmt.limit(max(1, min(limit, 500)))
                 if pipeline:
                     stmt = stmt.where(ProductionRunRecord.pipeline == pipeline)
                 if host:
@@ -182,16 +224,72 @@ class TelemetryRepository:
         except OperationalError:
             return None
 
-    def summary(self) -> dict[str, Any]:
-        runs = self.list_runs(limit=500)
+    def library_videos(self, *, start: date | None = None, end: date | None = None) -> dict[str, Any]:
+        """Finished videos saved in Generations, tracked or not, dated by when the final file was first saved (UTC).
+
+        Cost is only what was recorded: the production run when there is one, else the writer cost saved in the
+        job's own files. Anything else stays ``None``; nothing is estimated here.
+        """
+        with self._session_factory() as session:
+            finals = session.execute(text(
+                "SELECT job_id, min(created_at) FROM artifacts WHERE name = 'final' AND lower(path) LIKE '%.mp4' "
+                "GROUP BY job_id")).all()
+            picked = [(job, str(created)[:10]) for job, created in finals
+                      if (start is None or str(created)[:10] >= start.isoformat())
+                      and (end is None or str(created)[:10] <= end.isoformat())]
+            wanted = {job for job, _ in picked}
+            titles = {job: _topic(raw) for job, raw in session.execute(text("SELECT id, request_json FROM pipeline_jobs"))
+                      if job in wanted}
+            runs: dict[str, list] = {}
+            for job, cost in session.execute(text("SELECT job_id, total_cost_usd FROM production_runs")):
+                if job in wanted:
+                    runs.setdefault(job, []).append(cost)
+            files: dict[str, set[str]] = {}
+            for job, path in session.execute(text(
+                    "SELECT job_id, path FROM artifacts WHERE name IN "
+                    "('content_generation_evidence', 'source_research', 'kahani_plan')")):
+                if job in wanted:
+                    files.setdefault(job, set()).add(path)
+        videos, days = [], {}
+        for job, day in sorted(picked, key=lambda item: item[1], reverse=True):
+            days[day] = days.get(day, 0) + 1
+            cost, basis = None, None
+            if job in runs and all(value is not None for value in runs[job]):
+                cost, basis = sum(runs[job]), "production run"
+            else:
+                found = [value for path in files.get(job, ()) for value in _saved_costs(path)]
+                if found:
+                    cost, basis = sum(found), "writer calls only"
+            videos.append({"job_id": job, "date": day, "title": titles.get(job) or job[:8],
+                           "cost_usd": None if cost is None else round(cost, 4), "basis": basis})
+        known = [v["cost_usd"] for v in videos if v["cost_usd"] is not None]
+        return {"total": len(videos), "daily": [{"date": k, "count": v} for k, v in sorted(days.items())],
+                "videos": videos, "costed": len(known), "recorded_cost_usd": round(sum(known), 4) if known else None}
+
+    def summary(self, *, start: date | None = None, end: date | None = None,
+                pipeline: str = "", host: str = "", slug: str = "") -> dict[str, Any]:
+        runs = self.list_runs(limit=None, start=start, end=end, pipeline=pipeline, host=host, slug=slug)
+        completed = [r for r in runs if r["status"] == "completed" and r["finished_at"]]
+        days: dict[str, int] = {}
+        for run in completed:
+            day = _parse_dt(run["finished_at"]).astimezone(UTC).date().isoformat()
+            days[day] = days.get(day, 0) + 1
+        if start and end:
+            day = start
+            while day <= end:
+                days.setdefault(day.isoformat(), 0)
+                day += timedelta(days=1)
+        known_cost = sum(r["known_cost_usd"] for r in runs)
+        unknown_runs = sum(not r["cost_complete"] for r in runs)
         by_stage: dict[str, dict[str, Any]] = {}
         by_provider: dict[str, dict[str, Any]] = {}
         for run in runs:
             for s in run["steps"]:
                 st = by_stage.setdefault(s["stage"], {"stage": s["stage"], "count": 0, "duration_s": 0.0, "cost_usd": 0.0})
+                st["cost_incomplete"] = st.get("cost_incomplete", False) or s["estimated_cost_usd"] is None
                 st["count"] += 1
                 st["duration_s"] = round(st["duration_s"] + s["duration_s"], 2)
-                st["cost_usd"] = round(st["cost_usd"] + s["estimated_cost_usd"], 6)
+                st["cost_usd"] = round(st["cost_usd"] + (s["estimated_cost_usd"] or 0), 6)
 
                 prov_key = f"{s['provider']}:{s['model']}" if s["model"] else s["provider"]
                 pr = by_provider.setdefault(
@@ -199,8 +297,9 @@ class TelemetryRepository:
                     {"provider": s["provider"], "model": s["model"], "calls": 0, "cost_usd": 0.0,
                      "input_tokens": 0, "output_tokens": 0, "characters": 0, "images": 0, "vm_seconds": 0.0},
                 )
+                pr["cost_incomplete"] = pr.get("cost_incomplete", False) or s["estimated_cost_usd"] is None
                 pr["calls"] += 1
-                pr["cost_usd"] = round(pr["cost_usd"] + s["estimated_cost_usd"], 6)
+                pr["cost_usd"] = round(pr["cost_usd"] + (s["estimated_cost_usd"] or 0), 6)
                 pr["input_tokens"] += s["input_tokens"]
                 pr["output_tokens"] += s["output_tokens"]
                 pr["characters"] += s["characters"]
@@ -209,8 +308,15 @@ class TelemetryRepository:
 
         return {
             "total_runs": len(runs),
-            "completed_runs": sum(1 for r in runs if r["status"] == "completed"),
-            "total_cost_usd": round(sum(r["total_cost_usd"] for r in runs), 4),
+            "completed_runs": len(completed),
+            "daily_videos": [{"date": day, "count": count} for day, count in sorted(days.items())],
+            "total_cost_usd": round(known_cost, 4) if runs and not unknown_runs else None,
+            "known_cost_usd": round(known_cost, 4) if any(r["cost_recorded"] for r in runs) else None,
+            "unknown_cost_runs": unknown_runs,
+            "cost_per_video_usd": (round(sum(r["known_cost_usd"] for r in completed) / len(completed), 4)
+                                   if completed and all(r["cost_complete"] for r in completed) else None),
+            "time_per_video_s": (round(sum(r["total_duration_s"] for r in completed) / len(completed), 1)
+                                 if completed else None),
             "total_duration_s": round(sum(r["total_duration_s"] for r in runs), 1),
             "total_input_tokens": sum(r["total_input_tokens"] for r in runs),
             "total_output_tokens": sum(r["total_output_tokens"] for r in runs),
@@ -240,13 +346,16 @@ class TelemetryRepository:
             "audio_seconds": round(float(s.audio_seconds or 0.0), 2),
             "vm_seconds": round(float(s.vm_seconds or 0.0), 2),
             "cache_hits": int(s.cache_hits or 0),
-            "estimated_cost_usd": round(float(s.estimated_cost_usd or 0.0), 6),
+            "estimated_cost_usd": (round(float(s.estimated_cost_usd or 0.0), 6)
+                                   if s.cost_basis or s.estimated_cost_usd or (s.provider == "local" and s.stage in FREE_LOCAL_STAGES) else None),
             "cost_basis": s.cost_basis or "",
             "detail": json.loads(s.detail_json or "{}"),
         }
 
     @staticmethod
     def _serialize_run(r: ProductionRunRecord, steps: list[dict[str, Any]]) -> dict[str, Any]:
+        known = [s["estimated_cost_usd"] for s in steps if s["estimated_cost_usd"] is not None]
+        complete = bool(steps) and len(known) == len(steps)
         return {
             "id": r.id,
             "slug": r.slug,
@@ -259,7 +368,10 @@ class TelemetryRepository:
             "started_at": _iso(r.started_at),
             "finished_at": _iso(r.finished_at),
             "total_duration_s": round(float(r.total_duration_s or 0.0), 2),
-            "total_cost_usd": round(float(r.total_cost_usd or 0.0), 6),
+            "total_cost_usd": round(sum(known), 6) if complete else None,
+            "known_cost_usd": round(sum(known), 6),
+            "cost_recorded": bool(known),
+            "cost_complete": complete,
             "total_input_tokens": int(r.total_input_tokens or 0),
             "total_output_tokens": int(r.total_output_tokens or 0),
             "total_characters": int(r.total_characters or 0),

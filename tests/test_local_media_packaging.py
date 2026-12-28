@@ -36,7 +36,8 @@ def test_compose_mounts_operator_supplied_voice_models_read_only() -> None:
 def test_compose_exposes_only_the_documented_loopback_dashboard_port() -> None:
     compose = yaml.safe_load((REPOSITORY_ROOT / "compose.yaml").read_text(encoding="utf-8"))
 
-    assert compose["services"]["web"]["ports"] == ["127.0.0.1:62065:8080"]
+    assert compose["services"]["front"]["ports"] == ["127.0.0.1:62065:8080"]
+    assert "ports" not in compose["services"]["web"]
 
 
 def test_production_paths_are_not_tied_to_container_filesystem() -> None:

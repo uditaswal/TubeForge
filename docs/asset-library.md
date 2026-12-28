@@ -41,3 +41,10 @@ dashboard needs a restart to show the page (`scripts/restart_stack.sh`).
 from it (no generation, no budget spent, logged as "reused from the image library"); a new picture is added with its prompt,
 provider and the job id in `used_by`. Not yet wired: the Gemini still generator and the Pixabay/Openverse downloads. The
 existing stills were imported without prompts because their manifests held none, so they are not found by prompt.
+
+
+### Media library and character designs
+
+The Media library at `/library/images` filters saved images, clips, and registered Generations final videos by type and category. Categories for existing records are inferred from their topic, tags, or filename; uncategorized items are Other. Finals link to their registered artifact and are not copied into the image library.
+
+Save a character design on the page using its name, category, description, fixed traits (one per line), and the SHA-256 identifiers of reference images already in the library. Pick an existing name to edit it. The saved design is included in the cutout writer's `ART_BRIEF` and matched by name in illustrated, documentary, and series image prompts; cataloged images record the prompt, matching characters, category, and creation date. Reference hashes identify existing images; they do not by themselves attach images to a provider request. Designs are stored in the local media catalog.

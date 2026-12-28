@@ -125,6 +125,9 @@ def place_bed(bed: np.ndarray, voice: np.ndarray, rate: int, *, below_voice_db: 
     n = len(voice)
     stereo = bed.ndim == 2
     channels = bed[:, :n] if stereo else bed[None, :n]
+    # A bed cut to a duration in seconds can land a sample short of the voice.
+    if channels.shape[1] < n:
+        channels = np.pad(channels, ((0, 0), (0, n - channels.shape[1])))
     carved = np.stack([carve_music(channel, rate, ffmpeg=ffmpeg, cancelled=cancelled) for channel in channels])
     ducked = carved * duck_gain(voice, rate)[None, :]
     active = np.repeat(voice_activity(voice, rate), max(1, rate // 100))[:n]

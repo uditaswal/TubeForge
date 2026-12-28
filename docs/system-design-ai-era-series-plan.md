@@ -1,5 +1,7 @@
 # System Design for the AI Era — Complete 30-Episode Series Plan
 
+> **New episode editorial target:** Plan 5–7 core concepts in 20–30 minutes. For each concept, move from (1) a relatable question, (2) a plain mental model, and (3) an everyday analogy or small example to (4) the name and visual mechanics, (5) a failure or trade-off, and optionally (6) compact code or a real number. The first three steps are required. This target supersedes older duration and coverage targets below for new episodes; existing episodes stay unchanged. The opt-in `teaching_quality` gate is being implemented and does not establish creative quality by itself.
+
 > **Working Title:** *System Design for the AI Era: Complete 30-Episode Architecture, Scale & Distributed Reality Course*
 > **Audience:** Software engineers leveling up from single-service coding to distributed systems, plus developers building and auditing AI-backed production systems.
 > **Format:** Long-form engineering deep dives (**35–60 minutes** per episode), architecture-first with real runnable load tests, failure simulations, and side-by-side system diagrams.
@@ -13,9 +15,9 @@
 
 ## 1. Anti-Demonetization & Originality Standard (Enforced per Episode)
 
-1. **Zero Cookie-Cutter Slideshows & Full 30–60 Minute Depth (`longform_verify.check_visual_variety`):**
-   - Every episode targets **30–60 minutes** (~4,500–8,000 spoken words, ~65–100 beats — never a 4-minute overview) and explains every single concept from first principles (never assuming the viewer already knows what an L4/L7 load balancer, sticky session, health check, or PgBouncer is).
-   - Plain text cards (`@bullets`, `@steps`, `@compare`) stay **≤ 35%** of scenes; mix animated visualizers (`@route`, `@curve`, `@array`, `@arch`), custom generated conceptual illustrations (`@image`), `@code`/`@langs`, `@bench`/`@bars`/`@table`, `@term`, and `@chat`.
+1. **Zero Cookie-Cutter Slideshows & Full First-Principles Depth (`longform_verify.check_visual_variety`):**
+   - New episodes target **20–30 minutes** with 5–7 core concepts (never a 4-minute overview) and explains every single concept from first principles (never assuming the viewer already knows what an L4/L7 load balancer, sticky session, health check, or PgBouncer is).
+   - Text cards (`@pointer`, `@bullets`, `@steps`, `@compare`, `@table`) stay **≤ 20%** of scenes (`"teaching_quality": true`); mix animated visualizers (`@route`, `@curve`, `@array`, `@arch`), custom generated conceptual illustrations (`@image`), `@code`/`@langs`, `@bench`/`@bars`/`@table`, `@term`, and `@chat`.
    - Background music defaults to **`-28 dB` below voice** (`DEFAULT_BED_BELOW_VOICE_DB = 28.0`) so narration stays effortless over 40–60 minutes.
 2. **Runnable \$0 Local Companion Repo (`pulsepay-sysdesign`):**
    - Every episode adds a small, isolated local lab (`ep01/`, `ep04-cache/`, etc.) running 1–2 lightweight open-source containers (FastAPI, Nginx, Redis/Valkey, PostgreSQL, Redpanda/RabbitMQ, local mock LLM server) and links that exact folder in the description.

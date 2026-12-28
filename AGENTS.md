@@ -6,6 +6,7 @@ Rules enforced by hooks (`.pre-commit-config.yaml`) are listed once and not repe
 ## Never
 - Commit on `main`, push to any remote, force-push, or merge to `main` without explicit approval for that exact merge.
 - Publish to YouTube/Instagram, use paid external APIs, or make a live writer (Claude/Codex) call without the operator's go-ahead (state provider, calls and cost first).
+- Change the publishing release rule (`data/publishing/release-mode.json`, Settings: password or public after 24 hours). Only the operator does, with their password; with the 24-hour rule on, each upload still needs their go-ahead.
 - Reset a script-attempt allowance, expose secrets, alter host networking/firewall, touch unrelated Docker workloads, delete unrelated user files, or run destructive DB operations outside the TubeForge test/local DB.
 - Delete anything under `data/` except through `scripts/safe_clean.py` (`docs/data-protection.md`).
 - Use `--no-verify` or add AI-attribution trailers (hook-enforced).
@@ -13,14 +14,19 @@ Rules enforced by hooks (`.pre-commit-config.yaml`) are listed once and not repe
 ## Allowed without asking
 Inspect and edit repo files, add tests, install Python packages in the project env, run pytest, run this project's Docker Compose and read its logs, run FFmpeg/ffprobe, create temporary test artifacts, change local TubeForge config needed for tests.
 
+## vidIQ switch
+- "disable vidiq" / "enable vidiq" from the operator: run `python3 scripts/publish_cli.py vidiq off` (or `on`). It holds for every later video until changed. Run `... vidiq status` before any vidIQ call; while off, call no vidIQ tool (balance included). Never turn it on without being asked.
+- On or off, use vidIQ for research, writing and scoring only, never a tool that publishes, edits, deletes, replies, connects or changes a channel. Claude is held to this by `scripts/hooks/vidiq_guard.py`; other agents follow this rule.
+
 ## Branches (hook-enforced: `scripts/check_branch_name.sh`)
 - Names are `<type>/<topic>`: `feat/`, `feature/`, `fix/`, `chore/`, `docs/`, `exp/`, `backup/`, `release/`. **Never `claude/`, `codex/` or any tool name**, including branches created by a tool's worktree feature — rename with `git branch -m` before the first commit.
 - Work on `dev` or a feature branch/worktree; one agent per branch. Post a review (changes + validation evidence). Remove the branch and worktree after merging.
 - Every merge into `dev` needs fresh explicit operator approval. Permission to push a feature branch is not permission to merge it.
 
 ## Before you start
+- New to the repository: `docs/AGENT_START.md`.
 - `git status`, `git log -5 --oneline`, read `docs/HANDOFF.md`. Work only on the HANDOFF "Current focus" or what the operator asked; do not start frozen items.
-- **Code map (built 2026-12-09 from `feat/carousel-generator` 54846621 + carousel generator):** read `docs/code-graph/CODE_MAP.md` before opening source: it names the file for each area and question. For one symbol run `scripts/code_graph.sh explain "Name"` (or `path "A" "B"`); the graph is `docs/code-graph/graph.json.gz`, structural only, no tokens. It goes stale as modules change: after adding or moving modules run `scripts/code_graph.sh build` and update this date.
+- **Code map (built 2026-12-26 from `feat/vidiq-publishing`):** read `docs/code-graph/CODE_MAP.md` before opening source: it names the file for each area and question. For one symbol run `scripts/code_graph.sh explain "Name"` (or `path "A" "B"`); the graph is `docs/code-graph/graph.json.gz`, structural only, no tokens. It goes stale as modules change: after adding or moving modules run `scripts/code_graph.sh build` and update this date.
 - Never read, search, print, copy or include real `.env` files, credentials, tokens, private keys or secret stores in prompts, logs or commits. Use `.env.example`, configuration names and redacted diagnostics; ask the operator to perform secret-dependent steps. This instruction is not an OS access control.
 - Read only what the task needs. Files over ~50 KB (`readme.md`, `api/app.py`, `pipeline/orchestrator.py`, `db/repositories.py`, design docs): line ranges via `rg -n`. No `grep -r`/`find`/`ls -R` sweeps over `data/`, `artifacts/`, `autonomous_logs/`; never read `.venv*/`, `models/` or media as text.
 - Python with renderer deps: `.venv-benchmark/bin/python` with `PYTHONPATH=src`. Full suite ≈ 18 min: run it in the background.
@@ -60,6 +66,7 @@ To show a finished video file in Generations (read-only, unknown fields marked "
 
 When the operator asks to save audio, use `scripts/save_audio.py` as documented in `docs/music-library.md`; it uses local tools, no AI calls, and records unknown rights honestly.
 - **Long-form tech videos use a correctness gate** (`docs/longform-tech.md`): never bypass it for gated projects or write a proof that does not test the claim. Explicitly listed legacy projects remain unverified until proofs are added.
+- **ProtoTech website companion content:** every new long-form educational ProtoTech video produces a validated local companion website bundle (independent Markdown article, interactive lab JSON config + pending component requests for unsupported components, quiz JSON, and Learn course manifest entry) via `.agents/skills/prototech-article/SKILL.md` and `scripts/website_content_cli.py` (`docs/prototech-website-content.md`). Attach `website_article` and updated `description` (with article + GitHub links) to Generations via `scripts/attach_generation_files.py`, and add the article link to the companion GitHub repo without duplicating or removing existing labs/code. Keep remote publishing to `prototech-content` disabled until its authoritative contract (`AGENTS.md`, `CONTENT_PUBLISHING_GUIDE.md`, schemas, lab registry) is verified; never trigger Cloudflare builds or modify website CI/CD workflows.
 - **Check before you report.** Do not call a video ready or list its faults from memory: run the gate and the code it shows, view the frames, recompute the numbers, try to disprove each claim, and state what you did not check.
 
 ## Mahabharata music intake

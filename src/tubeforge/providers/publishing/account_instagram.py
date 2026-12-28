@@ -8,14 +8,14 @@ is already ``PUBLISHED`` is never re-published and its media id is never guessed
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-import time
 from typing import Callable
 from urllib.parse import urlsplit
 
 import httpx
 
-from tubeforge.pipeline.delivery_executor import RemoteObservation, SafePreflightError, UploadReceipt
+from tubeforge.pipeline.delivery_executor import ContainerObservation, ContainerReceipt, RemoteObservation, RemoteSession, SafePreflightError, UploadReceipt
 
 GRAPH = "https://graph.instagram.com/v21.0"
 RUPLOAD = "https://rupload.facebook.com/ig-api-upload/v21.0"
@@ -34,12 +34,11 @@ def instagram_full_caption(metadata: dict[str, object]) -> str:
 
 
 class AccountInstagramAdapter:
-    def __init__(self, client: httpx.Client | None = None, *, poll_seconds: float = 5.0, max_polls: int = 120, sleep: Callable[[float], None] = time.sleep) -> None:
+    def __init__(self, client: httpx.Client | None = None) -> None:
         self.client = client or httpx.Client(timeout=60, follow_redirects=False)
-        self.poll_seconds, self.max_polls, self._sleep = poll_seconds, max_polls, sleep
 
     # -- preflight and container -------------------------------------------------
-    def open_session(self, *, external_account_id: str, credential: dict[str, object], asset_path: Path, metadata: dict[str, object]) -> str:
+    def open_session(self, *, external_account_id: str, credential: dict[str, object], asset_path: Path, metadata: dict[str, object]) -> RemoteSession:
         token = _token(credential)
         caption = instagram_full_caption(metadata)
         if not caption or len(caption) > CAPTION_LIMIT or len(_tags(metadata)) > HASHTAG_LIMIT:
@@ -67,19 +66,18 @@ class AccountInstagramAdapter:
         if response.status_code != 200 or not isinstance(container, str) or not container or not isinstance(uri, str):
             raise ValueError("Instagram did not open a resumable container")
         _rupload_url(uri, container)
-        return json.dumps({"c": container, "u": uri}, separators=(",", ":"))
+        expires = datetime.now(UTC) + timedelta(seconds=CONTAINER_LIFETIME_SECONDS - 600)
+        return RemoteSession(json.dumps({"c": container, "u": uri}, separators=(",", ":")), expires)
 
-    # -- upload and publish ------------------------------------------------------
-    def upload(self, *, session_id: str, external_account_id: str, credential: dict[str, object], asset_path: Path, metadata: dict[str, object], heartbeat: Callable[[], bool]) -> UploadReceipt:
+    # -- upload; publication is a separate, later call ------------------------
+    def upload(self, *, session_id: str, external_account_id: str, credential: dict[str, object], asset_path: Path, metadata: dict[str, object], heartbeat: Callable[[], bool]) -> ContainerReceipt:
+        container, uri = _session(session_id)
+        self._send(uri, _token(credential), asset_path, 0, heartbeat)
+        return ContainerReceipt(container)
+
+    def resume_session(self, *, session_id: str, credential: dict[str, object], asset_path: Path, heartbeat: Callable[[], bool]) -> ContainerReceipt:
         container, uri = _session(session_id)
         token = _token(credential)
-        self._send(uri, token, asset_path, 0, heartbeat)
-        return self._finish(container, external_account_id, token, heartbeat)
-
-    def resume_session(self, *, session_id: str, credential: dict[str, object], asset_path: Path, heartbeat: Callable[[], bool], metadata: dict[str, object] | None = None) -> UploadReceipt:
-        container, uri = _session(session_id)
-        token = _token(credential)
-        metadata_caption = instagram_full_caption(metadata) if metadata else None
         state = self._status(container, token)
         if state in {"PUBLISHED", "ERROR", "EXPIRED"}:
             raise ValueError(f"Instagram container is {state}; it cannot be continued")
@@ -87,18 +85,43 @@ class AccountInstagramAdapter:
             offset = self._offset(uri, token)
             if offset < asset_path.stat().st_size:
                 self._send(uri, token, asset_path, offset, heartbeat)
-        user = self._user_id(token)
-        self._refuse_if_already_posted(user, token, metadata_caption)
-        return self._finish(container, user, token, heartbeat)
+        return ContainerReceipt(container)
 
-    def inspect_session(self, *, session_id: str, credential: dict[str, object], asset_size: int) -> UploadReceipt | None:
-        container, _ = _session(session_id)
-        state = self._status(container, _token(credential))
+    def inspect_session(self, *, session_id: str, credential: dict[str, object], asset_size: int) -> ContainerReceipt | None:
+        container, uri = _session(session_id)
+        token = _token(credential)
+        state = self._status(container, token)
         if state == "PUBLISHED":
             raise ValueError("Instagram reports the container published but exposes no media id; check the account")
         if state in {"ERROR", "EXPIRED"}:
             raise ValueError(f"Instagram container is {state}")
-        return None  # not provably published: the operator may resume the same container
+        if state == "FINISHED" or self._offset(uri, token) >= asset_size:
+            return ContainerReceipt(container)
+        return None
+
+    def inspect_container(self, *, container_id: str, external_account_id: str, credential: dict[str, object]) -> ContainerObservation:
+        state = self._status(container_id, _token(credential))
+        return ContainerObservation({"FINISHED": "ready", "IN_PROGRESS": "processing", "PUBLISHED": "published", "ERROR": "failed", "EXPIRED": "expired"}.get(state, "processing"))
+
+    def publish_container(self, *, container_id: str, external_account_id: str, credential: dict[str, object], heartbeat: Callable[[], bool]) -> UploadReceipt:
+        """One media_publish. The queue claims it once; a lost reply is left for a person."""
+        token = _token(credential)
+        state = self._status(container_id, token)
+        if state != "FINISHED":
+            raise ValueError(f"Instagram container is {state}")
+        if not heartbeat():
+            raise RuntimeError("delivery lease was lost before publishing")
+        response = self.client.post(f"{GRAPH}/{external_account_id}/media_publish", headers=_bearer(token), data={"creation_id": container_id})
+        media = _json(response).get("id")
+        if response.status_code != 200 or not isinstance(media, str) or not media:
+            raise ValueError("Instagram publish outcome needs reconciliation")
+        permalink = None
+        try:
+            info = self.client.get(f"{GRAPH}/{media}", headers=_bearer(token), params={"fields": "permalink"})
+            permalink = _json(info).get("permalink") if info.status_code == 200 else None
+        except httpx.HTTPError:
+            permalink = None
+        return UploadReceipt(media, permalink if isinstance(permalink, str) else None)
 
     def inspect(self, *, remote_id: str, external_account_id: str, credential: dict[str, object]) -> RemoteObservation:
         token = _token(credential)
@@ -116,41 +139,6 @@ class AccountInstagramAdapter:
         return RemoteObservation("published", str(owner or ""), None, data.get("caption"), data.get("permalink"))
 
     # -- internals ---------------------------------------------------------------
-    def _finish(self, container: str, user_id: str, token: str, heartbeat: Callable[[], bool]) -> UploadReceipt:
-        for _ in range(self.max_polls):
-            if not heartbeat():
-                raise RuntimeError("delivery lease was lost while Instagram processed the video")
-            state = self._status(container, token)
-            if state == "FINISHED":
-                break
-            if state in {"ERROR", "EXPIRED", "PUBLISHED"}:
-                raise ValueError(f"Instagram container is {state}")
-            self._sleep(self.poll_seconds)
-        else:
-            raise ValueError("Instagram is still processing the video; reconcile the saved container")
-        if not heartbeat():
-            raise RuntimeError("delivery lease was lost before publishing")
-        response = self.client.post(f"{GRAPH}/{user_id}/media_publish", headers=_bearer(token), data={"creation_id": container})
-        media = _json(response).get("id")
-        if response.status_code != 200 or not isinstance(media, str) or not media:
-            raise ValueError("Instagram publish outcome needs reconciliation")
-        permalink = None
-        try:
-            info = self.client.get(f"{GRAPH}/{media}", headers=_bearer(token), params={"fields": "permalink"})
-            permalink = _json(info).get("permalink") if info.status_code == 200 else None
-        except httpx.HTTPError:
-            permalink = None
-        return UploadReceipt(media, permalink if isinstance(permalink, str) else None)
-
-    def _refuse_if_already_posted(self, user_id: str, token: str, caption: str | None) -> None:
-        """A lost publish response may not yet show as PUBLISHED; never publish again if the post exists."""
-        data = self._get(f"{GRAPH}/{user_id}/media", token, {"fields": "id,caption,timestamp", "limit": "10"})
-        rows = data.get("data") if isinstance(data.get("data"), list) else []
-        if caption is None and rows:
-            raise ValueError("recent posts exist and the reviewed caption is unavailable; check the account")
-        if any(isinstance(row, dict) and row.get("caption") == caption for row in rows):
-            raise ValueError("a recent post with the reviewed caption already exists; check the account before retrying")
-
     def _send(self, uri: str, token: str, asset_path: Path, offset: int, heartbeat: Callable[[], bool]) -> None:
         size = asset_path.stat().st_size
         if size <= 0 or size > MAX_BYTES or offset < 0 or offset >= size or not heartbeat():
@@ -175,12 +163,6 @@ class AccountInstagramAdapter:
         if not isinstance(state, str):
             raise ValueError("Instagram container status is unavailable")
         return state
-
-    def _user_id(self, token: str) -> str:
-        user = str(self._get(f"{GRAPH}/me", token, {"fields": "user_id"}).get("user_id") or "")
-        if not user:
-            raise ValueError("Instagram account identity is unavailable")
-        return user
 
     def _get(self, url: str, token: str, params: dict[str, str], *, retry_ok: bool = False) -> dict[str, object]:
         try:

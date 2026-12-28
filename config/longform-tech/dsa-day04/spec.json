@@ -1,0 +1,156 @@
+{
+  "brand": "ProtoTech",
+  "theme": "constellations",
+  "voice_engine": "gemini",
+  "voice_model": "gemini-2.5-flash-tts",
+  "voice": "Charon",
+  "chirp_voice": "en-US-Chirp3-HD-Charon",
+  "voice_fallback": "chirp",
+  "language": "en-US",
+  "speaking_rate": 0.95,
+  "bed_below_voice_db": 28.0,
+  "music": [
+    {
+      "file": "snoozy-beats-city-lights.mp3",
+      "licence": "CC BY 3.0 (operator-supplied, Audio Library listing)",
+      "credit": "Music: city lights by Snoozy Beats  https://soundcloud.com/snoozybeats\nLicense: Creative Commons — Attribution 3.0 Unported — CC BY 3.0\nFree Download / Stream: https://links.al/9my\nMusic promoted by Audio Library: https://links.al/youtube"
+    }
+  ],
+  "sfx_dir": "data/longform-tech/sfx",
+  "sfx_library": "curated",
+  "end_screen": 10,
+  "board_style": "Observatory midnight sky, thin golden constellation lines, soft cyan glow, clean editorial illustration, no text, no letters.",
+  "slug": "dsa-day04-arrays",
+  "topic": "DSA · Day 4 · Arrays",
+  "script": "script.lf",
+  "title": "The First Complete DSA Course for the AI Era — Day 4: Arrays, Dynamic Arrays & Amortized Resizing",
+  "voice_prompt": "Warm, clear software engineering teacher speaking at about 155 words per minute, with natural emphasis and little dead air.",
+  "art": {
+    "moving-to-bigger-row": "Observatory constellations illustration of glowing cargo cubes being carried one by one from a short shelf of four golden slots into a longer shelf of eight slots, no text",
+    "paged-cache-blocks": "Observatory constellations illustration of small equal glowing memory blocks scattered across a dark sky, linked in order by thin golden lines from a compact index column, no text"
+  },
+  "thumbnail": {
+    "style": "series",
+    "kicker": "DAY 4 · DSA FOR THE AI ERA",
+    "line1": "ARRAYS &",
+    "line2": "RESIZING",
+    "badge": "CartPulse · Python Lab",
+    "metric": "422× SLOWER"
+  },
+  "description_extra": "Companion GitHub Repo (CartPulse Day 4 — runnable benchmark, cheat sheet, 2 AI pull request audits and quiz):\nhttps://github.com/uditaswal/cartpulse-dsa/tree/main/day-04\n\nPractice (getting the answer is the easy part):\n• Remove Element (#27): https://leetcode.com/problems/remove-element/\n• Remove Duplicates from Sorted Array (#26): https://leetcode.com/problems/remove-duplicates-from-sorted-array/\n• Rotate Array (#189): https://leetcode.com/problems/rotate-array/\n• Product of Array Except Self (#238): https://leetcode.com/problems/product-of-array-except-self/",
+  "youtube": {
+    "summary": "Why did one innocent line, pop(0), make an order worker 422x slower? Day 4 of DSA for the AI Era builds arrays from first principles: instant indexing, dynamic arrays, amortized O(1) append, the cost of the front of a list, slices that copy, and the paged memory behind LLM serving.",
+    "learn": [
+      "Why indexing is O(1)",
+      "How dynamic arrays grow, and why growth must be proportional",
+      "Amortized cost, explained with a coin jar",
+      "pop(0), shift() and slices: hidden O(n) work",
+      "Token batches, padding and paged KV cache"
+    ],
+    "notes": "All benchmarks run locally in pure Python; your timings will differ.\nCheat sheet: https://github.com/uditaswal/cartpulse-dsa/blob/main/day-04/CHEATSHEET.md\nQuiz: https://github.com/uditaswal/cartpulse-dsa/blob/main/day-04/quiz.py",
+    "links": [
+      {
+        "promise": "GitHub",
+        "url": "https://github.com/uditaswal/cartpulse-dsa/tree/main/day-04"
+      },
+      {
+        "promise": "LeetCode",
+        "url": "https://leetcode.com/problems/remove-element/"
+      },
+      {
+        "promise": "cheat sheet",
+        "url": "https://github.com/uditaswal/cartpulse-dsa/blob/main/day-04/CHEATSHEET.md"
+      },
+      {
+        "promise": "quiz",
+        "url": "https://github.com/uditaswal/cartpulse-dsa/blob/main/day-04/quiz.py"
+      }
+    ],
+    "hashtags": [
+      "#DSA",
+      "#Arrays",
+      "#Python",
+      "#AIEngineering",
+      "#ComputerScience"
+    ],
+    "tags": [
+      "dsa for ai era",
+      "arrays explained",
+      "dynamic array",
+      "amortized analysis",
+      "amortized o(1) append",
+      "python list internals",
+      "pop(0) vs deque",
+      "data structures course",
+      "paged attention",
+      "kv cache",
+      "coding interview arrays",
+      "cartpulse dsa"
+    ]
+  },
+  "website": {
+    "course_id": "dsa",
+    "episode_number": 4,
+    "category": "DSA",
+    "article_label": "Companion article",
+    "article_url": "https://prototech.co.in/blog/dsa-day04-arrays/",
+    "github_repo_url": "https://github.com/uditaswal/cartpulse-dsa",
+    "github_code_path": "day-04",
+    "github_label": "Companion GitHub folder (Day 4 — dynamic array & pop(0) vs deque lab)",
+    "github_url": "https://github.com/uditaswal/cartpulse-dsa/tree/main/day-04",
+    "github_quiz_url": "https://github.com/uditaswal/cartpulse-dsa/blob/main/day-04/quiz.py",
+    "github_links": [
+      {
+        "label": "CartPulse Day 4 folder (bench.py, cheat sheet, PR audits)",
+        "url": "https://github.com/uditaswal/cartpulse-dsa/tree/main/day-04"
+      },
+      {
+        "label": "Day 4 resizing & pop(0) vs deque benchmark (bench.py)",
+        "url": "https://github.com/uditaswal/cartpulse-dsa/blob/main/day-04/bench.py"
+      },
+      {
+        "label": "Day 4 interactive CLI quiz (quiz.py)",
+        "url": "https://github.com/uditaswal/cartpulse-dsa/blob/main/day-04/quiz.py"
+      }
+    ],
+    "difficulty": "beginner",
+    "prerequisites": [
+      "Basic familiarity with Big-O complexity (Day 1) and contiguous memory (Day 2)",
+      "Comfort reading Python lists and loops"
+    ],
+    "labs": [
+      {
+        "lab_id": "dsa-day04-arrays-bench",
+        "title": "CartPulse Dynamic Array Resizing & pop(0) vs deque Benchmark (Python Lab)",
+        "description": "Run the local Python benchmark comparing +1 vs 2x resizing copy counts (49,995,000 vs 16,383 for n=10,000) and draining 200,000 orders with list.pop(0) vs deque.popleft().",
+        "component_id": "dynamic-array-resizing-sim",
+        "external_url": "https://github.com/uditaswal/cartpulse-dsa/blob/main/day-04/bench.py",
+        "external_lab_verified": true,
+        "source": "https://github.com/uditaswal/cartpulse-dsa/blob/main/day-04/bench.py",
+        "config": {
+          "appendCount": 10000,
+          "growthStrategy": "double",
+          "drainSize": 200000
+        },
+        "component_request": {
+          "domain": "dsa",
+          "title": "Dynamic Array Growth & Amortized Copy Visualizer",
+          "required_inputs": [
+            { "name": "appendCount", "type": "integer", "range": [8, 10000], "default": 64 },
+            { "name": "growthStrategy", "type": "enum", "values": ["plus-one", "double", "cpython"] }
+          ],
+          "controls": [
+            "Growth policy selector (+1, 2x doubling, CPython over-allocation)",
+            "Step-by-step append button showing live capacity, size, and total copies"
+          ],
+          "algorithm_spec": "Simulate dynamic array allocations and element copies for n appends under +1, 2x, and CPython growth schedules, charting cumulative copies per append against the 2n bound.",
+          "expected_outputs": [
+            "Cumulative copy count (16,383 vs 49,995,000 at n=10,000)",
+            "Amortized copies-per-append bar proving O(1) average cost"
+          ]
+        }
+      }
+    ]
+  },
+  "teaching_quality": true
+}

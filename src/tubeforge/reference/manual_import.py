@@ -11,6 +11,7 @@ say so. The video's own date (file modification time, or the manifest's ``create
 from __future__ import annotations
 
 import hashlib
+import fcntl
 import json
 import os
 import shutil
@@ -162,8 +163,12 @@ def _is_bundle(path: Path) -> bool:
 def find_tracked(runtime, sha256: str) -> str | None:
     """The job that already holds a final video with this exact content, if any."""
     with runtime.database.session_factory() as session:
-        row = session.execute(select(ArtifactRecord.job_id).where(ArtifactRecord.name == "final", ArtifactRecord.checksum_sha256 == sha256)).first()
-    return row[0] if row else None
+        rows = session.execute(select(ArtifactRecord.job_id, ArtifactRecord.path).where(ArtifactRecord.name == "final", ArtifactRecord.checksum_sha256 == sha256)).all()
+    for job_id, path in rows:
+        file = Path(path)
+        if file.is_file() and sha256_file(file) == sha256:
+            return job_id
+    return None
 
 
 def sqlite_path(database_url: str) -> Path | None:
@@ -186,11 +191,24 @@ def import_entries(runtime, entries: list[Entry], artifact_root: Path, *, dry_ru
                    log=lambda message: None) -> list[Result]:
     """Import each entry as a read-only job. Already tracked videos (same final-video bytes) are skipped, so a re-run is safe."""
     results: list[Result] = []
-    for entry in entries:
-        try:
-            results.append(_import_one(runtime, entry, Path(artifact_root), dry_run, ffmpeg, ffprobe, log))
-        except (ImportProblem, ValueError, OSError, json.JSONDecodeError) as error:
-            results.append(Result(entry.title, "failed", detail=str(error)))
+    root = Path(artifact_root)
+    def process() -> None:
+        for entry in entries:
+            try:
+                results.append(_import_one(runtime, entry, root, dry_run, ffmpeg, ffprobe, log))
+            except (ImportProblem, ValueError, OSError, json.JSONDecodeError) as error:
+                results.append(Result(entry.title, "failed", detail=str(error)))
+    if dry_run:
+        process()
+    else:
+        root.mkdir(parents=True, exist_ok=True)
+        # Serialize checksum lookup and import across dashboard and CLI processes.
+        with (root / ".manual-import.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            try:
+                process()
+            finally:
+                fcntl.flock(lock, fcntl.LOCK_UN)
     return results
 
 
@@ -204,6 +222,9 @@ def _import_one(runtime, entry: Entry, artifact_root: Path, dry_run: bool, ffmpe
     if path.is_dir() and not _is_bundle(path):
         raise ImportProblem(f"{path} is a folder but not a complete reference bundle (final.mp4, cover.jpg, storyboard.jpg, script.json, timeline.json, SHA256SUMS)")
     digest = sha256_file(video)
+    expected = entry.extra.get("expected_sha256")
+    if expected and digest != expected:
+        raise ImportProblem("video does not match the recorded publishing checksum")
     tracked = find_tracked(runtime, digest)
     if tracked:
         return Result(entry.title, "already tracked", tracked, "a final video with identical content is already in Generations")
@@ -218,7 +239,9 @@ def _import_one(runtime, entry: Entry, artifact_root: Path, dry_run: bool, ffmpe
             folder.mkdir()
             log(f"  building cover, contact sheet and records for {path.name} ...")
             info = build_bundle(entry, folder, ffmpeg=ffmpeg, ffprobe=ffprobe)
-        job_id = import_reference(runtime, folder, entry.title, artifact_root, language=entry.language, duration_seconds=info["duration_seconds"],
+        if sha256_file(folder / "final.mp4") != digest:
+            raise ImportProblem("video changed during import")
+        job_id = import_reference(runtime, folder, entry.title, artifact_root, language=entry.language, duration_seconds=max(30.0, info["duration_seconds"]),
                                   angle=entry.notes or NOT_AVAILABLE_ANGLE, audience=entry.audience or NOT_AVAILABLE_AUDIENCE, description=entry.description,
                                   created_at=created, provenance={**MARKER, "source_file": str(path), **entry.extra})
     return Result(entry.title, "imported", job_id, f"{info['duration_seconds']:.0f} s, {info['width']}x{info['height']}")

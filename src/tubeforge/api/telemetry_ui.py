@@ -6,6 +6,7 @@ by production scripts into ``production_runs`` and ``production_steps``.
 """
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from fastapi import HTTPException, Query, Request
@@ -15,7 +16,8 @@ from tubeforge.api.studio_shell import STUDIO_STATIC_MENU_SCRIPT, wrap_studio_pa
 from tubeforge.db.telemetry import TelemetryRepository
 
 _STYLE = """<style>
-.tel-wrap{display:grid;gap:20px;max-width:1360px;margin:0 auto;padding:24px 20px 64px}
+.tel-wrap>*{min-width:0}.tel-grid-2>*{min-width:0}.tel-trend{max-width:100%}
+.tel-wrap{box-sizing:border-box;width:100%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:20px;max-width:none;margin:0 auto;padding:24px 20px 64px}
 .tel-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
 .tel-head h1{margin:0;font-size:24px;font-weight:700;color:var(--tf-text)}
 .tel-sub{margin:4px 0 0;font-size:14px;color:var(--tf-muted)}
@@ -30,7 +32,7 @@ _STYLE = """<style>
 .tel-filters select,.tel-filters input,.tel-filters button{height:36px;border-radius:6px;border:1px solid var(--tf-line-strong);background:var(--tf-input);color:var(--tf-text);padding:0 10px;font-size:13px}
 .tel-filters button{background:var(--tf-raised);cursor:pointer;font-weight:600}
 .tel-filters button:hover{border-color:var(--tf-accent)}
-.tel-grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.tel-grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
 .tel-table-wrap{overflow-x:auto}
 .tel-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 .tel-table th,.tel-table td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--tf-line);vertical-align:top}
@@ -47,15 +49,20 @@ _STYLE = """<style>
 .tel-run-title{font-weight:600;color:var(--tf-text)}
 .tel-run-meta{font-size:12px;color:var(--tf-muted);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .tel-run-body{padding:0 14px 14px;border-top:1px solid var(--tf-line)}
+.tel-trend{width:100%;height:160px;color:var(--tf-accent)}
+.tel-dates{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.tel-dates label{display:grid;gap:4px;color:var(--tf-muted);font-size:12px}.tel-dates input,.tel-dates select{height:36px;background:var(--tf-input);color:var(--tf-text);border:1px solid var(--tf-line-strong);border-radius:6px;padding:0 8px}
 .tel-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+@media(max-width:640px){.tel-wrap{padding-left:0;padding-right:0}}
 </style>"""
 
 _MAIN = """<main class="tel-wrap" id="telemetryMain">
-  <div class="tel-head">
+  <div class="studio-page-head">
     <div>
-      <h1>Production Costs &amp; Timing</h1>
-      <p class="tel-sub">Automatically captured per stage by <code>make.py</code>, <code>make_short.py</code>, and <code>import_videos.py</code> — durations, audio tokens/chars, images, and GCP VM usage.</p>
+      <h1>Costs &amp; Timing</h1>
+      <p class="sub">Automatically captured per stage by <code>make.py</code>, <code>make_short.py</code>, and <code>import_videos.py</code> — durations, audio tokens/chars, images, and GCP VM usage.</p>
     </div>
+  </div>
+  <div class="tel-head">
     <div class="tel-filters" role="region" aria-label="Telemetry filters">
       <label for="telPipeline" class="sr-only">Pipeline</label>
       <select id="telPipeline" aria-label="Filter by pipeline">
@@ -76,10 +83,21 @@ _MAIN = """<main class="tel-wrap" id="telemetryMain">
     </div>
   </div>
 
+  <div class="tel-dates" aria-label="Date range">
+    <label>Period <select id="telPeriod"><option value="1">Today</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="all">All time</option><option value="custom">Custom</option></select></label>
+    <label>From <input id="telFrom" type="date" required></label>
+    <label>To <input id="telTo" type="date" required></label>
+    <span class="tel-sub">UTC dates · runs use their completion date when recorded, otherwise their start date. Videos generated counts every finished video and ignores the pipeline, host and slug filters.</span>
+  </div>
   <div id="telStatus" class="tel-sub" role="status">Loading telemetry…</div>
 
   <section class="tel-kpis" id="telKpis" aria-label="Summary totals"></section>
 
+  <section class="tel-panel"><h2>Videos generated per day</h2>
+    <svg id="telTrend" class="tel-trend" role="img" aria-label="Daily generated videos; data available in the table below" preserveAspectRatio="none"></svg>
+    <p id="telTrendRange" class="muted"></p>
+    <details><summary>Daily video counts</summary><div class="tel-table-wrap"><table class="tel-table"><thead><tr><th>Date (UTC)</th><th>Videos</th></tr></thead><tbody id="telDailyRows"></tbody></table></div></details>
+  </section>
   <div class="tel-grid-2">
     <section class="tel-panel">
       <h2>Time &amp; Spend by Stage</h2>
@@ -91,6 +109,10 @@ _MAIN = """<main class="tel-wrap" id="telemetryMain">
     </section>
   </div>
 
+  <section class="tel-panel"><h2>Cost per video</h2>
+    <p class="tel-sub" id="telCostNote"></p>
+    <div class="tel-table-wrap" tabindex="0" style="max-height:420px;overflow:auto"><table class="tel-table"><thead><tr><th>Date (UTC)</th><th>Video</th><th>Recorded cost</th><th>Covers</th></tr></thead><tbody id="telVideoRows"></tbody></table></div>
+  </section>
   <section class="tel-panel">
     <h2>Recent Production Runs</h2>
     <div id="telRuns"></div>
@@ -108,6 +130,15 @@ _SCRIPT = r"""<script>
   const hostEl = document.querySelector('#telHost');
   const slugEl = document.querySelector('#telSlug');
   const refreshBtn = document.querySelector('#telRefresh');
+  const periodEl = document.querySelector('#telPeriod'), fromEl = document.querySelector('#telFrom'), toEl = document.querySelector('#telTo');
+  function preset() {
+    if (periodEl.value === 'custom') return;
+    if (periodEl.value === 'all') { fromEl.value = toEl.value = ''; return; }
+    const end = new Date(); end.setUTCHours(0, 0, 0, 0);
+    const start = new Date(end); start.setUTCDate(start.getUTCDate() - Number(periodEl.value) + 1);
+    fromEl.value = start.toISOString().slice(0, 10); toEl.value = end.toISOString().slice(0, 10);
+  }
+  preset();
 
   const fmtDur = s => {
     s = Number(s || 0);
@@ -116,7 +147,7 @@ _SCRIPT = r"""<script>
     if (m < 60) return `${m}m ${rem}s`;
     return `${Math.floor(m / 60)}h ${m % 60}m`;
   };
-  const fmtUsd = v => '$' + Number(v || 0).toFixed(4);
+  const fmtUsd = v => v == null ? 'not recorded' : '$' + Number(v).toFixed(4);
   const fmtNum = n => Number(n || 0).toLocaleString();
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -128,7 +159,11 @@ _SCRIPT = r"""<script>
   function renderKpis(sum) {
     kpisEl.replaceChildren();
     const cards = [
-      ['Total Est. Spend', fmtUsd(sum.total_cost_usd), `${sum.total_runs} runs (${sum.completed_runs} completed)`],
+      ['Videos generated', fmtNum(sum.library_videos.total), 'All finished videos in Generations for these dates'],
+      ['Videos with tracked cost', fmtNum(sum.completed_runs), `${sum.total_runs} tracked runs · cost and time below cover only these`],
+      ['Spend on tracked runs', fmtUsd(sum.total_cost_usd), sum.unknown_cost_runs ? `${sum.unknown_cost_runs} runs incomplete · recorded subtotal ${fmtUsd(sum.known_cost_usd)}` : 'Tracked runs only; the per-video list below also counts saved writer-call costs'],
+      ['Cost per completed video', fmtUsd(sum.cost_per_video_usd), 'Completed runs with recorded costs'],
+      ['Time per completed video', sum.time_per_video_s == null ? 'not recorded' : fmtDur(sum.time_per_video_s), 'Average completed run time'],
       ['Total Pipeline Time', fmtDur(sum.total_duration_s), `Audio generated: ${fmtDur(sum.total_audio_seconds)}`],
       ['TTS Tokens & Chars', `${fmtNum(sum.total_input_tokens + sum.total_output_tokens)} tok`, `In: ${fmtNum(sum.total_input_tokens)} · Out: ${fmtNum(sum.total_output_tokens)} · Chirp chars: ${fmtNum(sum.total_characters)}`],
       ['Images Generated', fmtNum(sum.total_images), 'Tracked custom illustrations'],
@@ -153,7 +188,7 @@ _SCRIPT = r"""<script>
         stTd.append(el('strong', 'tel-mono', s.stage));
         const bar = el('div', 'tel-bar'); const fill = el('i'); fill.style.width = Math.max(2, (100 * s.duration_s / maxD)) + '%'; bar.append(fill);
         stTd.append(bar);
-        tr.append(stTd, el('td', null, String(s.count)), el('td', null, fmtDur(s.duration_s)), el('td', null, fmtUsd(s.cost_usd)));
+        tr.append(stTd, el('td', null, String(s.count)), el('td', null, fmtDur(s.duration_s)), el('td', null, (s.cost_incomplete ? 'not recorded' : fmtUsd(s.cost_usd))));
         stageRows.append(tr);
       }
     }
@@ -172,7 +207,7 @@ _SCRIPT = r"""<script>
           el('td', 'tel-mono', p.model ? `${p.provider} (${p.model})` : p.provider),
           el('td', null, String(p.calls)),
           el('td', null, bits.join(' · ') || 'local compute'),
-          el('td', null, fmtUsd(p.cost_usd))
+          el('td', null, (p.cost_incomplete ? 'not recorded' : fmtUsd(p.cost_usd)))
         );
         provRows.append(tr);
       }
@@ -235,24 +270,69 @@ _SCRIPT = r"""<script>
     }
   }
 
+  function renderVideoCosts(lib) {
+    const rows = document.querySelector('#telVideoRows'); rows.replaceChildren();
+    document.querySelector('#telCostNote').textContent = `${lib.costed} of ${lib.total} videos have a recorded cost, ${fmtUsd(lib.recorded_cost_usd)} in total. "Writer calls only" leaves out voice, pictures and machine time.`;
+    for (const v of lib.videos) {
+      const tr = el('tr'); tr.append(el('td', null, v.date), el('td', null, v.title), el('td', null, fmtUsd(v.cost_usd)), el('td', 'tel-sub', v.basis || '—')); rows.append(tr);
+    }
+  }
+
+  // The server lists only days that have videos; a trend needs the empty days too.
+  function everyDay(days, start, end) {
+    const counts = new Map(days.map(d => [d.date, d.count]));
+    const first = start || (days[0] || {}).date, last = end || (days[days.length - 1] || {}).date;
+    if (!first || !last) return [];
+    const out = [];
+    for (let t = Date.parse(first + 'T00:00:00Z'); t <= Date.parse(last + 'T00:00:00Z'); t += 86400000) {
+      const date = new Date(t).toISOString().slice(0, 10);
+      out.push({date, count: counts.get(date) || 0});
+    }
+    return out;
+  }
+
+  function renderTrend(days) {
+    const svg = document.querySelector('#telTrend'), rows = document.querySelector('#telDailyRows');
+    svg.replaceChildren(); rows.replaceChildren();
+    const max = Math.max(1, ...days.map(d => d.count));
+    svg.setAttribute('viewBox', `0 0 ${Math.max(1, days.length) * 20} 160`);
+    for (const [i, d] of days.entries()) {
+      const bar = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      const height = 140 * d.count / max;
+      for (const [k, v] of Object.entries({x:i*20+2, y:150-height, width:16, height, fill:'currentColor'})) bar.setAttribute(k, v);
+      const tip = document.createElementNS('http://www.w3.org/2000/svg', 'title'); tip.textContent = d.date + ': ' + d.count; bar.append(tip);
+      svg.append(bar);
+      const tr = el('tr'); tr.append(el('td', null, d.date), el('td', null, String(d.count))); rows.append(tr);
+    }
+    document.querySelector('#telTrendRange').textContent = days.length
+      ? `${days[0].date} to ${days[days.length - 1].date} · busiest day ${Math.max(0, ...days.map(d => d.count))} video(s)`
+      : 'No videos in this period.';
+  }
+
   async function load() {
+    if (periodEl.value !== 'all' && (!fromEl.value || !toEl.value || fromEl.value > toEl.value)) {
+      statusEl.textContent = 'Choose a valid date range.'; return;
+    }
     refreshBtn.disabled = true;
     statusEl.textContent = 'Refreshing telemetry…';
     try {
       const q = new URLSearchParams();
+      if (fromEl.value && toEl.value) { q.set('start', fromEl.value); q.set('end', toEl.value); }
       if (pipeEl.value) q.set('pipeline', pipeEl.value);
       if (hostEl.value) q.set('host', hostEl.value);
       if (slugEl.value.trim()) q.set('slug', slugEl.value.trim());
       const [sr, rr] = await Promise.all([
-        fetch('/api/telemetry/summary'),
+        fetch('/api/telemetry/summary?' + q.toString()),
         fetch('/api/telemetry/runs?' + q.toString()),
       ]);
       if (!sr.ok || !rr.ok) throw new Error(`HTTP ${sr.status}/${rr.status}`);
       const [sum, runsData] = await Promise.all([sr.json(), rr.json()]);
       renderKpis(sum);
+      renderTrend(everyDay(sum.library_videos.daily || [], periodEl.value === 'all' ? '' : fromEl.value, periodEl.value === 'all' ? '' : toEl.value));
+      renderVideoCosts(sum.library_videos);
       renderTables(sum);
       renderRuns(runsData.runs || []);
-      statusEl.textContent = `Showing ${(runsData.runs || []).length} run(s) · Updated ${new Date().toLocaleTimeString()}`;
+      statusEl.textContent = `Showing up to 100 of ${sum.total_runs} matching run(s) · Updated ${new Date().toLocaleTimeString()}`;
     } catch (err) {
       statusEl.textContent = 'Could not load telemetry (' + err.message + ').';
     } finally {
@@ -261,6 +341,8 @@ _SCRIPT = r"""<script>
   }
 
   refreshBtn.addEventListener('click', load);
+  periodEl.addEventListener('change', () => { preset(); load(); });
+  for (const input of [fromEl, toEl]) input.addEventListener('change', () => { periodEl.value = 'custom'; load(); });
   pipeEl.addEventListener('change', load);
   hostEl.addEventListener('change', load);
   slugEl.addEventListener('keydown', e => { if (e.key === 'Enter') load(); });
@@ -270,7 +352,7 @@ _SCRIPT = r"""<script>
 
 
 def render_telemetry_html(username: str | None = None) -> str:
-    content = wrap_studio_page("telemetry", username, "Costs & Timing", _MAIN)
+    content = wrap_studio_page("telemetry", username, "Workspace / Costs & Timing", _MAIN)
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -291,12 +373,25 @@ def register_telemetry_routes(app, runtime: Any) -> None:
 
     @app.get("/telemetry", response_class=HTMLResponse, include_in_schema=False)
     def telemetry_page(request: Request) -> HTMLResponse:
-        username = getattr(request.state, "username", None)
+        auth = getattr(runtime, "auth", None)
+        login = auth.session(request.cookies.get("tubeforge_session")) if auth else None
+        username = runtime.auth.username_for(login.user_id) if login else None
         return HTMLResponse(render_telemetry_html(username))
 
+    def checked_range(start: date | None, end: date | None) -> None:
+        if (start is None) != (end is None) or (start and end and (start > end or (end - start).days > 3660)):
+            raise HTTPException(status_code=422, detail="Provide an ordered date range of at most 3661 days.")
+
     @app.get("/api/telemetry/summary", tags=["telemetry"])
-    def telemetry_summary() -> dict[str, Any]:
-        return repo.summary()
+    def telemetry_summary(
+        start: date | None = None, end: date | None = None,
+        pipeline: str = Query(default="", max_length=40),
+        host: str = Query(default="", max_length=40),
+        slug: str = Query(default="", max_length=120),
+    ) -> dict[str, Any]:
+        checked_range(start, end)
+        return {**repo.summary(start=start, end=end, pipeline=pipeline, host=host, slug=slug),
+                "library_videos": repo.library_videos(start=start, end=end)}
 
     @app.get("/api/telemetry/runs", tags=["telemetry"])
     def telemetry_runs(
@@ -304,8 +399,10 @@ def register_telemetry_routes(app, runtime: Any) -> None:
         host: str = Query(default="", max_length=40),
         slug: str = Query(default="", max_length=120),
         limit: int = Query(default=100, ge=1, le=500),
+        start: date | None = None, end: date | None = None,
     ) -> dict[str, Any]:
-        return {"runs": repo.list_runs(pipeline=pipeline, host=host, slug=slug, limit=limit)}
+        checked_range(start, end)
+        return {"runs": repo.list_runs(pipeline=pipeline, host=host, slug=slug, limit=limit, start=start, end=end)}
 
     @app.get("/api/telemetry/runs/{run_id}", tags=["telemetry"])
     def telemetry_run_detail(run_id: str) -> dict[str, Any]:

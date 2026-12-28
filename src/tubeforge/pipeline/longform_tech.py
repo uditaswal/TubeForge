@@ -42,6 +42,7 @@ class Beat:
     kind: str
     params: dict
     chunks: list[tuple[str, float]] = field(default_factory=list)      # (text, silence after it in seconds)
+    paragraphs: list[str] = field(default_factory=list)
 
     @property
     def text(self) -> str:
@@ -57,6 +58,7 @@ def parse_script(path: Path) -> list[Beat]:
         nonlocal raw
         if current is not None:
             current.chunks = split_chunks(raw)
+            current.paragraphs = [" ".join(p.split()) for p in re.split(r"\n\s*\n", raw) if p.strip()]
             if not current.chunks:
                 raise LongformError(f"beat {current.index} ({current.kind}) has no narration")
         raw = ""
@@ -76,11 +78,13 @@ def parse_script(path: Path) -> list[Beat]:
                 params = json.loads(js) if js.strip() else {}
             except json.JSONDecodeError as error:
                 raise LongformError(f"line {number}: bad JSON for @{kind}: {error}") from error
+            if not isinstance(params, dict):
+                raise LongformError(f"line {number}: @{kind} parameters must be a JSON object")
             current = Beat(len(beats), chapter, title, kind.strip(), params)
             beats.append(current)
             continue
-        if line.strip() and current is not None:
-            raw += " " + line.strip()
+        if current is not None:
+            raw += line.strip() + "\n"
     close()
     return beats
 
@@ -336,6 +340,13 @@ def resolve_cues(beats: list[Beat], words: list[dict], windows: list[tuple[float
             raw_params = {k: v for k, v in raw_params.items() if k != "at"}
             raw_params["at"] = beat.params["at"]
         params = walk(raw_params)
+        if beat.kind == "sketch" and params.get("keep") and scenes and scenes[-1]["kind"] == "sketch" and scenes[-1]["ch"] == beat.chapter:
+            # Snapshot the prior canvas, rather than relying on browser playback order.
+            from copy import deepcopy
+            inherited = deepcopy(scenes[-1]["p"].get("elements", []))
+            for element in inherited:
+                element["_held"] = True
+            params["elements"] = inherited + params.get("elements", [])
         for word, cue in (beat.params.get("sfx") or {}).items():
             if cue == "none":
                 continue
@@ -391,6 +402,18 @@ def build_timeline(beats: list[Beat], voice48: np.ndarray, placed: list[dict], w
         if s["ch"] not in seen:
             seen.add(s["ch"])
             chapters.append({"id": s["ch"], "title": s["chTitle"], "t": s["a"]})
+    if spec.get("hud") is True:
+        # Snapshot state at each beat: frame rendering may seek or run in chunks.
+        from copy import deepcopy
+
+        state = {"rail": None, "dock": []}
+        chapter = None
+        for scene in scenes:
+            if scene["ch"] != chapter:
+                chapter = scene["ch"]
+                state.update(deepcopy(spec.get("hud_chapters", {}).get(chapter, {})))
+            state.update(deepcopy(scene["p"].get("hud", {})))
+            scene["hud"] = deepcopy(state)
     if tail:
         scenes.append({"i": len(scenes), "a": round(total, 3), "b": round(total + tail, 3), "kind": "endscreen",
                        "p": {"h": spec.get("end_screen_headline", "Thanks for watching"), "sub": spec.get("end_screen_sub", f"Subscribe for more {spec.get('topic', 'tech')}")},
@@ -398,7 +421,7 @@ def build_timeline(beats: list[Beat], voice48: np.ndarray, placed: list[dict], w
         total += tail
     return {"fps": FPS, "total": round(total, 3), "end_screen": tail, "scenes": scenes, "words": words, "sfx": sfx, "chapters": chapters,
             "env": envelope(voice48, total), "brand": spec.get("brand", "ProtoTech"), "topic": spec.get("topic", "Tech"),
-            "theme": spec.get("theme", "black"), "story": spec.get("story")}
+            "theme": spec.get("theme", "black"), "story": spec.get("story"), **({"hud": True} if spec.get("hud") is True else {})}
 
 
 # ───────────────────────────── art ─────────────────────────────
@@ -626,11 +649,28 @@ def youtube_chapters(timeline: dict) -> str:
 
 
 def description(spec: dict, timeline: dict) -> str:
-    """Ready-to-paste YouTube description: summary, what you'll learn, chapters from measured times, notes, credits, hashtags."""
+    """Ready-to-paste YouTube description: summary, what you'll learn, companion links, chapters from measured times, notes, credits, hashtags."""
     yt = spec.get("youtube", {})
     parts = [yt.get("summary", "").strip()]
     if yt.get("learn"):
         parts.append("In this video:\n" + "\n".join(f"• {x}" for x in yt["learn"]))
+    website_cfg = spec.get("website") if isinstance(spec.get("website"), dict) else None
+    if website_cfg:
+        link_lines: list[str] = []
+        if website_cfg.get("article_url"):
+            label = str(website_cfg.get("article_label") or "Companion article").strip()
+            link_lines.append(f"{label}: {website_cfg['article_url']}")
+        if website_cfg.get("github_url"):
+            gh_label = str(website_cfg.get("github_label") or "Companion GitHub folder").strip()
+            link_lines.append(f"{gh_label}: {website_cfg['github_url']}")
+        for item in website_cfg.get("github_links") or []:
+            if isinstance(item, dict) and item.get("url"):
+                url = str(item["url"]).strip()
+                label = str(item.get("label") or "Companion GitHub resource").strip()
+                if url and url not in "\n".join(link_lines):
+                    link_lines.append(f"{label}: {url}")
+        if link_lines:
+            parts.append("Resources\n" + "\n".join(link_lines))
     parts.append("Chapters\n" + youtube_chapters(timeline))
     if yt.get("notes"):
         parts.append(yt["notes"])
@@ -667,7 +707,8 @@ def copy_assets(root: Path, spec_dir: Path, work: Path) -> None:
     """Fonts, logos and screenshots next to the staged page so relative URLs resolve."""
     from tubeforge.rendering.tech import frames
     shutil.copy(frames.FONT, work / "Inter-Variable.ttf")
-    shutil.copy(frames.FONT.parents[2] / "tech" / "story_map.js", work / "story_map.js")
+    for name in ("story_map.js", "chalk_icons.js"):
+        shutil.copy(frames.FONT.parents[2] / "tech" / name, work / name)
     for sub in ("logos", "shots", "fonts"):
         src = root / "assets" / "longform-tech" / sub
         if src.is_dir():

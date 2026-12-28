@@ -42,6 +42,18 @@ human approval before delivery.
 acceptance is pending, and a live YouTube upload has yet to be verified.
 [Current handoff](docs/HANDOFF.md)
 
+## Two ways to work
+
+- **In the browser:** the Creator Studio dashboard (below).
+- **With an AI agent** (Claude Code, Codex) in this folder: ask for a video in plain words; the agent follows the
+  repository's rules, asks before anything paid, and puts the result in Generations. New here? Paste the prompt in
+  [docs/AGENT_START.md](docs/AGENT_START.md).
+- **From your phone:** set the machine up once with `scripts/setup_phone_agent.sh`, then ask from the Claude app
+  ([docs/phone-agent-setup.md](docs/phone-agent-setup.md)).
+
+Uploads go up unlisted. In **Settings** you choose how they become public: only with your password (default), or
+automatically 24 hours later, in which case reviewing them in that time is up to you.
+
 ## Creator Studio
 
 The screenshots show an isolated demo with synthetic fixture data.

@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from datetime import UTC, datetime
 import hashlib
+import json
 import re
 from typing import Callable
 from urllib.parse import urlsplit
@@ -12,13 +13,19 @@ import httpx
 
 from tubeforge.pipeline.delivery_executor import ProviderAuthError, ProviderQuotaError, ProviderRateLimitHint, RemoteObservation, SafePreflightError, UploadReceipt
 from tubeforge.pipeline.provider_backoff import provider_hint
-from tubeforge.pipeline.youtube_preflight import YouTubePreflightError, check_youtube_short
+from tubeforge.pipeline.youtube_preflight import YouTubePreflightError, check_youtube_short, check_youtube_video
 
 
 UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/videos"
 VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
 THUMBNAIL_URL = "https://www.googleapis.com/upload/youtube/v3/thumbnails/set"
 CHANNELS_URL = "https://www.googleapis.com/youtube/v3/channels"
+PLAYLISTS_URL = "https://www.googleapis.com/youtube/v3/playlists"
+PLAYLIST_ITEMS_URL = "https://www.googleapis.com/youtube/v3/playlistItems"
+CAPTIONS_URL = "https://www.googleapis.com/youtube/v3/captions"
+CAPTIONS_UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/captions"
+# status fields videos.update accepts; an omitted one is reset, so all are sent back.
+WRITABLE_STATUS = ("privacyStatus", "publishAt", "license", "embeddable", "publicStatsViewable", "selfDeclaredMadeForKids", "containsSyntheticMedia")
 CHUNK_BYTES = 8 * 1024 * 1024
 
 
@@ -37,8 +44,8 @@ class AccountYouTubeAdapter:
         self.clock = clock or (lambda: datetime.now(UTC))
 
     def preflight(self, *, asset_path: Path, metadata: dict[str, object]) -> None:
-        if metadata.get("visibility", "private") != "private":
-            raise SafePreflightError("only private YouTube uploads are currently permitted")
+        if metadata.get("visibility", "private") not in {"private", "unlisted"}:
+            raise SafePreflightError("YouTube uploads must be private or unlisted; going public is a separate approved step")
         if type(metadata.get("contains_synthetic_media")) is not bool:
             raise SafePreflightError("reviewed synthetic-media disclosure is required")
         scheduled = metadata.get("scheduled_for")
@@ -53,7 +60,8 @@ class AccountYouTubeAdapter:
         if digest is not None and _thumbnail_content(asset_path, digest) is None:
             raise SafePreflightError("reviewed thumbnail is unavailable or changed")
         try:
-            check_youtube_short(asset_path, ffprobe=self.ffprobe, max_bytes=self.max_bytes)
+            check = check_youtube_video if metadata.get("video_format") == "video" else check_youtube_short
+            check(asset_path, ffprobe=self.ffprobe, max_bytes=self.max_bytes)
         except YouTubePreflightError as error:
             raise SafePreflightError(str(error)) from error
 
@@ -84,7 +92,7 @@ class AccountYouTubeAdapter:
             raise SafePreflightError("YouTube channel identity response is invalid", category="retry") from error
         if not isinstance(channels, list) or len(channels) != 1 or not isinstance(channels[0], dict) or channels[0].get("id") != external_account_id:
             raise SafePreflightError("YouTube token does not belong to the selected channel", category="auth")
-        status = {"privacyStatus": visibility, "selfDeclaredMadeForKids": self.self_declared_made_for_kids, "containsSyntheticMedia": metadata["contains_synthetic_media"]}
+        status = {"privacyStatus": visibility, "selfDeclaredMadeForKids": metadata.get("made_for_kids", self.self_declared_made_for_kids), "containsSyntheticMedia": metadata["contains_synthetic_media"]}
         if self.youtube_api_audited and metadata.get("schedule_audit_allowed") is True and metadata.get("scheduled_for") is not None:
             scheduled = datetime.fromisoformat(str(metadata["scheduled_for"]).replace("Z", "+00:00"))
             if scheduled <= self.clock():
@@ -107,22 +115,79 @@ class AccountYouTubeAdapter:
     def upload(self, *, session_id: str, external_account_id: str, credential: dict[str, object], asset_path: Path, metadata: dict[str, object], heartbeat: Callable[[], bool]) -> UploadReceipt:
         _session_url(session_id)
         access_token = _token(credential)
-        receipt = self._send_from(session_id, access_token, asset_path, 0, heartbeat)
-        self._apply_thumbnail(receipt.remote_id, access_token, asset_path, metadata)
-        return receipt
+        # Thumbnail and captions follow once the upload is verified (pipeline/publishing_release.py).
+        return self._send_from(session_id, access_token, asset_path, 0, heartbeat)
 
-    def _apply_thumbnail(self, remote_id: str, access_token: str, asset_path: Path, metadata: dict[str, object]) -> None:
-        """Best effort: the video is already uploaded, so a thumbnail failure must never change the delivery outcome."""
-        digest = metadata.get("thumbnail_sha256")
-        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
-            return
-        content = _thumbnail_content(asset_path, digest)
-        if content is None:
-            return
-        try:
-            self.client.post(THUMBNAIL_URL, params={"videoId": remote_id}, headers={"Authorization": f"Bearer {access_token}", "Content-Type": "image/jpeg"}, content=content)
-        except httpx.HTTPError:
-            return
+    # -- after upload: every method raises on failure so the result is never silently lost --
+    def set_thumbnail(self, *, remote_id: str, credential: dict[str, object], content: bytes) -> None:
+        mime = "image/png" if content.startswith(b"\x89PNG") else "image/jpeg"
+        self._checked(self.client.post(THUMBNAIL_URL, params={"videoId": remote_id}, headers={**_bearer(credential), "Content-Type": mime}, content=content), "thumbnail")
+
+    def has_captions(self, *, remote_id: str, credential: dict[str, object], language: str) -> bool:
+        response = self._checked(self.client.get(CAPTIONS_URL, params={"part": "snippet", "videoId": remote_id}, headers=_bearer(credential)), "caption list")
+        # An automatic (ASR) track is not ours.
+        return any((item.get("snippet") or {}).get("language") == language and (item.get("snippet") or {}).get("trackKind") != "asr" for item in response.json().get("items", []))
+
+    def insert_captions(self, *, remote_id: str, credential: dict[str, object], language: str, content: bytes) -> None:
+        boundary = "tubeforge-" + hashlib.sha256(content).hexdigest()[:24]
+        head = json.dumps({"snippet": {"videoId": remote_id, "language": language, "name": ""}})
+        body = (f"--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{head}\r\n"
+                f"--{boundary}\r\nContent-Type: application/octet-stream\r\n\r\n").encode() + content + f"\r\n--{boundary}--\r\n".encode()
+        self._checked(self.client.post(CAPTIONS_UPLOAD_URL, params={"part": "snippet", "uploadType": "multipart"},
+                                       headers={**_bearer(credential), "Content-Type": f"multipart/related; boundary={boundary}"}, content=body), "captions")
+
+    def own_playlists(self, *, credential: dict[str, object]) -> list[dict[str, str]]:
+        found: list[dict[str, str]] = []
+        page: str | None = None
+        for _ in range(20):
+            params = {"part": "snippet,status", "mine": "true", "maxResults": "50", **({"pageToken": page} if page else {})}
+            body = self._checked(self.client.get(PLAYLISTS_URL, params=params, headers=_bearer(credential)), "playlist list").json()
+            found += [{"id": item["id"], "title": (item.get("snippet") or {}).get("title", ""),
+                       "privacy": (item.get("status") or {}).get("privacyStatus", "public")} for item in body.get("items", [])]
+            page = body.get("nextPageToken")
+            if not page:
+                break
+        return found
+
+    def create_playlist(self, *, credential: dict[str, object], title: str, privacy: str) -> str:
+        response = self._checked(self.client.post(PLAYLISTS_URL, params={"part": "snippet,status"}, headers=_bearer(credential),
+                                 json={"snippet": {"title": title}, "status": {"privacyStatus": privacy}}), "playlist create")
+        return str(response.json()["id"])
+
+    def in_playlist(self, *, credential: dict[str, object], playlist_id: str, remote_id: str) -> bool:
+        response = self._checked(self.client.get(PLAYLIST_ITEMS_URL, params={"part": "id", "playlistId": playlist_id, "videoId": remote_id},
+                                 headers=_bearer(credential)), "playlist read")
+        return bool(response.json().get("items"))
+
+    def add_to_playlist(self, *, credential: dict[str, object], playlist_id: str, remote_id: str) -> None:
+        snippet = {"playlistId": playlist_id, "resourceId": {"kind": "youtube#video", "videoId": remote_id}}
+        self._checked(self.client.post(PLAYLIST_ITEMS_URL, params={"part": "snippet"}, headers=_bearer(credential), json={"snippet": snippet}), "playlist add")
+
+    def read_status(self, *, remote_id: str, credential: dict[str, object]) -> dict[str, object]:
+        response = self._checked(self.client.get(VIDEOS_URL, params={"part": "status", "id": remote_id}, headers=_bearer(credential)), "status read")
+        items = response.json().get("items", [])
+        if len(items) != 1 or items[0].get("id") != remote_id:
+            raise ValueError("YouTube did not return this video")
+        return dict(items[0].get("status") or {})
+
+    def update_status(self, *, remote_id: str, credential: dict[str, object], privacy: str, publish_at: str | None) -> None:
+        current = self.read_status(remote_id=remote_id, credential=credential)
+        status = {key: current[key] for key in WRITABLE_STATUS if key in current and key != "publishAt"}
+        status["privacyStatus"] = privacy
+        if publish_at is not None:
+            status["publishAt"] = publish_at
+        self._checked(self.client.put(VIDEOS_URL, params={"part": "status"}, headers=_bearer(credential), json={"id": remote_id, "status": status}), "status update")
+
+    @staticmethod
+    def _checked(response: httpx.Response, what: str) -> httpx.Response:
+        if response.status_code not in {200, 204}:
+            _raise_provider_error(response)
+            try:
+                reason = response.json()["error"]["errors"][0]["reason"]
+            except (ValueError, KeyError, IndexError, TypeError):
+                reason = "unknown"
+            raise ValueError(f"YouTube {what} failed ({response.status_code}, {str(reason)[:60]})")
+        return response
 
     def resume_session(self, *, session_id: str, credential: dict[str, object], asset_path: Path, heartbeat: Callable[[], bool]) -> UploadReceipt:
         """Query Google first, then continue only the same saved session URI."""
@@ -253,6 +318,8 @@ def _thumbnail_content(asset_path: Path, digest: object) -> bytes | None:
     if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
         return None
     path = asset_path.parent / "thumbnails" / f"{digest}.jpg"
+    if not path.exists():
+        path = path.with_suffix(".png")
     try:
         if path.parent.is_symlink() or path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= 2_000_000:
             return None
@@ -260,6 +327,10 @@ def _thumbnail_content(asset_path: Path, digest: object) -> bytes | None:
         return content if hashlib.sha256(content).hexdigest() == digest else None
     except OSError:
         return None
+
+
+def _bearer(credential: dict[str, object]) -> dict[str, str]:
+    return {"Authorization": f"Bearer {_token(credential)}"}
 
 
 def _token(credential: dict[str, object]) -> str:

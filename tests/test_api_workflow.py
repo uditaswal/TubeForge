@@ -264,7 +264,7 @@ def test_video_brief_uses_defaults_and_persists_user_options(tmp_path: Path) -> 
         assert 'href="/clips"' in dashboard.text and "sourceClipCreate" not in dashboard.text
         assert "/api/voices" in dashboard.text
         assert "Preview voice" in dashboard.text
-        assert "Watch video" in dashboard.text
+        assert "Review video" in dashboard.text
         assert "View / edit script" in dashboard.text
         assert "View script" in dashboard.text
         assert "Copy Codex prompt" in dashboard.text

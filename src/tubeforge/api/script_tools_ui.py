@@ -17,8 +17,11 @@ SCRIPT_TOOLS_SCRIPT = r"""<script>
     const status=document.createElement('span');status.className='sub';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const make=(label,kind,done)=>{const b=document.createElement('button');b.type='button';b.className='small secondary';b.textContent=label;
       b.onclick=async()=>{b.disabled=true;status.textContent='Preparing…';try{const length=(getLength&&getLength())||sel.value;const r=await fetch('/api/script-guide?kind='+kind+'&length_s='+encodeURIComponent(length));if(!r.ok)throw Error(await r.text());const d=await r.json();status.textContent=(await copy(d.markdown))?done+' ('+d.length_s+' s)':'Could not copy; use a browser that allows clipboard access.';}catch(e){status.textContent='Could not load: '+e.message;}finally{b.disabled=false;setTimeout(()=>{status.textContent='';},6000);}};return b;};
+    const save=(label,kind)=>{const b=document.createElement('button');b.type='button';b.className='small secondary';b.textContent=label;
+      b.onclick=async()=>{b.disabled=true;status.textContent='Preparing…';try{const length=(getLength&&getLength())||sel.value;const r=await fetch('/api/script-guide?kind='+kind+'&length_s='+encodeURIComponent(length));if(!r.ok)throw Error('request failed');const d=await r.json();const url=URL.createObjectURL(new Blob([d.markdown],{type:'text/markdown;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='script-'+kind+'-'+length+'s.md';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Download started.'}catch(e){status.textContent='Could not download: '+e.message}finally{b.disabled=false}};
+      return b;};
     const lengthLabel=document.createElement('span');lengthLabel.className='sub';lengthLabel.textContent='Length:';
-    bar.append(lengthLabel,sel,make('Copy markdown format','format','Copied the markdown format'),make('Copy AI script guide','guide','Copied the guide for other AI agents'),status);
+    bar.append(lengthLabel,sel,make('Copy markdown format','format','Copied the markdown format'),make('Copy AI script guide','guide','Copied the guide for other AI agents'),save('Download format','format'),save('Download guide','guide'),status);
     return bar;
   }
   function meter(){

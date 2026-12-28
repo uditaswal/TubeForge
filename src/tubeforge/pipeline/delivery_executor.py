@@ -180,7 +180,11 @@ class DeliveryExecutor:
                 else:
                     self.queue.verified_published(claim, remote_url=observation.remote_url, observed_visibility=observation.privacy)
             else:
-                self.queue.verification_attention(claim, "remote publication does not match the reviewed destination or metadata")
+                expected = metadata.get("visibility", "private")
+                reason = "remote publication does not match the reviewed destination or metadata"
+                if claim.platform == "youtube" and observation.privacy != expected:
+                    reason = f"STOP: YouTube reports the video as {observation.privacy}, expected {expected}"
+                self.queue.verification_attention(claim, reason)
             return claim.delivery_id
         if claim.kind in {"container_check", "container_publish"}:
             if claim.remote_session_expires_at is None or _as_utc(claim.remote_session_expires_at) <= datetime.now(UTC):
@@ -493,7 +497,8 @@ class DeliveryExecutor:
                     return False
             return not observation.publish_at
         if claim.platform == "instagram":
-            return observation.caption == metadata.get("caption")
+            from tubeforge.providers.publishing.account_instagram import instagram_full_caption
+            return observation.caption == instagram_full_caption(metadata)
         return False
 
 

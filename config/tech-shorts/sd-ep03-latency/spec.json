@@ -1,0 +1,30 @@
+{
+ "slug": "sd-ep03-latency",
+ "title": "Your Dashboard Is Green. Your Customer Is Frozen. (System Design Ep 03)",
+ "source": {
+  "title": "ProtoTech long-form: System Design for the AI Era — Ep 03: Latency, the Slow Tail and Capacity",
+  "channel": "ProtoTech",
+  "evidence": "Arithmetic: 1 - 0.99^100 = 0.634; invented restaurant of 98 tables at 0.1 s and 2 at 5 s; Dean and Barroso, The Tail at Scale"
+ },
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "lines": [
+  "Your dashboard is green, and a customer says your site is frozen. Both are true.",
+  "Picture a restaurant. Ninety eight tables eat in a tenth of a second. Two wait five seconds. The average still looks great.",
+  "So walk the line from fastest to slowest. The middle wait is P fifty. Number ninety nine is P ninety nine, five whole seconds.",
+  "Now a page makes a hundred calls, each slow one time in a hundred. About sixty three percent of page loads hit a slow one.",
+  "Make fewer calls. Set a deadline for each. And send a second request only for safe reads, never for payments.",
+  "Watch Episode Three of System Design for the AI Era."
+ ],
+ "scenes": "scenes.html",
+ "thumb": "thumb.html",
+ "music": {
+  "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3",
+  "licence": "Pixabay Content License (PoorArtistt), tier 1 in docs/music-library.md"
+ },
+ "art": {},
+ "description": "Your dashboard is green and your customer is frozen. Why the average hides the slow tail, and what P99 and tail latency amplification mean.\n\nWatch the full Episode 3 video on this channel: System Design for the AI Era — Ep 03: Latency, the Slow Tail and Capacity.\n\nSynthetic narration: Google Chirp 3 HD. Music: Pixabay (PoorArtistt), Pixabay Content License.\n\n#SystemDesign #Latency #Backend #Shorts\n",
+ "thumbnail_alt": "DASHBOARD GREEN, SITE FROZEN",
+ "brand": "ProtoTech",
+ "topic": "System Design · Ep 03"
+}

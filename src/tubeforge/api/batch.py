@@ -318,8 +318,9 @@ def register_batch_routes(app, runtime, build_request):
     def channel_safety_checklist():
         import html
         from pathlib import Path
+        from tubeforge.api.design_system import design_head
         content = Path('docs/channel-safety-checklist.md').read_text(encoding='utf-8')
-        return '<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Before-upload checklist</title><main><pre style="white-space:pre-wrap;max-width:70ch;margin:2rem auto">' + html.escape(content) + '</pre><a href="/batch/review">Return to Day review</a></main></html>'
+        return '<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Before-upload checklist</title>' + design_head() + '<main style="box-sizing:border-box;width:100%;max-width:880px;margin:0 auto;padding:24px 16px"><h1>Before-upload checklist</h1><pre data-document data-document-name="channel-safety-checklist" style="white-space:pre-wrap;overflow-wrap:anywhere">' + html.escape(content) + '</pre><a href="/batch/review">Return to Day review</a></main></html>'
 
     @app.get('/batch/review', response_class=HTMLResponse, include_in_schema=False)
     def day_review_page(request: Request):

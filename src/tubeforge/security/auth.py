@@ -29,6 +29,17 @@ class AuthService:
                 raise ValueError("administrator already exists")
             session.add(AdminUserRecord(id=uuid4().hex, username=username, password_hash=_hasher.hash(password), disabled=False, created_at=now, updated_at=now))
 
+    def check_password(self, username: str, password: str) -> bool:
+        """Confirm the operator's password without opening a session."""
+        with self._session_factory() as session:
+            user = session.scalar(select(AdminUserRecord).where(AdminUserRecord.username == username.strip(), AdminUserRecord.disabled.is_(False)))
+        if user is None:
+            return False
+        try:
+            return bool(_hasher.verify(user.password_hash, password))
+        except VerifyMismatchError:
+            return False
+
     def authenticate(self, username: str, password: str, *, session_hours: int) -> tuple[str, str] | None:
         with self._session_factory() as session:
             user = session.scalar(select(AdminUserRecord).where(AdminUserRecord.username == username.strip(), AdminUserRecord.disabled.is_(False)))

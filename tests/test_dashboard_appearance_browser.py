@@ -61,6 +61,14 @@ def test_appearance_and_populated_publishing(tmp_path):
                     received.append(route.request.post_data_json)
                     route.fulfill(json=thumbnail)
                 page.route('**/api/publishing/jobs/fixture-video/thumbnail', update_thumbnail)
+                for width, height in [(1440, 900), (1920, 1080), (1440, 850)]:
+                    page.set_viewport_size({'width': width, 'height': height})
+                    page.goto(base + '/#studio', wait_until='domcontentloaded')
+                    page.locator('#createPanel').wait_for(state='visible')
+                    assert page.locator('#createPanel').evaluate('e => e.getBoundingClientRect().width') > (width - 320) * .85
+                    assert page.locator('#studioSidebar').evaluate('e => e.scrollHeight <= e.clientHeight'), (width, height, page.locator('#studioSidebar').evaluate('e => [e.scrollHeight, e.clientHeight]'))
+                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                    page.screenshot(path=str(evidence / f'studio-{width}x{height}.png'), full_page=True)
                 for name, width, height in [('desktop', 1440, 1000), ('tablet', 768, 1024), ('mobile', 390, 844)]:
                     page.set_viewport_size({'width': width, 'height': height})
                     page.goto(base + '/#publishing', wait_until='domcontentloaded')

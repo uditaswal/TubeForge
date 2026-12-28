@@ -1,6 +1,6 @@
 # LF2 phase C acceptance
 
-Phase C is **VERIFIED** locally on `codex/long-form-reference-plan` as of 9 November 2026. The signed-in Studio workflow links a captured revision to an exact preparation, shows the script and evidence, and saves an explicit review decision. [Operator workflow](operations/long-form-scripts.md)
+Phase C is **VERIFIED** locally on `codex/long-form-reference-plan` as of 9 November 2026. The signed-in Studio workflow links a captured revision to an exact preparation, shows the script and evidence, and saves an explicit review decision. [Operator workflow](../operations/long-form-scripts.md)
 
 - **19 focused checks passed** across the new review API, existing authentication and reference intake, Studio, and the normal format guard. The long-form profile is routed to script preparation before normal job creation or execution.
 - Signed-in Chromium ran at 1440, 820 and 390 pixels. It queued preparations from an actual saved intake revision in an isolated database, ran the worker through synthetic host receipts, inspected narration, additions, usage and rejected output, and downloaded the bound bundle.
