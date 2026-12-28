@@ -79,6 +79,74 @@
    "backend engineering 2026"
   ]
  },
+ "website": {
+  "course_id": "dsa",
+  "episode_number": 3,
+  "category": "DSA",
+  "article_label": "Companion article",
+  "article_url": "https://prototech.co.in/blog/dsa-day03-bits-quantization/",
+  "github_repo_url": "https://github.com/uditaswal/cartpulse-dsa",
+  "github_code_path": "day-03",
+  "github_label": "Companion GitHub folder (Day 3 — bitmask, IEEE-754 & quantization lab)",
+  "github_url": "https://github.com/uditaswal/cartpulse-dsa/tree/main/day-03",
+  "github_quiz_url": "https://github.com/uditaswal/cartpulse-dsa/blob/main/day-03/quiz.py",
+  "github_links": [
+   {
+    "label": "CartPulse Day 3 folder (bench.py, cheat sheet, PR audits)",
+    "url": "https://github.com/uditaswal/cartpulse-dsa/tree/main/day-03"
+   },
+   {
+    "label": "Day 3 bitmask & quantization benchmark (bench.py)",
+    "url": "https://github.com/uditaswal/cartpulse-dsa/blob/main/day-03/bench.py"
+   },
+   {
+    "label": "Day 3 interactive CLI quiz (quiz.py)",
+    "url": "https://github.com/uditaswal/cartpulse-dsa/blob/main/day-03/quiz.py"
+   }
+  ],
+  "difficulty": "intermediate",
+  "prerequisites": [
+   "Basic familiarity with binary numbers and Python integers/bytes",
+   "Understanding of memory bandwidth and cache locality (Day 2)"
+  ],
+  "labs": [
+   {
+    "lab_id": "dsa-day03-bits-quantization-bench",
+    "title": "CartPulse Bitmask, IEEE-754 Drift & AI Quantization Benchmark (Python Lab)",
+    "description": "Run the local Python benchmark verifying 32-bit signed overflow, float drift, 200k SKU bitmask packing (53.43 MB -> 0.21 MB), and FP32/FP16/INT8/1-bit embedding compression.",
+    "component_id": "bit-quantization-explorer",
+    "external_url": "https://github.com/uditaswal/cartpulse-dsa/blob/main/day-03/bench.py",
+    "external_lab_verified": true,
+    "source": "https://github.com/uditaswal/cartpulse-dsa/blob/main/day-03/bench.py",
+    "config": {
+     "paramsBillions": 70,
+     "embeddingDim": 1536,
+     "vectorCount": 10000000,
+     "precision": "int4"
+    },
+    "component_request": {
+     "domain": "ai",
+     "title": "IEEE-754 Bit Inspector & LLM/Vector Quantization Calculator",
+     "required_inputs": [
+      { "name": "paramsBillions", "type": "number", "range": [1, 405], "default": 70 },
+      { "name": "embeddingDim", "type": "integer", "range": [128, 4096], "default": 1536 },
+      { "name": "vectorCount", "type": "integer", "range": [1000, 100000000], "default": 10000000 },
+      { "name": "precision", "type": "enum", "values": ["fp32", "fp16", "int8", "int4", "1bit"] }
+     ],
+     "controls": [
+      "Precision selector (FP32 / FP16 / BF16 / INT8 / INT4 / 1-bit)",
+      "Model parameter count and vector corpus size sliders",
+      "Interactive IEEE-754 float64 bit breakdown input"
+     ],
+     "algorithm_spec": "Compute sign/exponent/mantissa bits for any float64, calculate LLM weight memory across precisions, and compare vector index RAM and compression ratio from FP32 down to 1-bit XOR+POPCNT.",
+     "expected_outputs": [
+      "70B weight footprint table (280 GB -> 140 GB -> 70 GB -> 35 GB)",
+      "10M x 1,536-d vector RAM table (61.4 GB -> 15.4 GB -> 1.9 GB)"
+     ]
+    }
+   }
+  ]
+ },
  "end_screen": 10,
  "sfx_library": "curated"
 }

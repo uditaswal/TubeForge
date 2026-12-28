@@ -74,6 +74,73 @@
    "ai coding agent code review"
   ]
  },
+ "website": {
+  "course_id": "dsa",
+  "episode_number": 2,
+  "category": "DSA",
+  "article_label": "Companion article",
+  "article_url": "https://prototech.co.in/blog/dsa-day02-memory-caches/",
+  "github_repo_url": "https://github.com/uditaswal/cartpulse-dsa",
+  "github_code_path": "day-02",
+  "github_label": "Companion GitHub folder (Day 2 — cache locality & AoS vs SoA benchmarks)",
+  "github_url": "https://github.com/uditaswal/cartpulse-dsa/tree/main/day-02",
+  "github_quiz_url": "https://github.com/uditaswal/cartpulse-dsa/blob/main/day-02/quiz.py",
+  "github_links": [
+   {
+    "label": "CartPulse Day 2 folder (bench.py, cheat sheet, PR audits)",
+    "url": "https://github.com/uditaswal/cartpulse-dsa/tree/main/day-02"
+   },
+   {
+    "label": "Day 2 cache-locality & AoS/SoA benchmark (bench.py)",
+    "url": "https://github.com/uditaswal/cartpulse-dsa/blob/main/day-02/bench.py"
+   },
+   {
+    "label": "Day 2 interactive CLI quiz (quiz.py)",
+    "url": "https://github.com/uditaswal/cartpulse-dsa/blob/main/day-02/quiz.py"
+   }
+  ],
+  "difficulty": "intermediate",
+  "prerequisites": [
+   "Understanding of Big-O time and space complexity (Day 1)",
+   "Familiarity with Python lists, 2D grids, and dictionaries"
+  ],
+  "labs": [
+   {
+    "lab_id": "dsa-day02-memory-caches-bench",
+    "title": "CartPulse Cache-Locality & AoS vs SoA Benchmark (Python Lab)",
+    "description": "Run the local Python benchmark comparing row-major vs column-major matrix scans (190.3 ms vs 463.2 ms) and 500,000 SKUs in list[dict] (91.7 MB) vs array('q') (3.8 MB).",
+    "component_id": "cache-line-locality-sim",
+    "external_url": "https://github.com/uditaswal/cartpulse-dsa/blob/main/day-02/bench.py",
+    "external_lab_verified": true,
+    "source": "https://github.com/uditaswal/cartpulse-dsa/blob/main/day-02/bench.py",
+    "config": {
+     "matrixSize": 2000,
+     "cacheLineBytes": 64,
+     "traversal": "row-major",
+     "layout": "soa"
+    },
+    "component_request": {
+     "domain": "dsa",
+     "title": "64-Byte Cache Line & Row-vs-Column Traversal Visualizer",
+     "required_inputs": [
+      { "name": "matrixSize", "type": "integer", "range": [4, 64], "default": 8 },
+      { "name": "traversal", "type": "enum", "values": ["row-major", "col-major"] },
+      { "name": "layout", "type": "enum", "values": ["aos", "soa"] }
+     ],
+     "controls": [
+      "Row-major vs column-major toggle",
+      "AoS vs SoA memory layout switch",
+      "Step-by-step cache line hit/miss counter"
+     ],
+     "algorithm_spec": "Simulate a direct-mapped L1 cache with 64-byte cache lines over an NxN grid and compare L1 hit rate and RAM fetches for row-major vs column-major traversal.",
+     "expected_outputs": [
+      "Animated 64-byte cache line fetch highlighting 8 contiguous int64 slots",
+      "Cache hit/miss ratio and estimated cycle count"
+     ]
+    }
+   }
+  ]
+ },
  "end_screen": 10,
  "sfx_library": "curated"
 }
