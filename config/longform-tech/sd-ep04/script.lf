@@ -75,7 +75,7 @@ It can also give the response a fingerprint, called an entity tag. Later the bro
 If not, the server answers with a short message and no body. You pay the trip, but not the download.
 
 # proof: http_code
-@code {"title": "etag.py", "lang": "python", "code": "import hashlib\n\ndef serve(body, client_tag=None):\n    tag = hashlib.sha256(body).hexdigest()[:12]\n    if client_tag == tag:\n        return 304, b'', tag\n    return 200, body, tag\n\nfirst = serve(b'price: 100')\nsecond = serve(b'price: 100', first[2])\nchanged = serve(b'price: 120', first[2])", "hl": [[4, "same"]]}
+@code {"title": "etag.py", "lang": "python", "code": "import hashlib\n\ndef serve(body, client_tag=None):\n    tag = hashlib.sha256(body).hexdigest()[:12]\n    if client_tag == tag:\n        return 304, b'', tag\n    return 200, body, tag\n\nfirst = serve(b'price: 100')\nsecond = serve(b'price: 100', first[2])\nchanged = serve(b'price: 120', first[2])", "hl": [[5, "same"]]}
 Here is the idea in code. The fingerprint is a hash of the body.
 If the client sends the same tag back, we answer not modified, with nothing in the body.
 When the price changes, the tag no longer matches, and the full response goes out again.
@@ -166,7 +166,7 @@ It is a tea run. One person goes. Everybody else waits and shares what comes bac
 In code this is called single flight, or request coalescing.
 
 # proof: flight_code
-@code {"title": "single_flight.py", "lang": "python", "code": "import asyncio\n\ncache, inflight, reads = {}, {}, []\n\nasync def load(key):\n    reads.append(key)\n    await asyncio.sleep(0.01)\n    return 'Keyboard'\n\nasync def get(key):\n    if key in cache:\n        return cache[key]\n    if key not in inflight:\n        inflight[key] = asyncio.ensure_future(load(key))\n    try:\n        cache[key] = await inflight[key]\n    finally:\n        inflight.pop(key, None)\n    return cache[key]\n\nasync def main():\n    return await asyncio.gather(*(get('p1') for _ in range(500)))\n\nanswers = asyncio.run(main())", "hl": [[13, "already"]]}
+@code {"title": "single_flight.py", "lang": "python", "code": "import asyncio\ncache, inflight, reads = {}, {}, []\nasync def load(key):\n    reads.append(key)\n    await asyncio.sleep(0.01)\n    return 'Keyboard'\nasync def get(key):\n    if key in cache:\n        return cache[key]\n    if key not in inflight:\n        inflight[key] = asyncio.ensure_future(load(key))\n    try:\n        cache[key] = await inflight[key]\n    finally:\n        inflight.pop(key, None)\n    return cache[key]\nasync def main():\n    return await asyncio.gather(*(get('p1') for _ in range(500)))\nanswers = asyncio.run(main())", "hl": [[10, "already"]]}
 The idea fits in a few lines. If a fetch for this key is already running, wait for that one.
 We start five hundred requests together. All of them get the answer. The database is read once.
 This works inside one server. Across many servers you need a shared lock, or you accept one read per server.
@@ -217,7 +217,7 @@ Put a limit on how many requests may fall through. Reject the rest quickly, with
 A fast error for some is better than a slow failure for everyone.
 
 # proof: limit_code
-@code {"title": "guard.py", "lang": "python", "code": "class Guard:\n    def __init__(self, limit):\n        self.limit, self.busy = limit, 0\n\n    def enter(self):\n        if self.busy >= self.limit:\n            return False\n        self.busy += 1\n        return True\n\n    def leave(self):\n        self.busy -= 1\n\nguard = Guard(2)\nresults = [guard.enter() for _ in range(5)]", "hl": [[5, "full"]]}
+@code {"title": "guard.py", "lang": "python", "code": "class Guard:\n    def __init__(self, limit):\n        self.limit, self.busy = limit, 0\n\n    def enter(self):\n        if self.busy >= self.limit:\n            return False\n        self.busy += 1\n        return True\n\n    def leave(self):\n        self.busy -= 1\n\nguard = Guard(2)\nresults = [guard.enter() for _ in range(5)]", "hl": [[6, "full"]]}
 A guard can be a few lines. It counts how many requests are reading the database.
 When it is full, it says no at once. Callers must leave when they finish, even after an error.
 Five arrive, two get in, and three are told to come back later.
@@ -260,7 +260,7 @@ Every few seconds, save the total to the database. If the cache dies, you lose t
 For page views that is fine. For money it is not, so never count payments this way.
 
 # proof: counter_code
-@code {"title": "counter.py", "lang": "python", "code": "pending, saved, writes = {}, {}, []\n\ndef view(page):\n    pending[page] = pending.get(page, 0) + 1\n\ndef flush():\n    for page, n in pending.items():\n        saved[page] = saved.get(page, 0) + n\n        writes.append(page)\n    pending.clear()\n\nfor _ in range(1000):\n    view('p1')\nflush()", "hl": [[5, "save"]]}
+@code {"title": "counter.py", "lang": "python", "code": "pending, saved, writes = {}, {}, []\n\ndef view(page):\n    pending[page] = pending.get(page, 0) + 1\n\ndef flush():\n    for page, n in pending.items():\n        saved[page] = saved.get(page, 0) + n\n        writes.append(page)\n    pending.clear()\n\nfor _ in range(1000):\n    view('p1')\nflush()", "hl": [[6, "save"]]}
 A thousand views arrive. The pending count climbs in memory.
 Then one save writes the total. A thousand events became one database write.
 That is write back again, used on purpose, on data that can afford to lose a little.
@@ -293,7 +293,95 @@ Try it by hand with room for two. First put A. Then put B.
 Now read A, so it jumps to the front. Put C, and B leaves from the back.
 If you can draw those four steps, you can write the code.
 
-## c12 | Agents and caches
+## c12 | Spreading keys across servers
+
+# proof: shard_picture
+@analogy {"title": "Many cache servers", "object": "A cloakroom", "mappings": [{"everyday": "Ticket number picks the rail", "technical": "Hash of the key picks the server", "at": "number"}, {"everyday": "Add a rail", "technical": "Add a server", "at": "add"}]}
+One cache server is not enough forever. With several, each key needs a home.
+A cloakroom picks a rail from your ticket number. A cache picks a server from a number made from the key.
+The simple rule is that number, divided by the server count, keeping the remainder. Now add a server.
+
+# proof: modulo_shift
+@chaos {"nodes": ["Add a server", "Keys move", "Database"], "steps": [{"node": 0, "label": "four servers become five", "at": "five"}, {"node": 1, "label": "most keys change home", "fail": true, "at": "home"}, {"node": 2, "label": "a wave of misses", "fail": true, "at": "misses"}]}
+Go from four servers to five, and the remainder changes for most keys.
+Those keys now have a new home that is empty. Every one of them is a miss.
+You added capacity and caused a stampede.
+
+# proof: ring_picture
+@spectrum {"title": "A ring of points", "left": "start of the circle", "right": "and back to the start", "markers": [{"label": "server a", "position": 15, "at": "places"}, {"label": "your key", "position": 40, "at": "key"}, {"label": "next server owns it", "position": 55, "at": "next"}]}
+Consistent hashing fixes this. Picture a circle, and put each server at many places on it.
+A key is also a point on the circle. It belongs to the next server you meet, going round.
+A new server only takes over the pieces just before its own points.
+
+# proof: ring_code
+@code {"title": "ring.py", "lang": "python", "code": "import bisect, hashlib\n\ndef point(text):\n    return int(hashlib.sha256(text.encode()).hexdigest()[:8], 16)\n\ndef owner_modulo(key, servers):\n    return servers[point(key) % len(servers)]\n\ndef owner_ring(key, servers, copies=100):\n    ring = sorted((point(f'{s}-{i}'), s) for s in servers for i in range(copies))\n    i = bisect.bisect(ring, (point(key), '')) % len(ring)\n    return ring[i][1]\n\nkeys = [f'product:{n}' for n in range(2000)]\ndef moved(owner):\n    return sum(owner(k, ['a','b','c','d']) != owner(k, ['a','b','c','d','e']) for k in keys) / len(keys)\n\nby_modulo, by_ring = moved(owner_modulo), moved(owner_ring)", "hl": [[9, "ring"]]}
+Let us test both rules on two thousand keys, growing from four servers to five.
+With the remainder rule, most keys move. With the ring, only about a fifth move, which is the new server's fair share.
+The many copies of each server are there to even out the load.
+
+## c13 | Choosing the time limit
+
+# proof: ttl_choice
+@scorecard {"title": "How long may each one be wrong?", "rows": ["Shipping rules", "Product description", "Stock count"], "criteria": ["Hours", "Seconds"], "stamps": [{"row": 0, "col": 0, "value": "pass", "at": "shipping"}, {"row": 1, "col": 0, "value": "pass", "at": "description"}, {"row": 2, "col": 1, "value": "pass", "at": "stock"}]}
+People ask what number to use. Ask instead how long the answer may be wrong before it costs something.
+Shipping rules can be hours old. A description can be an hour old. A stock count may only survive seconds.
+Then write the number down next to the reason, so the next person can change it on purpose.
+
+# proof: ttl_tradeoff
+@compare {"left": {"h": "Short limit", "tone": "amb", "items": ["Fresher answers", "More database reads"]}, "right": {"h": "Long limit", "tone": "cy", "items": ["Fewer reads", "Older answers"]}, "at": ["short", "long"]}
+A short limit gives fresher answers and more database reads. A long limit is the reverse.
+There is no free setting. You are choosing which problem you would rather have.
+
+## c14 | An incident, step by step
+
+# proof: incident
+@trace {"lines": ["alert: checkout is slow", "hit rate fell", "one key expired", "add single flight"], "steps": [{"line": 0, "state": ["pages time out"], "at": "alert"}, {"line": 1, "state": ["database load is high"], "at": "fell"}, {"line": 2, "state": ["a sale banner key"], "at": "banner"}, {"line": 3, "state": ["one read per expiry"], "at": "flight"}]}
+Here is an invented incident, to practise on. An alert says checkout is slow.
+You look at the cache graph, and the hit rate fell at the same moment the database got busy.
+The logs show one key, the sale banner, being read from the database again and again.
+The fix is single flight for that key, and serving the old banner while it refreshes.
+
+# proof: incident_lesson
+@pointer {"h": "What the incident teaches", "items": [{"t": "Alert on database load, not only hit rate", "at": "load"}, {"t": "Know your hottest keys", "at": "hottest"}, {"t": "Rehearse an empty cache", "at": "rehearse"}]}
+Three lessons. Alert on database load, not only on hit rate.
+Know your hottest keys before a sale, not during it. And rehearse an empty cache on a quiet day.
+
+## c15 | Test the cache
+
+# proof: drill
+@analogy {"title": "A fire drill", "object": "An office", "mappings": [{"everyday": "Everyone leaves at once", "technical": "Many callers ask at once", "at": "crowd"}, {"everyday": "You check the doors coped", "technical": "You count the database reads", "at": "count"}]}
+Think of a fire drill. You send a crowd through on purpose, and you count what happened at the doors.
+
+# proof: test_code
+@code {"title": "test_cache.py", "lang": "python", "code": "import threading\n\ncache, reads, lock = {}, [], threading.Lock()\n\ndef get(key):\n    with lock:\n        if key not in cache:\n            reads.append(key)\n            cache[key] = 'Keyboard'\n        return cache[key]\n\ndef test_one_read_for_many_callers():\n    threads = [threading.Thread(target=get, args=('p1',)) for _ in range(50)]\n    for t in threads: t.start()\n    for t in threads: t.join()\n    assert reads == ['p1']\n\ntest_one_read_for_many_callers()", "hl": [[6, "lock"]]}
+A cache bug often hides until real traffic arrives, so write a test that makes a crowd.
+Fifty threads ask for the same key at once. A lock lets one of them read the database, and the rest find the copy.
+The test says it plainly. There was one read. If someone removes the lock later, the test can start to fail.
+
+# proof: test_limits
+@compare {"left": {"h": "The test shows", "tone": "grn", "items": ["One read in one process"]}, "right": {"h": "It does not show", "tone": "red", "items": ["Behaviour across many servers", "What a real cache does under load"]}, "at": ["shows", "servers"]}
+Be honest about what it shows. It shows one read inside one program.
+It does not show what happens across many servers. For that you need a load test against a real cache.
+
+## c16 | Check yourself
+
+# proof: check_one
+@chat {"h": "Question one", "msgs": [{"who": "you", "t": "Hit rate is 99%. Are we safe?", "at": "ninety"}, {"who": "ai", "t": "What do the misses cost?", "at": "cost"}]}
+Three quick questions. Pause after each one and answer before I do.
+First. The hit rate is ninety nine percent. Is the database safe?
+Not necessarily. It depends what the misses cost. One slow report can weigh more than a thousand cheap reads.
+
+# proof: check_two
+@chat {"h": "Question two", "msgs": [{"who": "you", "t": "Every entry has a 5 minute limit, loaded at start.", "at": "five"}, {"who": "ai", "t": "They will all expire together.", "at": "together"}]}
+Second. You load every product at start, each with a five minute limit. What happens later?
+They expire together, and the database takes them all at once. Add jitter, and refresh the popular ones early.
+
+# proof: check_three
+@chat {"h": "Question three", "msgs": [{"who": "you", "t": "The cache is down. Send everything to the database?", "at": "down"}, {"who": "ai", "t": "Only up to a limit.", "at": "limit"}]}
+Third. The cache is down. Should every request go to the database?
+Only up to a limit that the database is known to survive. Refuse the rest quickly and say why.
+
+## c17 | Agents and caches
 
 # proof: agent_cache
 @chat {"h": "An agent suggests a shortcut", "msgs": [{"who": "you", "t": "Checkout is slow. Fix it.", "at": "slow"}, {"who": "ai", "t": "Cache the account balance for an hour.", "at": "balance"}, {"who": "you", "t": "Then two orders can both pass.", "at": "both"}], "stamp": "ASK WHAT STALE COSTS", "at": "stale"}
@@ -307,7 +395,7 @@ The same ideas apply to model calls. An exact cache reuses an answer only for th
 A similar cache reuses it for a close meaning. It saves more, and it can answer the wrong question.
 Never share either between users when the answer depends on who is asking.
 
-## c13 | The checklist
+## c18 | The checklist
 
 # proof: checklist
 @pointer {"h": "Before you add a cache", "items": [{"t": "What may be stale, and for how long?", "at": "stale"}, {"t": "What happens when it is empty?", "at": "empty"}, {"t": "Who fetches when a hot key expires?", "at": "expires"}, {"t": "Which number will you watch?", "at": "watch"}]}
