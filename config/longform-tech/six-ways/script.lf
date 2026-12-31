@@ -127,7 +127,7 @@ But memory was tiny, about thirteen megabytes, because it read the file line by 
 ## c07 | Blood
 
 # proof: blood_what
-@bullets {"h": "Blood, from the team behind OpenCode", "items": [{"t": "Write", "sub": "made for coding agents", "tone": "grn", "at": "write"}, {"t": "Check", "sub": "a fast compiler", "tone": "cy", "at": "check"}, {"t": "Test", "sub": "and go round again", "tone": "amb", "at": "test"}]}
+@bullets {"h": "Blood, from the team behind OpenCode", "items": [{"t": "Write", "sub": "made for coding agents", "tone": "grn", "at": "new"}, {"t": "Check", "sub": "a fast compiler", "tone": "cy", "at": "language"}, {"t": "Test", "sub": "and go round again", "tone": "amb", "at": "team"}]}
 Blood is the new language from the team behind OpenCode. It is built for the fast loop of write, check and test.
 
 # proof: blood_trouble
@@ -202,7 +202,7 @@ On report speed: Blood first, then Rattle, then Rust. Then Bun, Node and Python.
 Those first three are close, and part of the gap is design. Rust streams the file, while Rattle reads it all into memory.
 
 # proof: server
-@lanes {"title": "Requests a second, status route", "unit": "req/s", "better": "higher", "entries": [{"name": "Rattle", "value": 36469, "color": "vio", "at": "compiled"}, {"name": "Rust", "value": 35704, "color": "amb", "at": "compiled"}, {"name": "Blood", "value": 34396, "color": "grn", "at": "compiled"}, {"name": "Bun", "value": 19082, "color": "cy", "at": "Bun"}, {"name": "Node", "value": 11792, "color": "blu", "at": "Node"}, {"name": "Python", "value": 10344, "color": "red", "at": "Python"}]}
+@lanes {"title": "Requests a second, status route", "unit": "req/s", "better": "higher", "entries": [{"name": "Rattle", "value": 36469, "color": "vio", "at": "compiled"}, {"name": "Rust", "value": 35704, "color": "amb", "at": "compiled"}, {"name": "Blood", "value": 34396, "color": "grn", "at": "compiled"}, {"name": "Bun", "value": 19082, "color": "cy", "at": "swung"}, {"name": "Node", "value": 11792, "color": "blu", "at": "swung"}, {"name": "Python", "value": 10344, "color": "red", "at": "swung"}]}
 On the server, the three compiled versions are too close to rank. The same server swung by a quarter between runs.
 Behind them come Bun, then Node, then Python.
 

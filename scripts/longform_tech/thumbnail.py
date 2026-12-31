@@ -1,4 +1,5 @@
 """1280x720 YouTube thumbnail for a long-form tech video, from spec.json "thumbnail" (no paid calls).
+A thumb.html in the spec folder replaces the generated layouts (it may use Inter-Variable.ttf and logos/).
 
 Usage: PYTHONPATH=src .venv-benchmark/bin/python scripts/longform_tech/thumbnail.py <spec folder> <out.png>
 spec.json "thumbnail": {"line1": "WHY DID", "line2": "IT FAIL?", "amount": "₹4,999", "spans": [["gateway", 0.95, "blu"], ...]}
@@ -144,7 +145,10 @@ def main() -> int:
         work = Path(tmp)
         shutil.copy(frames.FONT, work / "Inter-Variable.ttf")
         t = spec["thumbnail"]
-        if t.get("style") == "series":
+        if (folder / "thumb.html").is_file():  # a hand-designed thumbnail wins over the generated layouts
+            shutil.copytree(ROOT / "assets" / "longform-tech" / "logos", work / "logos")
+            html_out = (folder / "thumb.html").read_text(encoding="utf-8")
+        elif t.get("style") == "series":
             html_out = series_page(t, theme=spec.get("theme", "constellations"))
         elif t.get("to"):
             shutil.copytree(ROOT / "assets" / "longform-tech" / "logos", work / "logos")

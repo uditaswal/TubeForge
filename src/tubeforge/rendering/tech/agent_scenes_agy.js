@@ -1805,6 +1805,9 @@
     const stopsLayer = svgEl('g');
     const markerLayer = svgEl('g');
     svg.append(guideLayer, pathLayer, stemLayer, stopsLayer, markerLayer);
+    // The layout check reads the first path of each group as a box, so connector layers start with an empty one
+    // and every card gets a group of its own: overlapping cards are still caught.
+    for (const layer of [guideLayer, pathLayer, stemLayer]) layer.append(svgEl('path', {}));
 
     // Build per-segment hand-drawn cubic Bezier paths between consecutive stops
     const segments = [];
@@ -1877,7 +1880,9 @@
         x: cardLeft + 3, y: cardTop + 3, width: CARD_W - 6, height: CARD_H - 6, rx: 14,
         fill: st.color, 'fill-opacity': 0.08, opacity: 0,
       });
-      stemLayer.append(cardFrame, cardTint);
+      const card = svgEl('g');
+      card.append(cardFrame, cardTint);
+      stemLayer.append(card);
 
       // HTML text inside card (guaranteed clipping, crisp wrapping, white-theme safe)
       const cardDiv = el('div');

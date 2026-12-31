@@ -420,6 +420,9 @@ _WORD_NUMBERS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "ten": 10
 _DURATION = re.compile(r"\bin (\d+|two|three|four|five|six|ten) minutes\b", re.I)
 
 
+LANE_SETTLE_S = 3.0
+
+
 def check_timed(beats: list, timeline: dict) -> list[str]:
     """"... in four minutes" must be true of the chapter that says it. Needs measured times, so it runs before the frame render."""
     marks = [c["t"] for c in timeline["chapters"]] + [timeline["total"]]
@@ -433,4 +436,12 @@ def check_timed(beats: list, timeline: dict) -> list[str]:
                 message = f"{b.chapter}: says {found.group(0)!r} but the chapter lasts {actual / 60:.1f} minutes"
                 if message not in problems:
                     problems.append(message)
+    # A bar counts up after its cue word: cued in the last moments of a scene, it ends on a number that is not the measured one.
+    for scene in timeline.get("scenes", []):
+        if scene.get("kind") != "lanes":
+            continue
+        length_s = scene["b"] - scene["a"]
+        for entry in (scene.get("p") or {}).get("entries", []):
+            if entry.get("_t", 0) > length_s - LANE_SETTLE_S:
+                problems.append(f"chart bar {entry.get('name')!r} starts {length_s - entry['_t']:.1f} s before its scene ends: cue it on an earlier word")
     return problems

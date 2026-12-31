@@ -2,7 +2,7 @@
  "slug": "six-ways",
  "title": "Claude Wrote the Same App in Rust, Node, Bun 1.5, Python, Blood and Rattle",
  "brand": "ProtoTech",
- "topic": "Dev Tools · One app, six ways",
+ "topic": "Dev Tools \u00b7 One app, six ways",
  "theme": "white-lab",
  "script": "script.lf",
  "voice": "en-US-Chirp3-HD-Charon",
@@ -14,7 +14,7 @@
   {
    "file": "snoozy-beats-city-lights.mp3",
    "licence": "CC BY 3.0 (operator-supplied, Audio Library listing)",
-   "credit": "Music: city lights by Snoozy Beats  https://soundcloud.com/snoozybeats\nLicense: Creative Commons — Attribution 3.0 Unported — CC BY 3.0\nFree Download / Stream: https://links.al/9my\nMusic promoted by Audio Library: https://links.al/youtube"
+   "credit": "Music: city lights by Snoozy Beats  https://soundcloud.com/snoozybeats\nLicense: Creative Commons \u2014 Attribution 3.0 Unported \u2014 CC BY 3.0\nFree Download / Stream: https://links.al/9my\nMusic promoted by Audio Library: https://links.al/youtube"
   }
  ],
  "end_screen": 10,
@@ -22,9 +22,9 @@
  "sfx_library": "curated",
  "thumbnail": {
   "style": "series",
-  "kicker": "SAME APP · 6 WAYS",
+  "kicker": "SAME APP \u00b7 6 WAYS",
   "line1": "CLAUDE",
-  "line2": "WROTE IT 6×",
+  "line2": "WROTE IT 6\u00d7",
   "badge": "9 min build?!",
   "metric": "18 programs"
  },
@@ -36,7 +36,7 @@
    "What Rattle's proofs cost and what they catch",
    "How to run the same test with your own coding agent"
   ],
-  "notes": "One small task on one machine, three programs per stack. Claude wrote all the code. Costs are list-price figures reported by the coding tool.",
+  "notes": "One small task on one machine, three programs per stack. Claude wrote all the code. Costs are list-price figures reported by the coding tool.\nSources: Rattle https://github.com/anthropics/rattle \u00b7 Blood https://github.com/anomalyco/blood \u00b7 Bun 1.5 https://bun.com/blog/bun-v1.5",
   "links": [
    {
     "promise": "the links are in the description",

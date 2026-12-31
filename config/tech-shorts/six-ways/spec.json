@@ -1,0 +1,30 @@
+{
+ "slug": "six-ways",
+ "title": "Claude Wrote One App Six Ways",
+ "source": {
+  "title": "ProtoTech long-form: six ways",
+  "channel": "ProtoTech",
+  "evidence": "config/longform-tech/six-ways/research.md"
+ },
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "lines": [
+  "I asked Claude to write the same app six ways. Then I measured every one.",
+  "Rust, Node, Bun, Python, Blood and Rattle. Three fresh tries each, on one machine. All eighteen programs passed a hidden test.",
+  "On a five million line report, Blood was fastest, at under half a second. Python took over five and a half.",
+  "Rattle's first build took about nine minutes, because it also checks its own libraries. Writing it cost about eleven times more than Rust.",
+  "Then I planted bugs. In five of the six, the tests caught them. In Rattle, the build simply refused.",
+  "The numbers, the code and the prompt are on GitHub. The full video is on this channel."
+ ],
+ "scenes": "scenes.html",
+ "thumb": "thumb.html",
+ "music": {
+  "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3",
+  "licence": "Pixabay Content License (PoorArtistt), tier 1 in docs/music-library.md"
+ },
+ "art": {},
+ "description": "Claude wrote the same small log tool in Rust, Node, Bun 1.5, Python, Blood and Rattle, three times each. One task, one machine.\n\nWatch the full comparison on this channel. Code, data and prompt: https://github.com/uditaswal/logsmith-six-ways\n\nSynthetic narration: Google Chirp 3 HD. Music: Pixabay (PoorArtistt), Pixabay Content License.\n\n#Rust #Bun #Programming #Shorts\n",
+ "thumbnail_alt": "CLAUDE WROTE IT 6 WAYS",
+ "brand": "ProtoTech",
+ "topic": "Dev Tools"
+}

@@ -61,6 +61,13 @@ def test_a_promised_duration_must_match_the_chapter(tmp_path):
     assert verify.check_timed(beats, {**timeline, "total": 230.0}) == []
 
 
+def test_a_chart_bar_cued_too_late_to_finish_counting_is_blocked(tmp_path):
+    beats = _video(tmp_path)
+    scene = {"kind": "lanes", "a": 10.0, "b": 20.0, "p": {"entries": [{"name": "early", "_t": 2.0}, {"name": "late", "_t": 8.5}]}}
+    problems = verify.check_timed(beats, {"total": 20.0, "chapters": [{"title": "x", "t": 0.0}], "scenes": [scene]})
+    assert len(problems) == 1 and "'late'" in problems[0]
+
+
 def test_an_old_segment_is_never_reused_after_a_change(tmp_path, monkeypatch):
     from tubeforge.rendering.tech import frames
     made = []
