@@ -1082,4 +1082,930 @@
       });
     }];
   };
+
+  /* ──────────────────────────────────────────────────────────────────────────
+   * Shared hand-drawn helpers for K.lanes, K.matrix, K.journey
+   * ────────────────────────────────────────────────────────────────────────── */
+  const PALETTE = ['var(--cy)', 'var(--blu)', 'var(--grn)', 'var(--amb)', 'var(--vio)', 'var(--red)'];
+
+  function easeOutBack(x) {
+    const t = cl(x);
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+
+  function resolveColor(c, fallback) {
+    if (!c) return fallback || 'var(--cy)';
+    const s = String(c).trim();
+    if (!s) return fallback || 'var(--cy)';
+    if (TONE[s]) return TONE[s];
+    const lo = s.toLowerCase();
+    if (lo === 'vio' || lo === 'violet' || lo === 'purple') return 'var(--vio)';
+    if (lo === 'orange' || lo === 'amber') return 'var(--amb)';
+    if (lo === 'green') return 'var(--grn)';
+    if (lo === 'blue') return 'var(--blu)';
+    if (lo === 'cyan' || lo === 'teal') return 'var(--cy)';
+    if (lo === 'red') return 'var(--red)';
+    if (lo === 'muted' || lo === 'gray' || lo === 'grey') return 'var(--mut)';
+    return s;
+  }
+
+  function detNoise(seed) {
+    const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+    return (x - Math.floor(x)) * 2 - 1; // [-1, 1]
+  }
+
+  function sketchRectPath(x, y, w, h, r, seed) {
+    const rr = Math.min(r, w / 2, h / 2);
+    const j = (k, amp = 1.6) => detNoise(seed * 19.3 + k * 7.1) * amp;
+    const x0 = x + j(1, 1.2), y0 = y + j(2, 1.2);
+    const x1 = x + w + j(3, 1.2), y1 = y + h + j(4, 1.2);
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    return [
+      `M ${(x0 + rr).toFixed(1)} ${y0.toFixed(1)}`,
+      `Q ${mx.toFixed(1)} ${(y0 + j(5, 1.8)).toFixed(1)}, ${(x1 - rr).toFixed(1)} ${y0.toFixed(1)}`,
+      `Q ${x1.toFixed(1)} ${y0.toFixed(1)}, ${x1.toFixed(1)} ${(y0 + rr).toFixed(1)}`,
+      `Q ${(x1 + j(6, 1.8)).toFixed(1)} ${my.toFixed(1)}, ${x1.toFixed(1)} ${(y1 - rr).toFixed(1)}`,
+      `Q ${x1.toFixed(1)} ${y1.toFixed(1)}, ${(x1 - rr).toFixed(1)} ${y1.toFixed(1)}`,
+      `Q ${mx.toFixed(1)} ${(y1 + j(7, 1.8)).toFixed(1)}, ${(x0 + rr).toFixed(1)} ${y1.toFixed(1)}`,
+      `Q ${x0.toFixed(1)} ${y1.toFixed(1)}, ${x0.toFixed(1)} ${(y1 - rr).toFixed(1)}`,
+      `Q ${(x0 + j(8, 1.8)).toFixed(1)} ${my.toFixed(1)}, ${x0.toFixed(1)} ${(y0 + rr).toFixed(1)}`,
+      `Q ${x0.toFixed(1)} ${y0.toFixed(1)}, ${(x0 + rr).toFixed(1)} ${y0.toFixed(1)} Z`,
+    ].join(' ');
+  }
+
+  function sketchLinePath(x1, y1, x2, y2, seed, amp = 2.4) {
+    const mx = (x1 + x2) / 2 + detNoise(seed * 13.7 + 1) * amp;
+    const my = (y1 + y2) / 2 + detNoise(seed * 13.7 + 2) * amp;
+    return `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  }
+
+  function sketchCirclePath(cx, cy, rx, ry, seed) {
+    // Hand-drawn pen ellipse with slight organic wobble and 15 deg overshoot
+    const pts = [];
+    const steps = 28;
+    const totalAng = Math.PI * 2.12;
+    const startAng = -Math.PI * 0.65;
+    for (let i = 0; i <= steps; i++) {
+      const a = startAng + (i / steps) * totalAng;
+      const w = 1 + 0.045 * detNoise(seed * 11 + i * 3.1);
+      const px = cx + Math.cos(a) * rx * w;
+      const py = cy + Math.sin(a) * ry * w;
+      pts.push((i === 0 ? 'M ' : 'L ') + px.toFixed(1) + ' ' + py.toFixed(1));
+    }
+    return pts.join(' ');
+  }
+
+  function cubicDeriv(p0, p1, p2, p3, t) {
+    const mt = 1 - t;
+    const dx = 3 * mt * mt * (p1[0] - p0[0]) + 6 * mt * t * (p2[0] - p1[0]) + 3 * t * t * (p3[0] - p2[0]);
+    const dy = 3 * mt * mt * (p1[1] - p0[1]) + 6 * mt * t * (p2[1] - p1[1]) + 3 * t * t * (p3[1] - p2[1]);
+    return [dx, dy];
+  }
+
+  function decimalsOf(val) {
+    const n = Number(val);
+    if (!Number.isFinite(n) || Math.floor(n) === n) return 0;
+    const s = String(val);
+    const dot = s.indexOf('.');
+    return dot >= 0 ? Math.min(2, s.length - dot - 1) : 0;
+  }
+
+  function formatMetric(val, dec) {
+    if (dec <= 0) return Math.round(val).toLocaleString('en-US');
+    return val.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+
+  /* ──────────────────────────────────────────────────────────────────────────
+   * 4) K.lanes
+   * Params: { title, unit, better:'higher'|'lower', entries:[{name, value, color, note?, at?}], footnote? }
+   * ────────────────────────────────────────────────────────────────────────── */
+  K.lanes = (p, S) => {
+    const d = makeRoot();
+    const better = p.better === 'lower' ? 'lower' : 'higher';
+    const unit = p.unit ? String(p.unit).trim() : '';
+    const hasMetaPill = Boolean(unit || p.better);
+
+    const titleEl = teachText(
+      d,
+      p.title || '',
+      `position:absolute;left:0;top:0;width:${hasMetaPill ? 1280 : STAGE_W}px;height:64px;display:flex;align-items:center;` +
+      'font:800 44px/1.15 Inter,sans-serif;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis'
+    );
+
+    const metaPill = hasMetaPill
+      ? teachText(
+          d,
+          (unit ? unit + '  ·  ' : '') + (better === 'lower' ? 'lower is better' : 'higher is better'),
+          'position:absolute;right:12px;top:10px;max-width:400px;height:44px;padding:0 18px;' +
+          'display:flex;align-items:center;justify-content:center;border:2px solid var(--line);' +
+          'border-radius:14px 18px 12px 16px;background:var(--card2);color:var(--mut);' +
+          'font:700 22px/1 "DejaVu Sans Mono",monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'
+        )
+      : null;
+
+    const entries = (Array.isArray(p.entries) ? p.entries : []).slice(0, 6).map((e, i) => ({
+      name: String((e && e.name) ?? ''),
+      value: Number.isFinite(Number(e && e.value)) ? Number(e.value) : 0,
+      dec: decimalsOf(e && e.value),
+      color: resolveColor(e && e.color, PALETTE[i % PALETTE.length]),
+      note: e && e.note ? String(e.note) : '',
+      at: e && e.at,
+      _t: e && e._t,
+    }));
+
+    const n = entries.length;
+    const hasFootnote = Boolean(p.footnote);
+    const AREA_TOP = 80;
+    const AREA_BOT = hasFootnote ? 702 : 746;
+    const AREA_H = AREA_BOT - AREA_TOP;
+
+    const svg = svgEl('svg', {
+      viewBox: `0 0 ${STAGE_W} ${STAGE_H}`,
+      width: STAGE_W,
+      height: STAGE_H,
+    });
+    svg.style.cssText = 'position:absolute;left:0;top:0;overflow:hidden;pointer-events:none';
+    d.append(svg);
+
+    // Compute winner index deterministically
+    let winnerIdx = -1;
+    if (n > 0) {
+      winnerIdx = 0;
+      for (let i = 1; i < n; i++) {
+        if (better === 'lower') {
+          if (entries[i].value < entries[winnerIdx].value) winnerIdx = i;
+        } else {
+          if (entries[i].value > entries[winnerIdx].value) winnerIdx = i;
+        }
+      }
+    }
+
+    const maxVal = Math.max(1e-9, ...entries.map(e => Math.max(0, e.value)));
+    const GAP = n >= 6 ? 12 : (n >= 5 ? 16 : 22);
+    const LANE_H = n > 0 ? Math.min(112, Math.floor((AREA_H - GAP * (n - 1)) / n)) : 90;
+    const totalH = n > 0 ? n * LANE_H + (n - 1) * GAP : 0;
+    const startY = AREA_TOP + Math.floor((AREA_H - totalH) / 2);
+
+    const BADGE_X = 12;
+    const BADGE_W = 336;
+    const TRACK_X = 368;
+    const TRACK_W = 1004;
+    const VAL_X = 1396;
+    const VAL_W = 290;
+
+    // Subtle start-line & finish-line guides in SVG
+    const guidesLayer = svgEl('g');
+    const lanesLayer = svgEl('g');
+    const winnerLayer = svgEl('g');
+    svg.append(guidesLayer, lanesLayer, winnerLayer);
+
+    if (n > 0) {
+      guidesLayer.append(svgEl('path', {
+        d: sketchLinePath(TRACK_X, startY - 6, TRACK_X, startY + totalH + 6, 1.1, 1.5),
+        fill: 'none', stroke: 'var(--line)', 'stroke-width': 2.5, 'stroke-linecap': 'round', opacity: 0.45,
+      }));
+      guidesLayer.append(svgEl('path', {
+        d: sketchLinePath(TRACK_X + TRACK_W, startY - 6, TRACK_X + TRACK_W, startY + totalH + 6, 2.3, 1.5),
+        fill: 'none', stroke: 'var(--line)', 'stroke-width': 2.5, 'stroke-dasharray': '8 8', 'stroke-linecap': 'round', opacity: 0.35,
+      }));
+    }
+
+    const rowTimes = entries.map((e, i) => resolveItemTime(S, e, i, n));
+    const maxStartT = rowTimes.length ? Math.max(...rowTimes) : 0;
+    const RACE_DUR = 0.85;
+    const tWin = maxStartT + RACE_DUR + 0.12;
+
+    const lanes = entries.map((e, i) => {
+      const y = startY + i * (LANE_H + GAP);
+      const cy = y + LANE_H / 2;
+      const barH = Math.min(54, Math.max(36, Math.round(LANE_H * 0.56)));
+      const barY = cy - barH / 2;
+
+      const g = svgEl('g', { opacity: 0 });
+      lanesLayer.append(g);
+
+      // Track background (sketchy rounded rect)
+      const trackBg = svgEl('path', {
+        d: sketchRectPath(TRACK_X, barY - 4, TRACK_W, barH + 8, 14, i * 3 + 1),
+        fill: 'var(--card2)', stroke: 'var(--line)', 'stroke-width': 1.8, 'stroke-opacity': 0.25,
+      });
+      const laneGuide = svgEl('path', {
+        d: sketchLinePath(TRACK_X + 12, cy, TRACK_X + TRACK_W - 12, cy, i * 5 + 2, 1.2),
+        fill: 'none', stroke: 'var(--line)', 'stroke-width': 1.4, 'stroke-dasharray': '6 10', opacity: 0.22,
+      });
+
+      // Coloured badge (SVG sketchy pill + HTML text for guaranteed clipping)
+      const badgeH = Math.min(62, LANE_H - 12);
+      const badgeY = cy - badgeH / 2;
+      const badgeFill = svgEl('path', {
+        d: sketchRectPath(BADGE_X, badgeY, BADGE_W, badgeH, 14, i * 7 + 3),
+        fill: e.color, 'fill-opacity': 0.13,
+        stroke: e.color, 'stroke-width': 2.8, 'stroke-linejoin': 'round',
+      });
+      const badgeDot = svgEl('circle', {
+        cx: BADGE_X + 24, cy: cy, r: 9,
+        fill: e.color,
+      });
+
+      const nameEl = teachText(
+        d,
+        e.name,
+        `position:absolute;left:${BADGE_X + 42}px;top:${badgeY}px;width:${BADGE_W - 56}px;height:${badgeH}px;` +
+        'display:flex;align-items:center;font:750 26px/1.15 Inter,sans-serif;color:var(--tx);' +
+        'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0'
+      );
+
+      // Proportional progress bar (tinted fill + crisp hand-drawn outline)
+      const barFill = svgEl('rect', {
+        x: TRACK_X + 4, y: barY, width: 0, height: barH, rx: 11,
+        fill: e.color, 'fill-opacity': 0.24,
+      });
+      const barStroke = svgEl('rect', {
+        x: TRACK_X + 4, y: barY, width: 0, height: barH, rx: 11,
+        fill: 'none', stroke: e.color, 'stroke-width': 3.2, 'stroke-linejoin': 'round',
+      });
+
+      // Drawn runner / dot character at leading edge of bar
+      const runner = svgEl('g', { transform: `translate(${TRACK_X + 24} ${cy})` });
+      const runnerHalo = svgEl('circle', { cx: 0, cy: 0, r: 19, fill: 'var(--card)', stroke: e.color, 'stroke-width': 3.2 });
+      const runnerHead = svgEl('circle', { cx: 2, cy: -6, r: 5.2, fill: e.color });
+      const runnerBody = svgEl('path', {
+        d: 'M 0 -1 L -2 7',
+        fill: 'none', stroke: e.color, 'stroke-width': 3, 'stroke-linecap': 'round',
+      });
+      const runnerArms = svgEl('path', {
+        d: 'M -7 2 L 0 1 L 7 4',
+        fill: 'none', stroke: e.color, 'stroke-width': 2.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+      });
+      const runnerLegs = svgEl('path', {
+        d: 'M -2 7 L -8 13 M -2 7 L 6 12',
+        fill: 'none', stroke: e.color, 'stroke-width': 2.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+      });
+      runner.append(runnerHalo, runnerHead, runnerBody, runnerArms, runnerLegs);
+
+      g.append(trackBg, laneGuide, badgeFill, badgeDot, barFill, barStroke, runner);
+
+      // Right-hand value readout + optional note (never overlaps bar or runner)
+      const valBox = el('div');
+      valBox.style.cssText =
+        `position:absolute;left:${VAL_X}px;top:${y}px;width:${VAL_W}px;height:${LANE_H}px;` +
+        'display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;opacity:0';
+      const valText = teachText(
+        valBox,
+        formatMetric(0, e.dec) + (unit ? ' ' + unit : ''),
+        'width:100%;font:800 32px/1.1 "DejaVu Sans Mono",monospace;font-variant-numeric:tabular-nums;' +
+        'color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis'
+      );
+      const noteText = e.note
+        ? teachText(
+            valBox,
+            e.note,
+            'width:100%;font:500 20px/1.15 Inter,sans-serif;color:var(--mut);' +
+            'white-space:nowrap;overflow:hidden;text-overflow:ellipsis'
+          )
+        : null;
+      d.append(valBox);
+
+      const maxBarW = TRACK_W - 54;
+      const targetBarW = Math.max(24, cl(e.value / maxVal, 0, 1) * maxBarW);
+
+      return {
+        e, i, t: rowTimes[i], y, cy, barY, barH, targetBarW,
+        g, nameEl, barFill, barStroke, runner, runnerArms, runnerLegs, valBox, valText, noteText,
+      };
+    });
+
+    // Winner hand-drawn crown (above runner) + hand-drawn circle (around value)
+    let crownGroup = null;
+    let crownPath = null;
+    let winCircle = null;
+    let winStar = null;
+
+    if (winnerIdx >= 0) {
+      const wl = lanes[winnerIdx];
+      crownGroup = svgEl('g', { opacity: 0 });
+      crownPath = svgEl('path', {
+        d: 'M -15 8 L -18 -8 L -6 0 L 0 -12 L 6 0 L 18 -8 L 15 8 Z',
+        fill: 'var(--amb)', 'fill-opacity': 0.25,
+        stroke: 'var(--amb)', 'stroke-width': 3.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+        pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1,
+      });
+      crownGroup.append(crownPath);
+      winnerLayer.append(crownGroup);
+
+      const circCx = VAL_X + VAL_W * 0.48;
+      const circCy = wl.cy;
+      const circRx = Math.min(144, VAL_W * 0.51);
+      const circRy = Math.min(40, LANE_H * 0.47);
+      winCircle = svgEl('path', {
+        d: sketchCirclePath(circCx, circCy, circRx, circRy, 42),
+        fill: 'none', stroke: 'var(--amb)', 'stroke-width': 3.8, 'stroke-linecap': 'round',
+        pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1, opacity: 0,
+      });
+      // Tiny hand-drawn star accent near top-right of winner circle
+      const sx = Math.min(STAGE_W - 18, circCx + circRx - 6);
+      const sy = Math.max(AREA_TOP + 10, circCy - circRy + 4);
+      winStar = svgEl('path', {
+        d: `M ${sx} ${sy - 10} L ${sx} ${sy + 10} M ${sx - 10} ${sy} L ${sx + 10} ${sy} M ${sx - 6} ${sy - 6} L ${sx + 6} ${sy + 6} M ${sx + 6} ${sy - 6} L ${sx - 6} ${sy + 6}`,
+        fill: 'none', stroke: 'var(--amb)', 'stroke-width': 2.6, 'stroke-linecap': 'round', opacity: 0,
+      });
+      winnerLayer.append(winCircle, winStar);
+    }
+
+    const footEl = hasFootnote
+      ? teachText(
+          d,
+          p.footnote,
+          'position:absolute;left:12px;top:714px;width:1676px;height:40px;display:flex;align-items:center;' +
+          'font:500 26px/1.2 Inter,sans-serif;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis'
+        )
+      : null;
+
+    return [d, u => {
+      rev(titleEl, u, 0.04, 0.38, 14);
+      if (metaPill) rev(metaPill, u, 0.12, 0.38, 10);
+      if (footEl) rev(footEl, u, 0.35, 0.45, 8);
+
+      const guidesAlpha = ease(cl(u / 0.4));
+      guidesLayer.setAttribute('opacity', guidesAlpha.toFixed(3));
+
+      lanes.forEach(l => {
+        const appear = ease(cl((u - l.t) / 0.35));
+        const slideX = (1 - appear) * -28;
+        l.g.setAttribute('opacity', appear.toFixed(3));
+        l.g.setAttribute('transform', `translate(${slideX.toFixed(1)} 0)`);
+
+        l.nameEl.style.opacity = String(appear);
+        l.nameEl.style.transform = `translateX(${slideX.toFixed(1)}px)`;
+
+        l.valBox.style.opacity = String(appear);
+        l.valBox.style.transform = `translateX(${(-slideX * 0.5).toFixed(1)}px)`;
+
+        const raceRaw = cl((u - (l.t + 0.08)) / RACE_DUR);
+        const raceP = easeIO(raceRaw);
+        const curW = l.targetBarW * raceP;
+        l.barFill.setAttribute('width', Math.max(0, curW).toFixed(1));
+        l.barStroke.setAttribute('width', Math.max(0, curW).toFixed(1));
+
+        // Runner position & lively running stride while moving, gentle breath once arrived
+        const rx = TRACK_X + 24 + Math.max(0, curW - 4);
+        const isRunning = raceRaw > 0.01 && raceRaw < 0.99;
+        const stride = isRunning ? Math.sin(u * 26 + l.i * 1.7) : Math.sin(u * 3.2 + l.i) * 0.25;
+        const bobY = isRunning ? Math.abs(Math.sin(u * 26 + l.i * 1.7)) * -4.5 : Math.sin(u * 3.0 + l.i) * 1.8;
+        l.runner.setAttribute('transform', `translate(${rx.toFixed(1)} ${(l.cy + bobY).toFixed(1)})`);
+
+        const armSw = stride * 5.5;
+        const legSw = stride * 6.5;
+        l.runnerArms.setAttribute('d', `M ${(-7 + armSw).toFixed(1)} ${(2 - armSw * 0.3).toFixed(1)} L 0 1 L ${(7 + armSw).toFixed(1)} ${(4 + armSw * 0.3).toFixed(1)}`);
+        l.runnerLegs.setAttribute('d', `M -2 7 L ${(-7 - legSw).toFixed(1)} 13 M -2 7 L ${(6 + legSw).toFixed(1)} 12`);
+
+        // Count-up metric text
+        const curVal = l.e.value * raceP;
+        l.valText.textContent = formatMetric(curVal, l.e.dec) + (unit ? ' ' + unit : '');
+        const isWinnerDone = l.i === winnerIdx && u >= tWin;
+        l.valText.style.color = isWinnerDone ? l.e.color : 'var(--tx)';
+      });
+
+      // Winner crown + hand-drawn circle after all lanes have appeared & finished
+      if (winnerIdx >= 0 && crownGroup && winCircle) {
+        const wl = lanes[winnerIdx];
+        const winP = ease(cl((u - tWin) / 0.52));
+        const circP = easeIO(cl((u - (tWin + 0.08)) / 0.58));
+
+        const crownX = TRACK_X + 24 + Math.max(0, wl.targetBarW - 4);
+        const crownFloat = Math.sin(u * 4.0) * 2.4;
+        const crownY = Math.max(AREA_TOP + 14, wl.cy - 28) + crownFloat;
+        const crownScale = 0.6 + 0.4 * easeOutBack(cl((u - tWin) / 0.45));
+
+        crownGroup.setAttribute('opacity', winP.toFixed(3));
+        crownGroup.setAttribute('transform', `translate(${crownX.toFixed(1)} ${crownY.toFixed(1)}) scale(${crownScale.toFixed(3)})`);
+        crownPath.setAttribute('stroke-dashoffset', (1 - winP).toFixed(4));
+
+        winCircle.setAttribute('opacity', circP > 0.01 ? '0.92' : '0');
+        winCircle.setAttribute('stroke-dashoffset', (1 - circP).toFixed(4));
+
+        const starP = ease(cl((u - (tWin + 0.45)) / 0.3));
+        const starPulse = 0.7 + 0.3 * Math.sin(u * 5.2);
+        winStar.setAttribute('opacity', (starP * starPulse).toFixed(3));
+      }
+    }];
+  };
+
+  /* ──────────────────────────────────────────────────────────────────────────
+   * 5) K.matrix
+   * Params: { title, cols:[stack names], rows:[{label, cells:['build'|'test'|'run'|'silent'|'na', ...], at?}] }
+   * ────────────────────────────────────────────────────────────────────────── */
+  K.matrix = (p, S) => {
+    const d = makeRoot();
+    const titleEl = makeTitle(d, p.title || '');
+
+    const cols = (Array.isArray(p.cols) ? p.cols : []).slice(0, 6).map(c => String(c ?? ''));
+    const rows = (Array.isArray(p.rows) ? p.rows : []).slice(0, 6).map(r => ({
+      label: String((r && r.label) ?? ''),
+      cells: Array.isArray(r && r.cells) ? r.cells : [],
+      at: r && r.at,
+      _t: r && r._t,
+    }));
+
+    const numCols = Math.max(1, cols.length);
+    const numRows = Math.max(1, rows.length);
+
+    const CELL_SPEC = {
+      build:  { word: 'CAUGHT AT BUILD', color: 'var(--grn)', icon: 'shield' },
+      test:   { word: 'BY TESTS',        color: 'var(--blu)', icon: 'check'  },
+      run:    { word: 'CRASHED AT RUN',  color: 'var(--amb)', icon: 'bolt'   },
+      silent: { word: 'WRONG ANSWER',    color: 'var(--red)', icon: 'cross'  },
+      na:     { word: 'N/A',             color: 'var(--mut)', icon: 'dash'   },
+    };
+
+    const GRID_X = 14;
+    const GRID_Y = 78;
+    const GRID_W = 1672;
+    const GRID_H = 668;
+    const LABEL_W = 286;
+    const HEAD_H = 62;
+    const COL_GAP = 10;
+    const ROW_GAP = 10;
+
+    const DATA_X = GRID_X + LABEL_W + 12;
+    const DATA_W = GRID_W - LABEL_W - 12;
+    const DATA_Y = GRID_Y + HEAD_H + 10;
+    const DATA_H = GRID_H - HEAD_H - 10;
+
+    const COL_W = Math.floor((DATA_W - COL_GAP * (numCols - 1)) / numCols);
+    const ROW_H = Math.min(118, Math.floor((DATA_H - ROW_GAP * (numRows - 1)) / numRows));
+    const totalRowsH = numRows * ROW_H + (numRows - 1) * ROW_GAP;
+    const rowsStartY = DATA_Y + Math.floor((DATA_H - totalRowsH) / 2);
+
+    const svg = svgEl('svg', {
+      viewBox: `0 0 ${STAGE_W} ${STAGE_H}`,
+      width: STAGE_W,
+      height: STAGE_H,
+    });
+    svg.style.cssText = 'position:absolute;left:0;top:0;overflow:hidden;pointer-events:none';
+    d.append(svg);
+
+    const frameLayer = svgEl('g');
+    const stampsLayer = svgEl('g');
+    svg.append(frameLayer, stampsLayer);
+
+    // Hand-drawn header underline & vertical label separator
+    const headRule = svgEl('path', {
+      d: sketchLinePath(GRID_X, rowsStartY - 8, GRID_X + GRID_W, rowsStartY - 8, 7.1, 1.8),
+      fill: 'none', stroke: 'var(--line)', 'stroke-width': 3, 'stroke-linecap': 'round',
+      pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1, opacity: 0.55,
+    });
+    const labelRule = svgEl('path', {
+      d: sketchLinePath(DATA_X - 6, GRID_Y + 6, DATA_X - 6, rowsStartY + totalRowsH, 8.3, 1.6),
+      fill: 'none', stroke: 'var(--line)', 'stroke-width': 2.5, 'stroke-linecap': 'round',
+      pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1, opacity: 0.4,
+    });
+    frameLayer.append(headRule, labelRule);
+
+    // Column headers
+    const headFont = numCols >= 6 ? 21 : (numCols >= 5 ? 23 : 26);
+    const colHeadEls = cols.map((colName, c) => {
+      const cx = DATA_X + c * (COL_W + COL_GAP);
+      const pill = svgEl('path', {
+        d: sketchRectPath(cx + 2, GRID_Y + 4, COL_W - 4, HEAD_H - 8, 12, 20 + c),
+        fill: 'var(--card2)', stroke: 'var(--line)', 'stroke-width': 2, 'stroke-opacity': 0.35,
+      });
+      frameLayer.append(pill);
+
+      const txt = teachText(
+        d,
+        colName,
+        `position:absolute;left:${cx + 8}px;top:${GRID_Y + 4}px;width:${COL_W - 16}px;height:${HEAD_H - 8}px;` +
+        `display:flex;align-items:center;justify-content:center;text-align:center;` +
+        `font:800 ${headFont}px/1.12 Inter,sans-serif;color:var(--tx);` +
+        'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0'
+      );
+      return { txt, pill, c };
+    });
+
+    function buildCellIcon(iconType, color, sz) {
+      const g = svgEl('g');
+      const s = sz / 28;
+      g.setAttribute('transform', `scale(${s.toFixed(3)})`);
+      const common = { fill: 'none', stroke: color, 'stroke-width': 2.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+      if (iconType === 'shield') {
+        g.append(
+          svgEl('path', { ...common, d: 'M 0 -13 L 11 -9 L 10 2 C 9 8 4 12 0 14 C -4 12 -9 8 -10 2 L -11 -9 Z', fill: color, 'fill-opacity': 0.14 }),
+          svgEl('path', { ...common, d: 'M -4.5 0.5 L -1 4 L 5.5 -4' })
+        );
+      } else if (iconType === 'check') {
+        g.append(
+          svgEl('rect', { ...common, x: -11, y: -11, width: 22, height: 22, rx: 5, fill: color, 'fill-opacity': 0.12 }),
+          svgEl('path', { ...common, d: 'M -5.5 0.5 L -1.2 4.8 L 6.5 -4.5' })
+        );
+      } else if (iconType === 'bolt') {
+        g.append(
+          svgEl('path', { ...common, d: 'M 0 -13 L 13 11 L -13 11 Z', fill: color, 'fill-opacity': 0.14 }),
+          svgEl('path', { ...common, d: 'M 0 -4 L 0 3.5 M 0 7.5 L 0 8' })
+        );
+      } else if (iconType === 'cross') {
+        g.append(
+          svgEl('circle', { ...common, cx: 0, cy: 0, r: 12, fill: color, 'fill-opacity': 0.14 }),
+          svgEl('path', { ...common, d: 'M -5.5 -5.5 L 5.5 5.5 M 5.5 -5.5 L -5.5 5.5' })
+        );
+      } else {
+        g.append(
+          svgEl('circle', { ...common, cx: 0, cy: 0, r: 11, 'stroke-dasharray': '4 4' }),
+          svgEl('path', { ...common, d: 'M -5.5 0 L 5.5 0' })
+        );
+      }
+      return g;
+    }
+
+    const iconSize = Math.min(34, Math.max(24, Math.floor(ROW_H * 0.31)));
+    const wordFont = numCols >= 6 ? 15.5 : (numCols >= 5 ? 17 : 19);
+    const labelFont = numRows >= 6 ? 22 : 25;
+
+    const rowData = rows.map((row, r) => {
+      const ry = rowsStartY + r * (ROW_H + ROW_GAP);
+      const rowT = resolveItemTime(S, row, r, rows.length);
+
+      // Subtle alternating row stripe
+      if (r % 2 === 1) {
+        frameLayer.append(svgEl('rect', {
+          x: GRID_X, y: ry - 2, width: GRID_W, height: ROW_H + 4, rx: 10,
+          fill: 'var(--card2)', opacity: 0.45,
+        }));
+      }
+
+      const labelEl = teachText(
+        d,
+        row.label,
+        `position:absolute;left:${GRID_X + 6}px;top:${ry}px;width:${LABEL_W - 14}px;height:${ROW_H}px;` +
+        `display:flex;align-items:center;font:750 ${labelFont}px/1.18 Inter,sans-serif;color:var(--tx);` +
+        'overflow:hidden;overflow-wrap:break-word;opacity:0'
+      );
+
+      const cellEntries = cols.map((_, c) => {
+        const rawKey = String((row.cells && row.cells[c]) ?? 'na').trim().toLowerCase();
+        const spec = CELL_SPEC[rawKey] || CELL_SPEC.na;
+        const cx = DATA_X + c * (COL_W + COL_GAP);
+        const centerX = cx + COL_W / 2;
+        const centerY = ry + ROW_H / 2;
+        const tilt = detNoise((r + 1) * 31 + (c + 1) * 17) * 1.4;
+
+        const g = svgEl('g', {
+          opacity: 0,
+          transform: `translate(${centerX.toFixed(1)} ${centerY.toFixed(1)}) scale(1.35) rotate(${tilt.toFixed(2)})`,
+        });
+
+        const boxW = COL_W - 6;
+        const boxH = ROW_H - 6;
+        const card = svgEl('path', {
+          d: sketchRectPath(-boxW / 2, -boxH / 2, boxW, boxH, 12, r * 13 + c * 5 + 3),
+          fill: spec.color, 'fill-opacity': rawKey === 'na' ? 0.06 : 0.13,
+          stroke: spec.color, 'stroke-width': rawKey === 'na' ? 1.8 : 2.6,
+          'stroke-dasharray': rawKey === 'na' ? '6 5' : '',
+          'stroke-linejoin': 'round',
+        });
+
+        const ripple = svgEl('rect', {
+          x: -boxW / 2, y: -boxH / 2, width: boxW, height: boxH, rx: 12,
+          fill: 'none', stroke: spec.color, 'stroke-width': 3, opacity: 0,
+        });
+
+        const iconWrap = svgEl('g', { transform: `translate(0 ${(-ROW_H * 0.16).toFixed(1)})` });
+        iconWrap.append(buildCellIcon(spec.icon, spec.color, iconSize));
+
+        const wordSvg = svgEl('text', {
+          x: 0, y: (ROW_H * 0.25).toFixed(1),
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+          fill: spec.color,
+          'font-family': 'Inter, sans-serif',
+          'font-size': wordFont,
+          'font-weight': 800,
+          'letter-spacing': '0.015em',
+        }, spec.word);
+
+        g.append(ripple, card, iconWrap, wordSvg);
+        stampsLayer.append(g);
+
+        const cellT = rowT + 0.08 + c * 0.11;
+        return { g, ripple, centerX, centerY, tilt, cellT, rawKey };
+      });
+
+      return { rowT, labelEl, cellEntries };
+    });
+
+    return [d, u => {
+      rev(titleEl, u, 0.04, 0.38, 14);
+
+      const ruleP = easeIO(cl(u / 0.45));
+      headRule.setAttribute('stroke-dashoffset', (1 - ruleP).toFixed(4));
+      labelRule.setAttribute('stroke-dashoffset', (1 - easeIO(cl((u - 0.08) / 0.45))).toFixed(4));
+
+      colHeadEls.forEach(({ txt, pill, c }) => {
+        const hp = ease(cl((u - (0.06 + c * 0.05)) / 0.32));
+        txt.style.opacity = String(hp);
+        txt.style.transform = `translateY(${((1 - hp) * -10).toFixed(1)}px)`;
+        pill.setAttribute('opacity', hp.toFixed(3));
+      });
+
+      rowData.forEach(({ rowT, labelEl, cellEntries }) => {
+        const lp = ease(cl((u - rowT) / 0.32));
+        labelEl.style.opacity = String(lp);
+        labelEl.style.transform = `translateX(${((1 - lp) * -18).toFixed(1)}px)`;
+
+        cellEntries.forEach(({ g, ripple, centerX, centerY, tilt, cellT, rawKey }) => {
+          const raw = cl((u - cellT) / 0.30);
+          if (raw <= 0.001) {
+            g.setAttribute('opacity', '0');
+            g.setAttribute(
+              'transform',
+              `translate(${centerX.toFixed(1)} ${centerY.toFixed(1)}) scale(1.35) rotate(${tilt.toFixed(2)})`
+            );
+            ripple.setAttribute('opacity', '0');
+            ripple.setAttribute('transform', 'scale(1)');
+            return;
+          }
+          const op = cl(raw / 0.45);
+          // Rubber-stamp slam from 1.32 -> 1.0 with slight bounce
+          const slam = 1 + (1 - easeOutBack(raw)) * 0.32;
+          g.setAttribute('opacity', op.toFixed(3));
+          g.setAttribute(
+            'transform',
+            `translate(${centerX.toFixed(1)} ${centerY.toFixed(1)}) scale(${slam.toFixed(4)}) rotate(${tilt.toFixed(2)})`
+          );
+
+          // Expanding impact ring right as the stamp lands
+          const ripRaw = cl((u - (cellT + 0.16)) / 0.36);
+          if (rawKey !== 'na' && ripRaw > 0 && ripRaw < 1) {
+            const rScale = 1 + ripRaw * 0.08;
+            ripple.setAttribute('transform', `scale(${rScale.toFixed(3)})`);
+            ripple.setAttribute('opacity', ((1 - ripRaw) * 0.55).toFixed(3));
+          } else {
+            ripple.setAttribute('transform', 'scale(1)');
+            ripple.setAttribute('opacity', '0');
+          }
+        });
+      });
+    }];
+  };
+
+  /* ──────────────────────────────────────────────────────────────────────────
+   * 6) K.journey
+   * Params: { title, steps:[{label, sub?, color?, at?}] }
+   * ────────────────────────────────────────────────────────────────────────── */
+  K.journey = (p, S) => {
+    const d = makeRoot();
+    const titleEl = makeTitle(d, p.title || '');
+
+    const steps = (Array.isArray(p.steps) ? p.steps : []).slice(0, 6).map((st, i) => ({
+      label: String((st && st.label) ?? ''),
+      sub: st && st.sub ? String(st.sub) : '',
+      color: resolveColor(st && st.color, PALETTE[i % PALETTE.length]),
+      at: st && st.at,
+      _t: st && st._t,
+    }));
+
+    const n = steps.length;
+    const svg = svgEl('svg', {
+      viewBox: `0 0 ${STAGE_W} ${STAGE_H}`,
+      width: STAGE_W,
+      height: STAGE_H,
+    });
+    svg.style.cssText = 'position:absolute;left:0;top:0;overflow:hidden;pointer-events:none';
+    d.append(svg);
+
+    if (n === 0) {
+      return [d, u => { rev(titleEl, u, 0.04, 0.38, 14); }];
+    }
+
+    // Compute stop coordinates along a lively alternating wave strictly inside y = 335..485
+    const X_LEFT = n <= 2 ? 420 : (n === 3 ? 270 : 165);
+    const X_RIGHT = STAGE_W - X_LEFT;
+    const Y_TOP = 340;
+    const Y_BOT = 480;
+
+    const coords = steps.map((_, i) => {
+      const x = n === 1 ? STAGE_W / 2 : X_LEFT + (i / (n - 1)) * (X_RIGHT - X_LEFT);
+      const isUp = i % 2 === 0;
+      const y = n === 1 ? 410 : (isUp ? Y_TOP : Y_BOT);
+      return { x, y, isUp };
+    });
+
+    // Resolve monotonic stop times
+    const rawTimes = steps.map((st, i) => resolveItemTime(S, st, i, n));
+    const stopTimes = [];
+    for (let i = 0; i < n; i++) {
+      if (i === 0) stopTimes.push(Math.max(0.15, rawTimes[0]));
+      else stopTimes.push(Math.max(stopTimes[i - 1] + 0.35, rawTimes[i]));
+    }
+
+    const guideLayer = svgEl('g');
+    const pathLayer = svgEl('g');
+    const stemLayer = svgEl('g');
+    const stopsLayer = svgEl('g');
+    const markerLayer = svgEl('g');
+    svg.append(guideLayer, pathLayer, stemLayer, stopsLayer, markerLayer);
+
+    // Build per-segment hand-drawn cubic Bezier paths between consecutive stops
+    const segments = [];
+    for (let i = 0; i < n - 1; i++) {
+      const a = coords[i];
+      const b = coords[i + 1];
+      const midX = (a.x + b.x) / 2;
+      const wob1 = detNoise(i * 17 + 1) * 14;
+      const wob2 = detNoise(i * 17 + 2) * 14;
+      const p0 = [a.x, a.y];
+      const p1 = [midX, a.y + wob1];
+      const p2 = [midX, b.y + wob2];
+      const p3 = [b.x, b.y];
+
+      const pathD = `M ${p0[0].toFixed(1)} ${p0[1].toFixed(1)} ` +
+        `C ${p1[0].toFixed(1)} ${p1[1].toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}, ${p3[0].toFixed(1)} ${p3[1].toFixed(1)}`;
+
+      // Faint dashed trail preview
+      const guide = svgEl('path', {
+        d: pathD, fill: 'none', stroke: 'var(--line)', 'stroke-width': 3.5,
+        'stroke-dasharray': '10 12', 'stroke-linecap': 'round', opacity: 0.28,
+      });
+      guideLayer.append(guide);
+
+      // Hand-drawn ink path that draws itself
+      const ink = svgEl('path', {
+        d: pathD, fill: 'none', stroke: steps[i + 1].color, 'stroke-width': 6.5,
+        'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+        pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1,
+      });
+      // Subtle second sketch pass for hand-drawn warmth
+      const ink2 = svgEl('path', {
+        d: `M ${p0[0].toFixed(1)} ${(p0[1] + 2.2).toFixed(1)} ` +
+          `C ${p1[0].toFixed(1)} ${(p1[1] - 2.2).toFixed(1)}, ${p2[0].toFixed(1)} ${(p2[1] + 2.2).toFixed(1)}, ${p3[0].toFixed(1)} ${(p3[1] - 1.5).toFixed(1)}`,
+        fill: 'none', stroke: steps[i + 1].color, 'stroke-width': 2.2,
+        'stroke-linecap': 'round', opacity: 0.38,
+        pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1,
+      });
+      pathLayer.append(ink, ink2);
+
+      segments.push({ p0, p1, p2, p3, ink, ink2, t0: stopTimes[i], t1: stopTimes[i + 1] });
+    }
+
+    // Build stop pins, stems, and non-overlapping label cards
+    const CARD_W = 300;
+    const CARD_H = 160;
+    const PIN_R = 26;
+
+    const stopNodes = steps.map((st, i) => {
+      const { x, y, isUp } = coords[i];
+      const cardLeft = cl(Math.round(x - CARD_W / 2), 14, STAGE_W - CARD_W - 14);
+      const cardTop = isUp ? 94 : 566;
+      const stemY1 = isUp ? (y - PIN_R - 2) : (y + PIN_R + 2);
+      const stemY2 = isUp ? (cardTop + CARD_H + 2) : (cardTop - 2);
+      const cardAnchorX = cl(x, cardLeft + 34, cardLeft + CARD_W - 34);
+
+      const stem = svgEl('path', {
+        d: sketchLinePath(x, stemY1, cardAnchorX, stemY2, i * 9 + 4, 3.5),
+        fill: 'none', stroke: st.color, 'stroke-width': 2.8,
+        'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1,
+      });
+      stemLayer.append(stem);
+
+      // Hand-drawn card frame in SVG
+      const cardFrame = svgEl('path', {
+        d: sketchRectPath(cardLeft, cardTop, CARD_W, CARD_H, 16, i * 11 + 5),
+        fill: 'var(--card)', stroke: st.color, 'stroke-width': 3, 'stroke-linejoin': 'round', opacity: 0,
+      });
+      const cardTint = svgEl('rect', {
+        x: cardLeft + 3, y: cardTop + 3, width: CARD_W - 6, height: CARD_H - 6, rx: 14,
+        fill: st.color, 'fill-opacity': 0.08, opacity: 0,
+      });
+      stemLayer.append(cardFrame, cardTint);
+
+      // HTML text inside card (guaranteed clipping, crisp wrapping, white-theme safe)
+      const cardDiv = el('div');
+      cardDiv.style.cssText =
+        `position:absolute;left:${cardLeft + 16}px;top:${cardTop + 12}px;width:${CARD_W - 32}px;height:${CARD_H - 24}px;` +
+        'display:flex;flex-direction:column;justify-content:center;gap:6px;overflow:hidden;opacity:0';
+
+      const topLine = el('div');
+      topLine.style.cssText = 'display:flex;align-items:baseline;gap:8px;min-width:0';
+      teachText(
+        topLine,
+        String(i + 1).padStart(2, '0'),
+        `flex:none;font:700 26px/1 Caveat,Inter,sans-serif;color:${st.color}`
+      );
+      teachText(
+        topLine,
+        st.label,
+        'flex:1;min-width:0;font:800 24px/1.15 Inter,sans-serif;color:var(--tx);' +
+        'white-space:nowrap;overflow:hidden;text-overflow:ellipsis'
+      );
+      cardDiv.append(topLine);
+
+      if (st.sub) {
+        teachText(
+          cardDiv,
+          st.sub,
+          'font:500 20px/1.24 Inter,sans-serif;color:var(--mut);overflow:hidden;' +
+          'display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:break-word'
+        );
+      }
+      d.append(cardDiv);
+
+      // Stop pin circle + number + arrival ripple
+      const pinG = svgEl('g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(0)`, opacity: 0 });
+      const pinRing = svgEl('circle', {
+        cx: 0, cy: 0, r: PIN_R + 10, fill: 'none', stroke: st.color, 'stroke-width': 3, opacity: 0,
+      });
+      const pinBg = svgEl('circle', {
+        cx: 0, cy: 0, r: PIN_R, fill: 'var(--card)', stroke: st.color, 'stroke-width': 4,
+      });
+      const pinNum = svgEl('text', {
+        x: 0, y: 2, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+        fill: 'var(--tx)', 'font-family': 'Caveat, Inter, sans-serif', 'font-size': 30, 'font-weight': 700,
+      }, String(i + 1));
+      pinG.append(pinRing, pinBg, pinNum);
+      stopsLayer.append(pinG);
+
+      return { st, i, x, y, isUp, t: stopTimes[i], stem, cardFrame, cardTint, cardDiv, pinG, pinRing };
+    });
+
+    // Travelling hand-drawn marker (compass arrow + pulsing halo)
+    const markerG = svgEl('g', { opacity: 0 });
+    const markerHalo = svgEl('circle', { cx: 0, cy: 0, r: 22, fill: 'var(--cy)', 'fill-opacity': 0.2 });
+    const markerBody = svgEl('path', {
+      d: 'M -12 -10 L 16 0 L -12 10 L -6 0 Z',
+      fill: 'var(--card)', stroke: 'var(--cy)', 'stroke-width': 3.5, 'stroke-linejoin': 'round',
+    });
+    const markerDot = svgEl('circle', { cx: -2, cy: 0, r: 4, fill: 'var(--cy)' });
+    markerG.append(markerHalo, markerBody, markerDot);
+    markerLayer.append(markerG);
+
+    return [d, u => {
+      rev(titleEl, u, 0.04, 0.38, 14);
+      guideLayer.setAttribute('opacity', ease(cl(u / 0.45)).toFixed(3));
+
+      // Update segments and locate the travelling marker
+      let mx = coords[0].x;
+      let my = coords[0].y;
+      let mang = 0;
+      let mColor = steps[0].color;
+
+      for (let i = 0; i < segments.length; i++) {
+        const seg = segments[i];
+        const span = Math.max(0.25, seg.t1 - seg.t0);
+        const raw = cl((u - seg.t0) / (span * 0.82));
+        const prog = easeIO(raw);
+        seg.ink.setAttribute('stroke-dashoffset', (1 - prog).toFixed(4));
+        seg.ink2.setAttribute('stroke-dashoffset', (1 - prog).toFixed(4));
+
+        if (u >= seg.t0) {
+          const pt = cubicPoint(seg.p0, seg.p1, seg.p2, seg.p3, prog);
+          const [dx, dy] = cubicDeriv(seg.p0, seg.p1, seg.p2, seg.p3, prog);
+          mx = pt[0];
+          my = pt[1];
+          if (Math.hypot(dx, dy) > 0.01) mang = Math.atan2(dy, dx) * 180 / Math.PI;
+          mColor = prog > 0.5 ? steps[i + 1].color : steps[i].color;
+        }
+      }
+
+      // Update stop pins, stems, and cards
+      stopNodes.forEach(sn => {
+        const pinRaw = cl((u - (sn.t - 0.12)) / 0.34);
+        const pinSc = pinRaw > 0 ? easeOutBack(pinRaw) : 0;
+        const pinOp = cl(pinRaw / 0.4);
+        sn.pinG.setAttribute('opacity', pinOp.toFixed(3));
+        sn.pinG.setAttribute('transform', `translate(${sn.x.toFixed(1)} ${sn.y.toFixed(1)}) scale(${pinSc.toFixed(3)})`);
+
+        const ripRaw = cl((u - sn.t) / 0.55);
+        if (ripRaw > 0 && ripRaw < 1) {
+          sn.pinRing.setAttribute('r', (PIN_R + ripRaw * 24).toFixed(1));
+          sn.pinRing.setAttribute('opacity', ((1 - ripRaw) * 0.65).toFixed(3));
+        } else {
+          sn.pinRing.setAttribute('r', String(PIN_R + 10));
+          sn.pinRing.setAttribute('opacity', '0');
+        }
+
+        const stemP = easeIO(cl((u - sn.t) / 0.30));
+        sn.stem.setAttribute('stroke-dashoffset', (1 - stemP).toFixed(4));
+
+        const cardP = ease(cl((u - (sn.t + 0.08)) / 0.38));
+        const dy = (1 - cardP) * (sn.isUp ? 14 : -14);
+        sn.cardFrame.setAttribute('opacity', cardP.toFixed(3));
+        sn.cardTint.setAttribute('opacity', cardP.toFixed(3));
+        sn.cardFrame.setAttribute('transform', `translate(0 ${dy.toFixed(1)})`);
+        sn.cardTint.setAttribute('transform', `translate(0 ${dy.toFixed(1)})`);
+        sn.cardDiv.style.opacity = String(cardP);
+        sn.cardDiv.style.transform = `translateY(${dy.toFixed(1)}px)`;
+      });
+
+      // Travelling marker visibility, color, and lively pulse
+      const mVis = ease(cl((u - (stopTimes[0] - 0.05)) / 0.28));
+      const mPulse = 1 + 0.09 * Math.sin(u * 5.0);
+      markerG.setAttribute('opacity', mVis.toFixed(3));
+      markerG.setAttribute('transform', `translate(${mx.toFixed(1)} ${my.toFixed(1)}) rotate(${mang.toFixed(1)}) scale(${mPulse.toFixed(3)})`);
+      markerHalo.setAttribute('fill', mColor);
+      markerHalo.setAttribute('r', (19 + 4 * (0.5 + 0.5 * Math.sin(u * 4.5))).toFixed(1));
+      markerBody.setAttribute('stroke', mColor);
+      markerDot.setAttribute('fill', mColor);
+    }];
+  };
 })();

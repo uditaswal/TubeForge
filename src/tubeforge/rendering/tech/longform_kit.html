@@ -220,6 +220,24 @@ body.theme-editorial-paper{background:#f5efe4;--bg:#f5efe4;--card:#fffdf8;--card
 .theme-editorial-paper table.gt td{color:var(--tx)}
 .theme-editorial-paper .big{background:none;color:var(--tx);-webkit-text-fill-color:var(--tx)}
 
+/* white-lab theme: bright notebook paper with inked cards */
+body.theme-white-lab{background:#fff;--bg:#fff;--card:#fff;--card2:#f3f6f8;--line:#20242b;
+  --tx:#17191e;--mut:#4c5561;--cy:#b83f08;--amb:#a64b08;--blu:#174fc0;--grn:#13733b;--red:#b4232d;--vio:#6d28b4}
+.theme-white-lab #network{display:block}
+.theme-white-lab #vig{background:none}
+.theme-white-lab #glow{background:none}
+.theme-white-lab #grid{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(36,48,62,.13) 1.5px,transparent 1.7px) 0 0/36px 36px}
+.theme-white-lab :is(.card,.bi,.cmp .col,.lg,.lr,.chat-window,.step-row,.pi){box-shadow:6px 6px 0 #20242b}
+.theme-white-lab .chip{background:#fff4dc;color:var(--tx);box-shadow:4px 4px 0 #20242b}
+.theme-white-lab .win{border-color:#20242b;box-shadow:6px 6px 0 #20242b}
+.theme-white-lab .win .bar{color:#b8c2d4}
+.theme-white-lab .code .ln.hl{background:rgba(255,183,77,.22);box-shadow:inset 4px 0 0 #ffb74d}
+.theme-white-lab #banner{background:rgba(255,255,255,.96)}
+.theme-white-lab .bi .s{color:#4c5561}
+.theme-white-lab .chat-msg.you{background:#fff1df;color:var(--tx);border-color:var(--cy)}
+.theme-white-lab table.gt td{color:var(--tx)}
+.theme-white-lab .big{background:none;color:var(--tx);-webkit-text-fill-color:var(--tx)}
+
 /* circuit-obsidian theme: deep graphite PCB with animated emerald/copper signal pulses */
 body.theme-circuit-obsidian{background:#090c0e;--card:rgba(16,22,26,.92);--card2:rgba(22,30,36,.95);--line:#24353d;
   --tx:#ecf4f1;--mut:#8ea6a0;--cy:#10b981;--amb:#f59e0b;--blu:#38bdf8;--grn:#34d399;--red:#f87171}
@@ -712,7 +730,7 @@ K.timeline2=(p,S)=>{const d=el('div','scene');const h=el('div','h2 in','Same pay
 /* upcoming items are shown faintly (never an empty stage), then light up when spoken */
 let STORY=null;
 const GHOST=u=>(STORY?.38:.28)*ease((u-.45)/.4);
-K.arch=(p,S)=>{const d=el('div','scene arch'), BW=1700,BH=780, isLight=document.body.classList.contains('theme-editorial-paper'), chalk=isLight?'#18181b':'#f2f4f8';
+K.arch=(p,S)=>{const d=el('div','scene arch'), BW=1700,BH=780, isLight=(document.body.classList.contains('theme-editorial-paper')||document.body.classList.contains('theme-white-lab')), chalk=isLight?'#18181b':'#f2f4f8';
   const make=(parent,tag,attrs,text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);
     for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text!=null)n.textContent=text;parent.append(n);return n};
   const h=p.h?el('div','h2 in',rich(p.h)):null;if(h)d.append(h);
@@ -924,7 +942,7 @@ K.curve=(p,S)=>{
   const isQueue=p.kind==='queueing';
   return [d,u=>{
     rev(h,u,0);if(sub)rev(sub,u,.15);rev(wrap,u,.2);
-    const isLight=document.body.classList.contains('theme-editorial-paper');
+    const isLight=(document.body.classList.contains('theme-editorial-paper')||document.body.classList.contains('theme-white-lab'));
     const ink=isLight?'#18181b':'#eef2fb',mut=isLight?'#57534e':'#9ab0d4',gridC=isLight?'rgba(24,24,27,.10)':'rgba(255,255,255,.09)';
     const curves=p.curves ? p.curves.map(c=>({...c,fn:x=>{const a=c.values||[];if(!a.length)return 0;const z=x*(a.length-1),i=Math.floor(z);return Number(a[i])+(Number(a[Math.min(i+1,a.length-1)])-Number(a[i]))*(z-i)}})) : isQueue?[
       {label:'Ideal flat latency',color:isLight?'#15803d':'#4ade80',fn:x=>0.08+0.04*x},
@@ -1004,7 +1022,7 @@ K.array=(p,S)=>{
   ];
   return [d,u=>{
     rev(h,u,0);if(sub)rev(sub,u,.15);rev(wrap,u,.2);
-    const isLight=document.body.classList.contains('theme-editorial-paper');
+    const isLight=(document.body.classList.contains('theme-editorial-paper')||document.body.classList.contains('theme-white-lab'));
     const ink=isLight?'#18181b':'#eef2fb',mut=isLight?'#57534e':'#9ab0d4',cellBg=isLight?'#f5efe4':'#101a34',borderC=isLight?'#b5a894':'#314873';
     const dur=Math.max(5,S.b-S.a);
     const idx=Math.min(STEPS.length-1,Math.floor(Math.max(0,(u-.3)/(dur*.82))*STEPS.length));
@@ -1064,7 +1082,7 @@ K.route=(p,S)=>{
   const packets=['POST /pay','GET /cart','POST /login','POST /pay'];
   return [d,u=>{
     rev(h,u,0);if(sub)rev(sub,u,.15);rev(wrap,u,.2);
-    const isLight=document.body.classList.contains('theme-editorial-paper');
+    const isLight=(document.body.classList.contains('theme-editorial-paper')||document.body.classList.contains('theme-white-lab'));
     const ink=isLight?'#18181b':'#eef2fb',mut=isLight?'#57534e':'#9ab0d4',boxBg=isLight?'#fffdf8':'#0f1933',acc=isLight?'#c2410c':'#2dd4bf';
     ctx.clearRect(0,0,cv.width,cv.height);
     const drawBox=(x,y,w,bh,title,subTxt,stroke)=>{
@@ -1211,6 +1229,20 @@ function editorialPaperBackground(t){
   ctx.beginPath();ctx.moveTo(64,1022);ctx.lineTo(240+40*Math.sin(t*.18),1022);ctx.stroke();
 }
 
+/* ── white-lab theme: drifting hand-drawn notebook marks ── */
+function whiteLabBackground(t){
+  const ctx=document.getElementById('network').getContext('2d');
+  ctx.clearRect(0,0,W,H);ctx.save();
+  const x=1660+12*Math.sin(t*.12),y=220+10*Math.cos(t*.1);
+  ctx.strokeStyle='rgba(23,79,192,.18)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.ellipse(x,y,115,108,.12,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='rgba(184,63,8,.18)';ctx.beginPath();
+  ctx.moveTo(x-145,y+12);ctx.quadraticCurveTo(x,y-8,x+145,y-12);ctx.stroke();
+  ctx.strokeStyle='rgba(19,115,59,.20)';ctx.beginPath();
+  ctx.moveTo(80,1008);ctx.quadraticCurveTo(155,1000,240+18*Math.sin(t*.15),1008);ctx.stroke();
+  ctx.restore();
+}
+
 /* ── circuit-obsidian theme: orthogonal PCB traces with travelling pulses ── */
 const PCB_TRACES=[
   [[80,180],[360,180],[440,260],[780,260]],
@@ -1318,6 +1350,7 @@ window.setT=function(t){if(!SCENES.length)window.ready();const TL=window.TL;let 
   if(TL.theme==='motion')motionBackground(t);
   else if(TL.theme==='constellations')constellationsBackground(t);
   else if(TL.theme==='editorial-paper')editorialPaperBackground(t);
+  else if(TL.theme==='white-lab')whiteLabBackground(t);
   else if(TL.theme==='circuit-obsidian')circuitBackground(t);
   else if(TL.theme==='chalkboard-studio')chalkboardBackground(t);
   for(const [j,[n]] of built){if(j!==k&&(S.p.keep||!(j===k-1&&t-S.a<.4))){n.style.opacity=0;n.style.visibility='hidden'}}
