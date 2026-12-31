@@ -1,0 +1,320 @@
+# ProtoTech long form: System Design for the AI Era — Ep 04: caching at scale (English, 16:9, blackboard).
+
+## c00 | The five minute outage that was a cache
+
+# proof: hook
+@chaos {"nodes": ["Customers", "Cache", "Database"], "steps": [{"node": 1, "label": "fast answers from the cache", "at": "cache"}, {"node": 1, "label": "one popular key expires", "fail": true, "at": "expires"}, {"node": 2, "label": "every request hits the database", "fail": true, "at": "database"}]}
+Your site is fine. The cache answers almost everything. Then one popular entry expires.
+In the same instant, every request for it falls through to the database. The database slows. Pages time out.
+Nothing was broken. A cache did exactly what it was told.
+
+# proof: promise
+@title {"kicker": "EPISODE 4 · SYSTEM DESIGN FOR THE AI ERA", "h": "Caching at *Scale*", "sub": "Patterns, eviction, stampedes, hot keys and the mistakes that charge people twice", "items": ["One small shop: PulsePay", "Code you can run"], "at": ["shop", "code"]}
+Today we build caching from the ground up, with our small shop PulsePay, and with code you can run.
+
+## c01 | What a cache is for
+
+# proof: desk
+@analogy {"title": "A cache is the desk, not the library", "object": "Studying", "mappings": [{"everyday": "Book on your desk", "technical": "Cache", "at": "desk"}, {"everyday": "Book in the library", "technical": "Database", "at": "library"}]}
+You are studying. The book you keep using stays on your desk. The rest stay in the library.
+The desk is small and close. The library is big and far. A cache is the desk.
+
+# proof: ratio
+@formula {"title": "Average time with a cache", "terms": [{"text": "90 hits × 1 ms", "tone": "grn", "at": "ninety"}, {"text": "+"}, {"text": "10 misses × 20 ms", "tone": "red", "at": "ten"}, {"text": "= 2.9 ms each", "tone": "cy", "at": "average"}]}
+Say a cache answer takes one millisecond and a database answer takes twenty.
+Out of a hundred requests, ninety hit the cache and ten miss.
+The average is two point nine milliseconds. Without the cache it was twenty.
+
+# proof: ratio_drop
+@scale {"title": "Database work at three hit rates", "items": [{"label": "99% hits: 1 in 100", "value": 1, "at": "nine"}, {"label": "90% hits: 10 in 100", "value": 10, "at": "ninety"}, {"label": "0% hits: 100 in 100", "value": 100, "at": "empty"}]}
+Now watch the database instead. At ninety nine percent hits it sees one request in a hundred.
+At ninety percent it sees ten. So a small drop in hit rate is ten times more database work.
+And an empty cache sends it everything. Remember that. It is the whole story of this video.
+
+# proof: what_to_cache
+@scorecard {"title": "Should PulsePay cache it?", "rows": ["Product description", "Price on the payment screen", "Account balance"], "criteria": ["Read often", "Stale is fine"], "stamps": [{"row": 0, "col": 0, "value": "pass", "at": "description"}, {"row": 0, "col": 1, "value": "pass", "at": "description"}, {"row": 1, "col": 0, "value": "pass", "at": "price"}, {"row": 1, "col": 1, "value": "neutral", "at": "price"}, {"row": 2, "col": 0, "value": "pass", "at": "balance"}, {"row": 2, "col": 1, "value": "fail", "at": "balance"}]}
+Before any code, ask two questions. Is it read often? And is an old answer acceptable?
+A product description passes both. A price is read often, but an old price can cause a dispute.
+An account balance must be right. Do not decide a payment from a cached balance.
+
+# proof: sizing
+@formula {"title": "How big must the cache be?", "terms": [{"text": "100,000 hot products", "tone": "cy", "at": "hundred"}, {"text": "× 2 KB each", "at": "two"}, {"text": "= about 200 MB", "tone": "grn", "at": "megabytes"}]}
+Next, size it on a napkin. Suppose a hundred thousand products get most of the traffic.
+Each cached entry is about two kilobytes. Multiply, and you need about two hundred megabytes.
+That fits in memory on one small machine. Real caches add overhead for keys and bookkeeping, so leave room.
+The point of the napkin is not precision. It tells you whether you need one machine or fifty.
+
+# proof: layers
+@arch {"nodes": [{"id": "b", "t": "Browser", "x": 8, "y": 45, "at": "browser"}, {"id": "c", "t": "CDN edge", "x": 32, "y": 45, "at": "edge"}, {"id": "a", "t": "App server", "x": 58, "y": 45, "at": "app"}, {"id": "d", "t": "Database", "x": 88, "y": 45, "at": "database"}], "edges": [{"a": "b", "b": "c"}, {"a": "c", "b": "a"}, {"a": "a", "b": "d"}]}
+There is rarely just one cache. The browser keeps copies. A content delivery network keeps copies at the edge.
+The app keeps copies in memory or in a shared store. The database keeps its own pages in memory too.
+Each layer closer to the user saves more time, and is harder to erase when data changes.
+
+## c02 | Cache aside
+
+# proof: aside_picture
+@trace {"lines": ["look in the cache", "miss: read the database", "put it in the cache", "return it"], "steps": [{"line": 0, "state": ["cache is empty"], "at": "look"}, {"line": 1, "state": ["database read"], "at": "database"}, {"line": 2, "state": ["cache now has it"], "at": "keep"}, {"line": 3, "state": ["answer sent"], "at": "return"}]}
+The most common pattern is called cache aside. First you look in the cache.
+If it is not there, you read the database. Then you keep a copy. Then you return it.
+The next request finds the copy and skips the database.
+
+# proof: aside_code
+@code {"title": "cache_aside.py", "lang": "python", "code": "cache, database, reads = {}, {'p1': 'Keyboard'}, []\n\ndef get(key):\n    if key in cache:\n        return cache[key]\n    reads.append(key)\n    value = database[key]\n    cache[key] = value\n    return value\n\nget('p1')\nget('p1')", "hl": [[4, "miss"]]}
+Here it is in a few lines of Python. A dictionary plays the cache, and a list counts database reads.
+We ask for the same product twice. Only the first call is a miss. The second never reaches the database.
+
+# proof: aside_stale
+@chaos {"nodes": ["App", "Cache", "Database"], "steps": [{"node": 2, "label": "price changes in the database", "at": "changes"}, {"node": 1, "label": "cache still has the old price", "fail": true, "at": "old"}]}
+The catch is obvious once you see it. The price changes in the database. The cache still holds the old one.
+So every cache needs a plan for becoming wrong.
+
+# proof: http_picture
+@analogy {"title": "HTTP caching", "object": "A library stamp", "mappings": [{"everyday": "Good until this date", "technical": "Cache-Control: max-age", "at": "age"}, {"everyday": "Has a new edition come out?", "technical": "ETag check", "at": "changed"}]}
+The web already has cache rules. A server can say how long a response stays good, with a max age.
+It can also give the response a fingerprint, called an entity tag. Later the browser asks, has this changed?
+If not, the server answers with a short message and no body. You pay the trip, but not the download.
+
+# proof: http_code
+@code {"title": "etag.py", "lang": "python", "code": "import hashlib\n\ndef serve(body, client_tag=None):\n    tag = hashlib.sha256(body).hexdigest()[:12]\n    if client_tag == tag:\n        return 304, b'', tag\n    return 200, body, tag\n\nfirst = serve(b'price: 100')\nsecond = serve(b'price: 100', first[2])\nchanged = serve(b'price: 120', first[2])", "hl": [[4, "same"]]}
+Here is the idea in code. The fingerprint is a hash of the body.
+If the client sends the same tag back, we answer not modified, with nothing in the body.
+When the price changes, the tag no longer matches, and the full response goes out again.
+Never let a shared cache store a response that belongs to one customer.
+
+## c03 | Keeping it fresh
+
+# proof: ttl_picture
+@toy {"mode": "balance", "title": "A time limit on every entry", "steps": [{"state": "age 0 s", "outcome": "served from cache", "at": "stored"}, {"state": "age 59 s", "outcome": "still served, maybe stale", "at": "stale"}, {"state": "age 60 s", "outcome": "expired: read again", "at": "expires"}]}
+The simplest plan is a time limit, called time to live. The entry is stored with a clock.
+Until the clock runs out, you may serve a stale copy. When it expires, you read again.
+The limit is a business decision. How old can this answer be before someone is harmed?
+
+# proof: ttl_code
+@code {"title": "ttl.py", "lang": "python", "code": "store = {}\n\ndef put(key, value, now, ttl):\n    store[key] = (value, now + ttl)\n\ndef get(key, now):\n    value, expires = store.get(key, (None, 0))\n    return value if now < expires else None\n\nput('p1', 100, now=0, ttl=60)\nfresh = get('p1', now=59)\ngone = get('p1', now=60)", "hl": [[8, "expiry"]]}
+The code is a value and an expiry time. We pass the clock in, so we can test it.
+At fifty nine seconds you still get the value. At sixty, the expiry check says it is gone.
+
+# proof: write_paths
+@scorecard {"title": "Three ways to write", "rows": ["Cache aside: write database, delete entry", "Write through: write cache and database together", "Write back: write cache now, database later"], "criteria": ["Simple", "Safe if cache dies"], "stamps": [{"row": 0, "col": 0, "value": "pass", "at": "delete"}, {"row": 0, "col": 1, "value": "pass", "at": "delete"}, {"row": 1, "col": 0, "value": "neutral", "at": "through"}, {"row": 1, "col": 1, "value": "pass", "at": "through"}, {"row": 2, "col": 0, "value": "fail", "at": "back"}, {"row": 2, "col": 1, "value": "fail", "at": "back"}]}
+When data changes, you have three common choices. In cache aside, write the database, then delete the entry.
+Write through writes both before answering. It stays warm, but every write pays both costs.
+Write back answers after the cache alone. It is fast, and if the cache dies first, the write is lost.
+For money, do not use write back.
+
+# proof: race
+@trace {"lines": ["A reads old price from database", "B writes new price", "B deletes cache entry", "A stores the old price"], "steps": [{"line": 0, "state": ["A holds 100"], "at": "slow"}, {"line": 1, "state": ["A holds 100", "database 120"], "at": "writes"}, {"line": 2, "state": ["A holds 100", "database 120", "cache empty"], "at": "deletes"}, {"line": 3, "state": ["database 120", "cache 100"], "at": "stores"}], "fail": {"at": "wrong", "target": "cache", "label": "stale until expiry"}}
+Even deleting has a trap. A slow reader fetches the old price from the database.
+Meanwhile someone writes the new price and deletes the entry. Then the slow reader stores what it read.
+Now the cache is wrong until it expires. This is why a time limit stays, even when you delete on write.
+
+# proof: versioned
+@toy {"mode": "balance", "title": "Change the name instead of deleting", "steps": [{"state": "product:1:v7", "outcome": "old readers use it", "at": "version"}, {"state": "price changes", "outcome": "version becomes v8", "at": "bumps"}, {"state": "product:1:v8", "outcome": "new key, fresh read", "at": "new"}]}
+There is a way to dodge deleting altogether. Put a version number in the key.
+When the product changes, the database bumps the version in the same write.
+Readers now ask for the new key, which is empty, and fill it with fresh data.
+The old entry is never read again, and it expires on its own.
+
+# proof: events
+@arch {"nodes": [{"id": "w", "t": "Write service", "x": 10, "y": 45, "at": "write"}, {"id": "o", "t": "Outbox table", "x": 36, "y": 45, "at": "outbox"}, {"id": "q", "t": "Event stream", "x": 62, "y": 45, "at": "event"}, {"id": "c", "t": "Cache cleaner", "x": 90, "y": 45, "at": "deletes"}], "edges": [{"a": "w", "b": "o"}, {"a": "o", "b": "q"}, {"a": "q", "b": "c"}]}
+Larger systems send an event when data changes. The write saves the data and an outbox row together.
+A relay publishes the event, and a small worker deletes the cache entry.
+If the worker is down, the event waits and is retried. A delete sent straight from the app would be lost.
+It costs more moving parts, so keep a time limit as the safety net.
+
+## c04 | When the cache is full
+
+# proof: full_shelf
+@analogy {"title": "A full shelf", "object": "Your desk", "mappings": [{"everyday": "Put away the book untouched longest", "technical": "Least recently used", "at": "longest"}, {"everyday": "Put away the book opened least often", "technical": "Least frequently used", "at": "often"}]}
+The desk is small. When it is full, something must go.
+One rule removes what you have not touched for the longest time. That is least recently used.
+Another removes what you open least often. That is least frequently used.
+
+# proof: lru_picture
+@toy {"mode": "buckets", "title": "Which one leaves?", "buckets": ["Stays", "Leaves"], "items": [{"label": "A, just read", "bucket": 0, "at": "again"}, {"label": "C, newest", "bucket": 0, "at": "arrives"}, {"label": "B, untouched", "bucket": 1, "at": "leaves"}]}
+Room for two. We load A, then B. We read A again. Then C arrives.
+B leaves, because A was used more recently.
+
+# proof: lru_code
+@code {"title": "lru.py", "lang": "python", "code": "from collections import OrderedDict\n\nclass LRU:\n    def __init__(self, size):\n        self.size, self.data = size, OrderedDict()\n\n    def get(self, key):\n        if key in self.data:\n            self.data.move_to_end(key)\n        return self.data.get(key)\n\n    def put(self, key, value):\n        self.data[key] = value\n        self.data.move_to_end(key)\n        if len(self.data) > self.size:\n            self.data.popitem(last=False)\n\nc = LRU(2)\nc.put('A', 1); c.put('B', 2); c.get('A'); c.put('C', 3)", "hl": [[16, "oldest"]]}
+Python's ordered dictionary does the bookkeeping. A read moves the key to the end.
+When we are over the size, we pop from the front, which holds the oldest one.
+Run it, and the two survivors are A and C.
+
+# proof: scan
+@chaos {"nodes": ["Report job", "Cache", "Customers"], "steps": [{"node": 0, "label": "reads every product once", "at": "every"}, {"node": 1, "label": "popular items pushed out", "fail": true, "at": "pushes"}, {"node": 2, "label": "misses and slow pages", "fail": true, "at": "slow"}]}
+Least recently used has a weakness. A nightly report reads every product once.
+That one pass pushes the popular items out, and customers meet slow pages.
+Frequency based rules resist this. Or let batch jobs skip the cache.
+
+# proof: hitrate_picture
+@spectrum {"title": "What hit rate do you get?", "left": "tiny cache", "right": "big cache", "markers": [{"label": "popular items only", "position": 25, "at": "popular"}, {"label": "long tail stored too", "position": 85, "at": "tail"}]}
+How big should the cache be? Traffic is usually uneven. A few popular items get most of the reads.
+So a small cache can catch a lot. Growing it helps less and less, as you store the rarely read tail.
+Measure it. Try a size, watch the hit rate, and stop when more memory stops buying anything.
+
+## c05 | The stampede
+
+# proof: stampede_picture
+@scale {"title": "Requests that reach the database when one hot key expires", "items": [{"label": "With one fetch: 1", "value": 1, "at": "one"}, {"label": "Without: 500", "value": 500, "at": "hundred"}]}
+Back to the opening. A popular product expires while five hundred requests are waiting for it.
+Each one misses. Each one asks the database. Five hundred copies of the same question.
+We wanted exactly one.
+
+# proof: flight_picture
+@analogy {"title": "Single flight", "object": "An office tea run", "mappings": [{"everyday": "One person goes", "technical": "One request fetches", "at": "one"}, {"everyday": "The rest wait and share", "technical": "Others await the same result", "at": "share"}]}
+It is a tea run. One person goes. Everybody else waits and shares what comes back.
+In code this is called single flight, or request coalescing.
+
+# proof: flight_code
+@code {"title": "single_flight.py", "lang": "python", "code": "import asyncio\n\ncache, inflight, reads = {}, {}, []\n\nasync def load(key):\n    reads.append(key)\n    await asyncio.sleep(0.01)\n    return 'Keyboard'\n\nasync def get(key):\n    if key in cache:\n        return cache[key]\n    if key not in inflight:\n        inflight[key] = asyncio.ensure_future(load(key))\n    try:\n        cache[key] = await inflight[key]\n    finally:\n        inflight.pop(key, None)\n    return cache[key]\n\nasync def main():\n    return await asyncio.gather(*(get('p1') for _ in range(500)))\n\nanswers = asyncio.run(main())", "hl": [[13, "already"]]}
+The idea fits in a few lines. If a fetch for this key is already running, wait for that one.
+We start five hundred requests together. All of them get the answer. The database is read once.
+This works inside one server. Across many servers you need a shared lock, or you accept one read per server.
+
+# proof: jitter_picture
+@spectrum {"title": "Expiry times of many entries", "left": "all at once", "right": "spread out", "markers": [{"label": "same 300 s", "position": 5, "at": "same"}, {"label": "300 s ± random", "position": 85, "at": "random"}]}
+There is a second stampede. Load a thousand entries together with the same time limit, and they expire together.
+Add a small random amount to each limit. This is called jitter. The expiries spread out.
+
+# proof: jitter_code
+@code {"title": "jitter.py", "lang": "python", "code": "import random\n\nrng = random.Random(7)\nplain = [300 for _ in range(1000)]\nspread = [300 + rng.randint(-30, 30) for _ in range(1000)]\n\ndef worst_second(ttls):\n    return max(ttls.count(t) for t in set(ttls))", "hl": [[5, "jitter"]]}
+Here is the test. A thousand entries with a plain limit all expire in one second.
+With jitter of thirty seconds either way, the worst second holds only a small share.
+
+# proof: stale
+@toy {"mode": "balance", "title": "Serve old, refresh behind", "steps": [{"state": "just expired", "outcome": "send the old copy now", "at": "old"}, {"state": "refreshing", "outcome": "one background fetch", "at": "background"}, {"state": "fresh again", "outcome": "next request gets new data", "at": "next"}]}
+A third defence is to serve the old copy for a short grace period, while one fetch runs in the background.
+The next request gets fresh data. Only do this where a slightly old answer harms nobody.
+
+# proof: cold
+@chaos {"nodes": ["Deploy", "Empty cache", "Database"], "steps": [{"node": 0, "label": "cache servers restart", "at": "restart"}, {"node": 1, "label": "every lookup is a miss", "fail": true, "at": "miss"}, {"node": 2, "label": "full traffic arrives at once", "fail": true, "at": "traffic"}]}
+There is one stampede that is not about a single key. You restart the cache servers.
+Now every lookup is a miss, and the database meets traffic it has not seen in months.
+Warm the popular keys before sending traffic, or move traffic over a little at a time.
+
+## c06 | The hot key
+
+# proof: hot_picture
+@analogy {"title": "One famous item", "object": "A shop with ten counters", "mappings": [{"everyday": "Everyone wants one counter", "technical": "One key lives on one node", "at": "counter"}, {"everyday": "Copies at several counters", "technical": "Replicated hot key", "at": "copies"}]}
+You add more cache servers, and each key lives on one of them. Then one product goes viral.
+All that traffic lands on one counter. Adding counters does not help. Copies of that item do.
+
+# proof: hot_route
+@arch {"nodes": [{"id": "app", "t": "App servers", "x": 14, "y": 45, "at": "servers"}, {"id": "a", "t": "copy 1", "x": 60, "y": 15, "at": "copy"}, {"id": "b", "t": "copy 2", "x": 60, "y": 45, "at": "several"}, {"id": "c", "t": "copy 3", "x": 60, "y": 76, "at": "random"}], "edges": [{"a": "app", "b": "a"}, {"a": "app", "b": "b"}, {"a": "app", "b": "c"}]}
+So the app servers write the same value under several copy names, and each read picks one at random.
+Writes must now update every copy. You traded easier reads for harder writes.
+
+# proof: local
+@scorecard {"title": "Where can a hot value live?", "rows": ["Inside each app server", "Shared cache such as Redis"], "criteria": ["No network trip", "One place to update"], "stamps": [{"row": 0, "col": 0, "value": "pass", "at": "memory"}, {"row": 0, "col": 1, "value": "fail", "at": "memory"}, {"row": 1, "col": 0, "value": "fail", "at": "shared"}, {"row": 1, "col": 1, "value": "pass", "at": "shared"}]}
+You can also keep a tiny copy in each server's own memory. There is no network trip at all.
+But now every server holds its own version. A shared cache such as Redis has one place to update.
+
+# proof: down_picture
+@trace {"lines": ["cache call times out", "read the database", "but only up to a limit", "reject the rest quickly"], "steps": [{"line": 0, "state": ["cache is down"], "at": "down"}, {"line": 1, "state": ["database takes over"], "at": "fallback"}, {"line": 2, "state": ["limit reached"], "at": "limit"}, {"line": 3, "state": ["fast error, database survives"], "at": "reject"}]}
+And what if the whole cache is down? The easy answer is to read the database instead.
+That fallback can bring the database down too. So set a short timeout on the cache.
+Put a limit on how many requests may fall through. Reject the rest quickly, with a clear message.
+A fast error for some is better than a slow failure for everyone.
+
+# proof: limit_code
+@code {"title": "guard.py", "lang": "python", "code": "class Guard:\n    def __init__(self, limit):\n        self.limit, self.busy = limit, 0\n\n    def enter(self):\n        if self.busy >= self.limit:\n            return False\n        self.busy += 1\n        return True\n\n    def leave(self):\n        self.busy -= 1\n\nguard = Guard(2)\nresults = [guard.enter() for _ in range(5)]", "hl": [[5, "full"]]}
+A guard can be a few lines. It counts how many requests are reading the database.
+When it is full, it says no at once. Callers must leave when they finish, even after an error.
+Five arrive, two get in, and three are told to come back later.
+
+## c07 | When the thing does not exist
+
+# proof: missing_picture
+@trace {"lines": ["ask for product 999", "cache has nothing", "database has nothing", "nothing is stored"], "steps": [{"line": 0, "state": ["request 1"], "at": "asks"}, {"line": 2, "state": ["request 1: database read"], "at": "database"}, {"line": 3, "state": ["request 2: database read again"], "at": "again"}]}
+Someone asks for a product that does not exist. The cache has nothing, and neither does the database.
+If you store nothing, the next request reads the database again. A bot can do this all day.
+
+# proof: missing_code
+@code {"title": "negative.py", "lang": "python", "code": "MISSING = object()\ncache, reads, database = {}, [], {}\n\ndef get(key):\n    if key not in cache:\n        reads.append(key)\n        cache[key] = database.get(key, MISSING)\n    return None if cache[key] is MISSING else cache[key]\n\nfor _ in range(100):\n    get('p999')", "hl": [[7, "missing"]]}
+So cache the fact that it is missing, with a short time limit. A hundred requests now cost one read.
+Keep that limit short, or a new product stays invisible.
+
+## c08 | One product page, end to end
+
+# proof: page_parts
+@arch {"nodes": [{"id": "p", "t": "Product page", "x": 10, "y": 45, "at": "page"}, {"id": "i", "t": "Images at the edge", "x": 55, "y": 10, "at": "images"}, {"id": "d", "t": "Description: long limit", "x": 55, "y": 34, "at": "description"}, {"id": "s", "t": "Stock: short limit", "x": 55, "y": 58, "at": "stock"}, {"id": "b", "t": "Balance: never cached", "x": 55, "y": 82, "at": "balance"}], "edges": [{"a": "p", "b": "i"}, {"a": "p", "b": "d"}, {"a": "p", "b": "s"}, {"a": "p", "b": "b"}]}
+Let us put it together on one PulsePay product page. The page has four kinds of data, and each gets its own rule.
+Product images change rarely, so they live at the edge for a long time, with a new file name when they change.
+The description is read often and can be a little old, so it gets a long time limit and a delete on write.
+The stock count moves quickly. It gets a short limit, and the checkout checks the real number again.
+The customer balance is never cached for a decision. It is read from the source when money moves.
+
+# proof: page_decide
+@scorecard {"title": "One rule per kind of data", "rows": ["Images", "Description", "Stock shown on page", "Balance at payment"], "criteria": ["Cache it", "Check again at checkout"], "stamps": [{"row": 0, "col": 0, "value": "pass", "at": "images"}, {"row": 1, "col": 0, "value": "pass", "at": "description"}, {"row": 2, "col": 0, "value": "neutral", "at": "stock"}, {"row": 2, "col": 1, "value": "pass", "at": "stock"}, {"row": 3, "col": 0, "value": "fail", "at": "balance"}, {"row": 3, "col": 1, "value": "pass", "at": "balance"}]}
+Notice the pattern. Cache what is for looking. Check again what is for deciding.
+The images and description are for looking. The stock figure on the page is a hint.
+The balance, and the final stock count, are decisions. Those go to the database, inside a transaction.
+
+## c09 | Counting things
+
+# proof: counter_picture
+@toy {"mode": "balance", "title": "Counting page views", "steps": [{"state": "each view writes the database", "outcome": "one row, very busy", "tone": "red", "at": "row"}, {"state": "add in the cache", "outcome": "cheap increments", "at": "cache"}, {"state": "save the total every few seconds", "outcome": "a little loss is possible", "at": "seconds"}]}
+Some data is mostly writes, such as page views. If every view updates one row, that row becomes a queue.
+Instead, add to a counter in the cache, which is very cheap.
+Every few seconds, save the total to the database. If the cache dies, you lose the last few seconds.
+For page views that is fine. For money it is not, so never count payments this way.
+
+# proof: counter_code
+@code {"title": "counter.py", "lang": "python", "code": "pending, saved, writes = {}, {}, []\n\ndef view(page):\n    pending[page] = pending.get(page, 0) + 1\n\ndef flush():\n    for page, n in pending.items():\n        saved[page] = saved.get(page, 0) + n\n        writes.append(page)\n    pending.clear()\n\nfor _ in range(1000):\n    view('p1')\nflush()", "hl": [[5, "save"]]}
+A thousand views arrive. The pending count climbs in memory.
+Then one save writes the total. A thousand events became one database write.
+That is write back again, used on purpose, on data that can afford to lose a little.
+
+## c10 | What to measure
+
+# proof: metrics_picture
+@analogy {"title": "A dashboard for a cache", "object": "A car", "mappings": [{"everyday": "Fuel gauge", "technical": "Memory used", "at": "memory"}, {"everyday": "Speedometer", "technical": "Hit rate", "at": "hit"}, {"everyday": "Engine light", "technical": "Database load", "at": "load"}]}
+Watch three things together. Memory used, hit rate, and load on the database.
+Add evictions, so you know when the cache is too small. Add the slowest one percent, so averages do not fool you.
+
+# proof: misleading
+@scorecard {"title": "A high hit rate can still hide trouble", "rows": ["99% hit rate on cheap keys", "Misses on the costliest query"], "criteria": ["Looks good", "Database is safe"], "stamps": [{"row": 0, "col": 0, "value": "pass", "at": "cheap"}, {"row": 0, "col": 1, "value": "neutral", "at": "cheap"}, {"row": 1, "col": 0, "value": "pass", "at": "costly"}, {"row": 1, "col": 1, "value": "fail", "at": "costly"}]}
+A hit rate of ninety nine percent sounds wonderful. But it may be earned on cheap keys.
+If the one percent that miss are your costly reports, the database still struggles.
+So weigh misses by their cost, not only by their count.
+
+## c11 | Practice it
+
+# proof: problem
+@toy {"mode": "buckets", "title": "Design an LRU cache: two tools", "buckets": ["Hash map", "Linked list"], "items": [{"label": "find a key fast", "bucket": 0, "at": "find"}, {"label": "keep the order", "bucket": 1, "at": "order"}, {"label": "move to front", "bucket": 1, "at": "move"}]}
+A classic interview task asks for a cache where get and put both take constant time.
+You need a hash map to find a key, and a doubly linked list to keep the order.
+On each read, move that node to the front. On overflow, remove the node at the back.
+Python's ordered dictionary, which we used, gives you this behaviour already.
+
+# proof: exercise_picture
+@trace {"lines": ["put A", "put B", "get A", "put C"], "steps": [{"line": 0, "state": ["A"], "at": "First"}, {"line": 1, "state": ["B", "A"], "at": "Then"}, {"line": 2, "state": ["A", "B"], "at": "read"}, {"line": 3, "state": ["C", "A"], "at": "leaves"}]}
+Try it by hand with room for two. First put A. Then put B.
+Now read A, so it jumps to the front. Put C, and B leaves from the back.
+If you can draw those four steps, you can write the code.
+
+## c12 | Agents and caches
+
+# proof: agent_cache
+@chat {"h": "An agent suggests a shortcut", "msgs": [{"who": "you", "t": "Checkout is slow. Fix it.", "at": "slow"}, {"who": "ai", "t": "Cache the account balance for an hour.", "at": "balance"}, {"who": "you", "t": "Then two orders can both pass.", "at": "both"}], "stamp": "ASK WHAT STALE COSTS", "at": "stale"}
+Ask an assistant to speed up checkout, and it may suggest caching the balance.
+It reads well and it benchmarks well. Then two orders both pass the same old balance.
+The question it must answer is, what does stale cost here?
+
+# proof: model_cache
+@compare {"left": {"h": "Exact cache", "tone": "grn", "items": ["Same request, same answer", "Easy to reason about"]}, "right": {"h": "Similar cache", "tone": "amb", "items": ["Close meaning, reused answer", "Can answer the wrong question"]}, "at": ["exact", "similar"]}
+The same ideas apply to model calls. An exact cache reuses an answer only for the same request.
+A similar cache reuses it for a close meaning. It saves more, and it can answer the wrong question.
+Never share either between users when the answer depends on who is asking.
+
+## c13 | The checklist
+
+# proof: checklist
+@pointer {"h": "Before you add a cache", "items": [{"t": "What may be stale, and for how long?", "at": "stale"}, {"t": "What happens when it is empty?", "at": "empty"}, {"t": "Who fetches when a hot key expires?", "at": "expires"}, {"t": "Which number will you watch?", "at": "watch"}]}
+Four questions. What may be stale, and for how long? What happens when the cache is empty?
+Who fetches when a hot key expires? And which number will you watch?
+Watch hit rate and database load together. One without the other can fool you.
+
+# proof: next
+@title {"kicker": "NEXT: EPISODE 5", "h": "Rate Limits and *Backpressure*", "sub": "What to do when the traffic will not stop", "at": ["traffic"]}
+A cache reduces traffic. It does not limit it. Next time, what to do when the traffic will not stop.
