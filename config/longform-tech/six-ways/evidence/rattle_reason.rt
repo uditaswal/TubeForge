@@ -1,0 +1,65 @@
+//! Reason phrases of HTTP status codes.
+
+/// In ascending order of the codes.
+pub const REASONS: [(u16, &str); 15] = [
+    (200, "OK"),
+    (201, "Created"),
+    (204, "No Content"),
+    (301, "Moved Permanently"),
+    (302, "Found"),
+    (304, "Not Modified"),
+    (400, "Bad Request"),
+    (401, "Unauthorized"),
+    (403, "Forbidden"),
+    (404, "Not Found"),
+    (409, "Conflict"),
+    (429, "Too Many Requests"),
+    (500, "Internal Server Error"),
+    (502, "Bad Gateway"),
+    (503, "Service Unavailable"),
+];
+
+pub const UNKNOWN: &str = "Unknown";
+
+/// Finds the code's phrase by binary search.
+#[total]
+pub fn find_reason(code: u16) -> Option<&'static str>
+    ensures { specs.text_of result ≡ specs.phrase code }
+{
+    let mut low = 0;
+    let mut high = REASONS.len();
+    'search: while low < high {
+        let middle = low + (high - low) / 2;
+        let (known, phrase) = REASONS[middle];
+        if known == code {
+            return Some(phrase);
+        }
+        if known < code {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{REASONS, find_reason};
+
+    #[test]
+    fn finds_every_code() {
+        for (code, phrase) in REASONS {
+            assert!(find_reason(code) == Some(phrase));
+        }
+    }
+
+    #[test]
+    fn finds_no_other_code() {
+        for code in 0..1000u16 {
+            let is_known = REASONS.iter().any(|row| row.0 == code);
+            assert!(find_reason(code).is_some() == is_known);
+        }
+        assert!(find_reason(u16::MAX).is_none());
+    }
+}

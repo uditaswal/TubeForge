@@ -1,0 +1,30 @@
+lines 20000
+skipped 3
+bytes 49917702526
+average 2495885
+status 200 OK 13962
+status 201 Created 774
+status 204 No Content 564
+status 301 Moved Permanently 409
+status 302 Found 602
+status 304 Not Modified 1219
+status 400 Bad Request 509
+status 401 Unauthorized 491
+status 403 Forbidden 219
+status 404 Not Found 852
+status 409 Conflict 67
+status 418 Unknown 18
+status 429 Too Many Requests 103
+status 500 Internal Server Error 123
+status 502 Bad Gateway 54
+status 503 Service Unavailable 34
+path /img/0 2202
+path /shop/1 1041
+path /shop/2 751
+path /img/3 541
+path /blog/4 455
+path /shop/5 374
+path /user/6 298
+path /shop/7 274
+path /api/8 237
+path /api/10 218

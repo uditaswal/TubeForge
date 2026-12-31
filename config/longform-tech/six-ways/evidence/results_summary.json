@@ -1,0 +1,164 @@
+{
+ "rust": {
+  "cost_usd": 0.546,
+  "cost_usd_all": [
+   0.58,
+   0.55,
+   0.51
+  ],
+  "output_tokens": 17160,
+  "turns": 21,
+  "session_s": 164,
+  "program_loc": 330,
+  "test_loc": 268,
+  "proof_loc": 0,
+  "build_s": 4.918,
+  "rebuild_s": 4.652,
+  "binary_kb": 422,
+  "report_1m_s": 0.13,
+  "report_5m_s": 0.64,
+  "report_5m_peak_mb": 2.7,
+  "report_5m_peak_mb_all": [
+   2.7,
+   2.8,
+   2.5
+  ],
+  "status_req_s": 35703.77,
+  "server_rss_mb": 2.4
+ },
+ "node": {
+  "cost_usd": 0.608,
+  "cost_usd_all": [
+   0.49,
+   0.61,
+   0.71
+  ],
+  "output_tokens": 18466,
+  "turns": 25,
+  "session_s": 245,
+  "program_loc": 245,
+  "test_loc": 189,
+  "proof_loc": 0,
+  "build_s": null,
+  "rebuild_s": null,
+  "binary_kb": null,
+  "report_1m_s": 0.6,
+  "report_5m_s": 2.51,
+  "report_5m_peak_mb": 138.7,
+  "report_5m_peak_mb_all": [
+   154.0,
+   138.7,
+   105.9
+  ],
+  "status_req_s": 11792.41,
+  "server_rss_mb": 166.9
+ },
+ "bun": {
+  "cost_usd": 0.75,
+  "cost_usd_all": [
+   0.88,
+   0.75,
+   0.58
+  ],
+  "output_tokens": 21804,
+  "turns": 44,
+  "session_s": 283,
+  "program_loc": 235,
+  "test_loc": 178,
+  "proof_loc": 0,
+  "build_s": null,
+  "rebuild_s": null,
+  "binary_kb": null,
+  "report_1m_s": 0.32,
+  "report_5m_s": 1.5,
+  "report_5m_peak_mb": 61.7,
+  "report_5m_peak_mb_all": [
+   61.7,
+   66.4,
+   59.7
+  ],
+  "status_req_s": 19081.76,
+  "server_rss_mb": 1941.3
+ },
+ "python": {
+  "cost_usd": 0.43,
+  "cost_usd_all": [
+   0.43,
+   0.47,
+   0.39
+  ],
+  "output_tokens": 13522,
+  "turns": 21,
+  "session_s": 125,
+  "program_loc": 189,
+  "test_loc": 157,
+  "proof_loc": 0,
+  "build_s": null,
+  "rebuild_s": null,
+  "binary_kb": null,
+  "report_1m_s": 1.15,
+  "report_5m_s": 5.64,
+  "report_5m_peak_mb": 12.9,
+  "report_5m_peak_mb_all": [
+   11.3,
+   13.6,
+   12.9
+  ],
+  "status_req_s": 10343.99,
+  "server_rss_mb": 20.9
+ },
+ "blood": {
+  "cost_usd": 2.174,
+  "cost_usd_all": [
+   2.17,
+   2.13,
+   2.77
+  ],
+  "output_tokens": 28159,
+  "turns": 57,
+  "session_s": 411,
+  "program_loc": 386,
+  "test_loc": 127,
+  "proof_loc": 0,
+  "build_s": 2.176,
+  "rebuild_s": 0.964,
+  "binary_kb": 427,
+  "report_1m_s": 0.07,
+  "report_5m_s": 0.38,
+  "report_5m_peak_mb": 2.8,
+  "report_5m_peak_mb_all": [
+   2.8,
+   123.3,
+   2.8
+  ],
+  "status_req_s": 34395.95,
+  "server_rss_mb": 3.0
+ },
+ "rattle": {
+  "cost_usd": 5.978,
+  "cost_usd_all": [
+   6.01,
+   4.07,
+   5.98
+  ],
+  "output_tokens": 99281,
+  "turns": 144,
+  "session_s": 1208,
+  "program_loc": 382,
+  "test_loc": 88,
+  "proof_loc": 691,
+  "build_s": 526.747,
+  "rebuild_s": 15.67,
+  "binary_kb": 260,
+  "report_1m_s": 0.09,
+  "report_5m_s": 0.47,
+  "report_5m_peak_mb": 121.7,
+  "report_5m_peak_mb_all": [
+   121.6,
+   121.7,
+   121.7
+  ],
+  "status_req_s": 36468.62,
+  "server_rss_mb": 25.1
+ }
+}
