@@ -1,0 +1,13 @@
+{
+ "videos": [
+  {
+   "path": "data/longform-tech/blood-vs-rattle/final.mp4",
+   "title": "Blood vs Rattle: Two New Languages for AI-Written Code (And Why Devs Are Upset)",
+   "language": "en",
+   "description_file": "data/longform-tech/blood-vs-rattle/description.txt",
+   "cover_file": "data/longform-tech/blood-vs-rattle/thumbnail.png",
+   "timeline_file": "data/longform-tech/blood-vs-rattle/timeline.json",
+   "notes": "ProtoTech dev-tools explainer, 10 min 25 s, chalkboard-studio theme, Chirp 3 HD Charon. Content and publish gates and QA PASS; contact sheet viewed; not listened to. No Blood or Rattle code was run; benchmarks are attributed. Unpublished review copy."
+  }
+ ]
+}

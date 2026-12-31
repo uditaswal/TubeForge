@@ -1,0 +1,61 @@
+{
+ "episode": "Blood vs Rattle",
+ "title": "Blood vs Rattle Quiz",
+ "quizzes": [
+  {
+   "question": "What is the main difference between requires/ensures in Rattle and in Blood?",
+   "options": [
+    "Rattle proves them before the program is built; Blood checks them while it runs",
+    "Blood proves them; Rattle only comments them",
+    "Both check them only in tests",
+    "Neither language has them"
+   ],
+   "answer_index": 0,
+   "explanation": "Rattle contracts are proof obligations. Blood's security policy says its contracts are checked at run time and are not proofs."
+  },
+  {
+   "question": "How does Blood manage memory?",
+   "options": [
+    "A garbage collector",
+    "Ownership checked at compile time, without lifetime parameters",
+    "Manual free only",
+    "Reference counting on every value"
+   ],
+   "answer_index": 1,
+   "explanation": "The README says ownership is checked at compile time with no garbage collector and no lifetime parameters."
+  },
+  {
+   "question": "What do Rattle's own authors say about production use?",
+   "options": [
+    "It is ready for payments",
+    "Do not use it for production: there are known holes",
+    "It is audited",
+    "Only use it on macOS"
+   ],
+   "answer_index": 1,
+   "explanation": "The README describes a research preview with known holes."
+  },
+  {
+   "question": "In one developer's test, which result favoured Rust?",
+   "options": [
+    "The one-line incremental check",
+    "The full debug build and the parser",
+    "Install time",
+    "None"
+   ],
+   "answer_index": 1,
+   "explanation": "Blood won the incremental check, but Rust won the debug build (116 ms vs 268 ms) and the parser."
+  },
+  {
+   "question": "Why should you be careful with Blood Browser today?",
+   "options": [
+    "It cannot run JavaScript",
+    "It has had no security audit",
+    "It is closed source",
+    "It only runs on Windows"
+   ],
+   "answer_index": 1,
+   "explanation": "Its README states that it has not had a security audit."
+  }
+ ]
+}

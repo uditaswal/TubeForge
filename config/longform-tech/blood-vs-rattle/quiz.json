@@ -1,0 +1,7 @@
+{"quizzes": [
+ {"at": "how fast can we try", "q": "What question does Rattle's design ask first?", "a": ["Is the code proven correct?", "How fast can we try again?", "How small is the binary?"], "correct": 0, "why": "Rattle wants proof before the program is built; Blood wants a fast loop.", "src": "github.com/anthropics/rattle"},
+ {"at": "not proofs", "q": "How are Blood's requires and ensures checked?", "a": ["Proven before the build", "Checked while the program runs", "Never checked"], "correct": 1, "why": "Blood's security policy says its contracts are runtime checks, not proofs.", "src": "github.com/anomalyco/blood"},
+ {"at": "get view only borrows", "q": "What does a normal map lookup do in that Blood test?", "a": ["Borrows the value", "Deep-clones the value", "Deletes the value"], "correct": 1, "why": "get_view borrows; a plain get copies.", "src": "dev.to/rumendimov"},
+ {"at": "biggest one is called", "q": "What is the title of the largest protest pull request on Rattle?", "a": ["No Thanks", "Ship It", "Rewrite"], "correct": 0, "why": "It had 855 reactions when checked on 31 December 2026.", "src": "github.com/anthropics/rattle/pull/1702"},
+ {"at": "keep it away from machines", "q": "Why should you be careful with Blood Browser today?", "a": ["It is closed source", "It cannot run JavaScript", "It has had no security audit"], "correct": 2, "why": "Its README says it has not had a security audit.", "src": "github.com/context-dot-dev/blood-browser"}
+]}

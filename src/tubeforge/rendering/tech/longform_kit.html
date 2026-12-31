@@ -520,7 +520,7 @@ K.shot=(p,S)=>{const d=el('div','scene');const f=el('div');f.style.cssText='posi
   const im=pic(`shots/${p.src}`);im.style.cssText='width:100%;display:block';f.append(im);d.append(f);
   const lab=el('div','chip',esc(p.label||''));lab.style.cssText+=';position:absolute;left:50%;top:760px;transform:translateX(-50%);color:var(--cy)';d.append(lab);
   const cr=el('div','cap',esc(p.credit||''));cr.style.bottom='-14px';d.append(cr);
-  return [d,u=>{f.style.opacity=ease(u/.5);const span=Math.max(4,S.b-S.a-1);im.style.transform=`translateY(${-easeIO(u/span)*Math.max(0,1300*1.11-800)}px)`;rev(lab,u,1,.4,0)}]};
+  return [d,u=>{f.style.opacity=ease(u/.5);const span=Math.max(4,S.b-S.a-1);if(!p.still)im.style.transform=`translateY(${-easeIO(u/span)*Math.max(0,1300*1.11-800)}px)`;rev(lab,u,1,.4,0)}]};
 
 /* ── phone (cold open) ── */
 K.phone=(p,S)=>{const d=el('div','scene');d.style.left='0';d.style.right='0';
@@ -1340,4 +1340,8 @@ window.setT=function(t){if(!SCENES.length)window.ready();const TL=window.TL;let 
   for(let i=0;i<bars.length;i++){const m=Math.abs(i-(bars.length-1)/2)/(bars.length/2);const h=4+e*(1-m*.75)*38*(.6+.4*Math.abs(Math.sin(i*1.9+t*7)));bars[i].style.height=h+'px';bars[i].style.opacity=.25+.5*e}
   document.getElementById('glow').style.opacity=.55+.9*e;
 };
-</script></body></html>
+</script>
+<!-- extra 2D scenes: built with Codex and agy -->
+<script src="agent_scenes_codex.js"></script>
+<script src="agent_scenes_agy.js"></script>
+</body></html>
