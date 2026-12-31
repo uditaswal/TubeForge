@@ -1,0 +1,64 @@
+{
+ "quizzes": [
+  {
+   "at": "print these bytes exactly",
+   "q": "What did every version have to do?",
+   "a": [
+    "Print the same output, byte for byte",
+    "Use the same data structures",
+    "Be under 200 lines"
+   ],
+   "correct": 0,
+   "why": "The specification fixes the output exactly; design was left to each session.",
+   "src": "https://github.com/uditaswal/logsmith-six-ways"
+  },
+  {
+   "at": "throw away half",
+   "q": "What does binary search do at each step?",
+   "a": [
+    "Checks the middle and discards one half",
+    "Checks every entry in order",
+    "Sorts the list again"
+   ],
+   "correct": 0,
+   "why": "Each comparison halves the range that is left.",
+   "src": "https://github.com/uditaswal/logsmith-six-ways"
+  },
+  {
+   "at": "not a permanent leak",
+   "q": "Why was Bun's high memory not called a permanent leak?",
+   "a": [
+    "It fell back after a minute of rest",
+    "It never went above 200 MB",
+    "Node did the same"
+   ],
+   "correct": 0,
+   "why": "The server reached 2.5 GB under load and returned to about 54 MB.",
+   "src": "https://github.com/uditaswal/logsmith-six-ways"
+  },
+  {
+   "at": "checks them all",
+   "q": "What does the Rattle promise on the lookup cover?",
+   "a": [
+    "Every possible code",
+    "Only the codes used in tests",
+    "Only codes above 500"
+   ],
+   "correct": 0,
+   "why": "A proof covers all inputs; a test covers the inputs it tries.",
+   "src": "https://github.com/uditaswal/logsmith-six-ways"
+  },
+  {
+   "at": "give your tests a time limit",
+   "q": "What happened with the one past the end bug in Rust, Python and Blood?",
+   "a": [
+    "A test hung until a timer stopped it",
+    "Nothing noticed it",
+    "The compiler refused the build"
+   ],
+   "correct": 0,
+   "why": "The tests caught it, but only because a time limit ended the hang.",
+   "src": "https://github.com/uditaswal/logsmith-six-ways"
+  }
+ ]
+}

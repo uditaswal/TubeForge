@@ -1,0 +1,56 @@
+{
+ "episode": "Six ways",
+ "title": "One App, Six Ways Quiz",
+ "quizzes": [
+  {
+   "question": "What did every version have to do?",
+   "options": [
+    "Print the same output, byte for byte",
+    "Use the same data structures",
+    "Be under 200 lines"
+   ],
+   "answer_index": 0,
+   "explanation": "The specification fixes the output exactly; design was left to each session."
+  },
+  {
+   "question": "What does binary search do at each step?",
+   "options": [
+    "Checks the middle and discards one half",
+    "Checks every entry in order",
+    "Sorts the list again"
+   ],
+   "answer_index": 0,
+   "explanation": "Each comparison halves the range that is left."
+  },
+  {
+   "question": "Why was Bun's high memory not called a permanent leak?",
+   "options": [
+    "It fell back after a minute of rest",
+    "It never went above 200 MB",
+    "Node did the same"
+   ],
+   "answer_index": 0,
+   "explanation": "The server reached 2.5 GB under load and returned to about 54 MB."
+  },
+  {
+   "question": "What does the Rattle promise on the lookup cover?",
+   "options": [
+    "Every possible code",
+    "Only the codes used in tests",
+    "Only codes above 500"
+   ],
+   "answer_index": 0,
+   "explanation": "A proof covers all inputs; a test covers the inputs it tries."
+  },
+  {
+   "question": "What happened with the one past the end bug in Rust, Python and Blood?",
+   "options": [
+    "A test hung until a timer stopped it",
+    "Nothing noticed it",
+    "The compiler refused the build"
+   ],
+   "answer_index": 0,
+   "explanation": "The tests caught it, but only because a time limit ended the hang."
+  }
+ ]
+}
