@@ -59,7 +59,7 @@ def test_replace_swaps_the_old_card_for_the_new_one(tmp_path, monkeypatch):
 
 
 @pytest.mark.skipif(not shutil.which(frames.CHROMIUM) and not Path(frames.CHROMIUM).exists(), reason="no Chromium")
-@pytest.mark.parametrize("theme", ["black", "chalkboard-studio", "editorial-paper", "constellations", "circuit-obsidian", "blackboard"])
+@pytest.mark.parametrize("theme", ["black", "chalkboard-studio", "editorial-paper", "white-lab", "constellations", "circuit-obsidian", "blackboard"])
 def test_end_screen_slots_pass_the_layout_audit_and_a_moved_slot_fails(tmp_path, theme):
     kit = ROOT / "src/tubeforge/rendering/tech/longform_kit.html"
     lf.copy_assets(ROOT, tmp_path, tmp_path)

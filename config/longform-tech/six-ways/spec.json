@@ -17,7 +17,7 @@
    "credit": "Music: city lights by Snoozy Beats  https://soundcloud.com/snoozybeats\nLicense: Creative Commons \u2014 Attribution 3.0 Unported \u2014 CC BY 3.0\nFree Download / Stream: https://links.al/9my\nMusic promoted by Audio Library: https://links.al/youtube"
   }
  ],
- "end_screen": 10,
+ "end_screen": 5,
  "sfx_dir": "data/longform-tech/sfx",
  "sfx_library": "curated",
  "thumbnail": {
@@ -92,5 +92,6 @@
     "url": "https://github.com/uditaswal/logsmith-six-ways"
    }
   ]
- }
+ },
+ "description_extra": "Made with AI: Google Chirp 3 HD synthetic narration, AI-generated pictures, and all application code written by Claude."
 }
