@@ -378,11 +378,19 @@ def envelope(voice48: np.ndarray, total: float, fps: int = FPS) -> list[float]:
 
 
 END_SCREEN_RANGE = (5.0, 20.0)  # seconds YouTube allows for end-screen elements
+DEFAULT_END_SCREEN_SECONDS = 5.0
+# YouTube Studio's end-screen editor on a 1920x1080 video (docs/images/youtube-studio-end-screen-editor.jpg). The kit's K.endscreen draws to
+# these numbers and rendering/tech/frames.audit_scenes() checks them.
+YT_SAFE_ZONE = {"left": 44, "top": 141, "right": 1876, "bottom": 916}
+YT_VIDEO_SLOT = (620, 349)  # default video / playlist card
+YT_SUBSCRIBE_SLOT = (300, 300)  # channel circle, cannot be resized
+YT_SLOT_GAP = 24
 
 
 def end_screen_seconds(spec: dict) -> float:
     """Length of the silent-narration end card (spec ``end_screen``: seconds, 0/absent = none), kept inside YouTube's 5-20 s window."""
-    value = float(spec.get("end_screen") or 0)
+    raw = spec.get("end_screen")
+    value = DEFAULT_END_SCREEN_SECONDS if raw is True else float(raw or 0)
     return 0.0 if value <= 0 else min(max(value, END_SCREEN_RANGE[0]), END_SCREEN_RANGE[1])
 
 
