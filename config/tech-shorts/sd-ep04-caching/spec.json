@@ -1,0 +1,30 @@
+{
+  "slug": "sd-ep04-caching",
+  "title": "500 Requests, One Expired Key (System Design Ep 04)",
+  "source": {
+    "title": "ProtoTech long-form: System Design for the AI Era — Ep 04: Caching at Scale",
+    "channel": "ProtoTech",
+    "evidence": "Invented example of 500 waiting requests; runnable single flight and jitter snippets in the long script"
+  },
+  "voice": "en-US-Chirp3-HD-Charon",
+  "language": "en-US",
+  "lines": [
+    "One popular product expires from the cache, and five hundred requests hit your database at once.",
+    "Every one misses. Every one asks the same question. This is a cache stampede.",
+    "Fix one: single flight. One request fetches, and the rest wait and share the answer.",
+    "Fix two: jitter. Add a random amount to each time limit, so entries do not expire together.",
+    "Fix three: where a slightly old answer harms nobody, serve it while one fetch refreshes behind.",
+    "Watch Episode Four of System Design for the AI Era."
+  ],
+  "scenes": "scenes.html",
+  "thumb": "thumb.html",
+  "music": {
+    "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3",
+    "licence": "Pixabay Content License (PoorArtistt), tier 1 in docs/music-library.md"
+  },
+  "art": {},
+  "description": "One popular key expires and the database takes every request at once. Three defences: single flight, TTL jitter and serving stale. The 500 requests are an invented example.\n\nWatch the full Episode 4 video on this channel: System Design for the AI Era — Ep 04: Caching at Scale.\n\nMade with AI: Google Chirp 3 HD synthetic narration. Music: Pixabay (PoorArtistt), Pixabay Content License.\n\n#SystemDesign #Caching #Redis #Shorts\n",
+  "thumbnail_alt": "500 REQUESTS, ONE KEY",
+  "brand": "ProtoTech",
+  "topic": "System Design · Ep 04"
+}

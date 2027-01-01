@@ -90,6 +90,12 @@ SERIES_THUMB_THEMES = {
         "decor": "radial-gradient(55% 65% at 80% 50%,rgba(16,185,129,.18),transparent 70%)",
         "svg": "<svg class='bg-art' viewBox='0 0 1280 720'><g stroke='rgba(16,185,129,.32)' stroke-width='3' fill='none'><polyline points='720,130 980,130 1050,200 1240,200'/><polyline points='780,580 1020,580 1090,510 1240,510'/></g><circle cx='980' cy='130' r='7' fill='#34d399'/><circle cx='1090' cy='510' r='7' fill='#fbbf24'/></svg>",
     },
+    "blackboard": {
+        "bg": "#000000", "tx": "#f5f7fa", "accent": "#ffd84a", "muted": "#aab2bf",
+        "card": "#0b0b0d", "border": "#f5f7fa",
+        "decor": "radial-gradient(55% 65% at 80% 50%,rgba(123,215,255,.14),transparent 70%)",
+        "svg": "<svg class='bg-art' viewBox='0 0 1280 720'><g fill='none' stroke='rgba(123,215,255,.35)' stroke-width='4' stroke-linecap='round'><path d='M860 150 Q1030 138 1200 152'/><path d='M880 580 Q1040 592 1190 576'/></g></svg>",
+    },
     "chalkboard-studio": {
         "bg": "#0f241d", "tx": "#f5f2e8", "accent": "#fbbf24", "muted": "#a7c4b8",
         "card": "rgba(18,43,35,.92)", "border": "#2e5d4d",

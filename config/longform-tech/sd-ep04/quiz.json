@@ -1,0 +1,64 @@
+{
+ "quizzes": [
+  {
+   "at": "ten times more database work",
+   "q": "The hit rate falls from 99% to 90%. How much more work reaches the database?",
+   "a": [
+    "About 9% more",
+    "Ten times as much",
+    "The same"
+   ],
+   "correct": 1,
+   "why": "Misses go from 1 in 100 to 10 in 100.",
+   "src": "https://redis.io/docs/latest/develop/reference/eviction/"
+  },
+  {
+   "at": "That is least recently used",
+   "q": "What does least recently used remove first?",
+   "a": [
+    "The largest item",
+    "The item untouched for the longest time",
+    "The newest item"
+   ],
+   "correct": 1,
+   "why": "It orders entries by when they were last used.",
+   "src": "https://redis.io/docs/latest/develop/reference/eviction/"
+  },
+  {
+   "at": "called single flight",
+   "q": "What does single flight do when a hot key expires?",
+   "a": [
+    "Rejects every request",
+    "Lets one request fetch while the rest wait",
+    "Fetches once per request"
+   ],
+   "correct": 1,
+   "why": "Duplicate calls for the same key share one result.",
+   "src": "https://pkg.go.dev/golang.org/x/sync/singleflight"
+  },
+  {
+   "at": "This is called jitter",
+   "q": "Why add a random amount to each time limit?",
+   "a": [
+    "So entries do not all expire together",
+    "To make reads faster",
+    "To use less memory"
+   ],
+   "correct": 0,
+   "why": "It spreads the expiries out.",
+   "src": "https://redis.io/docs/latest/develop/reference/eviction/"
+  },
+  {
+   "at": "most keys move",
+   "q": "With hash modulo server count, what happens when you add a server?",
+   "a": [
+    "No keys move",
+    "Most keys change server",
+    "Only one key moves"
+   ],
+   "correct": 1,
+   "why": "The remainder changes for most keys, so they miss.",
+   "src": "https://redis.io/docs/latest/develop/reference/eviction/"
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "episode": "SD Ep 04",
+ "title": "Caching at Scale Quiz",
+ "quizzes": [
+  {
+   "question": "The hit rate falls from 99% to 90%. How much more work reaches the database?",
+   "options": [
+    "About 9% more",
+    "Ten times as much",
+    "The same"
+   ],
+   "answer_index": 1,
+   "explanation": "Misses go from 1 in 100 to 10 in 100."
+  },
+  {
+   "question": "What does least recently used remove first?",
+   "options": [
+    "The largest item",
+    "The item untouched for the longest time",
+    "The newest item"
+   ],
+   "answer_index": 1,
+   "explanation": "It orders entries by when they were last used."
+  },
+  {
+   "question": "What does single flight do when a hot key expires?",
+   "options": [
+    "Rejects every request",
+    "Lets one request fetch while the rest wait",
+    "Fetches once per request"
+   ],
+   "answer_index": 1,
+   "explanation": "Duplicate calls for the same key share one result."
+  },
+  {
+   "question": "Why add a random amount to each time limit?",
+   "options": [
+    "So entries do not all expire together",
+    "To make reads faster",
+    "To use less memory"
+   ],
+   "answer_index": 0,
+   "explanation": "It spreads the expiries out."
+  },
+  {
+   "question": "With hash modulo server count, what happens when you add a server?",
+   "options": [
+    "No keys move",
+    "Most keys change server",
+    "Only one key moves"
+   ],
+   "answer_index": 1,
+   "explanation": "The remainder changes for most keys, so they miss."
+  }
+ ]
+}

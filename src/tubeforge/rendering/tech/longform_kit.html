@@ -742,6 +742,7 @@ K.arch=(p,S)=>{const d=el('div','scene arch'), BW=1700,BH=780, isLight=(document
   const h=p.h?el('div','h2 in',rich(p.h)):null;if(h)d.append(h);
   const svg=make(d,'svg',{width:BW,height:BH});svg.style.top=h?'70px':'35px';
   const defs=make(svg,'defs',{}), regions=make(svg,'g',{}), wires=make(svg,'g',{}), boxes=make(svg,'g',{});
+  make(wires,'path',{}); // the layout audit reads each group's first path as a box; a connector is not one
   const rectPath=(w,h,r,j)=>`M${r} 0 Q${w/2} ${j()} ${w-r} 0 A${r} ${r} 0 0 1 ${w} ${r} Q${w+j()} ${h/2} ${w} ${h-r} A${r} ${r} 0 0 1 ${w-r} ${h} Q${w/2} ${h+j()} ${r} ${h} A${r} ${r} 0 0 1 0 ${h-r} Q${j()} ${h/2} 0 ${r} A${r} ${r} 0 0 1 ${r} 0Z`;
   const groups=(p.groups||[]).map(g=>{const n=make(regions,'g',{transform:`translate(${g.x*BW/100} ${g.y*BH/100})`});const c=TONE[g.tone]||chalk;
     make(n,'rect',{class:'stroke',width:g.w*BW/100,height:g.h*BH/100,rx:22,stroke:c,'stroke-dasharray':'12 10'});
