@@ -16,6 +16,7 @@ html,body{width:1920px;height:1080px;background:#000;overflow:hidden;font-family
 #chap{position:absolute;right:64px;top:44px;font:600 20px Inter;color:var(--mut);letter-spacing:.04em;z-index:6;text-align:right}
 #prog{position:absolute;left:0;top:0;height:4px;background:linear-gradient(90deg,var(--cy),var(--blu));width:0;z-index:6}
 #viz{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;gap:5px;align-items:center;height:44px;z-index:6}
+body.endcard #viz{display:none}
 #viz i{display:block;width:5px;border-radius:3px;background:var(--cy);opacity:.55}
 #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:2}
 .scene{position:absolute;left:110px;right:110px;top:120px;bottom:110px;opacity:0;visibility:hidden;will-change:transform,opacity}
@@ -424,16 +425,19 @@ K.title=(p,S)=>{const d=el('div','scene center');const ins=[];
     p.items.forEach((t,i)=>{const c=el('div','chip in',esc(t));c.style.color='var(--cy)';row.append(c);ins.push([c,(p._ts&&p._ts[i]!=null)?p._ts[i]:1.2+i*.5])});d.append(row)}
   return [d,u=>ins.forEach(([n,t])=>rev(n,u,t))]};
 
-/* ── endscreen: 10 s end card; the boxes are the slots for YouTube's end-screen elements (2 videos + subscribe) ── */
+/* ── endscreen: 5 s end card drawn under YouTube Studio's end-screen elements, in canvas pixels (1920x1080).
+   Geometry mirrors YT_* / END_SCREEN_SLOTS in pipeline/longform_tech.py and is checked by the layout audit: two 620x349 video cards and
+   the fixed 300x300 subscribe circle, all inside the safe zone x 44..1876, y 141..916. The scene never moves (see setT). ── */
 K.endscreen=(p,S)=>{const d=el('div','scene');d.style.cssText+=';left:0;right:0;top:0;bottom:0';
-  const h=el('div','h2 in',esc(p.h||'Thanks for watching'));h.style.cssText='position:absolute;left:0;right:0;top:110px;text-align:center';
-  const sub=el('div','sub in',esc(p.sub||''));sub.style.cssText='position:absolute;left:0;right:0;top:205px;text-align:center';
-  const slot=(x,label)=>{const b=el('div','card in');b.style.cssText+=`;position:absolute;left:${x}px;top:300px;width:780px;height:439px;padding:0;display:flex;align-items:flex-end;justify-content:center;border-style:dashed`;
-    b.innerHTML=`<span class="mono mut" style="font-size:28px;padding:18px">${label}</span>`;return b};
-  const a=slot(120,'WATCH NEXT'),b=slot(1020,'MORE LIKE THIS');
-  const sc=el('div','card in');sc.style.cssText+=';position:absolute;left:850px;top:790px;width:220px;height:220px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;border-color:var(--red)';
-  sc.innerHTML='<span class="mono" style="font-size:26px;color:var(--red)">SUBSCRIBE</span>';
-  d.append(h,sub,a,b,sc);return [d,u=>{rev(h,u,.2);rev(sub,u,.5);rev(a,u,.9);rev(b,u,1.2);rev(sc,u,1.6)}]};
+  const text=(cls,top,body)=>{const w=el('div');w.style.cssText=`position:absolute;left:0;right:0;top:${top}px;text-align:center`;
+    const n=el('div',cls+' in',esc(body));n.style.cssText='display:inline-block;margin-top:0;white-space:nowrap';n.dataset.endText='1';w.append(n);d.append(w);return n};
+  const h=text('h2',156,p.h||'Thanks for watching'), sub=text('sub',236,p.sub||'');
+  const slot=(kind,x,y,w,ht,label,extra)=>{const b=el('div','card in',`<span class="mono" style="font-size:28px;color:var(${kind==='subscribe'?'--red':'--mut'})">${label}</span>`);
+    b.dataset.ytSlot=kind;b.style.cssText+=`;position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${ht}px;padding:0;display:flex;justify-content:center;${extra}`;d.append(b);return b};
+  const card='align-items:flex-end;padding-bottom:18px;border:3px dashed var(--mut)';
+  const a=slot('video',70,430,620,349,'WATCH NEXT',card), c=slot('video',1230,430,620,349,'MORE LIKE THIS',card);
+  const s=slot('subscribe',810,455,300,300,'SUBSCRIBE','align-items:center;border-radius:50%;border:4px solid var(--red)');
+  return [d,u=>{rev(h,u,0,.35);rev(sub,u,.05,.35);rev(a,u,.1,.35);rev(c,u,.1,.35);rev(s,u,.15,.35)}]};
 
 /* ── the running system map (story.map) ── */
 K.map=(p,S)=>{const d=el('div','scene'), m=StoryMap.build(STORY.map);m.svg.classList.add('smap');
@@ -1314,6 +1318,7 @@ function get(k){if(built.has(k))return built.get(k);const S=SCENES[k];const f=K[
 const ENTER=[[0,40,1],[60,0,1],[-60,0,1],[0,0,.94],[0,-30,1]];
 window.setT=function(t){if(!SCENES.length)window.ready();const TL=window.TL;let k=SCENES.findIndex(s=>t>=s.a&&t<s.b);if(k<0)k=t<SCENES[0].a?0:SCENES.length-1;const S=SCENES[k];
   if(TL.hud===true){document.body.classList.toggle('hud-end',S.kind==='endscreen');if(S.kind!=='endscreen'&&hudScene!==k){drawHud(TL,S,k);hudScene=k}}
+  document.body.classList.toggle('endcard',S.kind==='endscreen');
   document.getElementById('grid').style.backgroundPosition=`${t*6}px ${t*3}px`;
   if(TL.theme==='motion')motionBackground(t);
   else if(TL.theme==='constellations')constellationsBackground(t);
@@ -1325,7 +1330,7 @@ window.setT=function(t){if(!SCENES.length)window.ready();const TL=window.TL;let 
   const [dx,dy,sc]=ENTER[S.i%ENTER.length];const fi=ease(u/.45),fo=k===SCENES.length-1?1:ease((S.b-t)/.35);
   const continuous=S.kind==='sketch'&&(S.p.keep||(SCENES[k+1]&&SCENES[k+1].kind==='sketch'&&SCENES[k+1].p.keep));
   node.style.opacity=continuous?1:Math.min(fi,fo);const drift=1+.012*u/Math.max(2,S.b-S.a);
-  node.style.transform=continuous?'none':`translate(${dx*(1-fi)}px,${dy*(1-fi)}px) scale(${(sc+(1-sc)*fi)*drift})`;
+  node.style.transform=continuous||S.kind==='endscreen'?'none':`translate(${dx*(1-fi)}px,${dy*(1-fi)}px) scale(${(sc+(1-sc)*fi)*drift})`;
   if(!S.p.keep&&k>0&&u<.4&&built.has(k-1)){const [pn]=built.get(k-1);pn.style.visibility='visible';pn.style.opacity=1-ease(u/.35)}
   upd(u);
   // chapter banner: first scene of a chapter (not the cold open) opens on a 1.6 s card

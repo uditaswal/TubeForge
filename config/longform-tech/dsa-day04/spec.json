@@ -18,7 +18,7 @@
   ],
   "sfx_dir": "data/longform-tech/sfx",
   "sfx_library": "curated",
-  "end_screen": 10,
+  "end_screen": 5,
   "board_style": "Observatory midnight sky, thin golden constellation lines, soft cyan glow, clean editorial illustration, no text, no letters.",
   "slug": "dsa-day04-arrays",
   "topic": "DSA · Day 4 · Arrays",

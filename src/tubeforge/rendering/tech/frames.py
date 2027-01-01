@@ -161,6 +161,15 @@ _AUDIT = """(scene) => {
     if(head.length!==body.length||head.some((c,i)=>Math.abs(box(c).left-box(body[i]).left)>2))out.push('table headings do not sit over their columns')}
   if(scene.kind==='chat'){const want={you:'You',ai:'AI',infra:'Infra team'};const got=all('.chat-msg .speaker').map(e=>e.textContent);
     scene.p.msgs.forEach((m,i)=>{if(got[i]!==want[m.who])out.push(`chat speaker "${m.who}" is labelled "${got[i]}"`)})}
+  if(scene.kind==='endscreen'){const yt=scene.yt, z=yt.zone, slots=all('[data-yt-slot]').map(e=>[e.dataset.ytSlot,box(e)]);
+    const count=k=>slots.filter(s=>s[0]===k).length;
+    if(count('video')!==2||count('subscribe')!==1)out.push('end screen needs two video slots and one subscribe slot');
+    const near=(a,b,gap)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>-gap&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>-gap;
+    slots.forEach(([k,r],i)=>{const [w,h]=yt[k];
+      if(r.left<z.left-.5||r.right>z.right+.5||r.top<z.top-.5||r.bottom>z.bottom+.5)out.push(`${k} slot leaves YouTube's safe zone`);
+      if(Math.abs(r.width-w)>4||Math.abs(r.height-h)>4)out.push(`${k} slot is ${Math.round(r.width)}x${Math.round(r.height)}, YouTube's is ${w}x${h}`);
+      if(slots.slice(i+1).some(o=>near(r,o[1],yt.gap)))out.push('end-screen slots overlap or nearly touch');
+      if(all('[data-end-text]').some(e=>near(r,box(e),0)))out.push(`${k} slot covers the end-screen text`)})}
   return out;
 }"""
 
@@ -183,7 +192,11 @@ def audit_scenes(page: Path, timeline: dict, profile_dir: Path, *, executable: s
                     tab.evaluate("window.ready()")
                 for scene in timeline["scenes"]:
                     tab.evaluate(f"setT({scene['a'] + 0.9 * (scene['b'] - scene['a'])})")
-                    problems += [f"{scene.get('ch', '')} @{scene['kind']}: {fault}" for fault in tab.evaluate(_AUDIT, scene)]
+                    checked = scene
+                    if scene["kind"] == "endscreen":
+                        from tubeforge.pipeline import longform_tech as lf
+                        checked = {**scene, "yt": {"zone": lf.YT_SAFE_ZONE, "video": lf.YT_VIDEO_SLOT, "subscribe": lf.YT_SUBSCRIBE_SLOT, "gap": lf.YT_SLOT_GAP}}
+                    problems += [f"{scene.get('ch', '')} @{scene['kind']}: {fault}" for fault in tab.evaluate(_AUDIT, checked)]
             finally:
                 browser.close()
     finally:
