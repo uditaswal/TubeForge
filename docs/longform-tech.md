@@ -49,6 +49,10 @@ The optional `website` stage (or `scripts/website_content_cli.py`) exports a val
 The frames stage reuses `video.mp4` only when it is newer than `timeline.json`; the audio stage always remixes when listed.
 QA fails a final whose length differs from the timeline by more than 1 s.
 
+**Picture style:** a new video sets `"art_style": "white-editor"` in `spec.json` (white editor-style pictures, approved 1 Jan 2027; rules in
+`ART_STYLES`, `pipeline/longform_tech.py`) and each `art` entry says only what the scene shows. `"board_style"` still overrides it. Look at
+every picture: generation can add text or imply a result the tests did not show.
+
 ## Script format (`script.lf`)
 ```
 ## c02 | Logs from zero              ← chapter id | title (chapter banner + YouTube chapter)

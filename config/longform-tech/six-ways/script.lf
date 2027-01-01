@@ -82,7 +82,7 @@ and its peak memory was under three megabytes.
 @image {"img": "request_queue", "board": true}
 It has one weakness. All three Rust servers handle one connection at a time.
 If a client connects and says nothing, everyone behind it waits for about five seconds, until the server gives up on that client.
-The specification allowed this. The Node, Bun, Python and Blood versions did not make anyone wait.
+The specification allowed this. The three Rattle servers behave the same way. The Node, Bun, Python and Blood versions did not make anyone wait.
 
 ## c04 | Node
 
