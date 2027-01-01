@@ -1,7 +1,7 @@
 {
  "jobs": [
   {
-   "job_id": "215b18ec",
+   "job_id": "1afde1b6",
    "files": {
     "description": "data/longform-tech/six-ways/description.txt",
     "tags": "data/longform-tech/six-ways/tags.txt",
@@ -13,20 +13,20 @@
     "audio_mix": "data/longform-tech/six-ways/master.wav",
     "thumbnail": "data/longform-tech/six-ways/thumbnail.png",
     "quizzes": "data/longform-tech/six-ways/quiz.md",
-    "carousel_captions": "data/carousels/six-ways/carousel-captions.txt",
-    "carousel_preview": "data/carousels/six-ways/preview.png",
+    "carousel_captions": "data/carousels/six-ways-v2/carousel-captions.txt",
+    "carousel_preview": "data/carousels/six-ways-v2/preview.png",
     "website_article": "data/website-content/six-ways/article.md",
     "website_bundle": "data/website-content/six-ways/bundle.json"
    }
   },
   {
-   "job_id": "7b692301",
+   "job_id": "48930772",
    "files": {
-    "description": "build/six-ways/description.txt",
-    "tags": "build/six-ways/tags.txt",
-    "captions": "build/six-ways/captions.srt",
-    "thumbnail": "build/six-ways/thumbnail.png",
-    "audio_voice": "build/six-ways/voice.wav"
+    "description": "build/six-ways-v2/description.txt",
+    "tags": "build/six-ways-v2/tags.txt",
+    "captions": "build/six-ways-v2/captions.srt",
+    "thumbnail": "build/six-ways-v2/thumbnail.png",
+    "audio_voice": "build/six-ways-v2/voice.wav"
    }
   }
  ]

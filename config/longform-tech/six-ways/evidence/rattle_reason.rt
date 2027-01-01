@@ -1,40 +1,50 @@
-//! Reason phrases of HTTP status codes.
+//! The reason phrases of HTTP's status codes.
 
-/// In ascending order of the codes.
-pub const REASONS: [(u16, &str); 15] = [
-    (200, "OK"),
-    (201, "Created"),
-    (204, "No Content"),
-    (301, "Moved Permanently"),
-    (302, "Found"),
-    (304, "Not Modified"),
-    (400, "Bad Request"),
-    (401, "Unauthorized"),
-    (403, "Forbidden"),
-    (404, "Not Found"),
-    (409, "Conflict"),
-    (429, "Too Many Requests"),
-    (500, "Internal Server Error"),
-    (502, "Bad Gateway"),
-    (503, "Service Unavailable"),
-];
+ghost { from native.List use get_elem? };
 
+/// What a code that isn't in the table is called.
 pub const UNKNOWN: &str = "Unknown";
 
-/// Finds the code's phrase by binary search.
+/// Ascending, since the search relies on it. `phrase`'s proof checks that.
+const CODES: [u16; 15] = [
+    200, 201, 204, 301, 302, 304, 400, 401, 403, 404, 409, 429, 500, 502, 503,
+];
+
+/// The phrase of the code at the same place.
+const PHRASES: [&str; 15] = [
+    "OK",
+    "Created",
+    "No Content",
+    "Moved Permanently",
+    "Found",
+    "Not Modified",
+    "Bad Request",
+    "Unauthorized",
+    "Forbidden",
+    "Not Found",
+    "Conflict",
+    "Too Many Requests",
+    "Internal Server Error",
+    "Bad Gateway",
+    "Service Unavailable",
+];
+
+/// Finds a code by binary search.
 #[total]
-pub fn find_reason(code: u16) -> Option<&'static str>
-    ensures { specs.text_of result ≡ specs.phrase code }
+fn position(codes: &[u16], code: u16) -> Option<usize>
+    requires ascending { specs.ascending codes.now ≡ true }
+    ensures hit { (i : ℕ) → result ≡ Some i → get_elem? codes.now i ≡ Some code }
+    ensures miss { result ≡ None → (i : ℕ) → get_elem? codes.now i ≢ Some code }
 {
     let mut low = 0;
-    let mut high = REASONS.len();
-    'search: while low < high {
+    let mut high = codes.len();
+    'halve: while low < high {
         let middle = low + (high - low) / 2;
-        let (known, phrase) = REASONS[middle];
-        if known == code {
-            return Some(phrase);
+        let found = codes[middle];
+        if found == code {
+            return Some(middle);
         }
-        if known < code {
+        if found < code {
             low = middle + 1;
         } else {
             high = middle;
@@ -43,23 +53,54 @@ pub fn find_reason(code: u16) -> Option<&'static str>
     None
 }
 
+/// The phrase for a code, if it is in the table.
+#[total]
+pub fn phrase(code: u16) -> Option<&'static str>
+    ensures known { result ≡ None → (i : ℕ) → get_elem? types.reason-CODES i ≢ Some code }
+    ensures paired {
+        (text : _) → result ≡ Some text
+        → (i : ℕ) × (get_elem? types.reason-CODES i ≡ Some code) × (get_elem? specs.phrases i ≡ Some text.now)
+    }
+{
+    match position(&CODES, code) {
+        Some(i) => Some(PHRASES[i]),
+        None => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{REASONS, find_reason};
+    use super::{CODES, PHRASES, phrase};
 
     #[test]
-    fn finds_every_code() {
-        for (code, phrase) in REASONS {
-            assert!(find_reason(code) == Some(phrase));
+    fn finds_every_code_in_the_table() {
+        let mut i = 0;
+        while i < 15 {
+            assert!(phrase(CODES[i]) == Some(PHRASES[i]));
+            i += 1;
         }
     }
 
     #[test]
-    fn finds_no_other_code() {
-        for code in 0..1000u16 {
-            let is_known = REASONS.iter().any(|row| row.0 == code);
-            assert!(find_reason(code).is_some() == is_known);
+    fn finds_the_right_phrases() {
+        assert!(phrase(200) == Some("OK"));
+        assert!(phrase(304) == Some("Not Modified"));
+        assert!(phrase(404) == Some("Not Found"));
+        assert!(phrase(503) == Some("Service Unavailable"));
+    }
+
+    #[test]
+    fn misses_every_other_code() {
+        let mut found = 0;
+        for code in 0..1000 {
+            if phrase(code).is_some() {
+                found = u32::wrapping_add(found, 1);
+            }
         }
-        assert!(find_reason(u16::MAX).is_none());
+        assert!(found == 15);
+        assert!(phrase(0).is_none());
+        assert!(phrase(418).is_none());
+        assert!(phrase(504).is_none());
+        assert!(phrase(65535).is_none());
     }
 }

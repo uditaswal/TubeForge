@@ -24,15 +24,15 @@
    "rows": [
     [
      "Blood",
-     "0.38 s"
+     "0.40 s"
     ],
     [
      "Rattle",
-     "0.47 s"
+     "0.43 s"
     ],
     [
      "Rust",
-     "0.64 s"
+     "0.69 s"
     ]
    ],
    "body": "Medians of 3. One small task."
@@ -43,15 +43,15 @@
    "rows": [
     [
      "Bun",
-     "1.50 s"
+     "1.52 s"
     ],
     [
      "Node",
-     "2.51 s"
+     "1.86 s"
     ],
     [
      "Python",
-     "5.64 s"
+     "5.45 s"
     ]
    ],
    "body": "Medians of 3. One small task."
@@ -66,11 +66,11 @@
     ],
     [
      "Rust",
-     "$0.55"
+     "$0.58"
     ],
     [
      "Node",
-     "$0.61"
+     "$0.63"
     ]
    ],
    "body": "List-price figures from the coding tool."
@@ -81,15 +81,15 @@
    "rows": [
     [
      "Bun",
-     "$0.75"
+     "$0.69"
     ],
     [
      "Blood",
-     "$2.17"
+     "$2.24"
     ],
     [
      "Rattle",
-     "$5.98"
+     "$3.75"
     ]
    ],
    "body": "List-price figures from the coding tool."
@@ -102,7 +102,7 @@
   {
    "kind": "stat",
    "headline": "Planted bugs",
-   "body": "Five stacks caught them with tests. Rattle refused to build. Rattle is a research preview."
+   "body": "Tests caught every bug that changed the output. Rattle refused to build. Rattle is a research preview."
   },
   {
    "kind": "cta",

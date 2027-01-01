@@ -23,17 +23,17 @@
    "explanation": "Each comparison halves the range that is left."
   },
   {
-   "question": "Why was Bun's high memory not called a permanent leak?",
+   "question": "Why did the Rust server rate fall in the second run?",
    "options": [
-    "It fell back after a minute of rest",
-    "It never went above 200 MB",
-    "Node did the same"
+    "New design plus one core; the two cannot be separated",
+    "Rust became slower",
+    "The log file grew"
    ],
    "answer_index": 0,
-   "explanation": "The server reached 2.5 GB under load and returned to about 54 MB."
+   "explanation": "Two things changed at once, so the drop cannot be split between them."
   },
   {
-   "question": "What does the Rattle promise on the lookup cover?",
+   "question": "What do the Rattle promises on the search cover?",
    "options": [
     "Every possible code",
     "Only the codes used in tests",

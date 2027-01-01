@@ -1,10 +1,6 @@
-//! HTTP reason phrases.
+//! HTTP status codes and their reason phrases.
 
-use std::cmp::Ordering;
-
-pub const UNKNOWN: &str = "Unknown";
-
-/// Known status codes, sorted by code so that [`lookup`] can binary search.
+/// Known codes, sorted ascending so that [`reason`] can binary search them.
 const REASONS: [(u16, &str); 15] = [
     (200, "OK"),
     (201, "Created"),
@@ -23,22 +19,39 @@ const REASONS: [(u16, &str); 15] = [
     (503, "Service Unavailable"),
 ];
 
-/// Returns the reason phrase for `code`, or `None` if it is not in the table.
+/// Reason phrase for codes missing from the table.
+pub const UNKNOWN: &str = "Unknown";
+
+/// Looks up the reason phrase for `code`.
 ///
-/// The search is written by hand because the specification asks for it.
-pub fn lookup(code: u16) -> Option<&'static str> {
+/// The binary search is written by hand because the specification asks for it.
+pub fn reason(code: u16) -> Option<&'static str> {
     let mut low = 0;
     let mut high = REASONS.len();
     while low < high {
         let middle = low + (high - low) / 2;
-        let (candidate, reason) = REASONS[middle];
-        match candidate.cmp(&code) {
-            Ordering::Equal => return Some(reason),
-            Ordering::Less => low = middle + 1,
-            Ordering::Greater => high = middle,
+        let (candidate, phrase) = REASONS[middle];
+        if candidate == code {
+            return Some(phrase);
+        }
+        if candidate < code {
+            low = middle + 1;
+        } else {
+            high = middle;
         }
     }
     None
+}
+
+/// Parses a status code: exactly three digits, from 100 to 599.
+pub fn parse_code(text: &[u8]) -> Option<u16> {
+    match text {
+        [hundreds @ b'1'..=b'5', tens @ b'0'..=b'9', ones @ b'0'..=b'9'] => {
+            let digit = |byte: &u8| u16::from(byte - b'0');
+            Some(digit(hundreds) * 100 + digit(tens) * 10 + digit(ones))
+        }
+        _ => None,
+    }
 }
 
 #[cfg(test)]
@@ -46,23 +59,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn table_is_strictly_ascending() {
-        assert!(REASONS.is_sorted_by(|a, b| a.0 < b.0));
+    fn table_is_sorted() {
+        assert!(REASONS.windows(2).all(|pair| pair[0].0 < pair[1].0));
     }
 
     #[test]
-    fn agrees_with_a_linear_scan_for_every_code() {
+    fn finds_exactly_the_codes_in_the_table() {
         for code in 0..=1000 {
             let expected = REASONS.iter().find(|entry| entry.0 == code);
-            assert_eq!(lookup(code), expected.map(|entry| entry.1), "code {code}");
+            assert_eq!(reason(code), expected.map(|entry| entry.1), "code {code}");
         }
     }
 
     #[test]
-    fn finds_first_middle_and_last() {
-        assert_eq!(lookup(200), Some("OK"));
-        assert_eq!(lookup(401), Some("Unauthorized"));
-        assert_eq!(lookup(503), Some("Service Unavailable"));
-        assert_eq!(lookup(418), None);
+    fn parses_only_three_digit_codes_in_range() {
+        assert_eq!(parse_code(b"100"), Some(100));
+        assert_eq!(parse_code(b"404"), Some(404));
+        assert_eq!(parse_code(b"599"), Some(599));
+        for text in ["", "99", "099", "600", "0200", "2000", "+20", "20x", " 200"] {
+            assert_eq!(parse_code(text.as_bytes()), None, "{text:?}");
+        }
     }
 }

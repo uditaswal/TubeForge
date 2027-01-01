@@ -11,9 +11,9 @@
  "lines": [
   "I asked Claude to write the same app six ways. Then I measured every one.",
   "Rust, Node, Bun, Python, Blood and Rattle. Three fresh tries each, on one machine. All eighteen programs passed a hidden test.",
-  "On a five million line report, Blood was fastest, at under half a second. Python took over five and a half.",
-  "Rattle's first build took about nine minutes, because it also checks its own libraries. Writing it cost about eleven times more than Rust.",
-  "Then I planted bugs. In five of the six, the tests caught them. In Rattle, the build simply refused.",
+  "On a five million line report, Blood was fastest, at under half a second. Python took about five and a half.",
+  "Rattle's first build took about nine minutes, because it also checks its own libraries. Writing it cost about six times more than Rust.",
+  "Then I planted bugs. In five of the six, tests caught every bug that changed the output. In Rattle, the build simply refused.",
   "The numbers, the code and the prompt are on GitHub. The full video is on this channel."
  ],
  "scenes": "scenes.html",

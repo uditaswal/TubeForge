@@ -32,7 +32,7 @@
   "summary": "Claude wrote one small log tool in Rust, Node, Bun 1.5, Python, Blood and Rattle, three times each. We tested them on one machine: speed, memory, build time, writing cost and planted bugs.",
   "learn": [
    "How six stacks compare on one real task",
-   "Why a Bun server held gigabytes, and what fixed it",
+   "What a rule about silent clients did to server speed",
    "What Rattle's proofs cost and what they catch",
    "How to run the same test with your own coding agent"
   ],

@@ -27,7 +27,7 @@ Status: **IMPLEMENTED in part** (spec, log generator, oracle). Nothing uploaded.
   same budget cap; only the language name and its own documentation differ. Three runs per stack.
 - Every run is measured and reported. The benchmarked build is the run with the median runtime among the
   passing runs, so no stack gets its luckiest attempt.
-- One machine, one benchmark at a time, five repetitions, median. Single thread for all.
+- One machine, one benchmark at a time, five repetitions, median. The report runs on one thread.
 - Verified Rattle (contracts and proofs on), not `--unproved`; if a session cannot prove part of it, record that.
 
 ## Measurements
@@ -52,3 +52,12 @@ production. Six stacks, not six languages (Bun and Node both run JavaScript). On
 ## Budget
 `tubeforge-gpu` on normal pricing, 24 h cap, under about $15 in total (restore Spot and the 4 h cap after).
 Claude sessions are capped per run; Chirp narration about $1; Codex images from the operator's plan.
+
+## Second run, equal server rules (1 Jan 2027)
+The first run left server design free, so a silent client could stall some servers. All 18 programs were
+written again: a silent or half-sent request may delay nobody by more than 1 s, and the server is pinned to
+one core. 18/18 pass the hidden test. Medians (report s, requests/s, writing USD): Rust 0.69 / 10,526 / 0.58;
+Node 1.86 / 11,695 / 0.63; Bun 1.52 / 23,251 / 0.69; Python 5.45 / 10,394 / 0.43; Blood 0.40 / 35,408 / 2.24;
+Rattle 0.43 / 11,049 / 3.75. Planted bugs: Bun's one-past-the-end change has no visible effect. Codex reviewed
+fairness: no language cheating; server designs still differ. Code and data: uditaswal/logsmith-six-ways.
+The narration, video, Short and article were rebuilt from these numbers; the first-run videos are kept.

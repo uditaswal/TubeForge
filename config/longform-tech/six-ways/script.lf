@@ -5,8 +5,8 @@
 # proof: hook
 @image {"img": "opening", "board": true}
 I asked Claude to write the same small app six different ways.
-One version took about nine minutes to build the first time. One server swallowed two and a half gigabytes of memory.
-And the most expensive version cost about eleven times more to write than the Rust one.
+One version took about nine minutes to build the first time. The fastest Rust server from my first run was fast only because it made other people wait.
+And the most expensive version cost about six times more to write than the Rust one.
 
 # proof: title
 @title {"kicker": "PROTOTECH", "h": "Claude wrote the same app *six ways*", "sub": "Rust, Node, Bun 1.5, Python, Blood and Rattle, measured on one machine", "at": ["measured"]}
@@ -38,10 +38,10 @@ Each one was a fresh Claude Opus five point six session that could not see any o
 We did that three times for every stack, so there are eighteen programs in all.
 
 # proof: rules
-@compare {"left": {"h": "Allowed", "tone": "grn", "items": ["Standard library", "Normal release builds", "Idiomatic code", "Its own tests"]}, "right": {"h": "Not allowed", "tone": "red", "items": ["Third party packages", "Threads", "Hand written vector code", "Custom hash functions"]}, "at": ["allowed", "banned"]}
-The rules are the same for everyone. What is allowed is the standard library, normal release builds and ordinary, readable code.
-What is banned is third party packages, threads, and clever low level tricks. No version gets to cheat.
-A second coding tool, Codex, then read all the programs to check that none was tuned far beyond the others.
+@compare {"left": {"h": "Required", "tone": "grn", "items": ["Standard library only", "Stream the file", "Top ten without sorting all", "A silent client delays nobody"]}, "right": {"h": "Not allowed", "tone": "red", "items": ["Third party packages", "Unsafe code", "Hand written vector code", "Custom hash functions"]}, "at": ["required", "banned"]}
+The rules are the same for everyone. What is required is the standard library, reading the file in pieces, and a server where one silent client cannot delay anyone else.
+What is banned is third party packages, unsafe code, and clever low level tricks.
+A second coding tool, Codex, then read all the programs to compare their designs.
 
 ## c02 | The machine
 
@@ -56,9 +56,9 @@ Node twenty six, Bun one point five and Python three point fifteen for the runti
 Rust one point one oh one and Blood for compilers, and Rattle built from its source code.
 
 # proof: method
-@journey {"title": "How every version was measured", "steps": [{"label": "Write", "sub": "one fresh session", "at": "writes"}, {"label": "Hidden test", "sub": "200,000 unseen lines", "at": "hidden"}, {"label": "Time it", "sub": "five runs, the middle one", "at": "five"}, {"label": "Load it", "sub": "64 connections", "at": "load"}, {"label": "Break it", "sub": "planted bugs", "at": "break"}]}
-Claude writes the app. Then a test it never saw feeds it two hundred thousand lines and checks the server.
-We time the report five times and keep the middle result. We load the server with sixty four connections.
+@journey {"title": "How every version was measured", "steps": [{"label": "Write", "sub": "one fresh session", "at": "writes"}, {"label": "Hidden test", "sub": "200,000 unseen lines", "at": "hidden"}, {"label": "Time it", "sub": "five runs, the middle one", "at": "five"}, {"label": "Load it", "sub": "one core, 64 connections", "at": "load"}, {"label": "Break it", "sub": "planted bugs", "at": "break"}]}
+Claude writes the app. Then a test it never saw feeds it two hundred thousand lines and checks the server, including a client that stays silent.
+We time the report five times and keep the middle result. We pin the server to one processor core and load it with sixty four connections.
 And finally we break the code on purpose and see who notices.
 
 ## c03 | Rust
@@ -69,28 +69,33 @@ Think of a phone book. You open it in the middle. The name you want is earlier o
 Binary search does the same with a sorted list of status codes.
 
 # proof: rust_code
-@code {"title": "Rust, the hand written search", "lang": "rust", "code": "pub fn lookup(code: u16) -> Option<&'static str> {\n    let mut low = 0;\n    let mut high = REASONS.len();\n    while low < high {\n        let middle = low + (high - low) / 2;\n        let (candidate, reason) = REASONS[middle];\n        match candidate.cmp(&code) {\n            Ordering::Equal => return Some(reason),\n            Ordering::Less => low = middle + 1,\n            Ordering::Greater => high = middle,\n        }\n    }\n    None\n}", "hl": [[4, "loop"], [7, "compare"], [13, "nothing"]]}
+@code {"title": "Rust, the hand written search", "lang": "rust", "code": "pub fn reason(code: u16) -> Option<&'static str> {\n    let mut low = 0;\n    let mut high = REASONS.len();\n    while low < high {\n        let middle = low + (high - low) / 2;\n        let (candidate, phrase) = REASONS[middle];\n        if candidate == code {\n            return Some(phrase);\n        }\n        if candidate < code {\n            low = middle + 1;\n        } else {\n            high = middle;\n        }\n    }\n    None\n}", "hl": [[4, "loop"], [7, "compare"], [16, "nothing"]]}
 Here is the Rust version. A loop that runs while there is still something to look at.
 Compare the middle code, then keep one half. If the loop ends, the function returns nothing, and the type forces the caller to handle that.
 
 # proof: rust_numbers
-@stat {"big": "2.7 MB", "sub": "peak memory for a *five million line* report in Rust", "at": "memory"}
-Rust read the log as a stream. On five million lines it finished in about two thirds of a second,
+@stat {"big": "2.5 MB", "sub": "peak memory for a *five million line* report in Rust", "at": "memory"}
+Rust read the log as a stream. On five million lines it finished in about seven tenths of a second,
 and its peak memory was under three megabytes.
 
 # proof: rust_queue
 @image {"img": "request_queue", "board": true}
-It has one weakness. All three Rust servers handle one connection at a time.
-If a client connects and says nothing, everyone behind it waits for about five seconds, until the server gives up on that client.
-The specification allowed this. The three Rattle servers behave the same way. The Node, Bun, Python and Blood versions did not make anyone wait.
+Now the server. I ran this whole benchmark twice.
+In the first run, the Rust and Rattle servers answered one connection at a time. A client that said nothing held everyone behind it for about five seconds.
+So for the second run I made that a rule. Every Rust and Rattle session then chose to start a new thread for each connection.
+
+# proof: price
+@compare {"left": {"h": "First run", "tone": "red", "items": ["About 36,000 requests a second", "A silent client blocks for 5 s", "Server not pinned"]}, "right": {"h": "Second run", "tone": "grn", "items": ["About 10,500 requests a second", "Nobody waits", "Pinned to one core"]}, "at": ["first", "second"]}
+The first Rust servers did about thirty six thousand requests a second. The new ones do about ten and a half thousand.
+Two things changed, the design and the pinning to one core, so I cannot split the drop between them. A thread for every connection is simple, but on one core it is not free.
 
 ## c04 | Node
 
 # proof: node_numbers
-@bullets {"h": "Node 26, median of three", "items": [{"t": "About 2.5 seconds", "sub": "report on five million lines", "tone": "cy", "at": "report"}, {"t": "About 12,000 requests a second", "sub": "status route, one thread", "tone": "amb", "at": "requests"}, {"t": "About 170 MB", "sub": "server memory", "tone": "cy", "at": "memory"}]}
-Node is the familiar one. The report on five million lines took about two and a half seconds.
-The server handled about twelve thousand requests a second,
-and it held about one hundred and seventy megabytes of memory. No surprises, and nobody waits in line.
+@bullets {"h": "Node 26, median of three", "items": [{"t": "About 1.9 seconds", "sub": "report on five million lines", "tone": "cy", "at": "report"}, {"t": "About 11,700 requests a second", "sub": "status route, one core", "tone": "amb", "at": "requests"}, {"t": "About 150 MB", "sub": "server memory", "tone": "cy", "at": "memory"}]}
+Node is the familiar one. The report on five million lines took just under two seconds.
+The server handled about eleven and a half thousand requests a second,
+and it held about one hundred and fifty megabytes of memory. No surprises, and nobody waits in line.
 
 ## c05 | Bun 1.5
 
@@ -101,28 +106,27 @@ The built in server now defaults to production mode, which can change behaviour 
 And the idle timeout now never fires early.
 
 # proof: bun_numbers
-@compare {"left": {"h": "Bun, report", "tone": "grn", "items": ["5 million lines: 1.5 s", "Peak memory: 62 MB"]}, "right": {"h": "Bun, server", "tone": "red", "items": ["About 19,000 requests a second", "Memory: about 1.9 GB"]}, "at": ["report", "server"]}
-On the report, Bun was faster than Node and used less than half the memory.
-Its server was faster than Node too, but then something odd happened. Under load, memory climbed to about two gigabytes.
+@compare {"left": {"h": "Bun, report", "tone": "grn", "items": ["5 million lines: 1.5 s", "Peak memory: 57 MB"]}, "right": {"h": "Bun, server", "tone": "grn", "items": ["About 23,000 requests a second", "Memory: about 57 MB"]}, "at": ["report", "server"]}
+On the report, Bun was faster than Node and used less memory.
+Its server was about twice as fast as Node, second only to Blood, and held about fifty seven megabytes.
 
 # proof: bun_memory
-@lanes {"title": "Server memory under the same load", "unit": "MB", "better": "lower", "entries": [{"name": "Bun, node:http", "value": 2538, "color": "red", "note": "highest reading", "at": "highest"}, {"name": "Node", "value": 178, "color": "amb", "at": "Node"}, {"name": "Bun, Bun.serve", "value": 137, "color": "grn", "note": "our control", "at": "control"}]}
-The highest reading was about two and a half gigabytes. After a minute of rest it fell back to about fifty four megabytes, so it is not a permanent leak.
-Node, under the same load, stayed under two hundred.
-We then wrote a small control server with Bun's own serve function. It stayed under one hundred and forty megabytes and was faster.
+@lanes {"title": "Server memory after load", "unit": "MB", "better": "lower", "entries": [{"name": "Node", "value": 147, "color": "amb", "at": "Node"}, {"name": "Bun", "value": 57, "color": "cy", "at": "Bun"}, {"name": "Python", "value": 22, "color": "red", "at": "Python"}]}
+Node held about one hundred and fifty megabytes, Bun fifty seven, and Python twenty two.
+In my first run, the Bun servers used the Node style server, and one of them climbed to about two and a half gigabytes under load. The new programs do not repeat that.
 
 # proof: bun_lesson
-@chat {"h": "Why did all three use the Node style server?", "msgs": [{"who": "you", "t": "Why not Bun.serve?", "at": "why"}, {"who": "ai", "t": "Its idle timeout is too coarse for a 5 second rule.", "at": "coarse"}], "stamp": "MEASURE BOTH", "at": "measure"}
-All three sessions chose the Node compatible server. Why? Their comments say the built in timeout was too coarse for our five second rule.
-So the lesson is not that Bun is bad. Measure the exact server you ship.
+@chat {"h": "Why not Bun.serve?", "msgs": [{"who": "you", "t": "Why not Bun.serve?", "at": "why"}, {"who": "ai", "t": "It took about 8 seconds to drop a stalled request, and answered bad requests its own way.", "at": "stalled"}], "stamp": "READ THE SPEC", "at": "sockets"}
+Why did the new programs skip Bun's own server? One session reported that it took about eight seconds to drop a stalled request, where the rule says five, and answered some bad requests its own way.
+So it worked with raw sockets instead. Check what your server does before your rules depend on it.
 
 ## c06 | Python
 
 # proof: python_numbers
-@bullets {"h": "Python 3.15, median of three", "items": [{"t": "Cheapest to write", "sub": "0.43 dollars, 189 lines of code", "tone": "grn", "at": "cheapest"}, {"t": "Slowest report", "sub": "5.6 seconds on five million lines", "tone": "red", "at": "slowest"}, {"t": "Small memory", "sub": "about 13 MB peak", "tone": "cy", "at": "memory"}]}
-Python was the cheapest to write and the shortest, at under two hundred lines.
-It was also the slowest report, more than five and a half seconds.
-But memory was tiny, about thirteen megabytes, because it read the file line by line.
+@bullets {"h": "Python 3.15, median of three", "items": [{"t": "Cheapest to write", "sub": "0.43 dollars, 208 lines of code", "tone": "grn", "at": "cheapest"}, {"t": "Slowest report", "sub": "5.5 seconds on five million lines", "tone": "red", "at": "slowest"}, {"t": "Small memory", "sub": "about 15 MB peak", "tone": "cy", "at": "memory"}]}
+Python was the cheapest to write and the shortest, at about two hundred lines.
+It was also the slowest report, about five and a half seconds.
+But memory was tiny, about fifteen megabytes, because it does not load the whole file.
 
 ## c07 | Blood
 
@@ -131,15 +135,14 @@ But memory was tiny, about thirteen megabytes, because it read the file line by 
 Blood is the new language from the team behind OpenCode. It is built for the fast loop of write, check and test.
 
 # proof: blood_trouble
-@compare {"left": {"h": "Our mistake", "tone": "red", "items": ["Clang was not installed", "Three runs thrown away"]}, "right": {"h": "Then", "tone": "grn", "items": ["Installed Clang", "All three runs passed"]}, "at": ["mistake", "passed"]}
-I have to own a mistake here. I had not installed the Clang compiler that Blood needs, so the first three runs could not build.
-I threw those runs away, installed it, and ran three new sessions. All three passed.
+@compare {"left": {"h": "To write it", "tone": "amb", "items": ["Read the language guide", "Then the code"]}, "right": {"h": "Result", "tone": "grn", "items": ["Fastest report", "Fastest server"]}, "at": ["guide", "fastest"]}
+Blood is new, so each session had to read its guide first.
+After that, it came out fastest, both on the report and on the server. Its servers watch many connections from a single loop, using a system call called poll.
 
 # proof: blood_numbers
-@stat {"big": "0.38 s", "sub": "the *fastest* report on five million lines", "at": "fastest"}
-Blood was the fastest report of all, a little over a third of a second, and it built in about two seconds.
-The cost was in writing it. A median of two dollars and seventeen cents, about four times Rust,
-because Claude had to read the language guide before it could write anything.
+@stat {"big": "0.40 s", "sub": "the *fastest* report on five million lines", "at": "fastest"}
+The report took four tenths of a second, and the app built in about two seconds.
+The cost was in writing it. A median of two dollars and twenty four cents, about four times Rust.
 
 ## c08 | Rattle
 
@@ -150,7 +153,7 @@ On our machine that took five hours and twenty four minutes, with a peak of seve
 You do that once. It is not the time it takes to build your app.
 
 # proof: rattle_build
-@bench {"h": "Rattle build times, median of three", "unit": "s", "rows": [{"n": "first build, checks the libraries too", "v": 527, "label": "about 9 minutes", "tone": "red", "at": "first"}, {"n": "rebuild after a small edit", "v": 15.7, "label": "16 seconds", "tone": "grn", "at": "edit"}], "src": "our test machine"}
+@bench {"h": "Rattle build times, median of three", "unit": "s", "rows": [{"n": "first build, checks the libraries too", "v": 515, "label": "about 9 minutes", "tone": "red", "at": "first"}, {"n": "rebuild after a small edit", "v": 15.7, "label": "16 seconds", "tone": "grn", "at": "edit"}], "src": "our test machine"}
 The first build of the app took about nine minutes, because it also checks Rattle's own libraries.
 After a small edit, a rebuild took about sixteen seconds. Rust took under five.
 
@@ -160,21 +163,21 @@ Think of a ticket gate. You show a ticket to get in, and you are promised what y
 Rattle lets a function say both, and the compiler checks them before the program exists.
 
 # proof: rattle_code
-@code {"title": "Rattle, the same search with a promise", "lang": "rust", "code": "#[total]\npub fn find_reason(code: u16) -> Option<&'static str>\n    ensures { specs.text_of result ≡ specs.phrase code }\n{\n    let mut low = 0;\n    let mut high = REASONS.len();\n    'search: while low < high {\n        let middle = low + (high - low) / 2;\n        let (known, phrase) = REASONS[middle];\n        if known == code {\n            return Some(phrase);\n        }\n        if known < code { low = middle + 1; } else { high = middle; }\n    }\n    None\n}", "hl": [[1, "total"], [3, "promise"], [7, "loop"]]}
+@code {"title": "Rattle, the same search with promises", "lang": "rust", "code": "#[total]\nfn position(codes: &[u16], code: u16) -> Option<usize>\n    requires ascending { specs.ascending codes.now ≡ true }\n    ensures hit { (i : ℕ) → result ≡ Some i → get_elem? codes.now i ≡ Some code }\n    ensures miss { result ≡ None → (i : ℕ) → get_elem? codes.now i ≢ Some code }\n{\n    let mut low = 0;\n    let mut high = codes.len();\n    'halve: while low < high {\n        let middle = low + (high - low) / 2;\n        let found = codes[middle];\n        if found == code {\n            return Some(middle);\n        }\n        if found < code { low = middle + 1; } else { high = middle; }\n    }\n    None\n}", "hl": [[1, "total"], [3, "sorted"], [4, "found"], [5, "missing"]]}
 This looks a lot like the Rust one. But it says total, so it must always finish.
-This line is the promise. The answer must equal what the specification table says, for every possible code.
-The compiler will not accept the loop until both are proved. A test checks a few codes. This checks them all.
+It asks one thing first, that the table is sorted. Then it promises that if a position is found, the code really is there.
+And if nothing is found, the code is nowhere in the table. A test checks a few codes. A proof checks them all.
 
 # proof: proof_picture
 @image {"img": "proof_check", "board": true}
-Claude proved large parts of each program. In the first one, the whole report is proved against a specification.
-The network code was only tested, and Claude said so itself.
+Claude also proved the line parser and each step of the top ten.
+The counts, the report text and the network routing were only tested, and the session said so itself.
 
 # proof: rattle_cost
-@bullets {"h": "What the proofs cost", "items": [{"t": "About 6 dollars a session", "sub": "median of three", "tone": "red", "at": "dollars"}, {"t": "About 99,000 output tokens", "sub": "nearly six times Rust", "tone": "amb", "at": "tokens"}, {"t": "Nearly 700 lines of proofs", "sub": "on top of the program", "tone": "vio", "at": "lines"}]}
-That is where the money went. A Rattle session cost about six dollars.
-It wrote about ninety nine thousand output tokens, nearly six times what Rust needed.
-And next to the program sit nearly seven hundred lines of proofs.
+@bullets {"h": "What the proofs cost", "items": [{"t": "About 3.75 dollars a session", "sub": "median of three", "tone": "red", "at": "dollars"}, {"t": "About 60,000 output tokens", "sub": "over three times Rust", "tone": "amb", "at": "tokens"}, {"t": "About 340 lines of proofs", "sub": "on top of the program", "tone": "vio", "at": "lines"}]}
+That is where the money went. A Rattle session cost about three dollars and seventy five cents.
+It wrote about sixty thousand output tokens, more than three times what Rust needed.
+And next to the program sit about three hundred and forty lines of proofs.
 
 ## c09 | Bugs on purpose
 
@@ -184,9 +187,9 @@ Now the part I wanted to see. I planted the same three bugs in the first version
 The lookup misses the last entry. The lookup runs one step past the end. And the top ten lists only nine.
 
 # proof: bugs
-@matrix {"title": "Who caught the planted bug?", "cols": ["Misses last entry", "One past the end", "Top ten lists nine"], "rows": [{"label": "Rust", "cells": ["test", "test", "test"], "at": "everywhere"}, {"label": "Node", "cells": ["test", "test", "test"], "at": "everywhere"}, {"label": "Bun", "cells": ["test", "test", "test"], "at": "everywhere"}, {"label": "Python", "cells": ["test", "test", "test"], "at": "everywhere"}, {"label": "Blood", "cells": ["test", "test", "test"], "at": "everywhere"}, {"label": "Rattle", "cells": ["build", "build", "build"], "at": "Rattle"}]}
-In five stacks, the program still built, and its own tests caught all three bugs everywhere.
-In Rattle, the build itself refused all three. You never get a program to test.
+@matrix {"title": "Who caught the planted bug?", "cols": ["Misses last entry", "One past the end", "Top ten lists nine"], "rows": [{"label": "Rust", "cells": ["test", "test", "test"], "at": "everywhere"}, {"label": "Node", "cells": ["test", "test", "test"], "at": "everywhere"}, {"label": "Bun", "cells": ["test", "na", "test"], "at": "visible"}, {"label": "Python", "cells": ["test", "test", "test"], "at": "everywhere"}, {"label": "Blood", "cells": ["test", "test", "test"], "at": "everywhere"}, {"label": "Rattle", "cells": ["build", "build", "build"], "at": "Rattle"}]}
+In five stacks, the program still built, and its own tests had to catch the bugs. They caught every one that changed the output.
+One change to the Bun code had no visible effect, so no test could fail. In Rattle, the build itself refused all three.
 One warning. In Rust, Python and Blood, the one past the end bug made a test hang until a timer stopped it.
 So give your tests a time limit.
 
@@ -197,20 +200,20 @@ So give your tests a time limit.
 Here is the scoreboard. Every number is the middle of three programs.
 
 # proof: speed
-@lanes {"title": "Report on 5 million lines", "unit": "s", "better": "lower", "entries": [{"name": "Blood", "value": 0.38, "color": "grn", "at": "Blood"}, {"name": "Rattle", "value": 0.47, "color": "vio", "at": "Rattle"}, {"name": "Rust", "value": 0.64, "color": "amb", "at": "Rust"}, {"name": "Bun", "value": 1.5, "color": "cy", "at": "Bun"}, {"name": "Node", "value": 2.51, "color": "blu", "at": "Node"}, {"name": "Python", "value": 5.64, "color": "red", "at": "Python"}]}
+@lanes {"title": "Report on 5 million lines", "unit": "s", "better": "lower", "entries": [{"name": "Blood", "value": 0.4, "color": "grn", "at": "Blood"}, {"name": "Rattle", "value": 0.43, "color": "vio", "at": "Rattle"}, {"name": "Rust", "value": 0.69, "color": "amb", "at": "Rust"}, {"name": "Bun", "value": 1.52, "color": "cy", "at": "Bun"}, {"name": "Node", "value": 1.86, "color": "blu", "at": "Node"}, {"name": "Python", "value": 5.45, "color": "red", "at": "Python"}]}
 On report speed: Blood first, then Rattle, then Rust. Then Bun, Node and Python.
-Those first three are close, and part of the gap is design. Rust streams the file, while Rattle reads it all into memory.
+All of them stream the file now, but they still parse it in different ways, so treat small gaps as design, not language.
 
 # proof: server
-@lanes {"title": "Requests a second, status route", "unit": "req/s", "better": "higher", "entries": [{"name": "Rattle", "value": 36469, "color": "vio", "at": "compiled"}, {"name": "Rust", "value": 35704, "color": "amb", "at": "compiled"}, {"name": "Blood", "value": 34396, "color": "grn", "at": "compiled"}, {"name": "Bun", "value": 19082, "color": "cy", "at": "swung"}, {"name": "Node", "value": 11792, "color": "blu", "at": "swung"}, {"name": "Python", "value": 10344, "color": "red", "at": "swung"}]}
-On the server, the three compiled versions are too close to rank. The same server swung by a quarter between runs.
-Behind them come Bun, then Node, then Python.
+@lanes {"title": "Requests a second, status route, one core", "unit": "req/s", "better": "higher", "entries": [{"name": "Blood", "value": 35408, "color": "grn", "at": "Blood"}, {"name": "Bun", "value": 23251, "color": "cy", "at": "Bun"}, {"name": "Node", "value": 11695, "color": "blu", "at": "close"}, {"name": "Rattle", "value": 11049, "color": "vio", "at": "close"}, {"name": "Rust", "value": 10526, "color": "amb", "at": "close"}, {"name": "Python", "value": 10394, "color": "red", "at": "close"}]}
+On the server, Blood leads, then Bun.
+Node, Rattle, Rust and Python are close together. That is not a ranking of languages. It is one event loop design against another, and against a thread per connection.
 
 # proof: money
-@table {"h": "What it cost Claude to write it", "head": ["Stack", "Dollars", "Output tokens", "Minutes"], "rows": [["Python", "0.43", "14,000", "2"], ["Rust", "0.55", "17,000", "3"], ["Node", "0.61", "18,000", "4"], ["Bun", "0.75", "22,000", "5"], ["Blood", "2.17", "28,000", "7"], ["Rattle", "5.98", "99,000", "20"]], "at": ["Python", "Rust", "Node", "Bun", "Blood", "Rattle"]}
-On writing cost: Python is cheapest at forty three cents. Rust fifty five. Node sixty one. Bun seventy five.
-Blood is two dollars seventeen. Rattle is five dollars ninety eight, and took about twenty minutes.
-All eighteen sessions together came to about thirty dollars, at list prices.
+@table {"h": "What it cost Claude to write it", "head": ["Stack", "Dollars", "Output tokens", "Minutes"], "rows": [["Python", "0.43", "14,000", "2"], ["Rust", "0.58", "18,000", "3"], ["Node", "0.63", "18,000", "4"], ["Bun", "0.69", "21,000", "4"], ["Blood", "2.24", "34,000", "7"], ["Rattle", "3.75", "60,000", "13"]], "at": ["Python", "Rust", "Node", "Bun", "Blood", "Rattle"]}
+On writing cost: Python is cheapest at forty three cents. Rust fifty eight. Node sixty three. Bun sixty nine.
+Blood is two dollars twenty four. Rattle is three dollars seventy five, and took about thirteen minutes.
+All eighteen sessions together came to about twenty five dollars, at list prices.
 
 # proof: hidden
 @stat {"big": "18 of 18", "sub": "programs passed the *hidden test*", "at": "passed"}
@@ -220,12 +223,12 @@ And correctness? All eighteen programs passed the hidden test. For a small, well
 
 # proof: picks
 @bullets {"h": "My picks, this is opinion", "items": [{"t": "Rust", "sub": "a service you must run for years", "tone": "amb", "at": "service"}, {"t": "Python", "sub": "a script you will change tomorrow", "tone": "cy", "at": "script"}, {"t": "Bun or Node", "sub": "your team already lives in JavaScript", "tone": "blu", "at": "JavaScript"}, {"t": "Rattle", "sub": "a small core where a bug is very expensive", "tone": "vio", "at": "core"}]}
-This part is my opinion. For a service that must run for years, I would pick Rust.
+This part is my opinion. For a service that must run for years, I would pick Rust, with a better server design than a thread per connection.
 For a script I will change tomorrow, Python. If the team already lives in JavaScript, Bun or Node, after measuring the server.
 Rattle for a small core where one bug is very expensive. Blood I would watch, and not ship yet.
 
 # proof: future
-@compare {"left": {"h": "Blood", "tone": "grn", "items": ["Fast loop", "Feels usable today", "Very early"]}, "right": {"h": "Rattle", "tone": "amb", "items": ["Proofs, not samples", "Slow setup", "A research preview"]}, "at": ["fast", "proofs"]}
+@compare {"left": {"h": "Blood", "tone": "grn", "items": ["Fast loop", "Feels usable today", "Very early"]}, "right": {"h": "Rattle", "tone": "amb", "items": ["Proofs, not samples", "Slow setup", "A research preview"]}, "at": ["Where", "proofs"]}
 Where do the two new ones go? Again, opinion. Blood wins the fast loop.
 Rattle offers proofs, but a toolchain that takes over five hours to build will not win casual users. If its makers ship ready built downloads, that changes quickly.
 Its own read me calls it a research preview, not for production. Believe that.
@@ -233,9 +236,9 @@ Its own read me calls it a research preview, not for production. Believe that.
 ## c12 | Try it yourself
 
 # proof: prompt
-@steps {"h": "Give this to your coding agent", "items": [{"t": "Clone the repository", "sub": "github.com/uditaswal/logsmith-six-ways", "at": "Clone"}, {"t": "Ask for logsmith", "sub": "Read SPEC.md. Write logsmith in <your language>.", "at": "read"}, {"t": "Keep the limits", "sub": "Standard library only, one thread, no packages.", "at": "packages"}, {"t": "Run the hidden test", "sub": "python3 harness/verify.py <folder>", "at": "test"}]}
+@steps {"h": "Give this to your coding agent", "items": [{"t": "Clone the repository", "sub": "github.com/uditaswal/logsmith-six-ways", "at": "Clone"}, {"t": "Ask for logsmith", "sub": "Read SPEC.md. Write logsmith in <your language>.", "at": "read"}, {"t": "Keep the limits", "sub": "Standard library only, no packages, no unsafe code.", "at": "packages"}, {"t": "Run the hidden test", "sub": "python3 harness/verify.py <folder>", "at": "test"}]}
 Try it yourself. Clone the repository, and tell your coding agent to read the specification and write logsmith in your language.
-Keep the same limits, no packages and one thread. Then run our hidden test on the result.
+Keep the same limits, no packages and no unsafe code. Then run our hidden test on the result.
 Claude wrote all the code in that repository, and the raw results are there too.
 
 # proof: end

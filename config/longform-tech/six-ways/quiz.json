@@ -25,20 +25,20 @@
    "src": "https://github.com/uditaswal/logsmith-six-ways"
   },
   {
-   "at": "not a permanent leak",
-   "q": "Why was Bun's high memory not called a permanent leak?",
+   "at": "one core it is not free",
+   "q": "Why did the Rust server rate fall in the second run?",
    "a": [
-    "It fell back after a minute of rest",
-    "It never went above 200 MB",
-    "Node did the same"
+    "New design plus one core; the two cannot be separated",
+    "Rust became slower",
+    "The log file grew"
    ],
    "correct": 0,
-   "why": "The server reached 2.5 GB under load and returned to about 54 MB.",
+   "why": "Two things changed at once, so the drop cannot be split between them.",
    "src": "https://github.com/uditaswal/logsmith-six-ways"
   },
   {
-   "at": "checks them all",
-   "q": "What does the Rattle promise on the lookup cover?",
+   "at": "A proof checks them all",
+   "q": "What do the Rattle promises on the search cover?",
    "a": [
     "Every possible code",
     "Only the codes used in tests",
