@@ -1,0 +1,17 @@
+{
+ "shot1": {
+  "seconds": 2.75,
+  "seed": 11,
+  "prompt": "Cinematic Indian TV drama, warm luxury living room at night, static camera. The standing woman in the black saree speaks in Hindi to the seated man, her lips moving with her words, she blinks, breathes, tilts her head slightly and her clasped fingers move. The seated man keeps his lips closed, looks up at her, blinks and breathes, his chest rising. Her glasses, earrings and bangles stay exactly as they are. Subtle natural movement, photorealistic."
+ },
+ "shot2": {
+  "seconds": 3.5,
+  "seed": 22,
+  "prompt": "Cinematic close-up, Indian TV drama, static camera. The woman wearing black rectangular glasses speaks in Hindi with quiet hurt emotion, lips precisely matching her words, she blinks naturally, her eyes move, her eyebrows react, she breathes and swallows, a slight head movement. Her glasses and jhumka earrings stay on the whole time. Photorealistic skin, shallow depth of field."
+ },
+ "shot3": {
+  "seconds": 3.75,
+  "seed": 33,
+  "prompt": "Cinematic close-up, Indian TV drama, static camera. From the very first moment the bearded man is speaking to the woman above him, sad and ashamed, not smiling. He says in Hindi: \"नौकरी चली गई, मीरा... तुम्हें कैसे बताता?\" His lips and jaw open and close clearly with every syllable. Eyes moist, looking up at her, he blinks and swallows. Same face, hair, shirt and blazer throughout. Photorealistic skin, shallow depth of field."
+ }
+}

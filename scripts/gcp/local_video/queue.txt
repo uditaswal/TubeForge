@@ -1,0 +1,13 @@
+ltx shot2 test_ltx_1088 --seconds 2
+s2v shot2 s2v_shot2 --width 720 --height 1280
+ltx shot2 ltx_shot2
+ltx shot1 ltx_shot1
+ltx shot3 ltx_shot3
+ltx shot3 ltx_shot3b --seed 44
+ltx shot3 ltx_shot3c --seed 55
+ltx shot3 ltx_shot3d --seed 33
+ltx shot3 ltx_shot3e --seed 44
+ltx shot3 ltx_shot3f --seed 33
+ltx shot3 ltx_shot3g --seed 44
+s2v shot3 s2v_shot3 --width 720 --height 1280
+s2v shot1 s2v_shot1 --width 720 --height 1280
