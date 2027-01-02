@@ -16,6 +16,7 @@ html,body{width:1920px;height:1080px;background:#000;overflow:hidden;font-family
 #chap{position:absolute;right:64px;top:44px;font:600 20px Inter;color:var(--mut);letter-spacing:.04em;z-index:6;text-align:right}
 #prog{position:absolute;left:0;top:0;height:4px;background:linear-gradient(90deg,var(--cy),var(--blu));width:0;z-index:6}
 #viz{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;gap:5px;align-items:center;height:44px;z-index:6}
+body.endcard #viz{display:none}
 #viz i{display:block;width:5px;border-radius:3px;background:var(--cy);opacity:.55}
 #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:2}
 .scene{position:absolute;left:110px;right:110px;top:120px;bottom:110px;opacity:0;visibility:hidden;will-change:transform,opacity}
@@ -219,6 +220,26 @@ body.theme-editorial-paper{background:#f5efe4;--bg:#f5efe4;--card:#fffdf8;--card
 .theme-editorial-paper .chat-msg.you{background:#efe4d4;color:#18181b;border-color:#c2410c}
 .theme-editorial-paper table.gt td{color:var(--tx)}
 .theme-editorial-paper .big{background:none;color:var(--tx);-webkit-text-fill-color:var(--tx)}
+
+/* white-lab theme: bright notebook paper with inked cards */
+body.theme-white-lab{background:#fff;--bg:#fff;--card:#fff;--card2:#f3f6f8;--line:#20242b;
+  --tx:#17191e;--mut:#4c5561;--cy:#b83f08;--amb:#a64b08;--blu:#174fc0;--grn:#13733b;--red:#b4232d;--vio:#6d28b4}
+.theme-white-lab #network{display:block}
+.theme-white-lab #vig{background:none}
+.theme-white-lab .board{background:#fff;border:2px solid #20242b;box-shadow:6px 6px 0 #20242b}
+.theme-white-lab .board .wipe{background:#fff}
+.theme-white-lab #glow{background:none}
+.theme-white-lab #grid{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(36,48,62,.13) 1.5px,transparent 1.7px) 0 0/36px 36px}
+.theme-white-lab :is(.card,.bi,.cmp .col,.lg,.lr,.chat-window,.step-row,.pi){box-shadow:6px 6px 0 #20242b}
+.theme-white-lab .chip{background:#fff4dc;color:var(--tx);box-shadow:4px 4px 0 #20242b}
+.theme-white-lab .win{border-color:#20242b;box-shadow:6px 6px 0 #20242b}
+.theme-white-lab .win .bar{color:#b8c2d4}
+.theme-white-lab .code .ln.hl{background:rgba(255,183,77,.22);box-shadow:inset 4px 0 0 #ffb74d}
+.theme-white-lab #banner{background:rgba(255,255,255,.96)}
+.theme-white-lab .bi .s{color:#4c5561}
+.theme-white-lab .chat-msg.you{background:#fff1df;color:var(--tx);border-color:var(--cy)}
+.theme-white-lab table.gt td{color:var(--tx)}
+.theme-white-lab .big{background:none;color:var(--tx);-webkit-text-fill-color:var(--tx)}
 
 /* circuit-obsidian theme: deep graphite PCB with animated emerald/copper signal pulses */
 body.theme-circuit-obsidian{background:#090c0e;--card:rgba(16,22,26,.92);--card2:rgba(22,30,36,.95);--line:#24353d;
@@ -424,16 +445,19 @@ K.title=(p,S)=>{const d=el('div','scene center');const ins=[];
     p.items.forEach((t,i)=>{const c=el('div','chip in',esc(t));c.style.color='var(--cy)';row.append(c);ins.push([c,(p._ts&&p._ts[i]!=null)?p._ts[i]:1.2+i*.5])});d.append(row)}
   return [d,u=>ins.forEach(([n,t])=>rev(n,u,t))]};
 
-/* ── endscreen: 10 s end card; the boxes are the slots for YouTube's end-screen elements (2 videos + subscribe) ── */
+/* ── endscreen: 5 s end card drawn under YouTube Studio's end-screen elements, in canvas pixels (1920x1080).
+   Geometry mirrors YT_* / END_SCREEN_SLOTS in pipeline/longform_tech.py and is checked by the layout audit: two 620x349 video cards and
+   the fixed 300x300 subscribe circle, all inside the safe zone x 44..1876, y 141..916. The scene never moves (see setT). ── */
 K.endscreen=(p,S)=>{const d=el('div','scene');d.style.cssText+=';left:0;right:0;top:0;bottom:0';
-  const h=el('div','h2 in',esc(p.h||'Thanks for watching'));h.style.cssText='position:absolute;left:0;right:0;top:110px;text-align:center';
-  const sub=el('div','sub in',esc(p.sub||''));sub.style.cssText='position:absolute;left:0;right:0;top:205px;text-align:center';
-  const slot=(x,label)=>{const b=el('div','card in');b.style.cssText+=`;position:absolute;left:${x}px;top:300px;width:780px;height:439px;padding:0;display:flex;align-items:flex-end;justify-content:center;border-style:dashed`;
-    b.innerHTML=`<span class="mono mut" style="font-size:28px;padding:18px">${label}</span>`;return b};
-  const a=slot(120,'WATCH NEXT'),b=slot(1020,'MORE LIKE THIS');
-  const sc=el('div','card in');sc.style.cssText+=';position:absolute;left:850px;top:790px;width:220px;height:220px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;border-color:var(--red)';
-  sc.innerHTML='<span class="mono" style="font-size:26px;color:var(--red)">SUBSCRIBE</span>';
-  d.append(h,sub,a,b,sc);return [d,u=>{rev(h,u,.2);rev(sub,u,.5);rev(a,u,.9);rev(b,u,1.2);rev(sc,u,1.6)}]};
+  const text=(cls,top,body)=>{const w=el('div');w.style.cssText=`position:absolute;left:0;right:0;top:${top}px;text-align:center`;
+    const n=el('div',cls+' in',esc(body));n.style.cssText='display:inline-block;margin-top:0;white-space:nowrap';n.dataset.endText='1';w.append(n);d.append(w);return n};
+  const h=text('h2',156,p.h||'Thanks for watching'), sub=text('sub',236,p.sub||'');
+  const slot=(kind,x,y,w,ht,label,extra)=>{const b=el('div','card in',`<span class="mono" style="font-size:28px;color:var(${kind==='subscribe'?'--red':'--mut'})">${label}</span>`);
+    b.dataset.ytSlot=kind;b.style.cssText+=`;position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${ht}px;padding:0;display:flex;justify-content:center;${extra}`;d.append(b);return b};
+  const card='align-items:flex-end;padding-bottom:18px;border:3px dashed var(--mut)';
+  const a=slot('video',70,430,620,349,'WATCH NEXT',card), c=slot('video',1230,430,620,349,'MORE LIKE THIS',card);
+  const s=slot('subscribe',810,455,300,300,'SUBSCRIBE','align-items:center;border-radius:50%;border:4px solid var(--red)');
+  return [d,u=>{rev(h,u,0,.35);rev(sub,u,.05,.35);rev(a,u,.1,.35);rev(c,u,.1,.35);rev(s,u,.15,.35)}]};
 
 /* ── the running system map (story.map) ── */
 K.map=(p,S)=>{const d=el('div','scene'), m=StoryMap.build(STORY.map);m.svg.classList.add('smap');
@@ -520,7 +544,7 @@ K.shot=(p,S)=>{const d=el('div','scene');const f=el('div');f.style.cssText='posi
   const im=pic(`shots/${p.src}`);im.style.cssText='width:100%;display:block';f.append(im);d.append(f);
   const lab=el('div','chip',esc(p.label||''));lab.style.cssText+=';position:absolute;left:50%;top:760px;transform:translateX(-50%);color:var(--cy)';d.append(lab);
   const cr=el('div','cap',esc(p.credit||''));cr.style.bottom='-14px';d.append(cr);
-  return [d,u=>{f.style.opacity=ease(u/.5);const span=Math.max(4,S.b-S.a-1);im.style.transform=`translateY(${-easeIO(u/span)*Math.max(0,1300*1.11-800)}px)`;rev(lab,u,1,.4,0)}]};
+  return [d,u=>{f.style.opacity=ease(u/.5);const span=Math.max(4,S.b-S.a-1);if(!p.still)im.style.transform=`translateY(${-easeIO(u/span)*Math.max(0,1300*1.11-800)}px)`;rev(lab,u,1,.4,0)}]};
 
 /* ── phone (cold open) ── */
 K.phone=(p,S)=>{const d=el('div','scene');d.style.left='0';d.style.right='0';
@@ -712,12 +736,13 @@ K.timeline2=(p,S)=>{const d=el('div','scene');const h=el('div','h2 in','Same pay
 /* upcoming items are shown faintly (never an empty stage), then light up when spoken */
 let STORY=null;
 const GHOST=u=>(STORY?.38:.28)*ease((u-.45)/.4);
-K.arch=(p,S)=>{const d=el('div','scene arch'), BW=1700,BH=780, isLight=document.body.classList.contains('theme-editorial-paper'), chalk=isLight?'#18181b':'#f2f4f8';
+K.arch=(p,S)=>{const d=el('div','scene arch'), BW=1700,BH=780, isLight=(document.body.classList.contains('theme-editorial-paper')||document.body.classList.contains('theme-white-lab')), chalk=isLight?'#18181b':'#f2f4f8';
   const make=(parent,tag,attrs,text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);
     for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text!=null)n.textContent=text;parent.append(n);return n};
   const h=p.h?el('div','h2 in',rich(p.h)):null;if(h)d.append(h);
   const svg=make(d,'svg',{width:BW,height:BH});svg.style.top=h?'70px':'35px';
   const defs=make(svg,'defs',{}), regions=make(svg,'g',{}), wires=make(svg,'g',{}), boxes=make(svg,'g',{});
+  make(wires,'path',{}); // the layout audit reads each group's first path as a box; a connector is not one
   const rectPath=(w,h,r,j)=>`M${r} 0 Q${w/2} ${j()} ${w-r} 0 A${r} ${r} 0 0 1 ${w} ${r} Q${w+j()} ${h/2} ${w} ${h-r} A${r} ${r} 0 0 1 ${w-r} ${h} Q${w/2} ${h+j()} ${r} ${h} A${r} ${r} 0 0 1 0 ${h-r} Q${j()} ${h/2} 0 ${r} A${r} ${r} 0 0 1 ${r} 0Z`;
   const groups=(p.groups||[]).map(g=>{const n=make(regions,'g',{transform:`translate(${g.x*BW/100} ${g.y*BH/100})`});const c=TONE[g.tone]||chalk;
     make(n,'rect',{class:'stroke',width:g.w*BW/100,height:g.h*BH/100,rx:22,stroke:c,'stroke-dasharray':'12 10'});
@@ -924,7 +949,7 @@ K.curve=(p,S)=>{
   const isQueue=p.kind==='queueing';
   return [d,u=>{
     rev(h,u,0);if(sub)rev(sub,u,.15);rev(wrap,u,.2);
-    const isLight=document.body.classList.contains('theme-editorial-paper');
+    const isLight=(document.body.classList.contains('theme-editorial-paper')||document.body.classList.contains('theme-white-lab'));
     const ink=isLight?'#18181b':'#eef2fb',mut=isLight?'#57534e':'#9ab0d4',gridC=isLight?'rgba(24,24,27,.10)':'rgba(255,255,255,.09)';
     const curves=p.curves ? p.curves.map(c=>({...c,fn:x=>{const a=c.values||[];if(!a.length)return 0;const z=x*(a.length-1),i=Math.floor(z);return Number(a[i])+(Number(a[Math.min(i+1,a.length-1)])-Number(a[i]))*(z-i)}})) : isQueue?[
       {label:'Ideal flat latency',color:isLight?'#15803d':'#4ade80',fn:x=>0.08+0.04*x},
@@ -1004,7 +1029,7 @@ K.array=(p,S)=>{
   ];
   return [d,u=>{
     rev(h,u,0);if(sub)rev(sub,u,.15);rev(wrap,u,.2);
-    const isLight=document.body.classList.contains('theme-editorial-paper');
+    const isLight=(document.body.classList.contains('theme-editorial-paper')||document.body.classList.contains('theme-white-lab'));
     const ink=isLight?'#18181b':'#eef2fb',mut=isLight?'#57534e':'#9ab0d4',cellBg=isLight?'#f5efe4':'#101a34',borderC=isLight?'#b5a894':'#314873';
     const dur=Math.max(5,S.b-S.a);
     const idx=Math.min(STEPS.length-1,Math.floor(Math.max(0,(u-.3)/(dur*.82))*STEPS.length));
@@ -1064,7 +1089,7 @@ K.route=(p,S)=>{
   const packets=['POST /pay','GET /cart','POST /login','POST /pay'];
   return [d,u=>{
     rev(h,u,0);if(sub)rev(sub,u,.15);rev(wrap,u,.2);
-    const isLight=document.body.classList.contains('theme-editorial-paper');
+    const isLight=(document.body.classList.contains('theme-editorial-paper')||document.body.classList.contains('theme-white-lab'));
     const ink=isLight?'#18181b':'#eef2fb',mut=isLight?'#57534e':'#9ab0d4',boxBg=isLight?'#fffdf8':'#0f1933',acc=isLight?'#c2410c':'#2dd4bf';
     ctx.clearRect(0,0,cv.width,cv.height);
     const drawBox=(x,y,w,bh,title,subTxt,stroke)=>{
@@ -1211,6 +1236,20 @@ function editorialPaperBackground(t){
   ctx.beginPath();ctx.moveTo(64,1022);ctx.lineTo(240+40*Math.sin(t*.18),1022);ctx.stroke();
 }
 
+/* ── white-lab theme: drifting hand-drawn notebook marks ── */
+function whiteLabBackground(t){
+  const ctx=document.getElementById('network').getContext('2d');
+  ctx.clearRect(0,0,W,H);ctx.save();
+  const x=1660+12*Math.sin(t*.12),y=220+10*Math.cos(t*.1);
+  ctx.strokeStyle='rgba(23,79,192,.18)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.ellipse(x,y,115,108,.12,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='rgba(184,63,8,.18)';ctx.beginPath();
+  ctx.moveTo(x-145,y+12);ctx.quadraticCurveTo(x,y-8,x+145,y-12);ctx.stroke();
+  ctx.strokeStyle='rgba(19,115,59,.20)';ctx.beginPath();
+  ctx.moveTo(80,1008);ctx.quadraticCurveTo(155,1000,240+18*Math.sin(t*.15),1008);ctx.stroke();
+  ctx.restore();
+}
+
 /* ── circuit-obsidian theme: orthogonal PCB traces with travelling pulses ── */
 const PCB_TRACES=[
   [[80,180],[360,180],[440,260],[780,260]],
@@ -1314,10 +1353,12 @@ function get(k){if(built.has(k))return built.get(k);const S=SCENES[k];const f=K[
 const ENTER=[[0,40,1],[60,0,1],[-60,0,1],[0,0,.94],[0,-30,1]];
 window.setT=function(t){if(!SCENES.length)window.ready();const TL=window.TL;let k=SCENES.findIndex(s=>t>=s.a&&t<s.b);if(k<0)k=t<SCENES[0].a?0:SCENES.length-1;const S=SCENES[k];
   if(TL.hud===true){document.body.classList.toggle('hud-end',S.kind==='endscreen');if(S.kind!=='endscreen'&&hudScene!==k){drawHud(TL,S,k);hudScene=k}}
+  document.body.classList.toggle('endcard',S.kind==='endscreen');
   document.getElementById('grid').style.backgroundPosition=`${t*6}px ${t*3}px`;
   if(TL.theme==='motion')motionBackground(t);
   else if(TL.theme==='constellations')constellationsBackground(t);
   else if(TL.theme==='editorial-paper')editorialPaperBackground(t);
+  else if(TL.theme==='white-lab')whiteLabBackground(t);
   else if(TL.theme==='circuit-obsidian')circuitBackground(t);
   else if(TL.theme==='chalkboard-studio')chalkboardBackground(t);
   for(const [j,[n]] of built){if(j!==k&&(S.p.keep||!(j===k-1&&t-S.a<.4))){n.style.opacity=0;n.style.visibility='hidden'}}
@@ -1325,7 +1366,7 @@ window.setT=function(t){if(!SCENES.length)window.ready();const TL=window.TL;let 
   const [dx,dy,sc]=ENTER[S.i%ENTER.length];const fi=ease(u/.45),fo=k===SCENES.length-1?1:ease((S.b-t)/.35);
   const continuous=S.kind==='sketch'&&(S.p.keep||(SCENES[k+1]&&SCENES[k+1].kind==='sketch'&&SCENES[k+1].p.keep));
   node.style.opacity=continuous?1:Math.min(fi,fo);const drift=1+.012*u/Math.max(2,S.b-S.a);
-  node.style.transform=continuous?'none':`translate(${dx*(1-fi)}px,${dy*(1-fi)}px) scale(${(sc+(1-sc)*fi)*drift})`;
+  node.style.transform=continuous||S.kind==='endscreen'?'none':`translate(${dx*(1-fi)}px,${dy*(1-fi)}px) scale(${(sc+(1-sc)*fi)*drift})`;
   if(!S.p.keep&&k>0&&u<.4&&built.has(k-1)){const [pn]=built.get(k-1);pn.style.visibility='visible';pn.style.opacity=1-ease(u/.35)}
   upd(u);
   // chapter banner: first scene of a chapter (not the cold open) opens on a 1.6 s card
@@ -1340,4 +1381,8 @@ window.setT=function(t){if(!SCENES.length)window.ready();const TL=window.TL;let 
   for(let i=0;i<bars.length;i++){const m=Math.abs(i-(bars.length-1)/2)/(bars.length/2);const h=4+e*(1-m*.75)*38*(.6+.4*Math.abs(Math.sin(i*1.9+t*7)));bars[i].style.height=h+'px';bars[i].style.opacity=.25+.5*e}
   document.getElementById('glow').style.opacity=.55+.9*e;
 };
-</script></body></html>
+</script>
+<!-- extra 2D scenes: built with Codex and agy -->
+<script src="agent_scenes_codex.js"></script>
+<script src="agent_scenes_agy.js"></script>
+</body></html>

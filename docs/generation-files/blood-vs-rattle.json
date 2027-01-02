@@ -1,0 +1,33 @@
+{
+ "jobs": [
+  {
+   "job_id": "6995a865",
+   "files": {
+    "description": "data/longform-tech/blood-vs-rattle/description.txt",
+    "tags": "data/longform-tech/blood-vs-rattle/tags.txt",
+    "captions": "data/longform-tech/blood-vs-rattle/captions.srt",
+    "chapters": "data/longform-tech/blood-vs-rattle/chapters.txt",
+    "transcript": "config/longform-tech/blood-vs-rattle/script.lf",
+    "research": "config/longform-tech/blood-vs-rattle/research.md",
+    "audio_voice": "data/longform-tech/blood-vs-rattle/voice.wav",
+    "audio_mix": "data/longform-tech/blood-vs-rattle/master.wav",
+    "thumbnail": "data/longform-tech/blood-vs-rattle/thumbnail.png",
+    "quizzes": "data/longform-tech/blood-vs-rattle/quiz.md",
+    "carousel_captions": "data/carousels/blood-vs-rattle/carousel-captions.txt",
+    "carousel_preview": "data/carousels/blood-vs-rattle/preview.png",
+    "website_article": "data/website-content/blood-vs-rattle/article.md",
+    "website_bundle": "data/website-content/blood-vs-rattle/bundle.json"
+   }
+  },
+  {
+   "job_id": "3eb72763",
+   "files": {
+    "description": "build/blood-vs-rattle/description.txt",
+    "tags": "build/blood-vs-rattle/tags.txt",
+    "captions": "build/blood-vs-rattle/captions.srt",
+    "thumbnail": "build/blood-vs-rattle/thumbnail.png",
+    "audio_voice": "build/blood-vs-rattle/voice.wav"
+   }
+  }
+ ]
+}

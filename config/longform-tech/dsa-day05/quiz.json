@@ -1,0 +1,52 @@
+{
+ "quizzes": [
+  {
+   "at": "you already hold the predecessor",
+   "q": "You hold the predecessor of a node. What does removing the node cost?",
+   "a": [
+    "Constant time",
+    "Linear time",
+    "Quadratic time"
+   ],
+   "correct": 0,
+   "why": "Only the predecessor's next link changes.",
+   "src": "DSA Day 5 script and local lab"
+  },
+  {
+   "at": "It stores a previous link as well as a next link",
+   "q": "What extra field does a doubly linked node keep?",
+   "a": [
+    "A previous link",
+    "An array index",
+    "A hash value"
+   ],
+   "correct": 0,
+   "why": "It lets you walk back and unlink a known node.",
+   "src": "DSA Day 5 script and local lab"
+  },
+  {
+   "at": "poorer locality and more cache misses",
+   "q": "Why can walking a linked list be slower than walking an array?",
+   "a": [
+    "Nodes may be scattered in memory",
+    "Links are always sorted",
+    "Arrays skip half the items"
+   ],
+   "correct": 0,
+   "why": "Scattered nodes give more cache misses.",
+   "src": "https://docs.python.org/3/faq/design.html#how-are-lists-implemented-in-cpython"
+  },
+  {
+   "at": "remove the least recent node",
+   "q": "An LRU cache is over capacity. What goes?",
+   "a": [
+    "The newest node",
+    "The least recent node and its map key",
+    "The whole map"
+   ],
+   "correct": 1,
+   "why": "List and map must stay in step.",
+   "src": "DSA Day 5 script and local lab"
+  }
+ ]
+}

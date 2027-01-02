@@ -378,11 +378,19 @@ def envelope(voice48: np.ndarray, total: float, fps: int = FPS) -> list[float]:
 
 
 END_SCREEN_RANGE = (5.0, 20.0)  # seconds YouTube allows for end-screen elements
+DEFAULT_END_SCREEN_SECONDS = 5.0
+# YouTube Studio's end-screen editor on a 1920x1080 video (docs/images/youtube-studio-end-screen-editor.jpg). The kit's K.endscreen draws to
+# these numbers and rendering/tech/frames.audit_scenes() checks them.
+YT_SAFE_ZONE = {"left": 44, "top": 141, "right": 1876, "bottom": 916}
+YT_VIDEO_SLOT = (620, 349)  # default video / playlist card
+YT_SUBSCRIBE_SLOT = (300, 300)  # channel circle, cannot be resized
+YT_SLOT_GAP = 24
 
 
 def end_screen_seconds(spec: dict) -> float:
     """Length of the silent-narration end card (spec ``end_screen``: seconds, 0/absent = none), kept inside YouTube's 5-20 s window."""
-    value = float(spec.get("end_screen") or 0)
+    raw = spec.get("end_screen")
+    value = DEFAULT_END_SCREEN_SECONDS if raw is True else float(raw or 0)
     return 0.0 if value <= 0 else min(max(value, END_SCREEN_RANGE[0]), END_SCREEN_RANGE[1])
 
 
@@ -426,6 +434,25 @@ def build_timeline(beats: list[Beat], voice48: np.ndarray, placed: list[dict], w
 
 # ───────────────────────────── art ─────────────────────────────
 
+# Shared picture rules a spec picks with "art_style"; a spec's own "board_style" wins. Each art entry then says only what the scene shows.
+ART_STYLES = {
+    "white-editor": (
+        "Create a cinematic, clean 16:9 visual for a software engineering video. White theme: pure white (#ffffff) page, white and very "
+        "light grey interface panels with thin near-black outlines and soft shadows, accents burnt orange #b83f08, cobalt #174fc0, "
+        "green #13733b and red #b4232d. No dark, black or charcoal backgrounds or screens. Realistic developer-tool look, mature, crisp "
+        "and uncluttered, thin precise connecting lines. No cartoon characters, mascots, robots, toy-like objects, racing or gaming "
+        "imagery, podiums, trophies or logos. No words, letters or digits anywhere: draw labels and code as plain grey or coloured bars. "
+        "Do not invent metrics, names or stages, and do not show an outcome the scene does not state. Leave clear space for labels added later."),
+}
+
+
+def art_style(spec: dict) -> str:
+    style = spec.get("board_style") or ART_STYLES.get(spec.get("art_style", ""))
+    if not style:
+        raise LongformError(f'spec needs "board_style" or "art_style" (one of {sorted(ART_STYLES)}) to draw pictures')
+    return style
+
+
 def draw_art(spec: dict, folder: Path, names: list[str] | None = None, *, max_images: int = 40, log=print) -> dict:
     """Codex single-image calls (sharp, not sheet panels), catalogued so the same prompt is never drawn twice."""
     from tubeforge.assets.image_catalog import ImageCatalog
@@ -440,7 +467,7 @@ def draw_art(spec: dict, folder: Path, names: list[str] | None = None, *, max_im
         if (folder / f"{name}.png").is_file():
             state[name] = "exists"
             continue
-        prompt = f"{spec['board_style']} Scene: {scene}"
+        prompt = f"{art_style(spec)} Scene: {scene}"
         request = ImageRequest(name, "scene", prompt, hashlib.sha256(prompt.encode()).hexdigest(), f"{name}.png")
         try:
             path = provider.get(request, folder)
@@ -707,7 +734,7 @@ def copy_assets(root: Path, spec_dir: Path, work: Path) -> None:
     """Fonts, logos and screenshots next to the staged page so relative URLs resolve."""
     from tubeforge.rendering.tech import frames
     shutil.copy(frames.FONT, work / "Inter-Variable.ttf")
-    for name in ("story_map.js", "chalk_icons.js"):
+    for name in ("story_map.js", "chalk_icons.js", "agent_scenes_codex.js", "agent_scenes_agy.js"):
         shutil.copy(frames.FONT.parents[2] / "tech" / name, work / name)
     for sub in ("logos", "shots", "fonts"):
         src = root / "assets" / "longform-tech" / sub

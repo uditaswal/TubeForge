@@ -1,0 +1,97 @@
+{
+ "slug": "six-ways",
+ "title": "Claude Wrote the Same App in Rust, Node, Bun 1.5, Python, Blood and Rattle",
+ "brand": "ProtoTech",
+ "topic": "Dev Tools \u00b7 One app, six ways",
+ "theme": "white-lab",
+ "script": "script.lf",
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "speaking_rate": 0.95,
+ "bed_below_voice_db": 28.0,
+ "art": {},
+ "music": [
+  {
+   "file": "snoozy-beats-city-lights.mp3",
+   "licence": "CC BY 3.0 (operator-supplied, Audio Library listing)",
+   "credit": "Music: city lights by Snoozy Beats  https://soundcloud.com/snoozybeats\nLicense: Creative Commons \u2014 Attribution 3.0 Unported \u2014 CC BY 3.0\nFree Download / Stream: https://links.al/9my\nMusic promoted by Audio Library: https://links.al/youtube"
+  }
+ ],
+ "end_screen": 5,
+ "sfx_dir": "data/longform-tech/sfx",
+ "sfx_library": "curated",
+ "thumbnail": {
+  "style": "series",
+  "kicker": "SAME APP \u00b7 6 WAYS",
+  "line1": "CLAUDE",
+  "line2": "WROTE IT 6\u00d7",
+  "badge": "9 min build?!",
+  "metric": "18 programs"
+ },
+ "youtube": {
+  "summary": "Claude wrote one small log tool in Rust, Node, Bun 1.5, Python, Blood and Rattle, three times each. We tested them on one machine: speed, memory, build time, writing cost and planted bugs.",
+  "learn": [
+   "How six stacks compare on one real task",
+   "What a rule about silent clients did to server speed",
+   "What Rattle's proofs cost and what they catch",
+   "How to run the same test with your own coding agent"
+  ],
+  "notes": "One small task on one machine, three programs per stack. Claude wrote all the code. Costs are list-price figures reported by the coding tool.\nSources: Rattle https://github.com/anthropics/rattle \u00b7 Blood https://github.com/anomalyco/blood \u00b7 Bun 1.5 https://bun.com/blog/bun-v1.5",
+  "links": [
+   {
+    "promise": "the links are in the description",
+    "url": "https://github.com/uditaswal/logsmith-six-ways"
+   },
+   {
+    "promise": "the links are in the description",
+    "url": "https://github.com/anthropics/rattle"
+   },
+   {
+    "promise": "the links are in the description",
+    "url": "https://github.com/anomalyco/blood"
+   },
+   {
+    "promise": "the links are in the description",
+    "url": "https://bun.com/blog/bun-v1.5"
+   }
+  ],
+  "hashtags": [
+   "#Rust",
+   "#Bun",
+   "#Python",
+   "#Programming",
+   "#AI"
+  ],
+  "tags": [
+   "rust vs node vs bun vs python",
+   "bun 1.5",
+   "rattle language",
+   "blood language",
+   "claude code",
+   "ai writes code",
+   "programming language benchmark",
+   "formal verification",
+   "node vs bun",
+   "rust vs python"
+  ]
+ },
+ "website": {
+  "category": "Dev tools",
+  "article_label": "Companion article",
+  "article_url": "https://prototech.co.in/blog/claude-wrote-the-same-app-six-ways/",
+  "difficulty": "intermediate",
+  "prerequisites": [
+   "Comfort reading short code snippets",
+   "Basic idea of compiling and testing"
+  ],
+  "course_id": "dev-tools",
+  "episode_number": 2,
+  "github_links": [
+   {
+    "label": "Code, data and prompt",
+    "url": "https://github.com/uditaswal/logsmith-six-ways"
+   }
+  ]
+ },
+ "description_extra": "Made with AI: Google Chirp 3 HD synthetic narration, AI-generated pictures, and all application code written by Claude."
+}

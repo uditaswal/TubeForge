@@ -1,0 +1,69 @@
+{
+  "brand": "ProtoTech",
+  "theme": "constellations",
+  "voice_engine": "gemini",
+  "voice_model": "gemini-2.5-flash-tts",
+  "voice": "Charon",
+  "chirp_voice": "en-US-Chirp3-HD-Charon",
+  "voice_fallback": "chirp",
+  "language": "en-US",
+  "speaking_rate": 0.95,
+  "bed_below_voice_db": 28.0,
+  "music": [
+    {
+      "file": "snoozy-beats-city-lights.mp3",
+      "licence": "CC BY 3.0 (operator-supplied, Audio Library listing)",
+      "credit": "Music: city lights by Snoozy Beats  https://soundcloud.com/snoozybeats\nLicense: Creative Commons \u2014 Attribution 3.0 Unported \u2014 CC BY 3.0\nFree Download / Stream: https://links.al/9my\nMusic promoted by Audio Library: https://links.al/youtube"
+    }
+  ],
+  "sfx_dir": "data/longform-tech/sfx",
+  "sfx_library": "curated",
+  "end_screen": 5,
+  "board_style": "Observatory midnight sky, thin golden constellation lines, soft cyan glow, clean editorial illustration, no text, no letters.",
+  "slug": "dsa-day05-linked-lists",
+  "topic": "DSA \u00b7 Day 5 \u00b7 Linked Lists",
+  "script": "script.lf",
+  "title": "DSA for the AI Era \u2014 Day 5: Linked Lists and Pointer Costs",
+  "voice_prompt": "Warm, clear software engineering teacher speaking at about 155 words per minute, with natural emphasis and little dead air.",
+  "art": {},
+  "thumbnail": {
+    "style": "series",
+    "kicker": "DSA FOR THE AI ERA",
+    "line1": "LINKED",
+    "line2": "LISTS",
+    "badge": "CartPulse \u00b7 Python Lab",
+    "metric": "THE HIDDEN WALK"
+  },
+  "youtube": {
+    "summary": "Learn singly, doubly and circular linked lists, node handles, pointer costs, cache locality and the map-plus-list LRU pattern.",
+    "learn": [
+      "Trace list links and edge cases",
+      "Separate lookup from splice cost",
+      "Read the benchmark and audit an LRU"
+    ],
+    "notes": "Local benchmark timings depend on the machine; construction was excluded. The companion folder has not yet been pushed.",
+    "links": [
+      {
+        "promise": "GitHub",
+        "url": "https://github.com/uditaswal/cartpulse-dsa/tree/main/day-05"
+      },
+      {
+        "promise": "practice",
+        "url": "https://leetcode.com/problems/reverse-linked-list/"
+      }
+    ],
+    "hashtags": [
+      "#DSA",
+      "#LinkedLists",
+      "#Python"
+    ],
+    "tags": [
+      "linked lists",
+      "pointer chasing",
+      "LRU cache",
+      "data structures"
+    ]
+  },
+  "teaching_quality": true,
+  "description_extra": "Companion lab and practice: https://github.com/uditaswal/cartpulse-dsa/tree/main/day-05\nThe folder is local and not yet published.\n\nPractice links:\nhttps://leetcode.com/problems/reverse-linked-list/\nhttps://leetcode.com/problems/linked-list-cycle/\nhttps://leetcode.com/problems/remove-nth-node-from-end-of-list/\nhttps://leetcode.com/problems/lru-cache/"
+}

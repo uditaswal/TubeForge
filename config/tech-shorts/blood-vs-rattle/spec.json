@@ -1,0 +1,31 @@
+{
+ "slug": "blood-vs-rattle",
+ "title": "Blood vs Rattle: Prove It, or Run It Fast?",
+ "source": {
+  "title": "ProtoTech long-form: Blood vs Rattle",
+  "channel": "ProtoTech",
+  "evidence": "config/longform-tech/blood-vs-rattle/research.md"
+ },
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "lines": [
+  "Anthropic released a programming language, and developers opened a pull request called, No Thanks.",
+  "It is called Rattle. Its idea is simple. Do not trust AI code. Make it prove it is correct before it builds.",
+  "The OpenCode team shipped a rival, Blood. Its idea: AI waits on your compiler, so make the loop fast.",
+  "One developer installed Blood in about six seconds. Building Rattle took over four hours.",
+  "But faster is not always better. In the same test, Rust still beat Blood on a full build and on a parser.",
+  "And both languages say the same thing. Do not use this in production yet.",
+  "So would you rather prove it, or run it fast? The full comparison is on this channel."
+ ],
+ "scenes": "scenes.html",
+ "thumb": "thumb.html",
+ "music": {
+  "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3",
+  "licence": "Pixabay Content License (PoorArtistt), tier 1 in docs/music-library.md"
+ },
+ "art": {},
+ "description": "Anthropic's Rattle and the OpenCode team's Blood are two new languages for AI-written code, with opposite bets.\n\nWatch the full comparison on this channel: Blood vs Rattle.\n\nFigures as of 31 December 2026; timings are one developer's single-machine test.\n\nSynthetic narration: Google Chirp 3 HD. Music: Pixabay (PoorArtistt), Pixabay Content License.\n\n#Rattle #Blood #Programming #Shorts\n",
+ "thumbnail_alt": "BLOOD vs RATTLE",
+ "brand": "ProtoTech",
+ "topic": "Dev Tools"
+}

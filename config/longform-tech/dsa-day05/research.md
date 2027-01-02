@@ -1,0 +1,7 @@
+# Research and verification notes
+
+- [Open Data Structures: Linked Lists](https://opendatastructures.org/newhtml/ods/latex/linkedlists.html): singly and doubly linked mechanics, dummy nodes, traversal and storage. The singly linked predecessor condition is important; a handle to the target alone does not generally provide the predecessor.
+- [Linux kernel linked lists](https://docs.kernel.org/core-api/list.html): circular doubly linked lists, list-head sentinel and explicit caution about poor locality. This is an implementation example, not evidence about all runtimes.
+- [Python collections](https://docs.python.org/3/library/collections.html): OrderedDict supports efficient reordering and documents LRU recipes. The episode presents the map plus list as a design, not a claim about internals of a particular inference server.
+- Local evidence: `/home/uditaswal/repos/cartpulse-dsa/day-05/bench.py`, run on this machine. Output: 4000 items, 7998000 and 4000 link advances; 333.096 ms and 0.281 ms respectively. Construction excluded. Timing values vary; the run compares traversal algorithms on the same linked list and does not isolate cache misses. `proofs.py` recomputes the counts independently.
+- All CartPulse orders, nodes, train and scheduler examples are illustrative. LRU hash lookup is expected O(1) under suitable assumptions, worst O(n). No measured cache-miss rate or production incident is claimed.

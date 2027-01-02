@@ -1,0 +1,59 @@
+{
+  "slug": "sd-ep04",
+  "title": "One key expires. 500 requests hit your database.",
+  "brand": "ProtoTech",
+  "topic": "System Design",
+  "long_video": {
+    "title": "System Design for the AI Era — Ep 04: Caching at Scale",
+    "url": "",
+    "note": ""
+  },
+  "short_video": {
+    "title": "500 Requests, One Expired Key",
+    "url": ""
+  },
+  "slides": [
+    {
+      "kind": "cover",
+      "headline": "One key expires.\n500 database reads.",
+      "body": "How a cache takes your database down, and how to stop it."
+    },
+    {
+      "kind": "compare",
+      "headline": "An invented example",
+      "rows": [
+        [
+          "Requests waiting",
+          "500"
+        ],
+        [
+          "Database reads",
+          "500"
+        ],
+        [
+          "Reads needed",
+          "1"
+        ]
+      ]
+    },
+    {
+      "kind": "stat",
+      "headline": "Single flight",
+      "body": "One request fetches. The rest wait and share the answer. This works inside one server."
+    },
+    {
+      "kind": "stat",
+      "headline": "Jitter",
+      "body": "Add a random amount to each time limit, so a thousand entries do not expire in the same second."
+    },
+    {
+      "kind": "stat",
+      "headline": "Serve stale",
+      "body": "Send the old copy and refresh behind it, only where a slightly old answer harms nobody."
+    },
+    {
+      "kind": "cta",
+      "headline": "Watch on ProtoTech"
+    }
+  ]
+}

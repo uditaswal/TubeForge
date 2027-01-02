@@ -1,0 +1,33 @@
+{
+ "jobs": [
+  {
+   "job_id": "2fc0ea01",
+   "files": {
+    "description": "data/longform-tech/sd-ep04/description.txt",
+    "tags": "data/longform-tech/sd-ep04/tags.txt",
+    "captions": "data/longform-tech/sd-ep04/captions.srt",
+    "chapters": "data/longform-tech/sd-ep04/chapters.txt",
+    "transcript": "config/longform-tech/sd-ep04/script.lf",
+    "research": "config/longform-tech/sd-ep04/research.md",
+    "audio_voice": "data/longform-tech/sd-ep04/voice.wav",
+    "audio_mix": "data/longform-tech/sd-ep04/master.wav",
+    "thumbnail": "data/longform-tech/sd-ep04/thumbnail.png",
+    "quizzes": "data/longform-tech/sd-ep04/quiz.md",
+    "carousel_captions": "data/carousels/sd-ep04/carousel-captions.txt",
+    "carousel_preview": "data/carousels/sd-ep04/preview.png",
+    "website_article": "data/website-content/sd-ep04-caching/article.md",
+    "website_bundle": "data/website-content/sd-ep04-caching/bundle.json"
+   }
+  },
+  {
+   "job_id": "328b3306",
+   "files": {
+    "description": "build/sd-ep04-caching/description.txt",
+    "thumbnail": "build/sd-ep04-caching/thumbnail.png",
+    "audio_voice": "build/sd-ep04-caching/voice.wav",
+    "captions": "build/sd-ep04-caching/captions.srt",
+    "tags": "build/sd-ep04-caching/tags.txt"
+   }
+  }
+ ]
+}

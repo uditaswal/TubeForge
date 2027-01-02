@@ -13,7 +13,7 @@ Claude starts any work.
 
 ## What you see
 Claude replies with the captured **input** (links, your brief) and these lines, **yes by default**: long video, Short (60-90 s), SRT,
-thumbnail, description + credits + AI disclosure, tags (one comma-separated line), quiz (long videos), carousel, 10 s end screen, add to Generations.
+thumbnail, description + credits + AI disclosure, tags (one comma-separated line), quiz (long videos), carousel, 5 s end screen, add to Generations.
 Auto items: template (a look that differs from `docs/style-ledger.md`), song (licensed, never a Content-ID song). Voice: Google Chirp 3 HD.
 **Upload/publish is always NO** and needs its own approval. Claude also states the paid steps first (Chirp characters, Codex pictures, writer calls).
 Reply `go` to accept, or change any line ("no carousel, song: calm piano, only Short").

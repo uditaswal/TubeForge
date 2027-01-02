@@ -1,0 +1,268 @@
+# ProtoTech long form: Blood vs Rattle — two languages built for AI-written code (English, 16:9).
+
+## c00 | Two languages, two bets
+
+# proof: hook
+@stat {"big": "No thanks", "sub": "the title of a pull request on *Anthropic's* new programming language"}
+Thirty four thousand stars in two weeks. And one of the loudest pull requests on the project is titled, No thanks.
+
+# proof: duel
+@duel {"left": {"name": "RATTLE", "by": "Anthropic", "bet": "Prove it", "at": "Rattle"}, "right": {"name": "BLOOD", "by": "the OpenCode team", "bet": "Run it fast", "at": "Blood"}, "vs": "VS"}
+This is Rattle, from Anthropic. And this is Blood, from the team behind OpenCode.
+Both arrived in December. Both assume that AI will write a lot of our code.
+Then they make opposite bets about what to do about it.
+
+# proof: plan
+@pointer {"h": "What we will cover", "items": [{"t": "The two bets", "at": "bets"}, {"t": "Setup on a real machine", "at": "setup"}, {"t": "Numbers, and who measured them", "at": "numbers"}, {"t": "Why developers are upset", "at": "upset"}, {"t": "What people are building", "at": "building"}]}
+We will cover the two bets, the setup, the numbers and who measured them.
+Then why developers are upset, and what people are building right now.
+
+## c01 | Why a new language at all?
+
+# proof: agent_loop
+@looprace {"title": "An agent writes, checks and tests. Then repeats.", "lanes": [{"name": "Slow compiler", "steps": ["write", "check", "test"], "cycle": 9, "tone": "red", "at": "slow"}, {"name": "Fast compiler", "steps": ["write", "check", "test"], "cycle": 3, "tone": "grn", "at": "fast"}], "note": "illustrative timings, not a benchmark"}
+Watch how a coding agent works. It writes. It checks. It runs the tests. Then it goes round again.
+The model writes quickly. So the slow part is often the wait.
+A slow compiler means few attempts. A fast one means many. That is Blood's starting point.
+
+# proof: trust
+@chat {"h": "The other problem: can you trust it?", "msgs": [{"who": "you", "t": "Is this code correct?", "at": "correct"}, {"who": "ai", "t": "Yes. All tests pass.", "at": "passes"}, {"who": "you", "t": "For every possible input?", "at": "every"}], "stamp": "TESTS ARE SAMPLES", "at": "samples"}
+There is a second problem. You ask an agent, is this code correct? It says yes, the test passes.
+But did it check every possible input? No. Tests are samples.
+That is where Rattle starts.
+
+# proof: two_questions
+@compare {"left": {"h": "Rattle asks", "tone": "amb", "items": ["Is it proven correct?"]}, "right": {"h": "Blood asks", "tone": "grn", "items": ["How fast can we try again?"]}, "at": ["proven", "fast"]}
+So hold two questions in your head. Rattle asks, is it proven correct? Blood asks, how fast can we try again?
+
+## c02 | Rattle: make the machine prove it
+
+# proof: seatbelt
+@analogy {"title": "A contract is a promise the compiler checks", "object": "A ticket gate", "mappings": [{"everyday": "Show a ticket to enter", "technical": "requires", "at": "requires"}, {"everyday": "Get what you paid for", "technical": "ensures", "at": "ensures"}]}
+Think of a ticket gate. You may only go in if you hold a ticket. Once inside, you get what you paid for.
+Rattle code can say the same two things. Requires is what must be true before the call. Ensures is what the function promises after.
+
+# proof: accessor
+@quote {"q": "requires { index < length self.now }", "who": "Rattle README", "role": "quoted, not run by us", "src": "github.com/anthropics/rattle"}
+Here is one line from the project's own example. It requires that the index is smaller than the length of the list.
+Every caller has to prove that. Not test it. Prove it.
+
+# proof: gate
+@proofgate {"title": "No proof, no program", "checks": [{"t": "index is in range", "ok": true, "at": "range"}, {"t": "index may be too big", "ok": false, "at": "might"}, {"t": "length was checked", "ok": true, "at": "checked"}]}
+Picture a gate at the end of the compiler. If the code can show that the index is in range, it passes.
+If the index might be too big, the build stops. Not at run time. Before the program exists.
+If you checked the length first, you have your proof, and it passes.
+
+# proof: payoff
+@compare {"left": {"h": "Usual way", "tone": "amb", "items": ["Check the index at run time", "Crash or error if wrong"]}, "right": {"h": "Rattle accessor", "tone": "grn", "items": ["Caller proves it first", "No bounds check at run time"]}, "at": ["usual", "accessor"]}
+In the usual way, the program checks the index while it runs. In this accessor, there is no bounds check at run time.
+The proof replaced it. You pay while building, instead of while running.
+
+# proof: stack
+@arch {"nodes": [{"id": "src", "t": "Rattle source", "x": 12, "y": 45, "at": "source"}, {"id": "mir", "t": "MIR", "sub": "trusted step", "x": 40, "y": 45, "at": "trusted"}, {"id": "po", "t": "Proof obligations", "x": 66, "y": 45, "at": "obligations"}, {"id": "bin", "t": "Linux binary", "x": 90, "y": 45, "at": "binary"}], "edges": [{"a": "src", "b": "mir"}, {"a": "mir", "b": "po"}, {"a": "po", "b": "bin"}]}
+Underneath, Rattle turns your source into a middle form. That first step is trusted, not proven. Remember it.
+From there, it builds proof obligations. A checker called AnTT verifies them. Then you get a binary.
+The language looks like Rust, with ownership and a borrow checker. The proofs are the new part.
+
+## c03 | Rattle: the fine print
+
+# proof: fineprint
+@quote {"q": "Research preview. Not maintained and not accepting contributions.", "who": "Rattle README", "src": "github.com/anthropics/rattle"}
+Now read the label on the box. Research preview. Not maintained, and not accepting contributions.
+
+# proof: holes
+@quote {"q": "AnTT and Rattle both have known holes, and there may be more. Please do not use either for production use cases.", "who": "Rattle README", "src": "github.com/anthropics/rattle"}
+And it goes further. The authors say both the checker and the language have known holes.
+They ask you not to use either in production. Believe them.
+
+# proof: machine
+@stat {"big": "4 to 6 hours", "sub": "to build the compiler, on 12 cores with *32 GiB* of memory (Rattle README)"}
+Building the compiler takes four to six hours, on twelve cores, with thirty two gigabytes of memory.
+It only supports Linux on x86. No Mac. No Windows.
+The rest of us can read the proofs, but most of us will not run them on a laptop tonight.
+
+# proof: aims
+@pointer {"h": "Rattle's stated goals, not yet results", "items": [{"t": "Debug builds 10x faster than Rust", "at": "ten"}, {"t": "Edit to binary in under 100 ms", "at": "hundred"}, {"t": "Treat both as targets", "at": "targets"}]}
+The README also lists goals. Debug builds ten times faster than Rust. Under a hundred milliseconds from an edit to a new binary.
+Read those as targets, not results. Nobody outside the project has measured them as far as I could find.
+
+## c04 | Blood: make the loop fast
+
+# proof: owner_intro
+@ownership {"title": "Ownership, checked before the program runs", "mode": "compile", "steps": [{"t": "one owner holds the value", "at": "owner"}, {"t": "ownership moves on", "at": "move"}, {"t": "old owner is refused", "at": "refuses"}]}
+Blood has no garbage collector. So how does it clean up memory? Ownership.
+Each value has an owner. When you move it, the old owner can no longer use it.
+The compiler refuses that code before it ever runs. And you write no lifetime annotations.
+
+# proof: gc
+@ownership {"title": "Compare: a garbage collector", "mode": "gc", "steps": [{"t": "objects pile up", "at": "pile"}, {"t": "a sweeper finds unused ones", "at": "sweeper"}, {"t": "it removes them", "at": "removes"}]}
+In a garbage collected language, objects pile up while you work.
+Later a sweeper walks through, finds what nobody uses, and removes it. That costs time while the program runs.
+Blood decides this while compiling instead.
+
+# proof: contracts
+@compare {"left": {"h": "Rattle contracts", "tone": "amb", "items": ["Checked by proof", "Before the program exists"]}, "right": {"h": "Blood contracts", "tone": "grn", "items": ["Checked while running", "Not proofs"]}, "at": ["Rattle", "Blood"]}
+Blood also has requires and ensures. Same words, very different meaning.
+In Rattle they are proved. In Blood they are checked while the program runs. Blood's own security policy says they are not proofs.
+
+# proof: paging
+@analogy {"title": "A test that hunts for the smallest failure", "object": "Splitting rows into pages", "mappings": [{"everyday": "25 rows per page", "technical": "rows / 25", "at": "twenty"}, {"everyday": "Leftover rows vanish", "technical": "pages too few", "at": "leftover"}]}
+Here is the example from the Blood README. You show twenty five rows per page.
+The code divides rows by twenty five and forgets the leftover rows. So some rows never appear.
+
+# proof: shrinking
+@shrink {"title": "Blood shrinks the failing case", "sizes": [535, 268, 134, 67, 33, 9], "final": 1, "label": "rows", "at": "first", "finalAt": "one"}
+With a fixed seed, the test first fails with five hundred and thirty five rows.
+Then Blood shrinks the input again and again, looking for the smallest case that still fails.
+It ends at one row. One row, zero pages. Now the bug is obvious.
+
+# proof: services
+@arch {"nodes": [{"id": "fn", "t": "your function", "sub": "needs { clock, mail }", "x": 20, "y": 45, "at": "function"}, {"id": "real", "t": "real services", "x": 72, "y": 22, "at": "production"}, {"id": "fake", "t": "test doubles", "sub": "provide { ... }", "x": 72, "y": 70, "at": "tests"}], "edges": [{"a": "fn", "b": "real"}, {"a": "fn", "b": "fake"}]}
+One more idea worth stealing. A function lists what it needs, such as a clock or a mailer.
+In production you pass the real ones. In tests you provide fakes. No mocking framework, and nothing hidden.
+
+## c05 | Setup: the six second gap
+
+# proof: blood_setup
+@pointer {"h": "Blood, from the README", "items": [{"t": "curl -fsSL blood-lang.org/install.sh | sh", "at": "script"}, {"t": "blood new hello", "at": "project"}, {"t": "blood test", "at": "tests"}, {"t": "blood run", "at": "run"}]}
+Blood installs with one script. Then you create a project, run the tests, and run the program.
+As always, read an install script before you pipe it into your shell.
+
+# proof: install_time
+@bench {"h": "Time to get started", "unit": "s", "rows": [{"n": "Blood install (one developer)", "v": 6.3, "tone": "grn", "at": "six"}, {"n": "Rattle compiler build (same developer)", "v": 16980, "label": "4 h 43 m", "tone": "red", "at": "hours"}], "src": "dev.to/rumendimov, one machine, one run"}
+One developer timed it. Blood installed in about six seconds. Building Rattle took four hours and forty three minutes.
+That is one person on one machine. Still, it is not a small gap.
+
+# proof: platforms
+@scorecard {"title": "Where can you run it?", "rows": ["Linux x86", "Apple Silicon Mac", "Windows"], "criteria": ["Rattle", "Blood"], "stamps": [{"row": 0, "col": 0, "value": "pass", "at": "Both"}, {"row": 0, "col": 1, "value": "pass", "at": "Both"}, {"row": 1, "col": 0, "value": "fail", "at": "Mac"}, {"row": 1, "col": 1, "value": "pass", "at": "Mac"}, {"row": 2, "col": 0, "value": "fail", "at": "Windows"}, {"row": 2, "col": 1, "value": "neutral", "at": "experimental"}]}
+Both run on Linux. For Mac, only Blood, on Apple Silicon.
+On Windows, Rattle does not run, and Blood calls its support experimental.
+
+## c06 | The numbers, and who measured them
+
+# proof: stars
+@bench {"h": "GitHub stars, 31 December 2026", "rows": [{"n": "Rattle", "v": 34.6, "label": "34.6k", "tone": "amb", "at": "Rattle"}, {"n": "Blood", "v": 28.5, "label": "28.5k", "tone": "grn", "at": "Blood"}], "src": "github.com repository pages"}
+Stars first. Rattle sits near thirty four thousand, and Blood near twenty eight thousand.
+Stars measure attention. They do not measure quality.
+Also, there is no head to head benchmark of these two yet. If someone shows you one, ask for the source.
+
+# proof: check_speed
+@bench {"h": "One line edit, then check or build", "unit": "ms", "rows": [{"n": "blood check", "v": 58, "tone": "grn", "at": "fifty"}, {"n": "cargo check (Rust)", "v": 76, "at": "seventy"}, {"n": "blood build", "v": 268, "tone": "red", "at": "sixty"}, {"n": "cargo build (Rust)", "v": 116, "at": "sixteen"}], "src": "one developer, Blood v0.0.25, one machine"}
+So here is Blood against Rust, measured by one developer.
+Checking after a one line edit, Blood took fifty eight milliseconds and Rust seventy six. A win.
+But a full debug build took two hundred and sixty eight against one hundred and sixteen. A loss.
+
+# proof: parser
+@bench {"h": "A parser over 147 MB", "unit": "ms", "rows": [{"n": "Rust", "v": 53.5, "tone": "grn", "at": "Rust"}, {"n": "Blood, zero-copy style", "v": 76.2, "tone": "amb", "at": "careful"}, {"n": "Blood, naive style", "v": 145.3, "tone": "red", "at": "naive"}], "src": "same developer, same machine"}
+On a parser, Rust won clearly. Careful Blood code was about one point four times slower.
+Naive Blood code, which copies text without saying so, was about two point seven times slower.
+How you write it matters a lot.
+
+# proof: agent_cost
+@stat {"big": "$1.02 vs $0.44", "sub": "one small Claude Code task: Blood cost more than *Rust*, and both passed the tests"}
+The same developer tried both with Claude Code. The Blood run cost a dollar and two cents. The Rust run cost forty four cents.
+Both passed all six tests. A new language is new to the model too. It has seen far less of it.
+
+# proof: truncate
+@stat {"big": "705,032,704", "sub": "what `.to_u32()` returned for 5,000,000,000: it *truncates silently*"}
+One trap from that test. Convert five billion to a thirty two bit number, and you get about seven hundred and five million.
+No error, no warning. In a payment system, that is a very bad day.
+
+# proof: rattle_claim
+@bench {"h": "Rattle's own claim: verified zlib", "rows": [{"n": "libdeflate", "v": 1.0, "label": "1.0x", "at": "libdeflate"}, {"n": "verified Rattle zlib", "v": 1.5, "label": "1.5x", "tone": "grn", "at": "faster"}], "src": "Anthropic, preliminary, decompression only"}
+On the Rattle side, Anthropic says its verified zlib decompresses about one and a half times faster than libdeflate.
+That is their own number, and they call it preliminary. Treat it that way.
+
+# proof: str_trap
+@bench {"h": "Trap: returning text can copy it", "unit": "allocations", "rows": [{"n": "-> str, not annotated", "v": 2000, "tone": "red", "at": "two"}, {"n": "-> view str", "v": 0, "label": "0", "tone": "grn", "at": "view"}], "src": "same developer's test of v0.0.25"}
+Another trap. Return a slice of text as a plain string, and Blood may copy it onto the heap.
+In that test, two thousand allocations. Ask for a view instead, and you get zero.
+
+# proof: clone_trap
+@analogy {"title": "Trap: a lookup can copy the whole value", "object": "A library", "mappings": [{"everyday": "Photocopy the book", "technical": "m.get(k) deep-clones", "at": "copies"}, {"everyday": "Read it at the desk", "technical": "get_view borrows", "at": "borrows"}]}
+The same with maps. A normal lookup copies the value it finds. Get view only borrows it.
+It is the difference between photocopying a book and reading it at the desk.
+
+# proof: hash_trap
+@compare {"left": {"h": "Default Map", "tone": "red", "items": ["Not seeded", "Unsafe for untrusted keys"]}, "right": {"h": "std.SecureMap", "tone": "grn", "items": ["Use for keys from users"]}, "at": ["default", "secure"]}
+And the default map is not seeded. If strangers choose your keys, they can slow your server to a crawl.
+Use the secure map for anything that comes from the network. A compiler will not remind you.
+
+## c07 | Why developers are upset
+
+# proof: nothanks
+@quote {"q": "No Thanks", "who": "pull request on anthropics/rattle", "role": "855 reactions when we checked", "src": "github.com/anthropics/rattle/pull/1702"}
+Developers did not just ignore Rattle. They opened pull requests. The biggest one is called No Thanks.
+When we checked, it had eight hundred and fifty five reactions.
+
+# proof: prlist
+@pointer {"h": "More pull requests on the repository", "items": [{"t": "No Thanks (a second one)", "at": "second"}, {"t": "Remove all repository files", "at": "remove"}, {"t": "Propose a licence called MIT + NO CLAUDE", "at": "licence"}]}
+There is a second No Thanks. There is one that asks to remove all the files.
+And there is a proposed licence, MIT plus No Claude. These are protests, not merged changes.
+
+# proof: why
+@scorecard {"title": "What people can object to", "rows": ["Contributions", "Production use", "Known holes"], "criteria": ["Rattle", "Blood"], "stamps": [{"row": 0, "col": 0, "value": "fail", "at": "contributions"}, {"row": 0, "col": 1, "value": "fail", "at": "outside"}, {"row": 1, "col": 0, "value": "fail", "at": "production"}, {"row": 1, "col": 1, "value": "neutral", "at": "early"}, {"row": 2, "col": 0, "value": "fail", "at": "holes"}, {"row": 2, "col": 1, "value": "fail", "at": "gaps"}]}
+So what is the complaint? The project takes no contributions, is not for production, and has holes.
+To be fair, Blood takes no outside pull requests either. It is early, and its ownership checker has known gaps.
+The difference in mood is about who is shipping it, not only what is in it. That part is my opinion.
+
+## c08 | What people are building with it
+
+# proof: ecosystem
+@orbit {"title": "Built in Blood, days after launch", "center": "Blood", "items": [{"t": "Blood Browser", "sub": "headless browser", "stars": "5.5k", "at": "browser"}, {"t": "Blood Native", "sub": "mobile apps", "stars": "658", "at": "mobile"}, {"t": "llama.blood", "sub": "local model server", "stars": "295", "at": "models"}, {"t": "Hemoglobin", "sub": "web browser", "stars": "194", "at": "Hemoglobin"}, {"t": "bloodmotion", "sub": "HTML to video", "stars": "352", "at": "video"}, {"t": "BloodDesk", "sub": "remote desktop", "stars": "484", "at": "desktop"}], "source": "GitHub pages, 31 December 2026"}
+This is the part that surprised me. Within weeks, people built a headless browser, mobile apps, and a local model server.
+Also Hemoglobin, a whole web browser. An HTML to video engine. Even a remote desktop.
+Most are young, and several say so loudly.
+
+# proof: browser_claims
+@bench {"h": "Blood Browser: authors' own numbers", "unit": "MB", "rows": [{"n": "Chromium memory, 933 page crawl", "v": 1011, "tone": "red", "at": "gigabyte"}, {"n": "Blood Browser, same crawl", "v": 29, "tone": "grn", "at": "twenty"}], "src": "github.com/context-dot-dev/blood-browser"}
+Blood Browser is the one to watch. It is a headless browser for agents, written from scratch.
+Its authors report that a crawl of nine hundred and thirty three pages used about a gigabyte in Chromium, and twenty nine megabytes in theirs.
+
+# proof: browser_caveat
+@quote {"q": "It hasn't had a security audit.", "who": "Blood Browser README", "src": "github.com/context-dot-dev/blood-browser"}
+The same page says it has not had a security audit. So keep it away from machines that hold secrets.
+
+# proof: motion_claim
+@bench {"h": "bloodmotion: author's own render test", "unit": "s", "rows": [{"n": "HyperFrames", "v": 110.7, "tone": "red", "at": "hundred"}, {"n": "bloodmotion", "v": 16.1, "tone": "grn", "at": "sixteen"}], "src": "one 60 second film, author's machine"}
+For video makers, bloodmotion claims to render a sixty second film in sixteen seconds, where HyperFrames took about a hundred and ten.
+One film, one machine, by its own author.
+
+# proof: llama_claim
+@stat {"big": "3.92x", "sub": "llama.blood's best case: 16 agents sharing a prompt. With *one* agent it was slower (0.90x)"}
+The local model server reports up to three point nine times faster with sixteen agents sharing a prompt.
+With one agent, its own table shows it slower. Always read the whole table.
+
+# proof: rattle_apps
+@logos {"h": "Rattle's own showcase", "style": "rows", "items": [["github", "Verified zlib compressor"], ["github", "Verified ray tracer"]]}
+On the Rattle side, the showcase is from Anthropic itself. A verified compressor, and a verified ray tracer.
+These are demonstrations of proof, not products.
+
+## c09 | I ran Blood Browser on my own server
+
+# proof: run_shot
+@shot {"still": true, "src": "blood-browser-local.png", "label": "Rendered by Blood Browser on a local page", "credit": "Screenshot: our own test page"}
+I did not want to repeat only their numbers. So I ran it on a small home server, on a page I wrote myself.
+This screenshot came out of Blood Browser.
+
+# proof: run_measure
+@bench {"h": "One local page, my own run", "unit": "MB", "rows": [{"n": "Peak memory: Chromium headless", "v": 385, "tone": "red", "at": "Chromium"}, {"n": "Peak memory: Blood Browser", "v": 23, "tone": "grn", "at": "Blood"}], "src": "our server, one tiny local page, two warm runs"}
+On that one tiny page, headless Chromium peaked near three hundred and eighty five megabytes. Blood Browser peaked near twenty three.
+That is one small page on one machine, with warm caches. A heavy web app could look very different.
+
+## c10 | So which one should you pick?
+
+# proof: verdict
+@scorecard {"title": "Pick by what you need today", "rows": ["Try it on a laptop tonight", "Explore proofs", "Ship to real users Monday"], "criteria": ["Rattle", "Blood", "Rust"], "stamps": [{"row": 0, "col": 1, "value": "pass", "at": "laptop"}, {"row": 1, "col": 0, "value": "pass", "at": "proofs"}, {"row": 2, "col": 0, "value": "fail", "at": "Monday"}, {"row": 2, "col": 1, "value": "fail", "at": "Monday"}, {"row": 2, "col": 2, "value": "pass", "at": "Rust"}]}
+Want to play on your laptop tonight? Blood. Curious about proofs, and you have a big Linux box? Rattle.
+Shipping to real users on Monday? Neither. Use Rust, or whatever your team already knows.
+
+# proof: lesson
+@pointer {"h": "What to take away", "items": [{"t": "Fast feedback helps agents try more", "at": "feedback"}, {"t": "Proofs check every input", "at": "proofs"}, {"t": "Ask who measured the number", "at": "measured"}, {"t": "Read the warning labels", "at": "warning"}]}
+Fast feedback helps an agent try more. Proofs check every input, not a few samples.
+Ask who measured a number. And read the warning labels before you trust anything new.
+
+# proof: close
+@title {"kicker": "PROTOTECH", "h": "Prove it, or *run it fast*?", "sub": "Tell us which bet you would make", "at": ["bet"]}
+So which bet would you make? Would you rather your AI proves its code, or tests it very fast?
+Tell me in the comments. The sources are in the description.

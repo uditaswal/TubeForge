@@ -49,6 +49,10 @@ The optional `website` stage (or `scripts/website_content_cli.py`) exports a val
 The frames stage reuses `video.mp4` only when it is newer than `timeline.json`; the audio stage always remixes when listed.
 QA fails a final whose length differs from the timeline by more than 1 s.
 
+**Picture style:** a new video sets `"art_style": "white-editor"` in `spec.json` (white editor-style pictures, approved 1 Jan 2027; rules in
+`ART_STYLES`, `pipeline/longform_tech.py`) and each `art` entry says only what the scene shows. `"board_style"` still overrides it. Look at
+every picture: generation can add text or imply a result the tests did not show.
+
 ## Script format (`script.lf`)
 ```
 ## c02 | Logs from zero              ← chapter id | title (chapter banner + YouTube chapter)
@@ -167,13 +171,31 @@ A spec with a `story` key turns it on; videos without it render as before.
 - Also on in story mode: larger type, upcoming items at 34% (not yet bullets or steps), a typed first chat message, code panes sized to their longest line.
 - Code: `rendering/tech/story_map.js` (shared with `thumb_map.html`), `longform_kit.html`.
 
-## End screen (10 s)
+## End screen (5 s)
 
-Set `"end_screen": 10` in the spec (clamped to YouTube's 5-20 s window; `end_screen_headline` / `end_screen_sub` override the text). The align stage
-appends that many seconds of silence after the narration (the music bed carries on) and the timeline gets a final `endscreen` scene: a headline plus
-empty slots for two recommended videos and a round subscribe slot. The captions, chapters and narration timing are unchanged, and the total length grows
-by the tail. After uploading, add the elements in YouTube Studio → Editor → End screen over the slots (needs a video of at least 25 s; Shorts have no end screens).
-Already-rendered videos are not changed: re-run the `align`, `frames`, `audio` and `mux` stages to add it (the voice is cached, so it is free of paid calls).
+Set `"end_screen": 5` in the spec (`true` also means the 5 s default, `DEFAULT_END_SCREEN_SECONDS`; values are clamped to YouTube's 5-20 s window;
+`end_screen_headline` / `end_screen_sub` override the text). The align stage appends that silence after the narration (the music bed carries on)
+and the timeline gets a final `endscreen` scene. Captions, chapters and narration timing are unchanged.
+
+The card is drawn to YouTube Studio's editor on a 1920x1080 video (screenshot: `docs/images/youtube-studio-end-screen-editor.jpg`):
+
+| Element | Position (x, y) | Size |
+|---|---|---|
+| Safe zone | 44-1876, 141-916 | 1832 x 775 |
+| Video / playlist card (left) | 70-690, 430-779 | 620 x 349 |
+| Subscribe circle (centre) | 810-1110, 455-755 | 300 x 300 (fixed by YouTube) |
+| Video / playlist card (right) | 1230-1850, 430-779 | 620 x 349 |
+
+The constants are `YT_*` in `pipeline/longform_tech.py`; `frames.audit_scenes()` fails the render if a slot leaves the safe zone, has another size,
+comes within 24 px of another slot or covers the text. The end card does not drift or slide, and the audio dots are hidden on it.
+
+After uploading, add the elements in YouTube Studio → Editor → End screen over the slots, keeping their default sizes (needs a video of at least
+25 s; Shorts have no end screens).
+
+An already rendered video:
+- without an end card: `scripts/longform_tech/add_end_screen.py <spec folder> <work dir>`;
+- with an older end card (for example the 10 s one): add `--replace`. Only the part from the last keyframe before the card is drawn again; the
+  previous files are kept as `*-pre-replace.*`. The replaced file must be uploaded to YouTube as a new video: YouTube cannot swap a video's file.
 
 ## Correctness gate (11 Dec 2026)
 

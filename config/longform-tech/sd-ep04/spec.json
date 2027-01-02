@@ -1,0 +1,75 @@
+{
+  "slug": "sd-ep04-caching",
+  "title": "System Design for the AI Era — Ep 04: Caching at Scale",
+  "brand": "ProtoTech",
+  "topic": "System Design · Ep 04 · Caching",
+  "theme": "blackboard",
+  "teaching_quality": true,
+  "script": "script.lf",
+  "voice": "en-US-Chirp3-HD-Charon",
+  "language": "en-US",
+  "speaking_rate": 0.95,
+  "bed_below_voice_db": 28.0,
+  "art": {},
+  "music": [
+    {
+      "file": "snoozy-beats-city-lights.mp3",
+      "licence": "CC BY 3.0 (operator-supplied, Audio Library listing)",
+      "credit": "Music: city lights by Snoozy Beats  https://soundcloud.com/snoozybeats\nLicense: Creative Commons — Attribution 3.0 Unported — CC BY 3.0\nFree Download / Stream: https://links.al/9my\nMusic promoted by Audio Library: https://links.al/youtube"
+    }
+  ],
+  "end_screen": 5,
+  "sfx_dir": "data/longform-tech/sfx",
+  "sfx_library": "curated",
+  "thumbnail": {
+    "style": "series",
+    "kicker": "EP 04 · SYSTEM DESIGN",
+    "line1": "CACHE",
+    "line2": "STAMPEDE",
+    "badge": "One key expires",
+    "metric": "500 → 1"
+  },
+  "youtube": {
+    "summary": "One popular entry expires and the database falls over. Episode 4 builds caching from first principles with runnable Python: patterns, eviction, stampedes, hot keys and what never to cache.",
+    "learn": [
+      "Cache aside, write through and write back",
+      "LRU and LFU eviction",
+      "Single flight, jitter and serving stale",
+      "Hot keys and negative caching"
+    ],
+    "notes": "Timings are invented round numbers to show the arithmetic; measure your own system.",
+    "links": [],
+    "hashtags": [
+      "#SystemDesign",
+      "#Caching",
+      "#Redis",
+      "#Backend"
+    ],
+    "tags": [
+      "system design",
+      "caching",
+      "redis",
+      "cache stampede",
+      "lru cache",
+      "cache aside",
+      "hot key",
+      "singleflight",
+      "ttl jitter",
+      "system design interview"
+    ]
+  },
+  "website": {
+    "course_id": "system-design",
+    "episode_number": 4,
+    "category": "System design",
+    "article_label": "Companion article",
+    "article_url": "https://prototech.co.in/blog/sd-ep04-caching/",
+    "difficulty": "intermediate",
+    "prerequisites": [
+      "Basic HTTP and databases",
+      "Short Python snippets"
+    ],
+    "github_links": []
+  },
+  "description_extra": "Sources:\nLatency figures (old, rounded textbook values): https://gist.github.com/jboner/2841832\nTail at scale, and hedged requests: Dean and Barroso, \"The Tail at Scale\", CACM 2013 — https://research.google/pubs/the-tail-at-scale/\nLittle's Law (in flight = arrival rate x time in system): https://en.wikipedia.org/wiki/Little%27s_law\nAWS free allowance of 100 GB data transfer out a month: https://aws.amazon.com/ec2/pricing/on-demand/\n\nMade with AI: Google Chirp 3 HD synthetic narration."
+}

@@ -1,0 +1,33 @@
+{
+  "slug": "dsa-day05-linked-lists",
+  "title": "The Hidden Walk in Your Linked List",
+  "source": {
+    "title": "DSA Day 5: Linked Lists and Pointer Costs",
+    "channel": "ProtoTech",
+    "evidence": "Local day-05/bench.py: 4000 items, 7998000 versus 4000 link advances; construction excluded."
+  },
+  "voice_engine": "chirp",
+  "voice_model": "chirp3-hd",
+  "voice": "en-US-Chirp3-HD-Charon",
+  "voice_prompt": "Brisk, energetic YouTube Shorts tech narrator speaking at a lively 160 words per minute with tight pacing and no long pauses.",
+  "language": "en-US",
+  "lines": [
+    "Your linked list promises cheap removal. But where did the node handle come from? If the code searches from the head, that search still costs time.",
+    "The same trap appears when you ask for every index and restart the walk at the head. The work grows with every item.",
+    "In our local lab, four thousand items needed almost eight million link advances that way. A direct walk needed four thousand. Both calculate the same sum.",
+    "This benchmark compares two ways to scan the same linked list. It does not measure cache misses, and timing varies by machine.",
+    "A known valid node can be removed cheaply from a doubly linked list. If you need to find it first, count the search too.",
+    "Watch the full linked list lesson and try the CartPulse lab."
+  ],
+  "scenes": "scenes.html",
+  "thumb": "thumb.html",
+  "music": {
+    "file": "pixabay_poorartistt-relaxing-for-no-copyright_calm_low_000bpm_0240s_2bfae3.mp3",
+    "licence": "Pixabay Content License (PoorArtistt), tier 1 in docs/music-library.md"
+  },
+  "art": {},
+  "description": "Linked list removal can be cheap once you have a valid node handle. Our local lab counts repeated indexing versus a direct walk; timings vary.\n\nFull lesson: DSA for the AI Era \u2014 Day 5.\nCompanion lab (not yet pushed): https://github.com/uditaswal/cartpulse-dsa/tree/main/day-05\n\n#DSA #LinkedLists #Python #Shorts\n",
+  "thumbnail_alt": "THE HIDDEN WALK",
+  "brand": "ProtoTech",
+  "topic": "DSA \u00b7 Linked Lists"
+}

@@ -1,0 +1,33 @@
+{
+ "jobs": [
+  {
+   "job_id": "1afde1b6",
+   "files": {
+    "description": "data/longform-tech/six-ways/description.txt",
+    "tags": "data/longform-tech/six-ways/tags.txt",
+    "captions": "data/longform-tech/six-ways/captions.srt",
+    "chapters": "data/longform-tech/six-ways/chapters.txt",
+    "transcript": "config/longform-tech/six-ways/script.lf",
+    "research": "config/longform-tech/six-ways/research.md",
+    "audio_voice": "data/longform-tech/six-ways/voice.wav",
+    "audio_mix": "data/longform-tech/six-ways/master.wav",
+    "thumbnail": "data/longform-tech/six-ways/thumbnail.png",
+    "quizzes": "data/longform-tech/six-ways/quiz.md",
+    "carousel_captions": "data/carousels/six-ways-v2/carousel-captions.txt",
+    "carousel_preview": "data/carousels/six-ways-v2/preview.png",
+    "website_article": "data/website-content/six-ways/article.md",
+    "website_bundle": "data/website-content/six-ways/bundle.json"
+   }
+  },
+  {
+   "job_id": "48930772",
+   "files": {
+    "description": "build/six-ways-v2/description.txt",
+    "tags": "build/six-ways-v2/tags.txt",
+    "captions": "build/six-ways-v2/captions.srt",
+    "thumbnail": "build/six-ways-v2/thumbnail.png",
+    "audio_voice": "build/six-ways-v2/voice.wav"
+   }
+  }
+ ]
+}

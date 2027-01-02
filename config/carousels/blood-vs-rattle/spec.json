@@ -1,0 +1,11 @@
+{"slug": "blood-vs-rattle", "title": "Two new languages for AI-written code", "brand": "ProtoTech", "topic": "Dev tools",
+ "long_video": {"title": "Blood vs Rattle: Two New Languages for AI-Written Code (And Why Devs Are Upset)", "url": "", "note": ""},
+ "short_video": {"title": "Blood vs Rattle: Prove It, or Run It Fast?", "url": ""},
+ "slides": [
+  {"kind": "cover", "headline": "Prove it,\nor run it fast?", "body": "Blood vs Rattle: two new languages built for AI-written code."},
+  {"kind": "compare", "headline": "Two bets", "rows": [["Rattle (Anthropic)", "Prove it first"], ["Blood (OpenCode team)", "Fast loop"]]},
+  {"kind": "compare", "headline": "One developer's test", "rows": [["Edit, then check", "58 vs 76 ms"], ["Debug build", "268 vs 116 ms"], ["Order", "Blood vs Rust"]], "body": "One person, one machine. Not a general benchmark."},
+  {"kind": "stat", "headline": "Developers objected", "body": "The \"No Thanks\" pull request on Rattle had 855 reactions when we checked on 31 December 2026."},
+  {"kind": "stat", "headline": "Read the label", "body": "Both projects are early. Neither is meant for production today."},
+  {"kind": "cta", "headline": "Watch on ProtoTech"}
+ ]}

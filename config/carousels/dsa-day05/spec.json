@@ -1,0 +1,56 @@
+{
+  "slug": "dsa-day05",
+  "title": "The hidden walk in your linked list",
+  "brand": "ProtoTech",
+  "topic": "DSA",
+  "long_video": {
+    "title": "DSA for the AI Era — Day 5: Linked Lists and Pointer Costs",
+    "url": "",
+    "note": ""
+  },
+  "short_video": {
+    "title": "The Hidden Walk in Your Linked List",
+    "url": ""
+  },
+  "slides": [
+    {
+      "kind": "cover",
+      "headline": "Cheap removal.\nHidden walk.",
+      "body": "Removing a linked-list node is cheap only after you have found it."
+    },
+    {
+      "kind": "compare",
+      "headline": "4,000 items: link advances",
+      "rows": [
+        [
+          "Restart at head",
+          "7,998,000"
+        ],
+        [
+          "Walk once",
+          "4,000"
+        ]
+      ],
+      "source": "Counted by the Day 5 lab"
+    },
+    {
+      "kind": "stat",
+      "headline": "Why",
+      "body": "Each node only knows the next one. Asking for index i means walking i links from the head."
+    },
+    {
+      "kind": "stat",
+      "headline": "Doubly linked removal",
+      "body": "With a valid node handle, join its two neighbours: O(1). Finding the node is a separate cost."
+    },
+    {
+      "kind": "code",
+      "headline": "Unlink an interior node",
+      "body": "node.prev.next = node.next\nnode.next.prev = node.prev"
+    },
+    {
+      "kind": "cta",
+      "headline": "Watch on ProtoTech"
+    }
+  ]
+}

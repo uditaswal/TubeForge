@@ -1,4 +1,5 @@
 """1280x720 YouTube thumbnail for a long-form tech video, from spec.json "thumbnail" (no paid calls).
+A thumb.html in the spec folder replaces the generated layouts (it may use Inter-Variable.ttf and logos/).
 
 Usage: PYTHONPATH=src .venv-benchmark/bin/python scripts/longform_tech/thumbnail.py <spec folder> <out.png>
 spec.json "thumbnail": {"line1": "WHY DID", "line2": "IT FAIL?", "amount": "₹4,999", "spans": [["gateway", 0.95, "blu"], ...]}
@@ -77,11 +78,23 @@ SERIES_THUMB_THEMES = {
         "decor": "linear-gradient(to right,rgba(120,104,80,.10) 1px,transparent 1px),linear-gradient(to bottom,rgba(120,104,80,.10) 1px,transparent 1px)",
         "svg": "<svg class='bg-art' viewBox='0 0 1280 720'><circle cx='1060' cy='210' r='160' fill='none' stroke='rgba(194,65,12,.22)' stroke-width='2'/><line x1='860' y1='210' x2='1240' y2='210' stroke='rgba(24,24,27,.12)' stroke-width='1.5'/><line x1='1060' y1='20' x2='1060' y2='400' stroke='rgba(24,24,27,.12)' stroke-width='1.5'/></svg>",
     },
+    "white-lab": {
+        "bg": "#ffffff", "tx": "#17191e", "accent": "#b83f08", "muted": "#4c5561",
+        "card": "#ffffff", "border": "#20242b",
+        "decor": "radial-gradient(circle,rgba(36,48,62,.14) 1.5px,transparent 1.7px)",
+        "svg": "<svg class='bg-art' viewBox='0 0 1280 720'><ellipse cx='1060' cy='220' rx='145' ry='135' fill='none' stroke='rgba(23,79,192,.22)' stroke-width='3' transform='rotate(7 1060 220)'/><path d='M890 234 Q1060 205 1220 210' fill='none' stroke='rgba(184,63,8,.25)' stroke-width='3'/></svg>",
+    },
     "circuit-obsidian": {
         "bg": "#090c0e", "tx": "#ecf4f1", "accent": "#10b981", "muted": "#8ea6a0",
         "card": "rgba(16,22,26,.92)", "border": "#24353d",
         "decor": "radial-gradient(55% 65% at 80% 50%,rgba(16,185,129,.18),transparent 70%)",
         "svg": "<svg class='bg-art' viewBox='0 0 1280 720'><g stroke='rgba(16,185,129,.32)' stroke-width='3' fill='none'><polyline points='720,130 980,130 1050,200 1240,200'/><polyline points='780,580 1020,580 1090,510 1240,510'/></g><circle cx='980' cy='130' r='7' fill='#34d399'/><circle cx='1090' cy='510' r='7' fill='#fbbf24'/></svg>",
+    },
+    "blackboard": {
+        "bg": "#000000", "tx": "#f5f7fa", "accent": "#ffd84a", "muted": "#aab2bf",
+        "card": "#0b0b0d", "border": "#f5f7fa",
+        "decor": "radial-gradient(55% 65% at 80% 50%,rgba(123,215,255,.14),transparent 70%)",
+        "svg": "<svg class='bg-art' viewBox='0 0 1280 720'><g fill='none' stroke='rgba(123,215,255,.35)' stroke-width='4' stroke-linecap='round'><path d='M860 150 Q1030 138 1200 152'/><path d='M880 580 Q1040 592 1190 576'/></g></svg>",
     },
     "chalkboard-studio": {
         "bg": "#0f241d", "tx": "#f5f2e8", "accent": "#fbbf24", "muted": "#a7c4b8",
@@ -111,7 +124,8 @@ def series_page(t: dict, theme: str = "constellations") -> str:
     if theme not in SERIES_THUMB_THEMES:
         raise ValueError(f"Unknown series thumbnail theme {theme!r}; expected one of {sorted(SERIES_THUMB_THEMES)}")
     pal = SERIES_THUMB_THEMES[theme]
-    grid_sz = "background-size:48px 48px;" if theme in {"editorial-paper", "blueprint"} else ""
+    grid_sz = "background-size:36px 36px;" if theme == "white-lab" else "background-size:48px 48px;" if theme in {"editorial-paper", "blueprint"} else ""
+    pill_shadow = "box-shadow:5px 5px 0 #20242b;" if theme == "white-lab" else ""
     kicker = _html.escape(str(t.get("kicker", "")))
     line1 = _html.escape(str(t.get("line1", "")))
     line2 = _html.escape(str(t.get("line2", "")))
@@ -125,7 +139,7 @@ body:before{{content:'';position:absolute;inset:0;background-image:{pal['decor']
 .kicker{{position:absolute;left:64px;top:54px;font:800 28px DejaVu Sans Mono,monospace;letter-spacing:.18em;color:{pal['accent']};text-transform:uppercase;z-index:2}}
 h1{{position:absolute;left:64px;top:118px;margin:0;max-width:880px;font:900 122px/0.96 Inter;letter-spacing:-.025em;z-index:2}}
 h1 em{{font-style:normal;color:{pal['accent']}}}
-.pill{{position:absolute;left:64px;bottom:56px;padding:18px 30px;border-radius:18px;background:{pal['card']};border:3px solid {pal['border']};font:800 32px DejaVu Sans Mono,monospace;color:{pal['tx']};z-index:2}}
+.pill{{position:absolute;left:64px;bottom:56px;padding:18px 30px;border-radius:18px;background:{pal['card']};border:3px solid {pal['border']};font:800 32px DejaVu Sans Mono,monospace;color:{pal['tx']};z-index:2;{pill_shadow}}}
 .metric{{position:absolute;right:64px;bottom:56px;padding:18px 30px;border-radius:18px;background:{pal['accent']};color:{pal['bg']};font:900 44px Inter;z-index:2}}
 </style>{pal['svg']}<div class="kicker">{kicker}</div><h1>{line1}<br><em>{line2}</em></h1>{f'<div class="pill">{badge}</div>' if badge else ''}{f'<div class="metric">{metric}</div>' if metric else ''}"""
 
@@ -137,7 +151,10 @@ def main() -> int:
         work = Path(tmp)
         shutil.copy(frames.FONT, work / "Inter-Variable.ttf")
         t = spec["thumbnail"]
-        if t.get("style") == "series":
+        if (folder / "thumb.html").is_file():  # a hand-designed thumbnail wins over the generated layouts
+            shutil.copytree(ROOT / "assets" / "longform-tech" / "logos", work / "logos")
+            html_out = (folder / "thumb.html").read_text(encoding="utf-8")
+        elif t.get("style") == "series":
             html_out = series_page(t, theme=spec.get("theme", "constellations"))
         elif t.get("to"):
             shutil.copytree(ROOT / "assets" / "longform-tech" / "logos", work / "logos")

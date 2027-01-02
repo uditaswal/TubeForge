@@ -1,0 +1,112 @@
+{
+ "slug": "six-ways",
+ "title": "One app, six ways",
+ "brand": "ProtoTech",
+ "topic": "Dev tools",
+ "long_video": {
+  "title": "Claude Wrote the Same App in Rust, Node, Bun 1.5, Python, Blood and Rattle",
+  "url": "",
+  "note": ""
+ },
+ "short_video": {
+  "title": "Claude Wrote One App Six Ways",
+  "url": ""
+ },
+ "slides": [
+  {
+   "kind": "cover",
+   "headline": "One app,\nsix ways",
+   "body": "Claude wrote it in Rust, Node, Bun 1.5, Python, Blood and Rattle. 18 programs, one machine."
+  },
+  {
+   "kind": "compare",
+   "headline": "Fastest reports",
+   "rows": [
+    [
+     "Blood",
+     "0.40 s"
+    ],
+    [
+     "Rattle",
+     "0.43 s"
+    ],
+    [
+     "Rust",
+     "0.69 s"
+    ]
+   ],
+   "body": "Medians of 3. One small task."
+  },
+  {
+   "kind": "compare",
+   "headline": "The other three",
+   "rows": [
+    [
+     "Bun",
+     "1.52 s"
+    ],
+    [
+     "Node",
+     "1.86 s"
+    ],
+    [
+     "Python",
+     "5.45 s"
+    ]
+   ],
+   "body": "Medians of 3. One small task."
+  },
+  {
+   "kind": "compare",
+   "headline": "Cheapest to write",
+   "rows": [
+    [
+     "Python",
+     "$0.43"
+    ],
+    [
+     "Rust",
+     "$0.58"
+    ],
+    [
+     "Node",
+     "$0.63"
+    ]
+   ],
+   "body": "List-price figures from the coding tool."
+  },
+  {
+   "kind": "compare",
+   "headline": "The dearer three",
+   "rows": [
+    [
+     "Bun",
+     "$0.69"
+    ],
+    [
+     "Blood",
+     "$2.24"
+    ],
+    [
+     "Rattle",
+     "$3.75"
+    ]
+   ],
+   "body": "List-price figures from the coding tool."
+  },
+  {
+   "kind": "stat",
+   "headline": "9 minutes",
+   "body": "Rattle's first build on our 8-core VM, median of 3. A rebuild after a small edit took 16 seconds."
+  },
+  {
+   "kind": "stat",
+   "headline": "Planted bugs",
+   "body": "Tests caught every bug that changed the output. Rattle refused to build. Rattle is a research preview."
+  },
+  {
+   "kind": "cta",
+   "headline": "Run it yourself"
+  }
+ ]
+}

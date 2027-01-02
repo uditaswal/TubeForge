@@ -1,0 +1,6 @@
+{"episode":"DSA Day 5: Linked Lists", "title":"Linked list quiz", "quizzes":[
+{"question":"What does a singly linked node normally store?","options":["A next link","All later indexes","A contiguous array","A hash table"],"answer_index":0,"explanation":"Each node links to its successor."},
+{"question":"What is needed to unlink a known interior singly linked node in constant time?","options":["Only its value","A predecessor handle","Its numeric index alone","A full scan"],"answer_index":1,"explanation":"The predecessor link must be changed."},
+{"question":"What is the worst-case cost of accessing index n in a linked list?","options":["O(1)","O(log n)","O(n)","O(n squared)"],"answer_index":2,"explanation":"You may follow a linear number of links."},
+{"question":"Why can a circular traversal run forever?","options":["Every node is empty","The tail leads back to the head","It uses a map","It has no values"],"answer_index":1,"explanation":"Use an explicit termination condition."},
+{"question":"What allows an LRU design to find a node before unlinking it?","options":["A key-to-node map","An index into a linked list","A second scan","A larger node"],"answer_index":0,"explanation":"The map provides a handle; it and the list must stay consistent."}]}

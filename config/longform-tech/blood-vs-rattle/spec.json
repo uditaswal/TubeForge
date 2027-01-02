@@ -1,0 +1,107 @@
+{
+ "slug": "blood-vs-rattle",
+ "title": "Blood vs Rattle: Two New Languages for AI-Written Code (And Why Devs Are Upset)",
+ "brand": "ProtoTech",
+ "topic": "Dev Tools · Blood vs Rattle",
+ "theme": "chalkboard-studio",
+ "script": "script.lf",
+ "voice": "en-US-Chirp3-HD-Charon",
+ "language": "en-US",
+ "speaking_rate": 0.95,
+ "bed_below_voice_db": 28.0,
+ "art": {},
+ "music": [
+  {
+   "file": "snoozy-beats-city-lights.mp3",
+   "licence": "CC BY 3.0 (operator-supplied, Audio Library listing)",
+   "credit": "Music: city lights by Snoozy Beats  https://soundcloud.com/snoozybeats\nLicense: Creative Commons — Attribution 3.0 Unported — CC BY 3.0\nFree Download / Stream: https://links.al/9my\nMusic promoted by Audio Library: https://links.al/youtube"
+  }
+ ],
+ "end_screen": 5,
+ "sfx_dir": "data/longform-tech/sfx",
+ "sfx_library": "curated",
+ "thumbnail": {
+  "style": "series",
+  "kicker": "NEW LANGUAGES · 2026",
+  "line1": "BLOOD vs",
+  "line2": "RATTLE",
+  "badge": "Devs say: No Thanks",
+  "metric": "Prove vs Run"
+ },
+ "youtube": {
+  "summary": "Anthropic shipped Rattle. The OpenCode team shipped Blood. Both are built for a world where AI writes the code, and they make opposite bets. We compare the design, setup and numbers, look at why developers are upset, and test Blood Browser ourselves.",
+  "learn": [
+   "What Rattle's proofs check, and what they cost",
+   "How Blood handles ownership without a garbage collector",
+   "Who measured each benchmark number",
+   "Why Rattle's repository filled with protest pull requests",
+   "What people are already building in Blood"
+  ],
+  "notes": "Figures are as of 31 December 2026. Third-party benchmarks are one person on one machine. Both languages are early and not for production.\nSource: one developer's Blood vs Rust test: https://dev.to/rumendimov/blood-vs-rust-i-tested-opencodes-new-ai-first-language-in-claude-code-tokens-speed-traps-1am9",
+  "links": [
+   {
+    "promise": "sources are in the description",
+    "url": "https://github.com/anthropics/rattle"
+   },
+   {
+    "promise": "sources are in the description",
+    "url": "https://github.com/anomalyco/blood"
+   },
+   {
+    "promise": "sources are in the description",
+    "url": "https://github.com/context-dot-dev/blood-browser"
+   },
+   {
+    "promise": "sources are in the description",
+    "url": "https://dev.to/rumendimov/blood-vs-rust-i-tested-opencodes-new-ai-first-language-in-claude-code-tokens-speed-traps-1am9"
+   }
+  ],
+  "hashtags": [
+   "#Rattle",
+   "#Blood",
+   "#Programming",
+   "#AI",
+   "#DevTools"
+  ],
+  "tags": [
+   "blood vs rattle",
+   "rattle language",
+   "blood language",
+   "anthropic rattle",
+   "opencode blood",
+   "new programming language 2026",
+   "ai programming language",
+   "formal verification",
+   "blood browser",
+   "rust alternative",
+   "claude code",
+   "ai agents coding"
+  ]
+ },
+ "website": {
+  "category": "Dev tools",
+  "article_label": "Companion article",
+  "article_url": "https://prototech.co.in/blog/blood-vs-rattle/",
+  "difficulty": "intermediate",
+  "prerequisites": [
+   "Comfort reading short code snippets",
+   "Basic idea of compiling and testing"
+  ],
+  "course_id": "dev-tools",
+  "episode_number": 1,
+  "github_links": [
+   {
+    "label": "Source: Rattle repository",
+    "url": "https://github.com/anthropics/rattle"
+   },
+   {
+    "label": "Source: Blood repository",
+    "url": "https://github.com/anomalyco/blood"
+   },
+   {
+    "label": "Source: Blood Browser",
+    "url": "https://github.com/context-dot-dev/blood-browser"
+   }
+  ]
+ }
+}
