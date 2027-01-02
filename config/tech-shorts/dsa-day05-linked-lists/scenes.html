@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DSA Linked Lists Short</title>
+<style>
+@font-face{font-family:Inter;src:url(Inter-Variable.ttf);font-weight:100 900}
+:root{--bg:#040714;--card:rgba(13,21,44,.92);--line:#2b3f70;--tx:#f3f6ff;--mut:#9ab0d4;--gold:#f5c96b;--red:#ff5d73;--grn:#4ade80;--blu:#7dd3fc}
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,sans-serif}
+#sky,#stars{position:absolute;inset:0;pointer-events:none}
+#sky{background:radial-gradient(820px 680px at 78% 18%,rgba(37,56,120,.38),transparent),radial-gradient(780px 760px at 22% 72%,rgba(88,48,148,.24),transparent)}
+#tag,#prog{position:absolute;z-index:3}
+#tag{left:64px;top:92px;color:var(--gold);text-transform:uppercase;font:700 28px 'DejaVu Sans Mono',monospace;letter-spacing:.12em}
+#prog{left:0;top:0;height:8px;background:linear-gradient(90deg,var(--gold),var(--blu));width:0}
+.scene{position:absolute;inset:200px 84px auto 84px;height:1100px;display:flex;flex-direction:column;justify-content:center;gap:22px;opacity:0;visibility:hidden;z-index:2}
+.in{opacity:0}
+h1,h2{font-weight:900;line-height:1.02;letter-spacing:-.04em}
+h1{font-size:90px}
+h2{font-size:74px}
+.gold{color:var(--gold)}.red{color:var(--red)}.grn{color:var(--grn)}.blu{color:var(--blu)}.mut{color:var(--mut)}
+.card{border:2px solid var(--line);border-radius:26px;background:var(--card);padding:34px 38px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.mono{font-family:'DejaVu Sans Mono',monospace}
+.code{font:600 29px/1.55 'DejaVu Sans Mono',monospace;white-space:pre;color:#dbe7ff}
+.hl-red{background:rgba(255,93,115,.18);border-left:5px solid var(--red);padding:4px 12px;display:block;border-radius:6px}
+.hl-grn{background:rgba(74,222,128,.16);border-left:5px solid var(--grn);padding:4px 12px;display:block;border-radius:6px}
+.bar-row{display:grid;gap:12px;margin:16px 0}
+.bar-lbl{display:flex;justify-content:space-between;font:700 30px 'DejaVu Sans Mono',monospace}
+.bar-track{height:38px;background:#0d162e;border-radius:12px;overflow:hidden;border:2px solid var(--line)}
+.bar-fill{height:100%;border-radius:10px}
+.badge{display:inline-block;padding:12px 24px;border-radius:14px;font:800 28px 'DejaVu Sans Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
+.diagram{width:100%;height:350px;flex:none}.diagram svg{width:100%;height:100%;overflow:visible}.diagram text{font-family:Inter,system-ui,sans-serif;font-weight:800}.diagram .small{font-size:26px;fill:#9ab0d4}.diagram .node-label{font-size:32px;fill:#f3f6ff}.diagram .counter{font-size:55px;fill:#f5c96b;font-variant-numeric:tabular-nums} #cap{position:absolute;left:64px;right:152px;top:1350px;height:160px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:8px 16px;font-weight:850;font-size:56px;line-height:1.06;text-align:center;z-index:3}
+#cap span{color:#c9d3ee;text-shadow:0 4px 18px #000}
+#cap span.now{color:var(--gold)}#cap span.done{color:#fff}
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<canvas id="stars" width="1080" height="1920" aria-hidden="true"></canvas>
+<div id="prog"></div>
+<div id="tag">{{BRAND}} · {{TOPIC}}</div>
+
+<section class="scene" data-camera="0,24"><span class="badge in" data-in="0">CHEAP REMOVAL</span><h1 class="in" data-in=".14">Where is the node?</h1><div class="diagram" aria-hidden="true"></div><div class="card in" data-in=".35"><p style="font-size:42px">Find it before you unlink it.</p></div></section>
+<section class="scene" data-camera="0,24"><span class="badge in" data-in="0">REPEATED INDEX</span><h1 class="in" data-in=".14">Head → target</h1><div class="diagram" aria-hidden="true"></div><div class="card in" data-in=".35"><p style="font-size:42px">A new walk for every index.</p></div></section>
+<section class="scene" data-camera="0,24"><span class="badge in" data-in="0">LOCAL LAB</span><h1 class="in" data-in=".14">7,998,000 steps</h1><div class="diagram" aria-hidden="true"></div><div class="card in" data-in=".35"><p style="font-size:42px">Repeated index · 4,000 items</p></div></section>
+<section class="scene" data-camera="0,24"><span class="badge in" data-in="0">DIRECT WALK</span><h1 class="in" data-in=".14">4,000 steps</h1><div class="diagram" aria-hidden="true"></div><div class="card in" data-in=".35"><p style="font-size:42px">One pass through the same list.</p></div></section>
+<section class="scene" data-camera="0,24"><span class="badge in" data-in="0">THE CONDITIONS</span><h1 class="in" data-in=".14">Known node</h1><div class="diagram" aria-hidden="true"></div><div class="card in" data-in=".35"><p style="font-size:42px">Doubly linked splice: O(1)</p></div></section>
+<section class="scene" data-camera="0,24"><span class="badge in" data-in="0">FULL LESSON</span><h1 class="in" data-in=".14">Linked lists</h1><div class="diagram" aria-hidden="true"></div><div class="card in" data-in=".35"><p style="font-size:42px">Follow the CartPulse lab.</p></div></section>
+
+<div id="cap"></div>
+<script>
+const clamp = v => Math.min(1, Math.max(0, v));
+const ease = v => 1 - (1 - clamp(v)) ** 3;
+const scenes = [...document.querySelectorAll('.scene')];
+const progress = document.getElementById('prog');
+const cap = document.getElementById('cap');
+const tag = document.getElementById('tag');
+if (tag.textContent.startsWith('{')) tag.textContent = 'ProtoTech · DSA · Linked Lists';
+
+const BG_STARS = Array.from({length: 80}, (_, i) => [(i*197+43)%1080, (i*311+71)%1920, 1+(i%3)*0.6, (i*1.7)%6.28]);
+const C1 = [[240,360],[460,320],[640,420],[800,360],[880,540],[620,640],[320,590]];
+const C2 = [[180,440],[390,290],[580,460],[760,300],[900,480],[560,660],[310,620]];
+const EDGES = [[0,1],[1,2],[2,3],[3,4],[2,5],[5,6],[6,0]];
+const ctx = document.getElementById('stars').getContext('2d');
+
+function drawStars(t) {
+  ctx.clearRect(0, 0, 1080, 1920);
+  for (const [x, y, r, ph] of BG_STARS) {
+    const a = 0.14 + 0.24 * (0.5 + 0.5 * Math.sin(t * 1.2 + ph));
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(218,232,255,${a.toFixed(3)})`; ctx.fill();
+  }
+  const m = 0.5 - 0.5 * Math.cos(t * 0.14);
+  const pts = C1.map(([x0, y0], i) => [x0 + (C2[i][0] - x0) * m, y0 + (C2[i][1] - y0) * m]);
+  ctx.beginPath();
+  for (const [a, b] of EDGES) { ctx.moveTo(...pts[a]); ctx.lineTo(...pts[b]); }
+  ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(245,201,107,.24)'; ctx.stroke();
+  for (const [x, y] of pts) {
+    ctx.beginPath(); ctx.arc(x, y, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#fff7e0'; ctx.fill();
+  }
+}
+
+
+// Deterministic scene-relative diagrams support seeking and frame rendering.
+const diagrams = [...document.querySelectorAll('.diagram')];
+const positions = [95, 330, 565, 800];
+function drawList(index, p) {
+  const xs = positions, y = 165, nodeW = 150, nodeH = 86;
+  const isSplice = index === 4;
+  let target = 3, cursor = 0, label = '', count = '';
+  if (index === 1 || index === 2) {
+    const phase = Math.min(2, Math.floor(p * 3));
+    const local = Math.min(.999, p * 3 - phase);
+    target = phase + 1;
+    cursor = Math.min(target, Math.floor(local * (target + 1)));
+    label = 'index ' + target + ' · restart at head';
+    if (index === 2) count = Math.round(7998000 * clamp(p / .88)).toLocaleString('en-US') + ' advances';
+  } else if (index === 3) {
+    cursor = Math.min(3, Math.floor(p * 4));
+    label = 'one continuous walk';
+    count = Math.round(4000 * clamp(p / .88)).toLocaleString('en-US') + ' advances';
+  } else if (index === 4) {
+    cursor = 1; target = 1; label = p < .48 ? 'known node' : 'neighbors reconnected';
+  } else {
+    cursor = Math.min(3, Math.floor(p * 4));
+    label = index === 0 ? 'search for the target' : 'follow the links';
+  }
+  const rewired = isSplice && p >= .48;
+  const arrow = (x1,y1,x2,y2,color,extra='') => '<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" fill="none" stroke="'+color+'" stroke-width="5" marker-end="url(#arrow-'+index+')" '+extra+'/>';
+  let lines = '';
+  for (let i=0; i<3; i++) {
+    const faded = rewired && i < 2 ? 'opacity=".14"' : '';
+    lines += arrow(xs[i]+nodeW/2+5,y-9,xs[i+1]-nodeW/2-8,y-9,'#7dd3fc',faded);
+    if (isSplice) lines += arrow(xs[i+1]-nodeW/2-5,y+13,xs[i]+nodeW/2+8,y+13,'#7dd3fc',faded);
+  }
+  if (rewired) {
+    lines += '<path d="M'+xs[0]+' '+(y-49)+' V62 H'+xs[2]+' V'+(y-53)+'" fill="none" stroke="#4ade80" stroke-width="6" marker-end="url(#arrow-'+index+')"/>';
+    lines += '<path d="M'+xs[2]+' '+(y+49)+' V270 H'+xs[0]+' V'+(y+53)+'" fill="none" stroke="#4ade80" stroke-width="6" marker-end="url(#arrow-'+index+')"/>';
+  }
+  const nodes = xs.map((x,i) => {
+    const removed = rewired && i === 1;
+    const fill = removed ? '#301827' : i === cursor ? '#263a58' : '#101c35';
+    const stroke = removed ? '#ff5d73' : i === cursor ? '#f5c96b' : '#5273a2';
+    return '<g opacity="'+(removed ? .5 : 1)+'"><rect x="'+(x-nodeW/2)+'" y="'+(y-nodeH/2)+'" width="'+nodeW+'" height="'+nodeH+'" rx="18" fill="'+fill+'" stroke="'+stroke+'" stroke-width="4"/><text class="node-label" x="'+x+'" y="'+(y+11)+'" text-anchor="middle">'+['A','B','C','D'][i]+'</text></g>';
+  }).join('');
+  const marker = isSplice && rewired ? '' : '<g transform="translate('+xs[cursor]+',0)"><text x="0" y="45" text-anchor="middle" font-size="26" fill="#f5c96b">CURSOR</text><path d="M0 55 V'+(y-nodeH/2-12)+'" stroke="#f5c96b" stroke-width="5" marker-end="url(#arrow-'+index+')"/></g>';
+  diagrams[index].innerHTML = '<svg viewBox="0 0 900 350"><defs><marker id="arrow-'+index+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="context-stroke"/></marker></defs>'+lines+nodes+marker+'<text class="small" x="'+xs[0]+'" y="'+(y+78)+'" text-anchor="middle">HEAD</text><text class="small" x="'+xs[isSplice ? 1 : target]+'" y="'+(y+78)+'" text-anchor="middle">'+(isSplice ? (rewired ? 'REMOVED' : 'REMOVE') : 'TARGET')+'</text><text class="small" x="450" y="300" text-anchor="middle">'+label+'</text>'+(count ? '<text class="counter" x="450" y="346" text-anchor="middle">'+count+'</text>' : '')+'</svg>';
+}
+
+let captionGroup;
+window.setT = function(t) {
+  const tl = window.TL;
+  drawStars(t);
+  let index = tl.scenes.findIndex(s => t >= s.a && t < s.b);
+  if (index < 0) index = t < tl.scenes[0].a ? 0 : scenes.length - 1;
+  const s = tl.scenes[index];
+  const u = t - s.a;
+  const p = clamp(u / (s.b - s.a));
+  const enter = ease(u / .55);
+  const exit = index === scenes.length - 1 ? 1 : ease((s.b - t) / .3);
+  const fade = index === 0 ? exit : Math.min(enter, exit);
+  scenes.forEach((el, i) => {
+    el.style.visibility = i === index ? 'visible' : 'hidden';
+    el.style.opacity = i === index ? fade : 0;
+  });
+  drawList(index, p);
+  const active = scenes[index];
+  const [x, y] = active.dataset.camera.split(',').map(Number);
+  const shift = 1 - enter + p * .1;
+  active.style.transform = `translate(${x * shift * .35}px, ${y * shift}px) scale(${1 + p * .01})`;
+  active.querySelectorAll('.in').forEach(el => {
+    const rev = ease((p - Number(el.dataset.in || 0)) / .12);
+    el.style.opacity = rev;
+    el.style.transform = `translateY(${22 * (1 - rev)}px)`;
+  });
+  progress.style.width = `${100 * clamp(t / tl.total)}%`;
+  const words = tl.words || [];
+  if (!words.length) { cap.replaceChildren(); captionGroup = undefined; return; }
+  let w = words.findIndex(item => t < item.e);
+  if (w < 0) w = words.length - 1;
+  const g = words[w].g;
+  if (captionGroup !== g) {
+    captionGroup = g;
+    cap.replaceChildren(...words.map((item, i) => {
+      if (item.g !== g) return null;
+      const sp = document.createElement('span'); sp.textContent = item.w; sp.dataset.index = i; return sp;
+    }).filter(Boolean));
+  }
+  for (const sp of cap.children) {
+    const i = Number(sp.dataset.index);
+    sp.className = i < w ? 'done' : i === w && t >= words[i].s ? 'now' : '';
+  }
+  cap.style.opacity = t > words[0].s - .2 && t < tl.voice_end + .3 ? 1 : 0;
+};
+</script>
+</body>
+</html>

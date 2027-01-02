@@ -1,0 +1,32 @@
+{
+ "jobs": [
+  {
+   "job_id": "e6ccfbf8069e40c9b91969774df9c703",
+   "files": {
+    "description": "data/longform-tech/dsa-day05/description.txt",
+    "tags": "data/longform-tech/dsa-day05/tags.txt",
+    "captions": "data/longform-tech/dsa-day05/captions.srt",
+    "chapters": "data/longform-tech/dsa-day05/chapters.txt",
+    "transcript": "config/longform-tech/dsa-day05/script.lf",
+    "research": "config/longform-tech/dsa-day05/research.md",
+    "audio_voice": "data/longform-tech/dsa-day05/voice.wav",
+    "audio_mix": "data/longform-tech/dsa-day05/master.wav",
+    "thumbnail": "data/longform-tech/dsa-day05/thumbnail.png",
+    "carousel_captions": "data/carousels/dsa-day05/carousel-captions.txt",
+    "carousel_preview": "data/carousels/dsa-day05/preview.png",
+    "quizzes_csv": "data/longform-tech/dsa-day05/quizzes.csv",
+    "quizzes": "data/longform-tech/dsa-day05/quiz.md"
+   }
+  },
+  {
+   "job_id": "b6b8d1dbbf504eeb8f2f6ae554d3da09",
+   "files": {
+    "description": "data/tech-shorts/dsa-day05-v2/description.txt",
+    "thumbnail": "data/tech-shorts/dsa-day05-v2/thumbnail.png",
+    "audio_voice": "data/tech-shorts/dsa-day05-v2/voice.wav",
+    "tags": "data/tech-shorts/dsa-day05-v2/tags.txt",
+    "captions": "data/tech-shorts/dsa-day05-v2/captions.srt"
+   }
+  }
+ ]
+}

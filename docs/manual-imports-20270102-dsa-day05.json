@@ -1,0 +1,13 @@
+{
+ "videos": [
+  {
+   "path": "data/longform-tech/dsa-day05/final.mp4",
+   "title": "DSA for the AI Era — Day 5: Linked Lists and Pointer Costs",
+   "language": "en",
+   "description_file": "data/longform-tech/dsa-day05/description.txt",
+   "cover_file": "data/longform-tech/dsa-day05/thumbnail.png",
+   "timeline_file": "data/longform-tech/dsa-day05/timeline.json",
+   "notes": "Day 5, 23:13, 1920x1080. Voice: Google Chirp 3 HD Charon (Gemini calls were refused by the key's IP restriction). Picture rendered on the GCP VM tubeforge-gpu (CPU render), 83 min. QA PASS (-14.77 LUFS). Sampled frames viewed; NOT listened to. Unpublished. Companion day-05 folder not pushed."
+  }
+ ]
+}
