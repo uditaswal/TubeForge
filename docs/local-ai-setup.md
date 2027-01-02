@@ -198,3 +198,5 @@ In the compared shots, LTX was about 10–15 times faster than S2V and gave bett
 - **Claude cannot drive ComfyUI:** `comfy-mcp` is installed, but Claude Code registration and the connection have not yet been completed or tested.
 
 - **The VM stops unexpectedly:** Check `tf-idle` status and logs. Its recorded purpose is to power off the VM after 60 idle minutes with no GPU load and no download. Other causes are **not measured**.
+## Memory: add swap before video models (2 Jan)
+On the 32 GB VM, ComfyUI was killed for lack of memory when LTX-2.3 loaded after an image model. A 24 GB swap file (`/swapfile`, in `/etc/fstab`) fixed it. That leaves about 20 GB of free disk.

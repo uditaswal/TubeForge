@@ -8,11 +8,13 @@ A = argparse.ArgumentParser()
 A.add_argument("model", choices=["s2v", "ltx"]); A.add_argument("shot"); A.add_argument("tag")
 A.add_argument("--width", type=int); A.add_argument("--height", type=int); A.add_argument("--steps", type=int, default=20)
 A.add_argument("--seconds", type=float); A.add_argument("--seed", type=int); A.add_argument("--audio")
+A.add_argument("--still", help="stills/NAME.png instead of the shot's own"); A.add_argument("--prompt", help="instead of the shot's own")
 a = A.parse_args()
 H = Path.home(); W = H / "aivid"; COMFY = H / "ComfyUI"
 cfg = json.loads((W / "shots.json").read_text())[a.shot]
 seconds = a.seconds or cfg["seconds"]; seed = a.seed or cfg["seed"]
-still = {"shot1": "wide", "shot2": "her", "shot3": "him"}[a.shot]
+still = a.still or {"shot1": "wide", "shot2": "her", "shot3": "him"}[a.shot]
+if a.prompt: cfg["prompt"] = a.prompt
 (COMFY / "input").mkdir(exist_ok=True)
 shutil.copy(W / "stills" / f"{still}.png", COMFY / "input" / f"{still}.png")
 wav = f"{a.tag}.wav" if a.audio else f"{a.shot}.wav"
